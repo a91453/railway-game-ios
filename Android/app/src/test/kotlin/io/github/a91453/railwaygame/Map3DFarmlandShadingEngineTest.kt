@@ -203,9 +203,9 @@ class Map3DFarmlandShadingEngineTest {
     @Test
     fun packedColourIsTheMapsLayout() {
         assertEquals(0xFF030201u, FarmlandSRGB(1, 2, 3).packed)
-        val geometry = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DGeometry.swift").readText()
+        val geometry = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DKit/Map3DGeometry.swift").readText()
         assertTrue("UInt32(color.red) | UInt32(color.green) << 8 | UInt32(color.blue) << 16 | 0xFF << 24" in geometry)
-        val palette = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DPalette.swift").readText()
+        val palette = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DKit/Map3DPalette.swift").readText()
         val farm = Regex("""static let farm = Map3DColor\.rgb\(0x(\w{2})(\w{2})(\w{2})\)""").find(palette)
         assertNotNull(farm)
         val (red, green, blue) = farm!!.groupValues.drop(1).map { it.toInt(16) }

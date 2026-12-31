@@ -156,7 +156,7 @@ class GraphAlgorithmTests(unittest.TestCase):
 
 
 class ClassificationTests(unittest.TestCase):
-    def test_classifies_all_ten_functional_groups_and_landmark_infra(self) -> None:
+    def test_classifies_every_functional_group_and_landmark_infra(self) -> None:
         cases = [
             ("DisplayLanguage.swift", "public enum DisplayLanguage {}", "GameText"),
             ("Translations/DisplayLanguage.swift", "public enum DisplayLanguage {}", "GameText"),
@@ -173,8 +173,13 @@ class ClassificationTests(unittest.TestCase):
                 "Map3DLandmarks",
             ),
             (
-                "Map3DLandmarkRegistry.swift",
+                "Map3DKit/Map3DLandmarkRegistry.swift",
                 "public final class Map3DLandmarkRegistration { func make() { Map3DLandmarkRegistration() } }",
+                "Map3DKit",
+            ),
+            (
+                "Map3DLandmarkRegistryList.swift",
+                "extension Map3DLandmarkRegistry { static let one = Map3DLandmarkRegistration() }",
                 "Map3DOther",
             ),
             (
@@ -185,7 +190,8 @@ class ClassificationTests(unittest.TestCase):
             ("Map3DScene.swift", "public struct Map3DScene {}", "Map3DScene"),
             ("Map3DSceneRebuild.swift", "extension Map3DScene {}", "Map3DScene"),
             ("Map3DSceneryProps.swift", "enum Map3DSceneryProps {}", "Map3DOther"),
-            ("Map3DPalette.swift", "public enum Map3DPalette {}", "Map3DOther"),
+            ("Map3DKit/Map3DPalette.swift", "public enum Map3DPalette {}", "Map3DKit"),
+            ("Map3DKitExports.swift", "@_exported import Map3DKit", "Map3DOther"),
             ("RealLineAcquisition.swift", "public enum RealLineAcquisition {}", "RealLine"),
             ("BuildToolbar.swift", "public enum BuildToolbar {}", "UI"),
             ("StationLayout.swift", "public enum StationLayout {}", "Other"),
@@ -328,23 +334,35 @@ class SyntheticRepoGuardTests(unittest.TestCase):
 
 
 class Map3DKitGuardTests(unittest.TestCase):
-    """Decision 2501: the three base files reach only each other, GameText and pure leaves."""
+    """Decision 2508: the Map3DKit module reaches nothing in GamePresentation outside its folder."""
 
     CLEAN = {
         "Translations/DisplayLanguage.swift": "public enum DisplayLanguage {}\n",
         "WhatsNew.swift": "public enum WhatsNew {}\n",
-        "Map3DGeometry.swift": "public struct Map3DPoint {}\n",
-        "Map3DPalette.swift": "enum Map3DPalette { static let ground = Map3DPoint(); var l: DisplayLanguage }\n",
-        "Map3DLandmarkParts.swift": "struct Map3DLandmarkTerrace {}\n",
-        "Map3DLandmarkRegistry.swift": (
+        "Map3DKit/Map3DGeometry.swift": "public struct Map3DPoint {}\n",
+        "Map3DKit/Map3DPalette.swift": "// not ``DisplayLanguage``\nenum Map3DPalette { static let ground = Map3DPoint() }\n",
+        "Map3DKit/Map3DLandmarkParts.swift": "import Foundation\nstruct Map3DLandmarkTerrace {}\n",
+        "Map3DKit/Map3DLandmarkRegistry.swift": (
+            "import Foundation\nimport Map3DMeshData\n"
             "final class Map3DLandmarkRegistration { let t: Map3DLandmarkTerrace; let p: Map3DPoint }\n"
         ),
         "Map3DScene.swift": "struct Map3DScene { let p: Map3DPoint; let c = Map3DPalette.ground }\n",
     }
+    MANIFEST = (
+        '.target(name: "GameText", path: "Sources/GamePresentation/Translations"),\n'
+        ".target(\n"
+        '    name: "Map3DKit",\n'
+        '    dependencies: ["Map3DMeshData"], // not "GameText"\n'
+        '    path: "Sources/GamePresentation/Map3DKit"\n'
+        "),\n"
+        '.target(name: "GamePresentation", dependencies: ["GameText", "Map3DKit"]),\n'
+    )
 
-    def _report(self, changes: dict[str, str | None]) -> dict:
+    def _report(self, changes: dict[str, str | None], manifest: str | None = MANIFEST) -> dict:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            if manifest is not None:
+                (root / "Package.swift").write_text(manifest, encoding="utf-8")
             for rel, content in {**self.CLEAN, **changes}.items():
                 if content is None:
                     continue
@@ -353,37 +371,58 @@ class Map3DKitGuardTests(unittest.TestCase):
                 path.write_text(content, encoding="utf-8")
             return gp_layers.analyze_repository(root, include_path_coupling=False)
 
-    def test_passes_for_each_other_game_text_and_a_pure_leaf(self) -> None:
+    def _assert_violation(self, report: dict, expected: str) -> None:
+        self.assertFalse(report["checks"]["passed"])
+        self.assertFalse(report["checks"]["map3d_kit_closed"])
+        self.assertIn(expected, report["checks"]["violations"])
+
+    def test_passes_for_a_module_that_reaches_only_itself(self) -> None:
         report = self._report({})
         self.assertTrue(report["checks"]["passed"], report["checks"]["violations"])
-        self.assertTrue(report["checks"]["map3d_kit_base_closed"])
+        self.assertTrue(report["checks"]["map3d_kit_closed"])
         kit = report["map3d_kit"]
-        self.assertEqual(kit["pure_leaf_files"], ["Map3DLandmarkParts.swift"])
-        self.assertEqual(kit["forbidden_transitive_outgoing_files"], [])
-        self.assertEqual(kit["files"]["Map3DGeometry.swift"]["in_degree"], 3)
-        self.assertEqual(kit["files"]["Map3DGeometry.swift"]["direct_outgoing_files"], [])
-        self.assertEqual(kit["files"]["Map3DLandmarkRegistry.swift"]["scc_size"], 1)
+        self.assertEqual(sorted(kit["files"]), sorted(gp_layers.MAP3D_KIT_FILES))
+        self.assertEqual(kit["outside_transitive_outgoing_files"], [])
+        self.assertEqual(kit["files"]["Map3DKit/Map3DGeometry.swift"]["in_degree"], 3)
+        self.assertEqual(kit["files"]["Map3DKit/Map3DGeometry.swift"]["direct_outgoing_files"], [])
+        self.assertEqual(kit["files"]["Map3DKit/Map3DLandmarkRegistry.swift"]["imports"], ["Foundation", "Map3DMeshData"])
+        self.assertEqual(report["groups"]["Map3DKit"]["files"], 4)
 
-    def test_fails_when_a_base_file_names_an_upper_file(self) -> None:
-        report = self._report({"Map3DGeometry.swift": "public struct Map3DPoint { let s: Map3DScene }\n"})
-        self.assertFalse(report["checks"]["passed"])
-        self.assertFalse(report["checks"]["map3d_kit_base_closed"])
-        self.assertTrue(any(
-            v.startswith("[Map3DKit] forbidden outgoing dependency: Map3DGeometry.swift -> Map3DScene.swift (Map3DScene)")
-            for v in report["checks"]["violations"]
-        ), report["checks"]["violations"])
-        self.assertIn("Map3DScene.swift", report["map3d_kit"]["forbidden_transitive_outgoing_files"])
+    def test_fails_when_a_file_names_an_upper_file(self) -> None:
+        report = self._report({"Map3DKit/Map3DGeometry.swift": "public struct Map3DPoint { let s: Map3DScene }\n"})
+        self._assert_violation(
+            report,
+            "[Map3DKit] forbidden outgoing dependency: Map3DKit/Map3DGeometry.swift -> Map3DScene.swift (Map3DScene)",
+        )
+        self.assertIn("Map3DScene.swift", report["map3d_kit"]["outside_transitive_outgoing_files"])
 
-    def test_fails_when_a_leaf_stops_being_one(self) -> None:
-        report = self._report({"Map3DLandmarkParts.swift": "struct Map3DLandmarkTerrace { let s: Map3DScene }\n"})
-        self.assertFalse(report["checks"]["map3d_kit_base_closed"])
-        self.assertTrue(any("Map3DLandmarkRegistry.swift -> Map3DLandmarkParts.swift" in v
-                            for v in report["checks"]["violations"]), report["checks"]["violations"])
+    def test_fails_when_a_new_file_of_the_module_names_even_a_leaf(self) -> None:
+        # GameText is no dependency of the target; neither is a file that references nothing.
+        report = self._report({"Map3DKit/Map3DNew.swift": "struct Map3DNew { let l: DisplayLanguage }\n"})
+        self._assert_violation(
+            report,
+            "[Map3DKit] forbidden outgoing dependency: "
+            "Map3DKit/Map3DNew.swift -> Translations/DisplayLanguage.swift (DisplayLanguage)",
+        )
 
-    def test_fails_when_a_base_file_is_missing(self) -> None:
-        report = self._report({"Map3DPalette.swift": None})
-        self.assertFalse(report["checks"]["passed"])
-        self.assertIn("[Map3DKit] base files missing: ['Map3DPalette.swift']", report["checks"]["violations"])
+    def test_fails_when_a_file_imports_another_module(self) -> None:
+        for line in ("import GameCore", "@testable import GameCore", "public import struct GameCore.Money"):
+            report = self._report({"Map3DKit/Map3DGeometry.swift": f"{line}\npublic struct Map3DPoint {{}}\n"})
+            self._assert_violation(report, "[Map3DKit] forbidden import: Map3DKit/Map3DGeometry.swift imports GameCore")
+
+    def test_fails_when_a_file_is_missing_or_moved_back(self) -> None:
+        missing = "[Map3DKit] files missing: ['Map3DKit/Map3DPalette.swift']"
+        self._assert_violation(self._report({"Map3DKit/Map3DPalette.swift": None}), missing)
+        moved = {"Map3DKit/Map3DPalette.swift": None, "Map3DPalette.swift": self.CLEAN["Map3DKit/Map3DPalette.swift"]}
+        self._assert_violation(self._report(moved), missing)
+
+    def test_fails_when_the_manifest_changes_the_target(self) -> None:
+        for old, new, expected in (
+            ('["Map3DMeshData"]', '["Map3DMeshData", "GameCore"]', "[Map3DKit] forbidden target dependency in Package.swift: GameCore"),
+            ('name: "Map3DKit",', 'name: "Other",', "[Map3DKit] Package.swift has no Map3DKit target"),
+            ("GamePresentation/Map3DKit", "Map3DKit", "[Map3DKit] the target's path is not Sources/GamePresentation/Map3DKit"),
+        ):
+            self._assert_violation(self._report({}, self.MANIFEST.replace(old, new)), expected)
 
 
 class RealRepositoryTests(unittest.TestCase):
@@ -417,15 +456,15 @@ class RealRepositoryTests(unittest.TestCase):
         self.assertEqual(wn["non_game_text_direct_outgoing_files"], [])
         self.assertEqual(wn["non_game_text_transitive_outgoing_files"], [])
 
-        # Decision 2501: the Map3DKit base files are out of every cycle.
-        self.assertTrue(checks["map3d_kit_base_closed"])
+        # Decision 2508: the Map3DKit module is closed, and in no cycle.
+        self.assertTrue(checks["map3d_kit_closed"])
         kit = report["map3d_kit"]
-        self.assertEqual(sorted(kit["files"]), sorted(gp_layers.MAP3D_KIT_BASE_FILES))
-        self.assertEqual(kit["forbidden_transitive_outgoing_files"], [])
-        for name, base in kit["files"].items():
-            self.assertEqual(base["scc_size"], 1, name)
+        self.assertLessEqual(set(gp_layers.MAP3D_KIT_FILES), set(kit["files"]))
+        self.assertEqual(kit["outside_transitive_outgoing_files"], [])
+        for name, info in kit["files"].items():
+            self.assertEqual(info["scc_size"], 1, name)
 
-        # Confirm 100% file coverage across the 10 functional groups.
+        # Confirm 100% file coverage across the functional groups.
         total_files = report["summary"]["total_files"]
         self.assertGreater(total_files, 1500)
         grouped_files = sum(g["files"] for g in report["groups"].values())
@@ -434,7 +473,7 @@ class RealRepositoryTests(unittest.TestCase):
         # Confirm --summary renders cleanly without error.
         summary_text = gp_layers.format_summary(report)
         self.assertIn("Guard status: PASS", summary_text)
-        self.assertIn("Map3DKit Base Files", summary_text)
+        self.assertIn("Map3DKit Module", summary_text)
 
     def test_real_repo_cli_check_mode_passes(self) -> None:
         out = io.StringIO()
@@ -445,7 +484,7 @@ class RealRepositoryTests(unittest.TestCase):
         self.assertIn("OK:", out.getvalue())
         self.assertIn("GameText_out=0", out.getvalue())
         self.assertIn("WhatsNew_non_GameText_out=0", out.getvalue())
-        self.assertIn("Map3DKit_forbidden_out=0", out.getvalue())
+        self.assertIn("Map3DKit_out=0", out.getvalue())
 
 
 if __name__ == "__main__":

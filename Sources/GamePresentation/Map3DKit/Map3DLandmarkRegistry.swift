@@ -55,17 +55,17 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// over its foot; `deck` is then its height halfway. Empty for a level
     /// deck, whose ends are read from its model
     /// (``Map3DScene/Builder/deckEnds(of:deck:)``).
-    let deckEnds: [(east: Float, north: Float, height: Float)]
+    package let deckEnds: [(east: Float, north: Float, height: Float)]
     /// The colour of each of its mesh's materials, in the order
     /// `glb_to_swift.py --materials` gave them: ``Map3DPalette``'s.
-    let palette: [UInt32]
+    package let palette: [UInt32]
     /// The palette's glass, drawn as curtain glass (mullions and floors by
     /// day, one bay in three lit after dark; decision 817).
-    let glass: Set<Int>
+    package let glass: Set<Int>
     /// The palette's glass drawn by its floors rather than its mullions
     /// (``Map3DVertex/floorLines``), as Fukuoka Tower's bands of mirror
     /// panes; lit at night as the rest.
-    let bandedGlass: Set<Int>
+    package let bandedGlass: Set<Int>
     /// Decision 2242: the palette's parts lit by floodlights after dark
     /// (``Map3DVertex/floodlit``), whichever way they face: a keep's
     /// plaster, a hall's columns, the ribs of an arch. The light is the
@@ -73,12 +73,12 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// draws the building's shape, never the whole of it; and only on a
     /// landmark copied into its chunk (a ``sharedMesh`` takes ``glowing``
     /// alone, ``Map3DLandmarkPrototypes``).
-    let floodlit: Set<Int>
+    package let floodlit: Set<Int>
     /// Decision 2242: the palette's parts that shine in their own colour
     /// after dark (``Map3DVertex/glowing``), whichever way they face: a
     /// lighthouse's lantern, a temple's lanterns, a clock's face, a
     /// wheel's rim. No part is in two of the four sets.
-    let glowing: Set<Int>
+    package let glowing: Set<Int>
     /// Decision 1785: where its models' bytes come from.
     public enum MeshSource: Sendable {
         /// `glb_to_swift.py`'s `encoded`: base64 by model name (its id and
@@ -96,7 +96,7 @@ public final class Map3DLandmarkRegistration: Sendable {
     let source: MeshSource
     /// Its near and far models, encoded (`glb_to_swift.py`'s `encoded`);
     /// empty for one whose models are bytes.
-    var encoded: [String: String] {
+    package var encoded: [String: String] {
         switch source {
         case .encoded(let encoded): return encoded
         case .bytes: return [:]
@@ -112,7 +112,7 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// Its size, metres east, north and up, that
     /// `Map3DLandmarkRegistryTests` checks its models against (half a
     /// metre either way): the real building's.
-    let size: (x: Float, y: Float, z: Float)
+    package let size: (x: Float, y: Float, z: Float)
     /// Decision 1020: what makes it a station's building (Hakata,
     /// Kumamoto, Duoliang), `nil` for any other landmark.
     public let station: Map3DStationLandmark?
@@ -123,7 +123,7 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// sheds). `nil` for that box. Decision 2231: or, of more than four
     /// corners, its own outline, bends and all (the Hong Kong Cultural
     /// Centre's, with the clock tower in its bend).
-    let body: [(x: Float, y: Float)]?
+    package let body: [(x: Float, y: Float)]?
     /// Decision 1018 (continued 4): the middles (the mean of their
     /// outlines' corners, as ``Map3DFootprints`` takes them) of the real
     /// buildings it stands in the place of though it covers neither their
@@ -132,11 +132,11 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// whole precinct, cloister and gate with it. The footprint whose
     /// middle is within ``replacedReach`` of one is not drawn again but
     /// counts as built (decision 879's ``Map3DScene/Builder/LandmarkState/replacedPlots``).
-    let replaces: [(east: Float, north: Float)]
+    package let replaces: [(east: Float, north: Float)]
     /// How far from a ``replaces`` point (metres, either way) the
     /// footprint's middle may be: an outline's corners as the map pack
     /// keeps them move its mean a little from OpenStreetMap's.
-    static let replacedReach: Float = 6
+    package static let replacedReach: Float = 6
     /// Decision 1928: a point inside each real building it stands in the
     /// middle of that is drawn all the same, metres east and north of its
     /// own middle: Tokyo Skytree's foot stands inside the shopping town
@@ -146,7 +146,7 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// kept, however its corners were simplified; a point clear of the
     /// landmark's own outline keeps no outline of the landmark itself.
     /// Empty for every landmark that clears its own ground.
-    let keeps: [(east: Float, north: Float)]
+    package let keeps: [(east: Float, north: Float)]
     /// LANDMARK-PLINTH: the colour of the stone (or concrete) base under a
     /// building that stands on level ground where the map's 64 m ground
     /// slopes under it (Dazaifu's hall: 2.6 m from its north-west corner
@@ -161,37 +161,37 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// ``LandmarkMesh/plinthMost``, unless it has a ``sink``, a ``deck``
     /// or a ``baseHeight``, is a ``station``, or is one of
     /// ``LandmarkMesh/standingLow``.
-    let plinth: UInt32?
+    package let plinth: UInt32?
     /// Decision 1110: its parts that turn (a carousel's platform, a big
     /// wheel's rotor), which its meshes leave out: models of the pack,
     /// drawn turning where it stands (``Map3DTurningRides``).
-    let turning: [Map3DTurningPart]
+    package let turning: [Map3DTurningPart]
     /// Decision 1165: a landmark's own woods (LANDMARK-GROVES), which lie
     /// on the map's ground part by part rather than stand on it whole
     /// (``LandmarkMesh/draped(origin:top:earth:folds:ground:)``).
-    let drapes: Bool
+    package let drapes: Bool
     /// Decision 1987: the paved terraces and stairs of a landmark built down
     /// a hillside: where the drawn ground lies over one it is cut away and
     /// a retaining wall stands round the cut
     /// (``Map3DScene/Builder/planLandmarkTerraces(_:frame:of:)``). Empty for
     /// one that stands on the ground as it is drawn.
-    let terraces: [Map3DLandmarkTerrace]
+    package let terraces: [Map3DLandmarkTerrace]
     /// Decision 1989: the shared mesh it is drawn as an instance of
     /// (``Map3DLandmarkPrototypes``), for a landmark that is one of many
     /// of one model (Fo Guang Shan's eight pagodas); `nil` for one with a
     /// model of its own, copied into its chunk.
-    let sharedMesh: String?
+    package let sharedMesh: String?
     /// Decision 2033: whether the trees and street furniture the map puts
     /// out keep off it (``Map3DScene/Builder/removePropsOnLandmarks()``),
     /// for one on ground the map plants: Taipei's Small South Gate, on a
     /// roundabout mapped as a wood, the pavement of a street over its edge.
-    let clearsProps: Bool
+    package let clearsProps: Bool
     /// Decision 2162: the deck a real line's track runs on, for a railway's
     /// bridge (``Map3DLandmarkRailDeck``); `nil` for every other landmark,
     /// which keeps clear of the track.
-    let railDeck: Map3DLandmarkRailDeck?
+    package let railDeck: Map3DLandmarkRailDeck?
 
-    convenience init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
+    package convenience init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
                      deckEnds: [(east: Float, north: Float, height: Float)] = [],
                      palette: [UInt32],
                      glass: Set<Int> = [], bandedGlass: Set<Int> = [], floodlit: Set<Int> = [], glowing: Set<Int> = [],
@@ -208,7 +208,7 @@ public final class Map3DLandmarkRegistration: Sendable {
     }
 
     /// Decision 1785: a landmark whose models come from `source`.
-    init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
+    package init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
          deckEnds: [(east: Float, north: Float, height: Float)] = [],
          palette: [UInt32],
          glass: Set<Int> = [], bandedGlass: Set<Int> = [], floodlit: Set<Int> = [], glowing: Set<Int> = [],
@@ -247,7 +247,7 @@ public final class Map3DLandmarkRegistration: Sendable {
 
     /// The model in full close by, or the far model; empty if it does not
     /// decode (`Map3DLandmarkRegistryTests` keeps that from happening).
-    func model(full: Bool) -> LandmarkMesh {
+    package func model(full: Bool) -> LandmarkMesh {
         let bytes: [UInt8]
         switch source {
         case .encoded(let encoded):
@@ -484,7 +484,7 @@ public struct Map3DStationLandmark: Sendable {
 
         /// Whether `(x, y)`, metres east and north of the model's origin,
         /// is within ``outline`` (no bend in it).
-        func holds(x: Float, y: Float) -> Bool {
+        package func holds(x: Float, y: Float) -> Bool {
             var left = false, right = false
             for (a, b) in zip(outline, outline.dropFirst() + outline.prefix(1)) {
                 let side = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
@@ -496,7 +496,7 @@ public struct Map3DStationLandmark: Sendable {
         /// Decision 2312: how much of the way to the other station what is
         /// at `(x, y)` moves (``easing``): 0 at its own station's end, 1 at
         /// the other's.
-        func eased(x: Float, y: Float) -> Float {
+        package func eased(x: Float, y: Float) -> Float {
             guard let (from, to) = easing else { return 1 }
             let way = (x: to.x - from.x, y: to.y - from.y)
             return max(0, min(1, ((x - from.x) * way.x + (y - from.y) * way.y) / (way.x * way.x + way.y * way.y)))
@@ -533,23 +533,25 @@ public struct Map3DStationLandmark: Sendable {
 }
 
 /// The registered landmarks: the list is `Map3DLandmarkRegistryList.swift`'s.
-enum Map3DLandmarkRegistry {}
+package enum Map3DLandmarkRegistry {}
 
 /// A landmark's faces in its own metres (x right, y back, z up), each
 /// vertex with its u and v in metres for its line pattern.
-struct LandmarkMesh {
-    typealias P2 = (x: Float, y: Float)
-    typealias P3 = (x: Float, y: Float, z: Float)
+package struct LandmarkMesh {
+    package typealias P2 = (x: Float, y: Float)
+    package typealias P3 = (x: Float, y: Float, z: Float)
 
     /// No small parts when false (the far model).
-    let full: Bool
-    var vertices: [Map3DVertex] = []
-    var indices: [UInt32] = []
+    package let full: Bool
+    package var vertices: [Map3DVertex] = []
+    package var indices: [UInt32] = []
 
-    static let curtain = Map3DVertex.curtainGlass, plain = Map3DVertex.plain
-    static let tiles = Map3DVertex.roofTiles, floors = Map3DVertex.floorLines
+    package init(full: Bool) { self.full = full }
 
-    mutating func tri(_ a: P3, _ b: P3, _ c: P3, _ color: UInt32, _ layer: Float, _ uv: [P2]? = nil) {
+    package static let curtain = Map3DVertex.curtainGlass, plain = Map3DVertex.plain
+    package static let tiles = Map3DVertex.roofTiles, floors = Map3DVertex.floorLines
+
+    package mutating func tri(_ a: P3, _ b: P3, _ c: P3, _ color: UInt32, _ layer: Float, _ uv: [P2]? = nil) {
         let e1 = Map3DPoint(b.x - a.x, b.y - a.y, b.z - a.z), e2 = Map3DPoint(c.x - a.x, c.y - a.y, c.z - a.z)
         guard let n = e1.cross(e2).normalized else { return }
         let uvs = uv ?? [(0, 0), (0, 0), (0, 0)]
@@ -561,22 +563,22 @@ struct LandmarkMesh {
     }
 
     /// `a b c d` counter-clockwise seen from outside.
-    mutating func quad(_ a: P3, _ b: P3, _ c: P3, _ d: P3, _ color: UInt32, _ layer: Float, _ uv: [P2]? = nil) {
+    package mutating func quad(_ a: P3, _ b: P3, _ c: P3, _ d: P3, _ color: UInt32, _ layer: Float, _ uv: [P2]? = nil) {
         let uv = uv ?? [(0, 0), (0, 0), (0, 0), (0, 0)]
         tri(a, b, c, color, layer, [uv[0], uv[1], uv[2]])
         tri(a, c, d, color, layer, [uv[0], uv[2], uv[3]])
     }
 
-    static func distance(_ a: P2, _ b: P2) -> Float { ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)).squareRoot() }
+    package static func distance(_ a: P2, _ b: P2) -> Float { ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)).squareRoot() }
 
     /// Walls between two closed rings at heights `z0` and `z1`, facing
     /// out; u along the ring and v up, in metres.
-    mutating func wallBand(_ ring0: [P2], _ z0: Float, _ ring1: [P2], _ z1: Float, _ color: UInt32, _ layer: Float) {
+    package mutating func wallBand(_ ring0: [P2], _ z0: Float, _ ring1: [P2], _ z1: Float, _ color: UInt32, _ layer: Float) {
         band(ring0, Array(repeating: z0, count: ring0.count), ring1, Array(repeating: z1, count: ring1.count), color, layer)
     }
 
     /// Like ``wallBand``, but each ring point at its own height.
-    mutating func band(_ ring0: [P2], _ zs0: [Float], _ ring1: [P2], _ zs1: [Float], _ color: UInt32, _ layer: Float) {
+    package mutating func band(_ ring0: [P2], _ zs0: [Float], _ ring1: [P2], _ zs1: [Float], _ color: UInt32, _ layer: Float) {
         var u: Float = 0
         for k in ring0.indices {
             let j = (k + 1) % ring0.count
@@ -588,7 +590,7 @@ struct LandmarkMesh {
         }
     }
 
-    mutating func cap(_ ring: [P2], _ z: Float, _ color: UInt32, _ layer: Float = Self.plain) {
+    package mutating func cap(_ ring: [P2], _ z: Float, _ color: UInt32, _ layer: Float = Self.plain) {
         let n = Float(ring.count)
         let c = (x: ring.reduce(0) { $0 + $1.x } / n, y: ring.reduce(0) { $0 + $1.y } / n)
         for k in ring.indices {
@@ -597,7 +599,7 @@ struct LandmarkMesh {
         }
     }
 
-    mutating func box(_ x0: Float, _ y0: Float, _ z0: Float, _ x1: Float, _ y1: Float, _ z1: Float, _ color: UInt32, _ layer: Float,
+    package mutating func box(_ x0: Float, _ y0: Float, _ z0: Float, _ x1: Float, _ y1: Float, _ z1: Float, _ color: UInt32, _ layer: Float,
                       top: UInt32? = nil) {
         let ring: [P2] = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         wallBand(ring, z0, ring, z1, color, layer)
@@ -607,7 +609,7 @@ struct LandmarkMesh {
     /// A rectangle's outline, each side cut into `perSide` pieces,
     /// counter-clockwise from the front-left corner; with each point, how
     /// far (0 to 1) it is from the nearest corner along its side.
-    static func rectRing(_ hx: Float, _ hy: Float, perSide: Int = 12) -> (points: [P2], near: [Float]) {
+    package static func rectRing(_ hx: Float, _ hy: Float, perSide: Int = 12) -> (points: [P2], near: [Float]) {
         let corners: [P2] = [(-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy)]
         var points: [P2] = [], near: [Float] = []
         for c in 0..<4 {
@@ -623,7 +625,7 @@ struct LandmarkMesh {
 
     /// Pilasters `step` apart round a rectangle's walls, standing `depth`
     /// proud, and between them the wall's glass panels.
-    mutating func pilasters(_ hx: Float, _ hy: Float, _ z0: Float, _ z1: Float, step: Float, depth: Float, width: Float,
+    package mutating func pilasters(_ hx: Float, _ hy: Float, _ z0: Float, _ z1: Float, step: Float, depth: Float, width: Float,
                             _ color: UInt32, panel: UInt32, panelLayer: Float) {
         let corners: [P2] = [(-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy)]
         for c in 0..<4 {
@@ -657,7 +659,7 @@ extension LandmarkMesh {
     /// `bandedGlass` walls floor-lined glass. Decision 2242: its `floodlit`
     /// and `glowing` parts take their light after dark on every face, a
     /// roof's and a soffit's too, and by day are the plain colour.
-    static func decodedLandmark(_ bytes: [UInt8], full: Bool, palette: [UInt32], glass: Set<Int>, bandedGlass: Set<Int> = [],
+    package static func decodedLandmark(_ bytes: [UInt8], full: Bool, palette: [UInt32], glass: Set<Int>, bandedGlass: Set<Int> = [],
                                 floodlit: Set<Int> = [], glowing: Set<Int> = []) -> LandmarkMesh? {
         var at = 0
         func u16() -> Int? {

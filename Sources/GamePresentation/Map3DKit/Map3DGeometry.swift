@@ -1,5 +1,3 @@
-import GameCore
-
 // The native 3D map's geometry (ARCHITECTURE decision 229): plain arrays of
 // vertices and triangles worked out from the world, which the app hands to
 // Metal as they are. Nothing here draws or touches a GPU, so it runs and is
@@ -99,7 +97,7 @@ public struct Map3DVertex: Hashable, Sendable, Codable {
     /// Decision 356: whether the vertex is water.
     public var isWater: Bool { layer < -2.5 && layer > -3.5 }
 
-    public init(_ position: Map3DPoint, normal: Map3DPoint, color: UInt32, u: Float = 0, v: Float = 0, layer: Float = Map3DVertex.plain) {
+    @inlinable public init(_ position: Map3DPoint, normal: Map3DPoint, color: UInt32, u: Float = 0, v: Float = 0, layer: Float = Map3DVertex.plain) {
         x = position.x
         y = position.y
         z = position.z
@@ -112,7 +110,7 @@ public struct Map3DVertex: Hashable, Sendable, Codable {
         self.layer = layer
     }
 
-    public var position: Map3DPoint { Map3DPoint(x, y, z) }
+    @inlinable public var position: Map3DPoint { Map3DPoint(x, y, z) }
 
     /// The surface it is painted with, or `nil` for the colour alone.
     public var surface: Map3DSurface? { layer < 0 ? nil : Map3DSurface(rawValue: Int(layer) % Map3DPaint.detailStep) }
@@ -421,12 +419,14 @@ public struct Map3DPaint: Hashable, Sendable {
 }
 
 /// A point or direction in the 3D map's space, in metres.
+/// Decision 2508: its arithmetic (and ``Map3DVertex``'s) is `@inlinable`:
+/// GamePresentation, another module, does it for every vertex of a scene.
 public struct Map3DPoint: Hashable, Sendable, Codable {
     public var x: Float
     public var y: Float
     public var z: Float
 
-    public init(_ x: Float, _ y: Float, _ z: Float) {
+    @inlinable public init(_ x: Float, _ y: Float, _ z: Float) {
         self.x = x
         self.y = y
         self.z = z
@@ -435,21 +435,21 @@ public struct Map3DPoint: Hashable, Sendable, Codable {
     public static let zero = Map3DPoint(0, 0, 0)
     public static let up = Map3DPoint(0, 1, 0)
 
-    public static func + (a: Map3DPoint, b: Map3DPoint) -> Map3DPoint { Map3DPoint(a.x + b.x, a.y + b.y, a.z + b.z) }
-    public static func - (a: Map3DPoint, b: Map3DPoint) -> Map3DPoint { Map3DPoint(a.x - b.x, a.y - b.y, a.z - b.z) }
-    public static func * (a: Map3DPoint, s: Float) -> Map3DPoint { Map3DPoint(a.x * s, a.y * s, a.z * s) }
-    public static prefix func - (a: Map3DPoint) -> Map3DPoint { Map3DPoint(-a.x, -a.y, -a.z) }
+    @inlinable public static func + (a: Map3DPoint, b: Map3DPoint) -> Map3DPoint { Map3DPoint(a.x + b.x, a.y + b.y, a.z + b.z) }
+    @inlinable public static func - (a: Map3DPoint, b: Map3DPoint) -> Map3DPoint { Map3DPoint(a.x - b.x, a.y - b.y, a.z - b.z) }
+    @inlinable public static func * (a: Map3DPoint, s: Float) -> Map3DPoint { Map3DPoint(a.x * s, a.y * s, a.z * s) }
+    @inlinable public static prefix func - (a: Map3DPoint) -> Map3DPoint { Map3DPoint(-a.x, -a.y, -a.z) }
 
-    public func dot(_ b: Map3DPoint) -> Float { x * b.x + y * b.y + z * b.z }
+    @inlinable public func dot(_ b: Map3DPoint) -> Float { x * b.x + y * b.y + z * b.z }
 
-    public func cross(_ b: Map3DPoint) -> Map3DPoint {
+    @inlinable public func cross(_ b: Map3DPoint) -> Map3DPoint {
         Map3DPoint(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x)
     }
 
-    public var length: Float { dot(self).squareRoot() }
+    @inlinable public var length: Float { dot(self).squareRoot() }
 
     /// The same direction one metre long, or `nil` for no direction.
-    public var normalized: Map3DPoint? {
+    @inlinable public var normalized: Map3DPoint? {
         let size = length
         return size > 0 && size.isFinite ? self * (1 / size) : nil
     }
@@ -465,7 +465,7 @@ public enum Map3DColor {
 
     /// The same of three 8-bit channels (``rgb(_:)`` of a `PopTravel.RGB`,
     /// `Map3DCamera.swift`).
-    static func rgb(_ color: (red: UInt8, green: UInt8, blue: UInt8)) -> UInt32 {
+    package static func rgb(_ color: (red: UInt8, green: UInt8, blue: UInt8)) -> UInt32 {
         UInt32(color.red) | UInt32(color.green) << 8 | UInt32(color.blue) << 16 | 0xFF << 24
     }
 
@@ -525,13 +525,13 @@ public struct Map3DBoxInstance: Hashable, Sendable {
     public var capped: Int16
 
     /// How much each side is shaded, in `addBox`'s order.
-    static let shades: [Float] = [0.92, 0.80, 0.70, 0.86]
+    package static let shades: [Float] = [0.92, 0.80, 0.70, 0.86]
 
     /// The box `addBox` lays with these arguments (`along` its level front
     /// way, one metre long), or `nil` where it would lay none or where its
     /// front and back (or its flanks) would not take the same texture
     /// places (a count of bays rounding apart): that box stays vertices.
-    init?(base: Map3DPoint, along: Map3DPoint, length: Float, width: Float, height: Float, top: UInt32, side: UInt32,
+    package init?(base: Map3DPoint, along: Map3DPoint, length: Float, width: Float, height: Float, top: UInt32, side: UInt32,
           topPaint: Map3DPaint?, frontPaint: Map3DPaint?, flankPaint: Map3DPaint?, capped: Bool, shaded: Bool = true) {
         guard length > 0, width > 0, height > 0, along.y == 0 else { return nil }
         let (corners, up) = Self.corners(base: base, along: along, length: length, width: width, height: height)
@@ -586,7 +586,7 @@ public struct Map3DBoxInstance: Hashable, Sendable {
 
     /// Its floor's corners and its top's, as `addBox` works them out: front
     /// left, front right, back right, back left.
-    static func corners(base: Map3DPoint, along: Map3DPoint, length: Float, width: Float, height: Float)
+    package static func corners(base: Map3DPoint, along: Map3DPoint, length: Float, width: Float, height: Float)
         -> (ground: [Map3DPoint], up: [Map3DPoint]) {
         let across = Map3DPoint(-along.z, 0, along.x)
         let f = along * (length / 2), r = across * (width / 2), h = Map3DPoint(0, height, 0)
@@ -595,7 +595,7 @@ public struct Map3DBoxInstance: Hashable, Sendable {
     }
 
     /// The smallest box holding it.
-    var bounds: (min: Map3DPoint, max: Map3DPoint) {
+    package var bounds: (min: Map3DPoint, max: Map3DPoint) {
         let (ground, up) = Self.corners(base: base, along: along, length: length, width: width, height: height)
         let all = ground + up
         return (all.dropFirst().reduce(all[0]) { Map3DPoint(min($0.x, $1.x), min($0.y, $1.y), min($0.z, $1.z)) },
@@ -611,14 +611,14 @@ public struct Map3DMesh: Sendable {
     /// Decision 455: the boxes ``addBox(base:forward:length:width:height:top:side:topPaint:frontPaint:flankPaint:capped:)``
     /// kept as instances of one box instead of as vertices, while
     /// ``collectsBoxes`` (the simplified city's, ``Map3DScene/Chunk/farBoxes``).
-    var boxes: [Map3DBoxInstance] = []
-    var collectsBoxes = false
+    package var boxes: [Map3DBoxInstance] = []
+    package var collectsBoxes = false
 
     public init() {}
 
     /// The vertices and their triangles as they are (decision 370's
     /// landmarks, built in their own metres and then stood in place).
-    init(vertices: [Map3DVertex], indices: [UInt32]) {
+    package init(vertices: [Map3DVertex], indices: [UInt32]) {
         precondition(indices.allSatisfy { Int($0) < vertices.count })
         self.vertices = vertices
         self.indices = indices
@@ -631,7 +631,7 @@ public struct Map3DMesh: Sendable {
     /// boxes from `fromBox` on reach, in metres: the longest of their
     /// box's three sides, the height counted at `heightShare` of itself
     /// (``Map3DFarDetail/heightSeen``); 0 with none.
-    func extent(fromVertex: Int, fromBox: Int, heightShare: Float = 1) -> Float {
+    package func extent(fromVertex: Int, fromBox: Int, heightShare: Float = 1) -> Float {
         var low = Map3DPoint(.infinity, .infinity, .infinity), high = Map3DPoint(-.infinity, -.infinity, -.infinity)
         for vertex in vertices[fromVertex...] {
             low = Map3DPoint(min(low.x, vertex.x), min(low.y, vertex.y), min(low.z, vertex.z))
@@ -648,7 +648,7 @@ public struct Map3DMesh: Sendable {
 
     /// Decision 709: the same triangles and boxes in another order
     /// (``Map3DFarDetail/order(_:parts:from:)``).
-    mutating func reorder(indices ordered: [UInt32], boxes orderedBoxes: [Map3DBoxInstance]) {
+    package mutating func reorder(indices ordered: [UInt32], boxes orderedBoxes: [Map3DBoxInstance]) {
         precondition(ordered.count == indices.count && orderedBoxes.count == boxes.count)
         indices = ordered
         boxes = orderedBoxes
@@ -678,11 +678,11 @@ public struct Map3DMesh: Sendable {
     /// triangles as they are (``Map3DLook``).
     /// Decision 720: the vertices from `start` on each in the colour
     /// `colour` gives its place among them and its position.
-    mutating func recolour(from start: Int, _ colour: (Int, Map3DPoint) -> UInt32) {
+    package mutating func recolour(from start: Int, _ colour: (Int, Map3DPoint) -> UInt32) {
         for index in start..<vertices.count { vertices[index].color = colour(index - start, vertices[index].position) }
     }
 
-    mutating func restyleVertices(from start: Int = 0, _ change: (inout Map3DVertex) -> Void) {
+    package mutating func restyleVertices(from start: Int = 0, _ change: (inout Map3DVertex) -> Void) {
         for index in start..<vertices.count { change(&vertices[index]) }
     }
 
@@ -695,7 +695,7 @@ public struct Map3DMesh: Sendable {
 
     /// Decision 2348: `more` and the triangles of them, three `indices` of
     /// `more` each.
-    mutating func append(vertices more: [Map3DVertex], indices triangles: [UInt32]) {
+    package mutating func append(vertices more: [Map3DVertex], indices triangles: [UInt32]) {
         precondition(triangles.count % 3 == 0 && triangles.allSatisfy { $0 < more.count })
         let base = UInt32(vertices.count)
         vertices += more
@@ -710,7 +710,7 @@ public struct Map3DMesh: Sendable {
     /// the indices written in place, not through a second array of them.
     /// Never for the many small additions a mesh is built from, which
     /// asking for exact room each time would copy over and over.
-    mutating func appendOnce(_ other: Map3DMesh) {
+    package mutating func appendOnce(_ other: Map3DMesh) {
         let base = UInt32(vertices.count)
         vertices.reserveCapacity(vertices.count + other.vertices.count)
         vertices += other.vertices
@@ -730,14 +730,14 @@ public struct Map3DMesh: Sendable {
     /// kept as built (the scene's for as long as it is shown, a streamed
     /// block's until its buffers are made). Nothing of what is drawn
     /// changes.
-    mutating func trimSpareCapacity() {
+    package mutating func trimSpareCapacity() {
         vertices = Self.trimmed(vertices)
         indices = Self.trimmed(indices)
     }
 
     /// `array` with no more room than it needs when its spare room is
     /// worth giving back (``trimSpareCapacity()``), else as it is.
-    static func trimmed<Element>(_ array: [Element]) -> [Element] {
+    package static func trimmed<Element>(_ array: [Element]) -> [Element] {
         let spare = array.capacity - array.count
         guard spare > array.count / 8, spare * MemoryLayout<Element>.stride > spareWorthTrimming else { return array }
         var exact: [Element] = []
@@ -748,7 +748,7 @@ public struct Map3DMesh: Sendable {
 
     /// Decision 321: `other` built with +x its front, +y up and +z its
     /// right, stood on `base` with its front along level `forward`.
-    mutating func append(_ other: Map3DMesh, at base: Map3DPoint, forward: Map3DPoint) {
+    package mutating func append(_ other: Map3DMesh, at base: Map3DPoint, forward: Map3DPoint) {
         let along = Map3DPoint(forward.x, 0, forward.z).normalized ?? Map3DPoint(1, 0, 0)
         let right = along.cross(.up)
         func turned(_ p: Map3DPoint) -> Map3DPoint { along * p.x + Map3DPoint(0, p.y, 0) + right * p.z }
@@ -776,7 +776,7 @@ public struct Map3DMesh: Sendable {
 
     /// Decision 965: the same fan, each corner lit as facing its own of
     /// `normals`.
-    mutating func addFan(_ corners: [Map3DPoint], normals: [Map3DPoint], color: UInt32) {
+    package mutating func addFan(_ corners: [Map3DPoint], normals: [Map3DPoint], color: UInt32) {
         guard corners.count >= 3 else { return }
         precondition(normals.count == corners.count)
         let base = UInt32(vertices.count)
@@ -834,7 +834,7 @@ public struct Map3DMesh: Sendable {
     /// Decision 965: the ground's square `a b c d` (counter-clockwise
     /// seen from above, split `a c` as ``addQuad(_:_:_:_:color:paint:)``
     /// splits it), each corner lit as facing its own of `normals`.
-    mutating func addGroundQuad(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ d: Map3DPoint,
+    package mutating func addGroundQuad(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ d: Map3DPoint,
                                 normals: [Map3DPoint], color: UInt32) {
         precondition(normals.count == 4)
         let base = UInt32(vertices.count)
@@ -862,14 +862,14 @@ public struct Map3DMesh: Sendable {
 
     /// The way a flat face `a b c d` (counter-clockwise seen from outside)
     /// looks, or `nil` when it has no area.
-    static func normal(of corners: [Map3DPoint]) -> Map3DPoint? {
+    package static func normal(of corners: [Map3DPoint]) -> Map3DPoint? {
         (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalized
             ?? (corners[2] - corners[1]).cross(corners[0] - corners[1]).normalized
     }
 
     /// Not private: ``addRibbon(along:width:offset:lift:depth:top:side:topPaint:sidePaint:widths:offsets:drops:beat:)``
     /// lays its pieces with it (`Map3DRibbons.swift`).
-    mutating func addQuad(_ corners: [Map3DPoint], normal: Map3DPoint, color: UInt32, layer: Float?, texture: [(u: Float, v: Float)]?) {
+    package mutating func addQuad(_ corners: [Map3DPoint], normal: Map3DPoint, color: UInt32, layer: Float?, texture: [(u: Float, v: Float)]?) {
         let base = UInt32(vertices.count)
         for (index, corner) in corners.enumerated() {
             let place: (u: Float, v: Float) = texture?[index] ?? (0, 0)
@@ -964,7 +964,7 @@ public struct Map3DMesh: Sendable {
 
     /// Decision 2259: the same, each vertex's `u` how near the shore it is
     /// (``Map3DWaterAtmosphereOptical``), as `proximity` says of its x and z.
-    mutating func makeWater(from start: Int, proximity: (_ x: Float, _ z: Float) -> Float) {
+    package mutating func makeWater(from start: Int, proximity: (_ x: Float, _ z: Float) -> Float) {
         for index in start..<vertices.count {
             vertices[index].layer = Map3DVertex.water
             vertices[index].u = proximity(vertices[index].x, vertices[index].z)
@@ -1007,6 +1007,12 @@ public struct Map3DMesh: Sendable {
         public let left: Map3DPoint
         public let right: Map3DPoint
         public let strength: Float
+
+        package init(left: Map3DPoint, right: Map3DPoint, strength: Float) {
+            self.left = left
+            self.right = right
+            self.strength = strength
+        }
     }
 
     /// Decision 2419: light along a strip (a platform's lamps on its top),
@@ -1049,7 +1055,7 @@ public struct Map3DMesh: Sendable {
 
     /// The level direction to the right of `line` at each point, averaged
     /// over the pieces on either side (a mitre, without lengthening it).
-    static func acrossDirections(_ line: [Map3DPoint]) -> [Map3DPoint] {
+    package static func acrossDirections(_ line: [Map3DPoint]) -> [Map3DPoint] {
         func level(_ a: Map3DPoint, _ b: Map3DPoint) -> Map3DPoint? {
             Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized
         }

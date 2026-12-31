@@ -111,7 +111,7 @@ class Map3DRoadParapetLampsEngineTest {
         assertEquals(constant("headroom").toFloat(), Lamps.HEADROOM, 0f)
         val scene = ElevatedRoadScenes.swift("Map3DSceneBuilder.swift")
         assertEquals(ElevatedRoadScenes.constant(scene, "deckWidth").toFloat(), Lamps.TRACK_DECK_WIDTH, 0f)
-        assertEquals(ElevatedRoadScenes.constant(ElevatedRoadScenes.swift("Map3DGeometry.swift"), "glowing").toFloat(), Lamps.VERTEX_GLOWING, 0f)
+        assertEquals(ElevatedRoadScenes.constant(ElevatedRoadScenes.swift("Map3DKit/Map3DGeometry.swift"), "glowing").toFloat(), Lamps.VERTEX_GLOWING, 0f)
         val bridge = ElevatedRoadScenes.swift("Map3DSuspensionBridge.swift")
         assertEquals(ElevatedRoadScenes.constant(bridge, "corridor").toFloat(), Bridge.SUSPENSION_CORRIDOR, 0f)
     }

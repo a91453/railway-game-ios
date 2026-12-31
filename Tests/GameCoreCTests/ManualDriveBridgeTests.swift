@@ -21,6 +21,8 @@ final class ManualDriveBridgeTests: XCTestCase {
         let stop: Int
         let lineId: Int?
         let departureSecond: Int64?
+        let hasMoreStops: Bool
+        let nextDepartureSecond: Int64?
         let assists, protects: Bool
         let trainType: String?
         let performance: TrainPerformance
@@ -181,6 +183,8 @@ final class ManualDriveBridgeTests: XCTestCase {
                 XCTAssertEqual(read.atSecond, world.clock.now.seconds)
                 XCTAssertEqual(read.departureSecond, train.times?.departure?.seconds)
                 XCTAssertEqual(read.lineId, world.assignedLine(of: train.id)?.rawValue)
+                XCTAssertEqual(read.hasMoreStops, found.hasMoreStops)
+                XCTAssertEqual(read.nextDepartureSecond, found.nextDeparture?.seconds)
                 XCTAssertEqual(train.execution, .travellingToStop(read.stop, cycle: read.cycle))
                 XCTAssertEqual(read.trainType, train.type?.rawValue)
                 XCTAssertEqual(read.performance, train.performance)
@@ -279,6 +283,88 @@ final class ManualDriveBridgeTests: XCTestCase {
         XCTAssertGreaterThan(standing, 0)
         XCTAssertGreaterThan(near, 0)
         XCTAssertGreaterThan(running, 0)
+    }
+
+    // MARK: - Past the stop driven to (decision 2511)
+
+    /// Of every run in these saves: as the train's own timetable has it.
+    func testWhetherAndWhenTheTrainLeavesTheStopIsItsTimetables() throws {
+        var goingOn = 0, ending = 0
+        for name in [Self.curves, Self.island, Self.managed, "v54-depot", "v59-run-depots", "v127-freight-export"] {
+            let handle = try open(name)
+            XCTAssertEqual(worldSetSpeed(handle, 10), 1)
+            for _ in 0..<8 {
+                for train in try world(handle).trains {
+                    guard let read = try takeOver(handle, Int64(train.id.rawValue)) else { continue }
+                    let goesOn = read.stop + 1 < train.timetable.count || train.timetablePeriod != nil
+                    XCTAssertEqual(read.hasMoreStops, goesOn, "\(name) \(train.id)")
+                    let departure = train.timetable[read.stop].departure.seconds + read.cycle * (train.timetablePeriod ?? 0)
+                    XCTAssertEqual(read.nextDepartureSecond, goesOn ? departure : nil, "\(name) \(train.id)")
+                    if goesOn { goingOn += 1 } else { ending += 1 }
+                }
+                XCTAssertEqual(worldAdvance(handle, 200), 1)
+            }
+        }
+        XCTAssertGreaterThan(goingOn, 0)
+        XCTAssertGreaterThan(ending, 0, "one runs to where its service ends")
+    }
+
+    /// Two stations 3 km apart, and a train on a timetable of its own that
+    /// leaves the first at 23:55 and the second at 00:05.
+    private func midnight(repeatingEvery period: Int64?) throws -> UnsafeMutableRawPointer {
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 262_144, height: 16_384),
+            economy: GameEconomy(balance: 1_000_000_000, costs: ConstructionCosts(track: 100, station: 1_000, train: 500)),
+            clock: GameClock(now: GameTime(seconds: 86_000))
+        )
+        let y: Int64 = 8_192, x: Int64 = 8_192
+        let nodes = try [x, x + 4_096, x + 196_096, x + 200_192].map { try world.buildTrackNode(at: WorldCoordinate(x: $0, y: y)) }
+        let first = try world.buildTrackEdge(from: nodes[0], to: nodes[1])
+        _ = try world.buildTrackEdge(from: nodes[1], to: nodes[2])
+        let last = try world.buildTrackEdge(from: nodes[2], to: nodes[3])
+        let a = try world.buildStation(named: "A", at: PlanPoint(x: x + 2_048, y: y + 512)).id
+        try world.addTrackPlatform(a, on: first, from: 0, to: 4_096)
+        let b = try world.buildStation(named: "B", at: PlanPoint(x: x + 198_144, y: y + 512)).id
+        try world.addTrackPlatform(b, on: last, from: 0, to: 4_096)
+        let train = try world.purchaseTrain(named: "Night").id
+        try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: first, direction: .forward), offset: 4_096))
+        try world.setTrainMovementRate(train, to: 1_024)
+        func stop(_ station: StationID, _ arrival: Int64, _ departure: Int64) -> ScheduledStop {
+            ScheduledStop(station: station, arrival: GameTime(seconds: arrival), departure: GameTime(seconds: departure), reverses: true)
+        }
+        try world.setTrainTimetable(train, to: [
+            ScheduledStop(station: a, arrival: GameTime(seconds: 86_000), departure: GameTime(seconds: 86_100)),
+            stop(b, 86_340, 86_700), stop(a, 86_940, 87_100),
+        ], repeatingEvery: period)
+        try world.startTrainService(train)
+        world.setSpeed(.normal)
+        return try load(JSONEncoder().encode(SavedGame(world: world)))
+    }
+
+    /// The clock counts on over midnight, so 00:05 is 600 s after 23:55 and
+    /// not a day before it; and the train does leave when it was told to.
+    func testATimetableOverMidnightGoesOnCounting() throws {
+        for period in [Int64?.none, 1_200] {
+            let handle = try midnight(repeatingEvery: period)
+            XCTAssertEqual(worldSetSpeed(handle, 10), 1)
+            var told: [[Int64?]] = [], due: Int64?
+            for _ in 0..<200 {
+                if let read = try takeOver(handle, 1), told.last?[0] != read.departureSecond {
+                    if let due { XCTAssertGreaterThanOrEqual(try XCTUnwrap(read.departureSecond), due, "never before it was told to") }
+                    told.append([read.departureSecond, read.nextDepartureSecond])
+                    XCTAssertEqual(read.hasMoreStops, read.nextDepartureSecond != nil)
+                    due = read.nextDepartureSecond
+                }
+                XCTAssertEqual(worldAdvance(handle, 10), 1)
+            }
+            if period == nil {
+                XCTAssertEqual(told, [[86_100, 86_700], [86_700, nil]], "one trip there and back, and no more")
+            } else {
+                // Its last stop is where it starts again: it stands on there
+                // until the first departure of the next time round.
+                XCTAssertEqual(told.prefix(3), [[86_100, 86_700], [86_700, 87_100], [87_300, 87_900]])
+            }
+        }
     }
 
     // MARK: - The signal ahead

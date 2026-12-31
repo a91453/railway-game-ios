@@ -29,7 +29,7 @@ python3 - "$root" "$work/main.swift" <<'PY'
 from pathlib import Path
 import sys
 root=Path(sys.argv[1]);text=(root/'RailwayGameApp/Views/Map3D/Map3DMetalView.swift').read_text();block=text.split('// BEGIN NATIVE GLASS PIPELINE')[1].split('// END NATIVE GLASS PIPELINE')[0];block=block[block.index('\n'):]
-Path(sys.argv[2]).write_text('import Foundation\nimport Metal\nimport ImageIO\nimport CoreGraphics\nimport UniformTypeIdentifiers\n@testable import GamePresentation\n'+block+'\n'+(root/'tools/native-glass/verify-metal.swift.txt').read_text()+'\n'+(root/'tools/native-glass/verify-compact.swift.txt').read_text())
+Path(sys.argv[2]).write_text('import Foundation\nimport Metal\nimport ImageIO\nimport CoreGraphics\nimport UniformTypeIdentifiers\n@testable import GamePresentation\n@testable import Map3DKit\n'+block+'\n'+(root/'tools/native-glass/verify-metal.swift.txt').read_text()+'\n'+(root/'tools/native-glass/verify-compact.swift.txt').read_text())
 PY
 swiftc -swift-version 6 -warnings-as-errors "${sdk_flags[@]}" "${includes[@]}" "$work/main.swift" "${objects[@]}" -o "$work/verify"
 "$work/verify" "$work/map.metallib" "$output" "$work/reference.metallib"

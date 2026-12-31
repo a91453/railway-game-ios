@@ -37,6 +37,10 @@ internal class ManualDriveTakeOver private constructor(
     /** The stop driven to and the trip, for [GameCoreNative.manualDriveClearEnd]. */
     val stop: Int,
     val cycle: Long,
+    /** Decision 2511: whether the train's service goes on from [stop]; `null` when it is not told (JSON from before the decision). */
+    val hasMoreStops: Boolean?,
+    /** The game second the timetable has it leave [stop] at; `null` where its service ends, and when it is not told. */
+    val nextDepartureSecond: Long?,
     val assists: Boolean,
     val protects: Boolean,
     val trainType: TrainType?,
@@ -173,6 +177,8 @@ internal class ManualDriveTakeOver private constructor(
                 departureSecond = optionalLong("departureSecond"),
                 stop = int("stop"),
                 cycle = long("cycle"),
+                hasMoreStops = optional("hasMoreStops")?.let { bool("hasMoreStops") },
+                nextDepartureSecond = optionalLong("nextDepartureSecond"),
                 assists = bool("assists"),
                 protects = bool("protects"),
                 trainType = type?.let { TrainType.fromRawValue(it) ?: throw MultiRegionDecodingException("No train type has the code $it.") },

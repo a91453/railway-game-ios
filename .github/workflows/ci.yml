@@ -943,7 +943,7 @@ jobs:
       - name: List the frames
         if: steps.build.outputs.built == 'true'
         run: |
-          objects="$(find .build -path '*Release*' \( -path '*/GameCore-t.build/*' -o -path '*/GamePresentation-t.build/*' \) -name '*.o' | sort)"
+          objects="$(find .build -path '*Release*' \( -path '*/GameCore-t.build/*' -o -path '*/GamePresentation-t.build/*' -o -path '*/Map3DKit-t.build/*' \) -name '*.o' | sort)"
           if [ -z "$objects" ]; then
             echo "::warning::No optimised objects of GameCore or GamePresentation found under .build."
             exit 1

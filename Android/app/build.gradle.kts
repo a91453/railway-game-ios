@@ -724,7 +724,7 @@ tasks.withType<Test>().configureEach {
         fileTree(repository.resolve("Sources/Map3DTrackLayout")) { include("**/*.swift") },
         // Decision 2374: StationCutawayMeshTest reads the first of these.
         meshFiles("Map3DMinquanWestMesh"),
-        fileTree(repository.resolve("Sources/GamePresentation")) { include("*.swift", "Translations/*.swift") },
+        fileTree(repository.resolve("Sources/GamePresentation")) { include("*.swift", "Translations/*.swift", "Map3DKit/*.swift") },
         // Decision 1853: FilamentShaderContractTest, StationCutawayMathTest and StationCutawayMeshTest read these.
         fileTree("src/main/assets/materials"),
         rootDir.resolve("materials"),

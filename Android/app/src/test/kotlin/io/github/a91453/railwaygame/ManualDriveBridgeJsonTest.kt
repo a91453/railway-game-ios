@@ -58,6 +58,8 @@ class ManualDriveBridgeJsonTest {
             assertEquals(train.type, told.trainType)
             assertEquals(ServiceDwellExecution.TravellingToStop(told.stop, told.cycle), train.execution)
             assertEquals(train.times!!.departure!!.seconds, told.departureSecond)
+            assertEquals(ManualDriveTimetable.goesOnFrom(train, told.stop), told.hasMoreStops)
+            assertEquals(ManualDriveTimetable.leaves(train, told.stop, told.cycle), told.nextDepartureSecond)
 
             // The run's own figures, from where the train is on it.
             val run = train.times.run!!
@@ -200,6 +202,27 @@ class ManualDriveBridgeJsonTest {
         assertNull("two points at one place have no way between them", ManualDriveTakeOver.parse(twice.encodeToByteArray()))
         assertNull("a number too large", ManualDriveTakeOver.parse(changed(name, "\"cars\":", "\"cars\":99999999999")))
         assertNull("a fraction", ManualDriveTakeOver.parse(changed(name, "\"trainId\":1", "\"trainId\":1.5")))
+    }
+
+    /** Decision 2511: where the service ends there is no departure; JSON from before the decision says neither, and is a run all the same. */
+    @Test fun whetherItGoesOn_isToldOrNot() {
+        val told = runOf(island)
+        assertEquals(true to 87_702L, told.hasMoreStops to told.nextDepartureSecond)
+        val (goesOn, leaves) = "\"hasMoreStops\":true," to "\"nextDepartureSecond\":87702,"
+        fun parsed(vararg changes: Pair<String, String>) = ManualDriveTakeOver.parse(
+            changes.fold(sample("take-over-$island").decodeToString()) { text, (from, to) ->
+                assertTrue(from, from in text)
+                text.replace(from, to)
+            }.encodeToByteArray(),
+        )
+        val ends = parsed(goesOn to "\"hasMoreStops\":false,", leaves to "\"nextDepartureSecond\":null,")!!
+        assertEquals(false to null, ends.hasMoreStops to ends.nextDepartureSecond)
+        val old = parsed(goesOn to "", leaves to "")!!
+        assertEquals(null to null, old.hasMoreStops to old.nextDepartureSecond)
+        assertEquals(told.stopMetres, old.stopMetres, 0.0)
+        assertTrue(old.start() is ManualDriveTakeOver.Start.Taken)
+        assertNull("not a yes or no", parsed(goesOn to "\"hasMoreStops\":1,"))
+        for (wrong in listOf("\"soon\"", "1.5", "NaN", "1e400", "[]")) assertNull(wrong, parsed(leaves to "\"nextDepartureSecond\":$wrong,"))
     }
 
     // Settling

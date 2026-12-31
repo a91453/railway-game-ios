@@ -101,7 +101,7 @@ class Map3DRoadBridgePiersEngineTest {
         )
         for ((name, value) in looks) assertEquals(name, parts.getValue(name).toFloat(), value, 0f)
         assertEquals("Map3DPalette.concrete", parts["colour"])
-        assertTrue(ElevatedRoadScenes.swift("Map3DPalette.swift").contains("static let concrete = Map3DColor.rgb(0xCFCBC2)"))
+        assertTrue(ElevatedRoadScenes.swift("Map3DKit/Map3DPalette.swift").contains("static let concrete = Map3DColor.rgb(0xCFCBC2)"))
         assertEquals(Bed.Color.rgb(0xCFCBC2u), look.colour)
         assertEquals("Map3DScene.Builder.concrete", parts["paint"])
         assertTrue(ElevatedRoadScenes.swift("Map3DSceneBuilder.swift").contains("static let concrete = Map3DPaint.tile(.concrete, 6)"))

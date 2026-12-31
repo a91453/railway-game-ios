@@ -174,7 +174,7 @@ class TrainBoardAnchorsTest {
         assertTrue("Map3DPalette.lantern, Map3DColor.shaded(Map3DPalette.lantern, 0.6), Map3DPalette.tunnelLamp," in lights)
         val head = colour("Map3DModels", "headlamp")
         val red = colour("Map3DBuildings", "lantern")
-        val lenses = setOf(packed(head), packed(head, 0.72f), packed(red), packed(red, 0.6f), packed(colour("Map3DPalette", "tunnelLamp")))
+        val lenses = setOf(packed(head), packed(head, 0.72f), packed(red), packed(red, 0.6f), packed(colour("Map3DKit/Map3DPalette", "tunnelLamp")))
         assertEquals(lenses, TrainBoardAnchors.LENS_COLOURS)
         val glowing = Map3DShaderContract.SURF_GLOWING
         for (lens in lenses) assertTrue(TrainBoardAnchors.isLamp("set-emu900-head", 0, lens) && TrainBoardAnchors.isLamp("emu3000_cab", 0, lens))

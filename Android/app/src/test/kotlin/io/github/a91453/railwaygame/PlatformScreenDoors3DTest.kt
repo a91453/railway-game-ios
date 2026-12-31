@@ -98,7 +98,7 @@ class PlatformScreenDoors3DTest {
             Regex("""static let $name = [\w.]+\(0x([0-9A-F]{6})\)""").find(repository(path))?.groupValues?.get(1)?.toInt(16)
         assertEquals(colour("Sources/GamePresentation/Map3DBuildings.swift", "glazing"), PlatformScreenDoors3D.GLASS)
         assertEquals(colour("Sources/GamePresentation/Map3DBuildings.swift", "tankStand"), PlatformScreenDoors3D.STEEL)
-        assertEquals(colour("Sources/GamePresentation/Map3DPalette.swift", "canopy"), PlatformScreenDoors3D.CANOPY)
+        assertEquals(colour("Sources/GamePresentation/Map3DKit/Map3DPalette.swift", "canopy"), PlatformScreenDoors3D.CANOPY)
         val material = StringsAndWiringTestSources.repositoryFile("Android/materials/map3d_vertex.mat").readText()
         assertTrue(Regex("""SURF_PLAIN\s+= ${PlatformScreenDoors3D.PLAIN};""") in material)
         assertTrue(Regex("""SURF_NIGHT_LIT\s+= ${PlatformScreenDoors3D.NIGHT_LIT};""") in material)
