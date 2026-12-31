@@ -12,10 +12,34 @@ import XCTest
 final class HongKongHarbourFerryTests: XCTestCase {
     private static let crossings = [RealFerry.centralTsimShaTsui, .wanChaiTsimShaTsui]
 
+    // MARK: - The game opened once, the scenes side by side (decision 2514)
+
+    /// Hong Kong's game as the launcher starts it: only copied.
+    private static var opened: GameSession?
+    /// Each crossing's scene, by its place in the world's ferry routes.
+    private static let scenes = TestBuildPool<Int, Map3DScene>()
+
+    /// A copy of the game for one test to go on with.
+    private static func hongKong() throws -> GameSession {
+        if let opened { return opened.copy() }
+        let game = try HongKongMapTests.hongKong().kept()
+        opened = game
+        return game.copy()
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            scenes.end()
+            opened = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
     /// A game on Hong Kong's map, as the launcher starts it, in the
     /// transit tool's ferry mode.
     private func ferryMode() throws -> (session: GameSession, frame: RealWorldFrame) {
-        let session = try HongKongMapTests.hongKong()
+        let session = try Self.hongKong()
         session.selectTool(.bus)
         session.setBusMode(.ferries)
         return (session, try XCTUnwrap(RealWorldFrame(world: session.world)))
@@ -105,7 +129,7 @@ final class HongKongHarbourFerryTests: XCTestCase {
                 var spots = [(pier.latitude, pier.longitude)]
                 if let latitude = pier.terminalLatitude, let longitude = pier.terminalLongitude { spots.append((latitude, longitude)) }
                 for (latitude, longitude) in spots {
-                    let session = try HongKongMapTests.hongKong()
+                    let session = try Self.hongKong()
                     let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
                     let (x, y) = frame.worldPosition(latitude: latitude, longitude: longitude)
                     XCTAssertTrue(session.openRealFerryStation(at: PlanPoint(x: Int64(x.rounded()), y: Int64(y.rounded()))))
@@ -128,10 +152,16 @@ final class HongKongHarbourFerryTests: XCTestCase {
         }
         let world = session.world
         let tiles = try HongKongBaseMapTests.tiles(), footprints = try HongKongBuildingsTests.tiles()
+        // Side by side: each more than a minute of one core on CI.
+        for (number, route) in world.ferryRoutes.enumerated() {
+            let middle = (x: Double(route.piers[0].middle.x + route.piers[1].middle.x) / 2, y: Double(route.piers[0].middle.y + route.piers[1].middle.y) / 2)
+            Self.scenes.start(number) { isCancelled in
+                try Map3DScene(world: world, focus: middle, baseMap: tiles, footprints: footprints, isCancelled: isCancelled)
+            }
+        }
         for (number, route) in world.ferryRoutes.enumerated() {
             let name = Self.crossings[number].englishName
-            let middle = (x: Double(route.piers[0].middle.x + route.piers[1].middle.x) / 2, y: Double(route.piers[0].middle.y + route.piers[1].middle.y) / 2)
-            let scene = Map3DScene(world: world, focus: middle, baseMap: tiles, footprints: footprints)
+            let scene = try Self.scenes.take(number)
             XCTAssertEqual(Map3DStreetRegion(world: world), .hongKong)
             let line = try XCTUnwrap(Map3DFerries(world: world, scene: scene).lines.first { $0.id == route.id })
             XCTAssertEqual(line.boat, .hongKong)
