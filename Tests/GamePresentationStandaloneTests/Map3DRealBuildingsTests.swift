@@ -480,4 +480,441 @@ final class Map3DRealBuildingsTests: XCTestCase {
         XCTAssertGreaterThan(pitched, 50, "\(pitched) of 300")
         XCTAssertLessThan(pitched, 140, "\(pitched) of 300")
     }
+
+    // MARK: - Landmark clearance (decision 2499)
+
+    private static func tileWorld(_ area: CityTileArea, frame: RealWorldFrame) -> (CityTileArea.Point) -> (x: Double, y: Double) {
+        let phi = area.latitude * .pi / 180
+        let metresPerLatitude = 111_132.954 - 559.822 * cos(2 * phi) + 1.175 * cos(4 * phi)
+        let metresPerLongitude = 111_412.84 * cos(phi) - 93.5 * cos(3 * phi)
+        return { point in
+            frame.worldPosition(latitude: area.latitude - Double(point.z) / metresPerLatitude,
+                                longitude: area.longitude + Double(point.x) / metresPerLongitude)
+        }
+    }
+
+    private static func meshTriangles(_ builder: Map3DScene.Builder, target: Map3DScene.Builder.Target) -> Int {
+        let meshes = target == .far ? builder.farMeshes : builder.nearMeshes
+        return meshes.values.reduce(0) { $0 + $1.triangleCount }
+    }
+
+    private static func isBlockedByLandmark(_ building: CityTileArea.Building, world: (CityTileArea.Point) -> (x: Double, y: Double),
+                                            in builder: Map3DScene.Builder) -> Bool {
+        for polygon in building.polygons {
+            guard let polyPoints = polygon.first, !polyPoints.isEmpty else { continue }
+            let worldPoints = polyPoints.map(world)
+            let outline = worldPoints.map { builder.point(x: $0.x, y: $0.y, height: 0) }
+            if builder.keptByLandmark(outline: outline) { continue }
+            let polyMiddle = builder.point(
+                x: worldPoints.reduce(0) { $0 + $1.x } / Double(worldPoints.count),
+                y: worldPoints.reduce(0) { $0 + $1.y } / Double(worldPoints.count),
+                height: 0)
+            if builder.underLandmark(polyMiddle) || builder.underLandmark(outline: outline) { return true }
+        }
+        return false
+    }
+
+    /// Decision 2499: the Taichung East District twin shopping centre stands
+    /// inside `taichung`'s ±750 m `CityTileArea`. None of the old city-tile
+    /// buildings overlapping the landmark (near or far) or their floating
+    /// wall signs may be drawn, while neighbouring street blocks stay intact
+    /// and suppressed cells stay marked `kept` in `RealCover`.
+    func testTaichungEastTwinMallClearsOverlappingCityTileBuildingsAndSigns() throws {
+        let area = try Self.area("taichung")
+        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: Map3DTaichungEastTwinMall.latitude,
+                                             longitudeDegrees: Map3DTaichungEastTwinMall.longitude))
+        let world = GameWorld.newGame(anchor: anchor)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let m = Double(WorldCoordinate.unitsPerMetre), half = 500 * m
+        let region = WorldRegion(minX: frame.middleX - half, minY: frame.middleY - half,
+                                 maxX: frame.middleX + half, maxY: frame.middleY + half)
+        let worldPoint = Self.tileWorld(area, frame: frame)
+
+        var withLandmarks = Map3DScene.Builder(originX: frame.middleX, originY: frame.middleY, region: region, world: world)
+        let built = withLandmarks.addHongKongLandmarks(frame: frame, snapshot: world.railwaySnapshot())
+        XCTAssertTrue(built.contains(Map3DTaichungEastTwinMall.registration.id), "twin mall must stand")
+        let bare = Map3DScene.Builder(originX: frame.middleX, originY: frame.middleY, region: region, world: world)
+
+        var overlapped = 0, leakedNear = 0, leakedFar = 0
+        var neighboursExpected = 0, neighboursDrawnNear = 0, neighboursDrawnFar = 0
+        var suppressedCells = Set<Map3DScene.ChunkKey>()
+        let cell = Double(Land.cellLength)
+
+        for building in area.buildings {
+            let points = building.polygons.flatMap { ($0.first ?? []).map(worldPoint) }
+            guard !points.isEmpty else { continue }
+            let mid = (x: points.reduce(0) { $0 + $1.x } / Double(points.count), y: points.reduce(0) { $0 + $1.y } / Double(points.count))
+            let sceneMid = withLandmarks.point(x: mid.x, y: mid.y, height: 0)
+            guard hypot(sceneMid.x, sceneMid.z) <= 350 else { continue }
+            let single = CityTileArea(id: area.id, longitude: area.longitude, latitude: area.latitude,
+                                      minX: area.minX, maxX: area.maxX, minZ: area.minZ, maxZ: area.maxZ,
+                                      buildings: [building], signs: [])
+            var bareNear = bare
+            bareNear.target = .near
+            bareNear.addRealBuildings([single], frame: frame, clearOf: [])
+            guard Self.meshTriangles(bareNear, target: .near) > 0 else { continue }
+
+            var lmNear = withLandmarks, lmFar = withLandmarks
+            lmNear.target = .near
+            lmFar.target = .far
+            let baseNear = Self.meshTriangles(lmNear, target: .near), baseFar = Self.meshTriangles(lmFar, target: .far)
+            lmNear.addRealBuildings([single], frame: frame, clearOf: [])
+            lmFar.addRealBuildings([single], frame: frame, clearOf: [])
+            let addedNear = Self.meshTriangles(lmNear, target: .near) - baseNear
+            let addedFar = Self.meshTriangles(lmFar, target: .far) - baseFar
+
+            if Self.isBlockedByLandmark(building, world: worldPoint, in: withLandmarks) {
+                overlapped += 1
+                if addedNear > 0 { leakedNear += 1 }
+                if addedFar > 0 { leakedFar += 1 }
+                for poly in building.polygons {
+                    let ring = (poly.first ?? []).map(worldPoint)
+                    guard let minX = ring.map(\.x).min(), let maxX = ring.map(\.x).max(),
+                          let minY = ring.map(\.y).min(), let maxY = ring.map(\.y).max() else { continue }
+                    for row in Int((minY / cell).rounded(.down))...Int((maxY / cell).rounded(.down)) {
+                        for col in Int((minX / cell).rounded(.down))...Int((maxX / cell).rounded(.down)) {
+                            suppressedCells.insert(Map3DScene.ChunkKey(column: col, row: row))
+                        }
+                    }
+                }
+            } else {
+                neighboursExpected += 1
+                if addedNear > 0 { neighboursDrawnNear += 1 }
+                if addedFar > 0 { neighboursDrawnFar += 1 }
+            }
+        }
+
+        // Full area pass: check signs and RealCover `.kept` semantics.
+        var fullBare = bare
+        fullBare.target = .near
+        fullBare.addRealBuildings([area], frame: frame, clearOf: [])
+        let bareSigns = fullBare.signs.values.flatMap { $0 }
+        let bareSignsUnder = bareSigns.filter { withLandmarks.underLandmark(Map3DPoint($0.centre.x, 0, $0.centre.z)) }.count
+
+        var fullWithLandmarks = withLandmarks
+        fullWithLandmarks.target = .near
+        let standing = fullWithLandmarks.addRealBuildings([area], frame: frame, clearOf: [])
+        let afterSigns = fullWithLandmarks.signs.values.flatMap { $0 }
+        let afterSignsUnder = afterSigns.filter { withLandmarks.underLandmark(Map3DPoint($0.centre.x, 0, $0.centre.z)) }.count
+        let afterSignsOutside = afterSigns.count - afterSignsUnder
+
+        print("DECISION-2499 EastTwinMall: overlapped=\(overlapped), leakedNear=\(leakedNear), leakedFar=\(leakedFar), "
+              + "neighbours=\(neighboursDrawnNear)/\(neighboursExpected) near \(neighboursDrawnFar)/\(neighboursExpected) far, "
+              + "signsUnder bare=\(bareSignsUnder) -> after=\(afterSignsUnder), signsOutside=\(afterSignsOutside)")
+
+        XCTAssertGreaterThan(overlapped, 0, "fixture must contain city-tile buildings overlapping the twin mall")
+        XCTAssertEqual(leakedNear, 0, "no overlapping city-tile building may be drawn near")
+        XCTAssertEqual(leakedFar, 0, "no overlapping city-tile building may be drawn far")
+        XCTAssertGreaterThan(neighboursExpected, 20)
+        XCTAssertEqual(neighboursDrawnNear, neighboursExpected, "all legitimate neighbours must stay drawn near")
+        XCTAssertEqual(neighboursDrawnFar, neighboursExpected, "all legitimate neighbours must stay drawn far")
+        XCTAssertGreaterThan(bareSignsUnder, 0, "fixture must contain city-tile signs inside the twin mall")
+        XCTAssertEqual(afterSignsUnder, 0, "no floating city-tile sign may be hung inside the twin mall")
+        XCTAssertGreaterThan(afterSignsOutside, 0, "surrounding street signs must stay")
+
+        // RealCover `.kept` semantics: cells of landmark-suppressed buildings
+        // stay in `standing` and `tileCover.kept`, so `thinlyBuilt` never
+        // fills the landmark footprint with street-frontage houses.
+        XCTAssertFalse(suppressedCells.isEmpty)
+        XCTAssertTrue(suppressedCells.isSubset(of: standing))
+        XCTAssertTrue(suppressedCells.isSubset(of: fullWithLandmarks.state.realCover.tileCover.kept))
+        XCTAssertTrue(fullWithLandmarks.thinlyBuilt(but: []).isDisjoint(with: suppressedCells))
+    }
+
+    /// Decision 2499: every registered landmark inside `taichung` and
+    /// `kaohsiung`'s `CityTileArea` clears overlapping city-tile buildings
+    /// (near and far) and their floating wall signs, while preserving every
+    /// legitimate neighbouring building and street sign.
+    func testAllTaichungAndKaohsiungRegisteredLandmarksClearCityTileBuildingsAndSigns() throws {
+        let cases: [(id: String, lat: Double, lon: Double, required: [String])] = [
+            ("taichung", 24.1371, 120.6869, [
+                Map3DTaichungEastTwinMall.registration.id,
+                Map3DTaichungSugarFactory.registration.id,
+            ]),
+            ("kaohsiung", 22.6394, 120.3024, [
+                Map3DKaohsiungNewStation.registration.id,
+                Map3DKaohsiungOldStation.registration.id,
+            ]),
+        ]
+
+        for entry in cases {
+            let area = try Self.area(entry.id)
+            let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: entry.lat, longitudeDegrees: entry.lon))
+            let world = GameWorld.newGame(anchor: anchor)
+            let frame = try XCTUnwrap(RealWorldFrame(world: world))
+            let m = Double(WorldCoordinate.unitsPerMetre), half = 950 * m
+            let region = WorldRegion(minX: frame.middleX - half, minY: frame.middleY - half,
+                                     maxX: frame.middleX + half, maxY: frame.middleY + half)
+            let worldPoint = Self.tileWorld(area, frame: frame)
+
+            var withLandmarks = Map3DScene.Builder(originX: frame.middleX, originY: frame.middleY, region: region, world: world)
+            let built = withLandmarks.addHongKongLandmarks(frame: frame, snapshot: world.railwaySnapshot())
+            for req in entry.required {
+                XCTAssertTrue(built.contains(req), "\(entry.id): expected \(req) to stand; built=\(built.sorted())")
+            }
+            let bare = Map3DScene.Builder(originX: frame.middleX, originY: frame.middleY, region: region, world: world)
+
+            var overlapped = 0, leakedNear = 0, leakedFar = 0
+            var keptTotal = 0, keptDrawnNear = 0, keptDrawnFar = 0
+
+            for building in area.buildings {
+                let single = CityTileArea(id: area.id, longitude: area.longitude, latitude: area.latitude,
+                                          minX: area.minX, maxX: area.maxX, minZ: area.minZ, maxZ: area.maxZ,
+                                          buildings: [building], signs: [])
+                var bareNear = bare
+                bareNear.target = .near
+                bareNear.addRealBuildings([single], frame: frame, clearOf: [])
+                guard Self.meshTriangles(bareNear, target: .near) > 0 else { continue }
+
+                var lmNear = withLandmarks, lmFar = withLandmarks
+                lmNear.target = .near
+                lmFar.target = .far
+                let baseNear = Self.meshTriangles(lmNear, target: .near), baseFar = Self.meshTriangles(lmFar, target: .far)
+                lmNear.addRealBuildings([single], frame: frame, clearOf: [])
+                lmFar.addRealBuildings([single], frame: frame, clearOf: [])
+                let addedNear = Self.meshTriangles(lmNear, target: .near) - baseNear
+                let addedFar = Self.meshTriangles(lmFar, target: .far) - baseFar
+
+                if Self.isBlockedByLandmark(building, world: worldPoint, in: withLandmarks) {
+                    overlapped += 1
+                    if addedNear > 0 { leakedNear += 1 }
+                    if addedFar > 0 { leakedFar += 1 }
+                } else {
+                    keptTotal += 1
+                    if addedNear > 0 { keptDrawnNear += 1 }
+                    if addedFar > 0 { keptDrawnFar += 1 }
+                }
+            }
+
+            var fullBare = bare
+            fullBare.target = .near
+            fullBare.addRealBuildings([area], frame: frame, clearOf: [])
+            let bareSignsUnder = fullBare.signs.values.flatMap { $0 }
+                .filter { withLandmarks.underLandmark(Map3DPoint($0.centre.x, 0, $0.centre.z)) }.count
+
+            var fullLM = withLandmarks
+            fullLM.target = .near
+            fullLM.addRealBuildings([area], frame: frame, clearOf: [])
+            let allSigns = fullLM.signs.values.flatMap { $0 }
+            let afterSignsUnder = allSigns.filter { withLandmarks.underLandmark(Map3DPoint($0.centre.x, 0, $0.centre.z)) }.count
+
+            print("DECISION-2499 \(entry.id): built=\(built.sorted()), overlapped=\(overlapped), "
+                  + "leakedNear=\(leakedNear), leakedFar=\(leakedFar), legal=\(keptDrawnNear)/\(keptTotal), "
+                  + "signsUnder bare=\(bareSignsUnder) -> after=\(afterSignsUnder), signsTotal=\(allSigns.count)")
+
+            XCTAssertGreaterThan(overlapped, 0, entry.id)
+            XCTAssertEqual(leakedNear, 0, "\(entry.id): overlapping buildings leaked near")
+            XCTAssertEqual(leakedFar, 0, "\(entry.id): overlapping buildings leaked far")
+            XCTAssertGreaterThan(keptTotal, 500, entry.id)
+            XCTAssertEqual(keptDrawnNear, keptTotal, "\(entry.id): legal neighbours dropped near")
+            XCTAssertEqual(keptDrawnFar, keptTotal, "\(entry.id): legal neighbours dropped far")
+            XCTAssertEqual(afterSignsUnder, 0, "\(entry.id): floating signs left under landmarks")
+            XCTAssertGreaterThan(allSigns.count, 50, "\(entry.id): street signs outside landmarks must stay")
+        }
+    }
+
+    /// Decision 2499: unit coverage for `keptByLandmark`, `replacedPlots`
+    /// (including Decision 879 `RealCover` semantics), and multi-polygon
+    /// `CityTileArea` buildings.
+    func testCityTileBuildingsRespectKeptByLandmarkReplacedPlotsAndMultiPolygons() throws {
+        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 24.1371, longitudeDegrees: 120.6869))
+        let world = GameWorld.newGame(anchor: anchor)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let m = Double(WorldCoordinate.unitsPerMetre), half = 300 * m
+        let region = WorldRegion(minX: frame.middleX - half, minY: frame.middleY - half,
+                                 maxX: frame.middleX + half, maxY: frame.middleY + half)
+
+        func square(cx: Float, cz: Float, halfSize: Float = 8) -> [[CityTileArea.Point]] {
+            [[
+                CityTileArea.Point(x: cx - halfSize, z: cz - halfSize),
+                CityTileArea.Point(x: cx + halfSize, z: cz - halfSize),
+                CityTileArea.Point(x: cx + halfSize, z: cz + halfSize),
+                CityTileArea.Point(x: cx - halfSize, z: cz + halfSize),
+            ]]
+        }
+
+        func makeBuilder() -> Map3DScene.Builder {
+            Map3DScene.Builder(originX: frame.middleX, originY: frame.middleY, region: region, world: world)
+        }
+
+        func landmarkPlan(cx: Float, cz: Float, size: Float = 24) -> LandmarkPlan {
+            var mesh = Map3DMesh()
+            mesh.addBox(base: Map3DPoint(cx, 0, cz), length: size, width: size, height: 10, top: 0xFFFFFF, side: 0xFFFFFF)
+            return LandmarkPlan(mesh)
+        }
+
+        // 1. `keptByLandmark` preserves both the building and its wall sign.
+        do {
+            let building = CityTileArea.Building(usage: 413, storeys: 4, base: 0, height: 13, polygons: [square(cx: 0, cz: 0)])
+            let sign = CityTileArea.Sign(style: 0, colour: 2, x: 0, y: 3, z: 8.12, nx: 0, nz: 1, width: 3, height: 1, text: "咖啡")
+            let area = CityTileArea(id: "kept", longitude: anchor.longitudeDegrees, latitude: anchor.latitudeDegrees,
+                                    minX: -100, maxX: 100, minZ: -100, maxZ: 100, buildings: [building], signs: [sign])
+
+            var blocked = makeBuilder()
+            blocked.state.landmarks.landmarkPlans = [landmarkPlan(cx: 0, cz: 0)]
+            blocked.target = .near
+            blocked.addRealBuildings([area], frame: frame, clearOf: [])
+            XCTAssertEqual(Self.meshTriangles(blocked, target: .near), 0, "without keeps, building is suppressed")
+            XCTAssertTrue(blocked.signs.values.flatMap { $0 }.isEmpty, "without keeps, wall sign is suppressed")
+
+            var kept = makeBuilder()
+            kept.state.landmarks.landmarkPlans = [landmarkPlan(cx: 0, cz: 0)]
+            kept.state.landmarks.keptSpots = [Map3DPoint(0, 0, 0)]
+            kept.target = .near
+            kept.addRealBuildings([area], frame: frame, clearOf: [])
+            XCTAssertGreaterThan(Self.meshTriangles(kept, target: .near), 0, "with keeps, building stays drawn")
+            XCTAssertEqual(kept.signs.values.flatMap { $0 }.count, 1, "with keeps, wall sign on kept building stays")
+        }
+
+        // 2. `replacedPlots` suppresses the building and its sign, but counts
+        //    its cells as built (`share`, not `kept`), matching Decision 879.
+        do {
+            let building = CityTileArea.Building(usage: 413, storeys: 3, base: 0, height: 10, polygons: [square(cx: 40, cz: 0)])
+            let sign = CityTileArea.Sign(style: 0, colour: 2, x: 40, y: 3, z: 8.12, nx: 0, nz: 1, width: 3, height: 1, text: "書店")
+            let area = CityTileArea(id: "replaced", longitude: anchor.longitudeDegrees, latitude: anchor.latitudeDegrees,
+                                    minX: -100, maxX: 100, minZ: -100, maxZ: 100, buildings: [building], signs: [sign])
+
+            var builder = makeBuilder()
+            builder.state.landmarks.replacedPlots = [.init(minX: 30, minZ: -10, maxX: 50, maxZ: 10)]
+            builder.target = .near
+            let standing = builder.addRealBuildings([area], frame: frame, clearOf: [])
+            XCTAssertEqual(Self.meshTriangles(builder, target: .near), 0, "replaced building must not be drawn")
+            XCTAssertTrue(builder.signs.values.flatMap { $0 }.isEmpty, "sign on replaced building must not be hung")
+            XCTAssertFalse(standing.isEmpty)
+            XCTAssertTrue(builder.state.realCover.tileCover.kept.isEmpty, "replaced plot counts as built, not kept")
+            XCTAssertFalse(builder.state.realCover.tileCover.share.isEmpty, "replaced plot records cover share")
+        }
+
+        // 3. Multi-polygon building: landmark on second polygon suppresses it
+        //    even though overall centroid and first polygon are clear.
+        do {
+            let multi = CityTileArea.Building(usage: 414, storeys: 6, base: 0, height: 20,
+                                              polygons: [square(cx: -60, cz: 0), square(cx: 60, cz: 0)])
+            let signOnClearWing = CityTileArea.Sign(style: 0, colour: 2, x: -60, y: 3, z: 8.12, nx: 0, nz: 1, width: 3, height: 1, text: "麵店")
+            let area = CityTileArea(id: "multi", longitude: anchor.longitudeDegrees, latitude: anchor.latitudeDegrees,
+                                    minX: -100, maxX: 100, minZ: -100, maxZ: 100, buildings: [multi], signs: [signOnClearWing])
+
+            var blocked = makeBuilder()
+            blocked.state.landmarks.landmarkPlans = [landmarkPlan(cx: 60, cz: 0)]
+            blocked.target = .near
+            let standing = blocked.addRealBuildings([area], frame: frame, clearOf: [])
+            XCTAssertEqual(Self.meshTriangles(blocked, target: .near), 0, "second polygon under landmark suppresses building")
+            XCTAssertTrue(blocked.signs.values.flatMap { $0 }.isEmpty, "sign on suppressed multi-polygon building is also cleared")
+            XCTAssertTrue(standing.isSubset(of: blocked.state.realCover.tileCover.kept))
+
+            var replaced = makeBuilder()
+            replaced.state.landmarks.replacedPlots = [.init(minX: 50, minZ: -10, maxX: 70, maxZ: 10)]
+            replaced.target = .near
+            replaced.addRealBuildings([area], frame: frame, clearOf: [])
+            XCTAssertEqual(Self.meshTriangles(replaced, target: .near), 0, "second polygon in replacedPlots suppresses building")
+            XCTAssertTrue(replaced.state.realCover.tileCover.kept.isEmpty)
+
+            var kept = makeBuilder()
+            kept.state.landmarks.landmarkPlans = [landmarkPlan(cx: 60, cz: 0)]
+            kept.state.landmarks.keptSpots = [Map3DPoint(60, 0, 0)]
+            kept.target = .near
+            kept.addRealBuildings([area], frame: frame, clearOf: [])
+            XCTAssertGreaterThan(Self.meshTriangles(kept, target: .near), 0, "kept second polygon keeps multi-polygon building")
+        }
+    }
+
+    /// Decision 2499: `addAirportBuildings` (used when `footprintTiles == nil`)
+    /// also yields to registered airport landmarks (such as Taichung
+    /// International Airport RMQ) and `replacedPlots`, while keeping clear
+    /// hangars and `keptByLandmark` buildings.
+    func testAirportBuildingsClearUnderLandmarkAndReplacedPlots() throws {
+        let land = try RealNoBuildLand(data: Data(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Resources/RealWorld/taiwan_no_build.json")))
+        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: Map3DTaichungAirport.latitude,
+                                             longitudeDegrees: Map3DTaichungAirport.longitude))
+        let world = GameWorld.newGame(anchor: anchor)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let m = Double(WorldCoordinate.unitsPerMetre), half = 600 * m
+        let region = WorldRegion(minX: frame.middleX - half, minY: frame.middleY - half,
+                                 maxX: frame.middleX + half, maxY: frame.middleY + half)
+
+        var withLandmarks = Map3DScene.Builder(originX: frame.middleX, originY: frame.middleY, region: region, world: world)
+        withLandmarks.prepareNoBuild(land, frame: frame)
+        let built = withLandmarks.addHongKongLandmarks(frame: frame, snapshot: world.railwaySnapshot())
+        XCTAssertTrue(built.contains(Map3DTaichungAirport.registration.id), "Taichung Airport RMQ landmark must stand")
+
+        var bare = Map3DScene.Builder(originX: frame.middleX, originY: frame.middleY, region: region, world: world)
+        bare.prepareNoBuild(land, frame: frame)
+
+        var overlapped = 0, leakedNear = 0, leakedFar = 0
+        var outsideExpected = 0, outsideDrawnNear = 0, outsideDrawnFar = 0
+
+        for building in land.buildings {
+            let places = building.ring.map { frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude) }
+            guard !places.isEmpty else { continue }
+            let middle = (x: places.reduce(0) { $0 + $1.x } / Double(places.count), y: places.reduce(0) { $0 + $1.y } / Double(places.count))
+            guard withLandmarks.contains(x: middle.x, y: middle.y) else { continue }
+            let single = RealNoBuildLand(areas: land.areas, buildings: [building])
+
+            var bareNear = bare
+            bareNear.target = .near
+            bareNear.addAirportBuildings(single, frame: frame, clearOf: [])
+            guard Self.meshTriangles(bareNear, target: .near) > 0 else { continue }
+
+            let ring = places.map { withLandmarks.point(x: $0.x, y: $0.y, height: 0) }
+            let spot = withLandmarks.point(x: middle.x, y: middle.y, height: 0)
+            let blocked = !withLandmarks.keptByLandmark(outline: ring)
+                && (withLandmarks.underLandmark(spot) || withLandmarks.underLandmark(outline: ring))
+
+            var lmNear = withLandmarks, lmFar = withLandmarks
+            lmNear.target = .near
+            lmFar.target = .far
+            let baseNear = Self.meshTriangles(lmNear, target: .near), baseFar = Self.meshTriangles(lmFar, target: .far)
+            lmNear.addAirportBuildings(single, frame: frame, clearOf: [])
+            lmFar.addAirportBuildings(single, frame: frame, clearOf: [])
+            let addedNear = Self.meshTriangles(lmNear, target: .near) - baseNear
+            let addedFar = Self.meshTriangles(lmFar, target: .far) - baseFar
+
+            if blocked {
+                overlapped += 1
+                if addedNear > 0 { leakedNear += 1 }
+                if addedFar > 0 { leakedFar += 1 }
+            } else {
+                outsideExpected += 1
+                if addedNear > 0 { outsideDrawnNear += 1 }
+                if addedFar > 0 { outsideDrawnFar += 1 }
+            }
+        }
+
+        print("DECISION-2499 RMQ airport buildings: overlapped=\(overlapped), leakedNear=\(leakedNear), leakedFar=\(leakedFar), "
+              + "outside=\(outsideDrawnNear)/\(outsideExpected) near \(outsideDrawnFar)/\(outsideExpected) far")
+
+        XCTAssertGreaterThan(overlapped, 0, "taiwan_no_build.json must have terminal buildings overlapping RMQ")
+        XCTAssertEqual(leakedNear, 0, "no overlapping airport building may be drawn near")
+        XCTAssertEqual(leakedFar, 0, "no overlapping airport building may be drawn far")
+        XCTAssertGreaterThan(outsideExpected, 0, "clear hangars near RMQ must remain")
+        XCTAssertEqual(outsideDrawnNear, outsideExpected)
+        XCTAssertEqual(outsideDrawnFar, outsideExpected)
+
+        // Synthetic replacedPlots & keptByLandmark check on `addAirportBuildings`.
+        if let sample = land.buildings.first(where: { b in
+            let ps = b.ring.map { frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude) }
+            let mid = (x: ps.reduce(0) { $0 + $1.x } / Double(ps.count), y: ps.reduce(0) { $0 + $1.y } / Double(ps.count))
+            guard bare.contains(x: mid.x, y: mid.y) else { return false }
+            let ring = ps.map { bare.point(x: $0.x, y: $0.y, height: 0) }
+            let spot = bare.point(x: mid.x, y: mid.y, height: 0)
+            return withLandmarks.underLandmark(spot) || withLandmarks.underLandmark(outline: ring)
+        }) {
+            let single = RealNoBuildLand(areas: land.areas, buildings: [sample])
+            let ps = sample.ring.map { frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude) }
+            let spot = bare.point(x: ps.reduce(0) { $0 + $1.x } / Double(ps.count), y: ps.reduce(0) { $0 + $1.y } / Double(ps.count), height: 0)
+
+            var replaced = bare
+            replaced.state.landmarks.replacedPlots = [.init(minX: spot.x - 10, minZ: spot.z - 10, maxX: spot.x + 10, maxZ: spot.z + 10)]
+            replaced.target = .near
+            replaced.addAirportBuildings(single, frame: frame, clearOf: [])
+            XCTAssertEqual(Self.meshTriangles(replaced, target: .near), 0, "replacedPlots suppresses airport building")
+
+            var kept = withLandmarks
+            kept.state.landmarks.keptSpots.append(spot)
+            kept.target = .near
+            let base = Self.meshTriangles(kept, target: .near)
+            kept.addAirportBuildings(single, frame: frame, clearOf: [])
+            XCTAssertGreaterThan(Self.meshTriangles(kept, target: .near), base, "keptByLandmark preserves airport building")
+        }
+    }
 }

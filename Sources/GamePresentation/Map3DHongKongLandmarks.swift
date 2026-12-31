@@ -441,6 +441,12 @@ extension Map3DScene.Builder {
         let ring = outline.map { (x: Double($0.x), y: Double($0.z)) }
         return state.landmarks.keptSpots.contains { Map3DOceanParkRides.contains(ring, x: Double($0.x), y: Double($0.z)) }
     }
+
+    /// Decision 879 / 2499: whether scene point `spot` stands inside a
+    /// landmark's ``LandmarkState/replacedPlots`` square.
+    func inReplacedPlot(_ spot: Map3DPoint) -> Bool {
+        state.landmarks.replacedPlots.contains { $0.minX <= spot.x && spot.x <= $0.maxX && $0.minZ <= spot.z && spot.z <= $0.maxZ }
+    }
 }
 
 /// OLD-PORT-AUDIT: the ground a placed landmark's model covers, seen from
