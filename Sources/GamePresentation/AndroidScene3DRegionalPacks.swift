@@ -394,12 +394,9 @@ public enum AndroidScene3DRegionalPacks {
             guard landmarks.contains(where: { $0.anchor.name == beacon.id }), let mesh = Map3DSkylineBeacons.farMesh(beacon.id) else { return nil }
             return AndroidScene3DPack.Entry(name: skylinePrefix + beacon.id, vertices: mesh.vertices, indices: mesh.indices)
         }
-        for key in trainKeys(of: region) {
-            guard let set = trainSet(key) else { continue }
-            for model in set.models() where !model.vertices.isEmpty {
-                entries.append(AndroidScene3DPack.trainEntry(named: model.name, model: model))
-            }
-        }
+        let cars = trainKeys(of: region).flatMap { trainSet($0)?.models() ?? [] }.filter { !$0.vertices.isEmpty }
+        // Decision 2481: each car's shade worked out on whichever core is free.
+        entries += Map3DParallel.map(cars.count) { AndroidScene3DPack.trainEntry(named: cars[$0].name, model: cars[$0]) }
         return (entries, landmarks.map(\.anchor))
     }
 
@@ -415,7 +412,7 @@ public enum AndroidScene3DRegionalPacks {
     /// What the region's pack holds.
     public static func manifest(for region: AndroidScene3DRegionPack, world: GameWorld? = nil) -> PackManifest {
         let (entries, anchors) = contents(of: region, world: world)
-        let data = region == .taipei ? encode(region, world: world) : AndroidScene3DPack.encode(entries)
+        let meshes = AndroidScene3DPack.packed(entries)
         return PackManifest(
             region: region,
             fileName: region.fileName,
@@ -423,8 +420,8 @@ public enum AndroidScene3DRegionalPacks {
             trainMeshNames: entries.filter { $0.defaultSurface == trainSurface }.map(\.name),
             skylineMeshNames: entries.map(\.name).filter { $0.hasPrefix(skylinePrefix) },
             anchors: anchors,
-            totalVertices: entries.reduce(0) { $0 + $1.vertices.count },
-            totalTriangles: entries.reduce(0) { $0 + $1.indices.count / 3 },
-            byteCount: data.count)
+            totalVertices: meshes.reduce(0) { $0 + $1.vertices.count },
+            totalTriangles: meshes.reduce(0) { $0 + $1.indices.count / 3 },
+            byteCount: AndroidScene3DPack.encode(meshes: meshes).count)
     }
 }

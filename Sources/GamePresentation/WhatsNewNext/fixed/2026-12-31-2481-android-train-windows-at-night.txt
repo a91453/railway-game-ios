@@ -1,0 +1,2 @@
+en: On Android, the windows of the EMU500, the Kaohsiung Metro, the Taipei Metro's high-capacity trains and others now light up at night.
+zh: Android 版的 EMU500、高雄捷運、臺北捷運高運量列車等，夜裡車窗會亮了。
