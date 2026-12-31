@@ -146,6 +146,7 @@ Light rail and tram street crossings no longer have railway barriers and bells, 
 Light rail stops on the 3D map have new low platforms, canopies and glass screens, and both tracks of Kaohsiung's light rail loop now run on grass.	3DマップのLRT駅に低床ホーム・屋根・ガラス風除けが付き、高雄LRT環状線は内外両線とも芝生軌道になりました。
 Light, like a printed route map.	明るい配色。印刷された路線図のように。
 Lihpao Racing Park	麗宝サーキット
+Lilin Station on Taiwan Railway's Taichung line and the Taichung Metro's Sihwei Elementary School and Nantun stations have their own 3D models: folded screens under a long roof, a raised silver roof with amber fins, and a waving yellow band.	台鉄の栗林駅と、台中MRTの四維小学校駅・南屯駅が専用の3Dモデルになりました。長い屋根の下の折れ板スクリーン、銀色の屋根と琥珀色のフィン、波打つ黄色い帯が見られます。
 Limit {0}	制限 {0}
 Limited budget	予算不足
 Limited express	特急
@@ -929,6 +930,7 @@ On	オン
 On 3D streets, cars queue at red lights, and in Taiwan scooters wait in their own box at the front.	3D の街路で車が赤信号で列を作り、台湾ではバイクが前方の二段停止枠で待つようになりました。
 On Android's 3D map, water ripples, street-light glows and the map's edge no longer slide as the camera moves.	Android の 3D マップで、水面の波紋や街灯の光、マップの端がカメラと一緒に動かなくなりました。
 On Android, a station can now have shops: build a convenience store in the station panel, upgrade it to an arcade and a mall, or demolish it.	Android版で駅に店舗を出せるようになりました。駅のパネルでコンビニを建て、駅ナカ商店街、駅ビルへとアップグレードでき、解体もできます。
+On Android, the windows of the EMU500, the Kaohsiung Metro, the Taipei Metro's high-capacity trains and others now light up at night.	Android版で、EMU500や高雄MRT、台北MRTの高運量電車などの窓に、夜になると明かりがつくようになりました。
 On Current Map	現在のマップ内
 On Fukuoka and Kyushu’s 3D map, how the roads rise and fall along the hills.	福岡・九州の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Fukuoka’s map, how many passengers and flights each of these airports has in a day.	福岡の地図で、これらの空港それぞれの1日の旅客数と便数。

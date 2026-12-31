@@ -635,6 +635,87 @@ final class Map3DSceneRebuildTests: XCTestCase {
         assertSame(rebuiltBack, clean, allowing: ["close"])
     }
 
+    /// Decision 2489: on real terrain with surveyed grounds
+    /// (`Map3DTaichungSugarFactory.ground` and `Map3DLevelledGround`), laying
+    /// or removing track shifts held ground corners and road beds inside the
+    /// rebuilt chunks; incremental rebuilds must re-evaluate the affected
+    /// roads' lanes and sidewalks (including long roads crossing the rebuilt
+    /// chunk boundary) to match a whole-scene build, and restore them cleanly
+    /// when the track is taken up again.
+    func testIncrementalRebuildUpdatesStreetLifeOnRealTerrainAndSurveyedGround() throws {
+        let resources = Map3DRealTrainsTests.resources
+        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 24.1372, longitudeDegrees: 120.6869))
+        let startFrame = RealWorldFrame(anchor: anchor, bounds: GameWorld.newGameBounds)
+        let water = try WaterGrid(data: Data(contentsOf: resources.appendingPathComponent("RealWorld/taiwan_water.json"), options: .alwaysMapped))
+        let heights = try HeightGrid(data: Data(contentsOf: resources.appendingPathComponent("RealWorld/taiwan_heights.dat"), options: .alwaysMapped))
+        let tiles = try BaseMapTiles(data: Data(contentsOf: resources.appendingPathComponent("BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
+        var start = GameWorld.newGame(anchor: anchor, water: water.cells(frame: startFrame, bounds: GameWorld.newGameBounds))
+        try start.mapGround()
+        let frame = try XCTUnwrap(RealWorldFrame(world: start))
+        let at = frame.worldPosition(latitude: 24.1372, longitude: 120.6869)
+        let origin = (x: at.x.rounded(), y: at.y.rounded())
+        let grid = Map3DStreaming(originX: origin.x, originY: origin.y, map: WorldRegion(bounds: start.bounds))
+        let region = try XCTUnwrap(grid.region(of: [Key(column: -2, row: -2), Key(column: 2, row: 2)]))
+
+        @Sendable func scene(of world: GameWorld) -> Map3DScene {
+            Map3DScene(world: world, snapshot: world.railwaySnapshot(), skyline: CitySkyline(world: world),
+                       frame: (region, origin.x, origin.y), baseMap: tiles, cityTiles: [], heights: heights,
+                       lineBands: nil, railways: nil, temples: nil, water: water)
+        }
+        @Sendable func rebuilt(_ keys: Set<Key>, of old: Map3DScene, for world: GameWorld) -> Map3DScene {
+            Map3DScene(rebuilding: keys, of: old, world: world, snapshot: world.railwaySnapshot(),
+                       skyline: CitySkyline(world: world), baseMap: tiles, cityTiles: [], heights: heights,
+                       lineBands: nil, railways: nil, temples: nil, water: water)
+        }
+
+        let pA = PlanPoint(x: Int64(at.x) + 460 * metre, y: Int64(at.y) - 240 * metre)
+        let pB = PlanPoint(x: Int64(at.x) + 680 * metre, y: Int64(at.y) - 240 * metre)
+        try start.readGround(under: [pA, pB], from: heights)
+        let clean = scene(of: start)
+        var laid = start
+        // An elevated track ~180 m north of the Imperial Sugar Factory's
+        // surveyed ground: its held cells snap neighbouring corners between
+        // levelled and raw terrain heights.
+        let zA = (laid.groundHeight(at: pA) ?? 0) + 10 * metre
+        let zB = (laid.groundHeight(at: pB) ?? 0) + 10 * metre
+        let a = try laid.buildTrackNode(at: WorldCoordinate(x: pA.x, y: pA.y, z: zA))
+        let b = try laid.buildTrackNode(at: WorldCoordinate(x: pB.x, y: pB.y, z: zB))
+        _ = try laid.buildTrackEdge(from: a, to: b, structure: .elevated)
+        let laidWorld = laid
+
+        let laidKeys = Map3DSceneRebuild.keys(
+            round: Map3DSceneRebuild.changes(from: start.railwaySnapshot(), start, to: laidWorld.railwaySnapshot(), laidWorld),
+            in: clean,
+            map: WorldRegion(bounds: laidWorld.bounds)
+        )
+        XCTAssertFalse(laidKeys.isEmpty)
+        XCTAssertLessThan(laidKeys.count, 25 / 2, "\(laidKeys.sorted())")
+
+        let (rebuiltLaid, wholeLaid) = Self.both({ rebuilt(laidKeys, of: clean, for: laidWorld) }, { scene(of: laidWorld) })
+        // Confirm the edit actually moved street-life heights on real terrain
+        // (including at least one lane spanning inside and outside `laidKeys`).
+        let cleanLanes = clean.streetLife.lanes.map(\.path.points)
+        let wholeLanes = wholeLaid.streetLife.lanes.map(\.path.points)
+        XCTAssertNotEqual(cleanLanes, wholeLanes, "expected held ground corners to move nearby street-life heights")
+        let changedIndices = zip(cleanLanes, wholeLanes).enumerated().compactMap { $0.element.0 != $0.element.1 ? $0.offset : nil }
+        XCTAssertTrue(changedIndices.contains { idx in
+            let pts = wholeLaid.streetLife.lanes[idx].path.points
+            let hasIn = pts.contains { laidKeys.contains(grid.key(of: $0)) }
+            let hasOut = pts.contains { !laidKeys.contains(grid.key(of: $0)) }
+            return hasIn && hasOut
+        }, "expected at least one changed lane crossing the rebuilt chunk boundary")
+        assertSame(rebuiltLaid, wholeLaid, allowing: ["close"])
+
+        // Taking the track back up restores street-life heights identically to `clean`.
+        let backKeys = Map3DSceneRebuild.keys(
+            round: Map3DSceneRebuild.changes(from: laid.railwaySnapshot(), laid, to: start.railwaySnapshot(), start),
+            in: rebuiltLaid,
+            map: WorldRegion(bounds: start.bounds)
+        )
+        let rebuiltBack = rebuilt(backKeys, of: rebuiltLaid, for: start)
+        assertSame(rebuiltBack, clean, allowing: ["close"])
+    }
+
     /// Decision 1232: laying tracks that expand `WorldRegion.built(in:)` on a
     /// streaming real-world map (e.g. extending outward from Kokura) must keep
     /// `Map3DSceneRebuild.fits` true instead of invalidating the scene into

@@ -559,6 +559,29 @@ class SfxCueRouter(
             return null
         }
 
+        /**
+         * Decision 2485: edge-triggered warning SFX when an active challenge enters
+         * insolvency countdown, crosses into the critical window (`<= 7` days), or
+         * triggers high-speed (`>= 60x -> 10x`) cash-crisis auto-slowdown.
+         */
+        fun cueForInsolvencyTransition(
+            previous: InsolvencyBannerState?,
+            current: InsolvencyBannerState?,
+        ): GameSfxCue? {
+            if (current == null) return null
+            if (previous == null) return GameSfxCue.WARNING
+            if (!previous.isCritical && current.isCritical) return GameSfxCue.WARNING
+            if (previous.slowdown == null && current.slowdown != null) return GameSfxCue.WARNING
+            return null
+        }
+
+        /** Decision 2485: SFX cue when evaluating a free-play mode switch guard. */
+        fun cueForFreePlaySwitch(check: FreePlaySwitchCheck): GameSfxCue? = when (check) {
+            FreePlaySwitchCheck.Unchanged -> null
+            FreePlaySwitchCheck.Allowed -> GameSfxCue.WHOOSH
+            is FreePlaySwitchCheck.Refused -> GameSfxCue.REFUSED
+        }
+
         /** Picks the followed train's horn voice aligned with iOS `TrainHorn.of(_:)` and [TrainAcoustics]. */
         fun hornForLine(line: LineSummary?, cars: Int): GameSfxCue {
             if (line != null && TrainVariantResolver.mentions(line.name, line.code, STEAM_SCRIPT, STEAM_WORDS)) {
