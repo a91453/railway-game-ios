@@ -526,6 +526,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // their floors, but for the museum's doorsteps and the ledge at the
         // foot of the shopping centre (`Map3DDecision2492LandmarksTests`).
         "fi-landmark-rovaniemi-heritage-museum", "hk-landmark-st-andrews-church", "tw-landmark-taichung-fuxing-mall",
+        // Decision 2498: this measure takes the ground at the middle for its
+        // floor. Lordi Square's site slopes 0.6 m, its paving with it; as the
+        // map draws it the paving is 0.19 m or more over the ground and the
+        // grass everywhere (`Map3DDecision2498SquareTests`).
+        "fi-landmark-lordi-square",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
