@@ -8,8 +8,8 @@ Swift `//` line comments, nested `/* ... */` block comments and string literals
 top-level `struct` / `class` / `enum` / `protocol` / `actor` / `typealias` /
 `func` / `let` / `var` declarations, builds a file-to-file directed symbol
 reference graph, computes Tarjan SCCs, functional-group metrics, leaf outgoing
-transitive closures, the Map3DKit base files' outgoing dependencies (decision
-2501), and literal path-coupling counts across `.github/`, `tools/`,
+transitive closures, what the Map3DKit module's files reach and depend on
+(decisions 2501 and 2508), and literal path-coupling counts across `.github/`, `tools/`,
 `Android/app/src/test/`, and `Tests/`.
 
 Usage:
@@ -35,6 +35,7 @@ EXCLUDED_GP_DIRS = frozenset({"WhatsNewNext"})
 
 GROUP_ORDER: tuple[str, ...] = (
     "GameText",
+    "Map3DKit",
     "GameWhatsNew",
     "CabAnnouncer",
     "AndroidScene3D",
@@ -53,13 +54,22 @@ DISPLAY_LANGUAGE_FILES: tuple[str, ...] = (
     "Translations/DisplayLanguage.swift",
 )
 
-# Decision 2501: the files every 3D model and landmark is built on. They may
-# reach only each other, GameText and pure leaves (files that reference no
-# other GamePresentation file).
-MAP3D_KIT_BASE_FILES: tuple[str, ...] = (
-    "Map3DGeometry.swift",
-    "Map3DLandmarkRegistry.swift",
-    "Map3DPalette.swift",
+# Decision 2508: the files every 3D model and landmark is built on are a module
+# of their own, `Map3DKit` (cut free of the rest by decision 2501). A file in its
+# folder reaches no GamePresentation file outside it, and imports only these.
+MAP3D_KIT_DIR = "Map3DKit/"
+MAP3D_KIT_FILES: tuple[str, ...] = (
+    "Map3DKit/Map3DGeometry.swift",
+    "Map3DKit/Map3DLandmarkParts.swift",
+    "Map3DKit/Map3DLandmarkRegistry.swift",
+    "Map3DKit/Map3DPalette.swift",
+)
+MAP3D_KIT_DEPENDENCIES = frozenset({"Map3DMeshData"})
+MAP3D_KIT_IMPORTS = MAP3D_KIT_DEPENDENCIES | {"Foundation"}
+IMPORT_RE = re.compile(
+    r"^[ \t]*(?:@\w+(?:\([^)]*\))?[ \t]+)*(?:(?:public|package|internal|fileprivate|private)[ \t]+)?"
+    r"import[ \t]+(?:(?:struct|class|enum|protocol|typealias|func|let|var)[ \t]+)?(\w+)",
+    re.MULTILINE,
 )
 
 PATH_COUPLING_ROOTS: tuple[str, ...] = (
@@ -71,6 +81,7 @@ PATH_COUPLING_ROOTS: tuple[str, ...] = (
 
 PATH_COUPLING_PATTERNS: tuple[str, ...] = (
     "Sources/GamePresentation/Translations",
+    "Sources/GamePresentation/Map3DKit",
     "DisplayLanguage.swift",
     "WhatsNew.swift",
     "AndroidScene3D",
@@ -413,6 +424,8 @@ def classify_file(rel_path: str, stripped_code: str) -> str:
     name = rel_path.rsplit("/", 1)[-1]
     if rel_path == "DisplayLanguage.swift" or rel_path.startswith("Translations/"):
         return "GameText"
+    if rel_path.startswith(MAP3D_KIT_DIR):
+        return "Map3DKit"
     if name.startswith("WhatsNew"):
         return "GameWhatsNew"
     if name.startswith(("CabAnnouncer", "CabChime", "CabStationAudio")):
@@ -505,54 +518,68 @@ def outgoing_transitive_closure(
     return sorted(visited - seeds)
 
 
+def map3d_kit_manifest_violations(repo_root: Path) -> list[str]:
+    """What `Package.swift` says of the Map3DKit target that it must not."""
+    manifest = repo_root / "Package.swift"
+    if not manifest.is_file():
+        return []
+    text = re.sub(r"//[^\n]*", "", manifest.read_text(encoding="utf-8"))
+    target = re.search(r'\.target\(\s*name:\s*"Map3DKit"(.*?)(?=\.\w*[tT]arget\(\s*name:|\Z)', text, re.DOTALL)
+    if target is None:
+        return ["[Map3DKit] Package.swift has no Map3DKit target"]
+    violations: list[str] = []
+    if f'path: "{GP_REL_DIR}/{MAP3D_KIT_DIR.rstrip("/")}"' not in target.group(1):
+        violations.append(f"[Map3DKit] the target's path is not {GP_REL_DIR}/{MAP3D_KIT_DIR.rstrip('/')}")
+    listed = re.search(r"dependencies:\s*\[(.*?)\]", target.group(1), re.DOTALL)
+    dependencies = set(re.findall(r'"(\w+)"', listed.group(1))) if listed else set()
+    for name in sorted(dependencies - MAP3D_KIT_DEPENDENCIES):
+        violations.append(f"[Map3DKit] forbidden target dependency in Package.swift: {name}")
+    return violations
+
+
 def analyze_map3d_kit(
+    repo_root: Path,
+    stripped_by_file: dict[str, str],
     adjacency: dict[str, set[str]],
     edge_symbols: dict[tuple[str, str], list[str]],
     sccs: list[list[str]],
-    game_text: set[str],
 ) -> tuple[dict[str, Any], list[str]]:
-    """Report the Map3DKit base files' outgoing dependencies (decision 2501).
+    """Report what the Map3DKit module's files reach (decision 2508).
 
-    Returns `(report, violations)`. Only direct edges need checking: a pure leaf
-    has no outgoing edge and GameText's own guard keeps it closed, so when every
-    direct target is allowed the transitive closure is allowed too. Edges are
-    top-level symbol names, so a member declared in another file's `extension`
-    is not seen; a standalone type-check of the closure is what proves that.
+    Returns `(report, violations)`. Edges are top-level symbol names, so a
+    member declared in another file's `extension` is not seen here; since the
+    files are a module of their own, the compiler refuses that one.
     """
-    present = [f for f in MAP3D_KIT_BASE_FILES if f in adjacency]
-    missing = [f for f in MAP3D_KIT_BASE_FILES if f not in adjacency]
+    kit = sorted(f for f in adjacency if f.startswith(MAP3D_KIT_DIR))
+    kit_set = set(kit)
+    missing = [f for f in MAP3D_KIT_FILES if f not in kit_set]
     violations: list[str] = []
     # A repository with no 3D map at all has nothing to guard.
-    if missing and any(f.rsplit("/", 1)[-1].startswith("Map3D") for f in adjacency):
-        violations.append(f"[Map3DKit] base files missing: {missing}")
+    if kit or any(f.rsplit("/", 1)[-1].startswith("Map3D") for f in adjacency):
+        if missing:
+            violations.append(f"[Map3DKit] files missing: {missing}")
+        violations.extend(map3d_kit_manifest_violations(repo_root))
 
-    base_set = set(present)
-    allowed = base_set | game_text
     files: dict[str, dict[str, Any]] = {}
-    for src in present:
-        for dst in sorted(adjacency[src] - allowed):
-            if adjacency[dst]:
-                syms = ", ".join(edge_symbols.get((src, dst), ()))
-                violations.append(
-                    f"[Map3DKit] forbidden outgoing dependency: {src} -> {dst} ({syms}); "
-                    f"{dst} is not a pure leaf (it references {len(adjacency[dst])} file(s))"
-                )
+    for src in kit:
+        for dst in sorted(adjacency[src] - kit_set):
+            syms = ", ".join(edge_symbols.get((src, dst), ()))
+            violations.append(f"[Map3DKit] forbidden outgoing dependency: {src} -> {dst} ({syms})")
+        imports = sorted(set(IMPORT_RE.findall(stripped_by_file[src])))
+        for name in imports:
+            if name not in MAP3D_KIT_IMPORTS:
+                violations.append(f"[Map3DKit] forbidden import: {src} imports {name}")
         files[src] = {
             "direct_outgoing_files": sorted(adjacency[src]),
+            "imports": imports,
             "in_degree": sum(1 for targets in adjacency.values() if src in targets),
             "scc_size": next(len(comp) for comp in sccs if src in comp),
-            "transitive_outgoing_files": outgoing_transitive_closure(adjacency, {src}),
         }
 
-    closure = outgoing_transitive_closure(adjacency, base_set)
-    pure_leaves = [f for f in closure if f not in game_text and not adjacency[f]]
     report = {
-        "base_files": list(MAP3D_KIT_BASE_FILES),
         "files": files,
-        "forbidden_transitive_outgoing_files": sorted(set(closure) - game_text - set(pure_leaves)),
         "missing_files": missing,
-        "pure_leaf_files": pure_leaves,
-        "transitive_outgoing_files": closure,
+        "outside_transitive_outgoing_files": outgoing_transitive_closure(adjacency, kit_set),
     }
     return report, violations
 
@@ -833,8 +860,10 @@ def analyze_repository(repo_root: Path, *, include_path_coupling: bool = True) -
             f"[GameWhatsNew] forbidden non-GameText transitive dependencies: {whats_new_non_gt_trans}"
         )
 
-    # 4. Map3DKit base files (decision 2501).
-    map3d_kit, map3d_kit_violations = analyze_map3d_kit(adjacency, edge_symbols, sccs, game_text_set)
+    # 4. The Map3DKit module (decision 2508).
+    map3d_kit, map3d_kit_violations = analyze_map3d_kit(
+        repo_root, stripped_by_file, adjacency, edge_symbols, sccs
+    )
     violations.extend(map3d_kit_violations)
 
     path_coupling = scan_path_coupling(repo_root) if include_path_coupling else None
@@ -843,7 +872,7 @@ def analyze_repository(repo_root: Path, *, include_path_coupling: bool = True) -
         "checks": {
             "coverage_complete": coverage_complete,
             "game_text_outgoing_zero": game_text_outgoing_zero,
-            "map3d_kit_base_closed": not map3d_kit_violations,
+            "map3d_kit_closed": not map3d_kit_violations,
             "passed": len(violations) == 0,
             "violations": sorted(violations),
             "whats_new_non_game_text_outgoing_zero": whats_new_non_gt_zero,
@@ -940,23 +969,17 @@ def format_summary(report: dict[str, Any]) -> str:
     kit = report["map3d_kit"]
     lines.extend([
         "",
-        "Map3DKit Base Files (decision 2501; may reach each other, GameText and pure leaves):",
-        f"  {'File':<30} {'InDeg':>6} {'OutDeg':>7} {'Transitive':>11} {'SCC':>5}",
+        "Map3DKit Module (decision 2508; reaches no GamePresentation file outside it):",
+        f"  {'File':<38} {'InDeg':>6} {'OutDeg':>7} {'SCC':>5}  Imports",
     ])
-    for name in kit["base_files"]:
-        if name not in kit["files"]:
-            lines.append(f"  {name:<30} {'(missing)':>6}")
-            continue
-        k = kit["files"][name]
+    for name, k in kit["files"].items():
         lines.append(
-            f"  {name:<30} {k['in_degree']:>6} {len(k['direct_outgoing_files']):>7} "
-            f"{len(k['transitive_outgoing_files']):>11} {k['scc_size']:>5}"
+            f"  {name:<38} {k['in_degree']:>6} {len(k['direct_outgoing_files']):>7} "
+            f"{k['scc_size']:>5}  {', '.join(k['imports']) or 'none'}"
         )
-    lines.append(
-        f"  All three: transitive={len(kit['transitive_outgoing_files'])}, "
-        f"forbidden={len(kit['forbidden_transitive_outgoing_files'])}, "
-        f"pure leaves: {', '.join(kit['pure_leaf_files']) or 'none'}"
-    )
+    for name in kit["missing_files"]:
+        lines.append(f"  {name:<38} (missing)")
+    lines.append(f"  Outside the module: transitive={len(kit['outside_transitive_outgoing_files'])}")
     lines.extend([
         "",
         "Inter-Group Reference Matrix (rows = src, cols = dst):",
@@ -1038,7 +1061,7 @@ def main(argv: list[str] | None = None) -> int:
             f"largest_scc={scc['largest_scc_size']}, "
             f"GameText_out={len(gt['transitive_outgoing_files'])}, "
             f"WhatsNew_non_GameText_out={len(wn['non_game_text_transitive_outgoing_files'])}, "
-            f"Map3DKit_forbidden_out={len(report['map3d_kit']['forbidden_transitive_outgoing_files'])}, "
+            f"Map3DKit_out={len(report['map3d_kit']['outside_transitive_outgoing_files'])}, "
             "coverage=100%)."
         )
         return 0

@@ -9,21 +9,21 @@ import Foundation
 
 /// Decision 1987: one level or evenly sloping paved piece of a landmark's
 /// own ground: a terrace, or a flight of its stairs.
-struct Map3DLandmarkTerrace: Sendable {
+package struct Map3DLandmarkTerrace: Sendable {
     /// Its corners (convex, either turn), metres east and north of the
     /// landmark's middle and over its foot, all on one plane.
-    let ring: [(x: Float, y: Float, z: Float)]
+    package let ring: [(x: Float, y: Float, z: Float)]
     /// The sides (from corner `n` to the next) where a road or a street
     /// comes onto it: no parapet there, only a kerb up to the ground.
-    let open: Set<Int>
+    package let open: Set<Int>
     /// What is laid on it, at its own height: something the landmark's model
     /// has no paving for (decision 2041), or natural ground cut away with no
     /// retaining wall round it (decision 2061); `nil` for paving of the
     /// landmark's own between walls.
-    let surface: Surface?
+    package let surface: Surface?
 
     /// Decisions 2041 and 2061: a terrace's surface.
-    enum Surface: Sendable {
+    package enum Surface: Sendable {
         /// A pond lying lower than the ground round it, its walls the
         /// stone banks: the base map's lake there is cut away with
         /// the ground (``Map3DBaseMap/sinkingLakes(in:)``).
@@ -45,7 +45,7 @@ struct Map3DLandmarkTerrace: Sendable {
 
         /// Decision 2061: whether it is the ground of a natural cut, up to
         /// where the drawn ground meets it, with no walls.
-        var isNatural: Bool {
+        package var isNatural: Bool {
             switch self {
             case .bank, .lawn, .gravel, .stream: true
             case .water, .stone, .islet: false
@@ -53,7 +53,7 @@ struct Map3DLandmarkTerrace: Sendable {
         }
     }
 
-    init(_ ring: [(x: Float, y: Float, z: Float)], open: Set<Int> = [], surface: Surface? = nil) {
+    package init(_ ring: [(x: Float, y: Float, z: Float)], open: Set<Int> = [], surface: Surface? = nil) {
         self.ring = ring
         self.open = open
         self.surface = surface
@@ -61,11 +61,11 @@ struct Map3DLandmarkTerrace: Sendable {
 
     /// Decision 2171: whether it covers any ground at all: a ring of fewer
     /// than three corners is no terrace, and is left out of everything.
-    var isArea: Bool { ring.count >= 3 }
+    package var isArea: Bool { ring.count >= 3 }
 
     /// Whether the point `x` east and `y` north of the landmark's middle is
     /// on it.
-    func holds(x: Float, y: Float) -> Bool {
+    package func holds(x: Float, y: Float) -> Bool {
         guard isArea else { return false }
         var left = false, right = false
         for (a, b) in zip(ring, ring.dropFirst() + ring.prefix(1)) {
@@ -76,7 +76,7 @@ struct Map3DLandmarkTerrace: Sendable {
     }
 
     /// Its paving over the landmark's foot at `x` east and `y` north.
-    func floor(x: Float, y: Float) -> Float {
+    package func floor(x: Float, y: Float) -> Float {
         guard isArea, let a = ring.first else { return ring.first?.z ?? 0 }
         for index in 1..<(ring.count - 1) {
             let b = ring[index], c = ring[index + 1]
@@ -107,17 +107,25 @@ struct Map3DLandmarkTerrace: Sendable {
 /// 4. where the company's track runs over it at another height (a line
 ///    bought before this) or beside its deck, it does not stand, and the
 ///    track and the map's road are drawn as they were.
-struct Map3DLandmarkRailDeck: Sendable {
+package struct Map3DLandmarkRailDeck: Sendable {
     /// The OpenStreetMap way of the track on it, as `rail_structures.json`
     /// names it.
-    let way: Int
+    package let way: Int
     /// Where that way begins and ends.
-    let from: (latitude: Double, longitude: Double)
-    let to: (latitude: Double, longitude: Double)
+    package let from: (latitude: Double, longitude: Double)
+    package let to: (latitude: Double, longitude: Double)
     /// The top of its rails over the model's foot (metres).
-    let rail: Float
+    package let rail: Float
     /// The model's foot over the map's datum (metres).
-    let foot: Float
+    package let foot: Float
+
+    package init(way: Int, from: (latitude: Double, longitude: Double), to: (latitude: Double, longitude: Double), rail: Float, foot: Float) {
+        self.way = way
+        self.from = from
+        self.to = to
+        self.rail = rail
+        self.foot = foot
+    }
 }
 
 /// Decision 1110 + Phase 4a: one rigid-body animated part of a registered
@@ -237,14 +245,14 @@ public struct Map3DTurningPart: Sendable {
     /// parts of one shape and colour (a big wheel's cabins) share it.
     public let name: String
     /// The colour of each of its materials, as its landmark's palette.
-    let palette: [UInt32]
+    package let palette: [UInt32]
     /// Its near and far models in the pack's encoding
     /// (``Map3DRedCommuter/decodedMesh(_:named:palette:glass:lamps:perMetre:)``),
     /// metres east, north and up of its axle's point as it stands at the
     /// start of a turn.
-    let encoded: [String: String]
+    package let encoded: [String: String]
     /// The encoding's units a metre.
-    let perMetre: Float
+    package let perMetre: Float
     /// Its axle's point, metres east, north and up of its landmark's
     /// middle and foot.
     public let pivot: (east: Float, north: Float, up: Float)

@@ -4,7 +4,8 @@
 # Every target GamePresentation is built from is listed: importing it needs
 # each one's module and linking each one's objects (Map3DMeshData since
 # decision 1220 moved the mesh data out of GamePresentation; Map3DTrackLayout
-# since decision 1366 split out the track layout target).
+# since decision 1366 split out the track layout target; GameText since
+# decision 2483, Map3DKit since decision 2508).
 native_glass_sdk_flags() {
  sdk_flags=()
  if [[ "$(uname -s)" == Darwin ]]; then
@@ -19,9 +20,9 @@ native_glass_build_inputs() {
  export MAP3D_MESHPACK_DIR="$build_root/Sources/Map3DMeshData/Packs"
  if [[ -d "$bin_path/GamePresentation.build" ]]; then
   includes=(-I "$bin_path/Modules")
-  objects=("$bin_path"/GamePresentation.build/*.swift.o "$bin_path"/GameCore.build/*.swift.o "$bin_path"/Map3DTrackLayout.build/*.swift.o "$bin_path"/Map3DMeshData.build/*.swift.o)
+  objects=("$bin_path"/GamePresentation.build/*.swift.o "$bin_path"/GameCore.build/*.swift.o "$bin_path"/Map3DTrackLayout.build/*.swift.o "$bin_path"/Map3DMeshData.build/*.swift.o "$bin_path"/GameText.build/*.swift.o "$bin_path"/Map3DKit.build/*.swift.o)
  else
-  for component in GameCore Map3DTrackLayout Map3DMeshData GamePresentation; do
+  for component in GameCore Map3DTrackLayout Map3DMeshData GameText Map3DKit GamePresentation; do
    found=false
    while IFS= read -r -d '' module; do
     module_dir="${module%/$component.swiftmodule}"

@@ -288,12 +288,18 @@ def extract_palette_blocks(text: str) -> list[tuple[int, int]]:
     return blocks
 
 
+def presentation_swift_files(sources_dir: Path) -> list[Path]:
+    """GamePresentation's own Swift files and Map3DKit's (the palette's
+    module since decision 2508), by name."""
+    return sorted([*sources_dir.glob("*.swift"), *(sources_dir / "Map3DKit").glob("*.swift")], key=lambda path: path.name)
+
+
 def load_palette_hexes(sources_dir: Path) -> set[str]:
     """Collect every `0xRRGGBB` hex written inside `Map3DPalette` blocks."""
     palette: set[str] = set()
     if not sources_dir.is_dir():
         return palette
-    for path in sorted(sources_dir.glob("*.swift")):
+    for path in presentation_swift_files(sources_dir):
         text = path.read_text(encoding="utf-8")
         for start, end in extract_palette_blocks(text):
             for hx in _HEX_RE.findall(text[start:end]):
@@ -399,7 +405,7 @@ def audit_repo(root: Path, low_poly_threshold: int = 120) -> dict[str, Any]:
     # while caching Map3D*.swift texts for audit checks.
     palette_hexes: set[str] = set()
     map3d_texts: list[tuple[str, str]] = []
-    for path in sorted(sources_dir.glob("*.swift")):
+    for path in presentation_swift_files(sources_dir):
         text = path.read_text(encoding="utf-8")
         if "Map3DPalette" in text:
             for start, end in extract_palette_blocks(text):

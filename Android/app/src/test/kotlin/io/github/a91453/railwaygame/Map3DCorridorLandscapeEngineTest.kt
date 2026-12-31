@@ -576,7 +576,7 @@ class Map3DCorridorLandscapeEngineTest {
     private val regionSwift = Regex("""(?ms)^public enum RegionID\b.*?^}""")
         .find(swift("Sources/GameCore/World/MultiRegionContracts.swift"))!!.value
     private val groundSwift = Regex("""(?ms)^ {4}public enum GroundKind\b.*?^$""")
-        .find(swift("Sources/GamePresentation/Map3DPalette.swift"))!!.value + "    }\n"
+        .find(swift("Sources/GamePresentation/Map3DKit/Map3DPalette.swift"))!!.value + "    }\n"
 
     /** `bareGround` or `jp-kansai` as Kotlin writes an enum's entry: `BARE_GROUND`, `JP_KANSAI`. */
     private fun kotlinName(swift: String) = swift.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "_").replace('-', '_').uppercase()

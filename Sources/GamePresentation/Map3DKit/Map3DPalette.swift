@@ -1,5 +1,3 @@
-import GameCore
-
 // MARK: - Colours
 
 /// The 3D map's colours (F 台灣版＋): soft, bright and a little warm; the
@@ -42,7 +40,7 @@ public enum Map3DPalette {
         case plain, yard, paved
         case forest, field, meadow, bareGround, marsh
 
-        var colour: UInt32 {
+        package var colour: UInt32 {
             switch self {
             case .plain: Map3DPalette.ground
             case .yard: Map3DPalette.yard
@@ -165,7 +163,7 @@ public enum Map3DPalette {
     public static let tankBlue = Map3DColor.rgb(0x3B7DD8)
     /// Shaded cylinder sides of ``tankBlue`` rooftop water tanks
     /// (``Map3DShapes/addCylinder``), kept un-paled in ``Map3DLook/kept``.
-    static let waterTankShades: [UInt32] = [0x285491, 0x2C5DA1, 0x326BB8, 0x3774C8].map(rgb)
+    package static let waterTankShades: [UInt32] = [0x285491, 0x2C5DA1, 0x326BB8, 0x3774C8].map(rgb)
     public static let tankSteel = Map3DColor.rgb(0xC8CDD2)
     public static let trunk = Map3DColor.rgb(0x8A6A4F)
     public static let crown = Map3DColor.rgb(0x8DC27A)
@@ -180,17 +178,17 @@ public enum Map3DPalette {
     /// to here, as the palette's own names, so it does not depend on the base
     /// map; ``cover(_:)`` and ``road(_:)`` (`Map3DPaletteSources.swift`) take
     /// ``Map3DBaseMap``'s.
-    enum Cover: Sendable {
+    package enum Cover: Sendable {
         case farmland, grass, sand, wetland, wood, park, water
     }
-    enum Road: Sendable {
+    package enum Road: Sendable {
         case service, minor, tertiary, secondary, primary, trunk, motorway
     }
 
     /// Decision 234: the base map's land cover, a little deeper than the
     /// 2D map's (its `landcover` and `park`) so it reads on the lit
     /// ground. Decision 241: the 2D map's own colours, deepened alike.
-    static func tone(of cover: Cover) -> UInt32 {
+    package static func tone(of cover: Cover) -> UInt32 {
         switch cover {
         // Decision 393: decision 370's farm, as the game's own fields.
         case .farmland: farm
@@ -212,7 +210,7 @@ public enum Map3DPalette {
     /// 64, 66, 69, the smaller roads a step lighter), with the hue of the
     /// icon's navy #262C57 (CIE LCh h −67°) at chroma 6, so it still reads
     /// as asphalt; lit by its street lights after dark (``Map3DLook``).
-    static func tone(of kind: Road) -> UInt32 {
+    package static func tone(of kind: Road) -> UInt32 {
         switch kind {
         case .motorway, .trunk: rgb(0x9595A0)
         case .primary, .secondary: rgb(0x9B9AA5)
@@ -247,14 +245,14 @@ public enum Map3DPalette {
     /// Row house walls: `city_world_reference`'s shophouse palette (white
     /// 4, #F2E2D6 2, #E0D0C8 1, #D6C2B0 1) and four tile colours common in
     /// Taiwan.
-    static let houseWalls: [(color: UInt32, weight: Float)] = [
+    package static let houseWalls: [(color: UInt32, weight: Float)] = [
         (rgb(0xFFFFFF), 4), (rgb(0xF2E2D6), 2), (rgb(0xE0D0C8), 1), (rgb(0xD6C2B0), 1),
         (rgb(0xE8D8B8), 1), (rgb(0xC9D3D6), 1), (rgb(0xD9B9A2), 1), (rgb(0xBFC8B4), 1),
     ]
-    static let officeWalls: [UInt32] = [rgb(0xAEBFCC), rgb(0xC2CCD4), rgb(0x9FB3C2)]
+    package static let officeWalls: [UInt32] = [rgb(0xAEBFCC), rgb(0xC2CCD4), rgb(0x9FB3C2)]
     /// Decision 242: fair-faced concrete, in the cool light greys of the
     /// map's ground and roofs (decision 241) rather than a photograph's.
-    static let concreteWalls: [UInt32] = [rgb(0xC9CCD5), rgb(0xBFC3CE), rgb(0xD3D4DA)]
+    package static let concreteWalls: [UInt32] = [rgb(0xC9CCD5), rgb(0xBFC3CE), rgb(0xD3D4DA)]
 
     /// Decision 764: the city's own buildings drawn in more colours than
     /// the kits' (which keep ``officeWalls`` and ``concreteWalls`` as they
@@ -267,32 +265,32 @@ public enum Map3DPalette {
     /// look keeps as ``cityRoof``), dark grey sheet steel, a warm grey
     /// waterproofing, the green waterproof paint, a blue sheet-steel room
     /// over the whole roof and, on low houses only, red tiles.
-    static let cityRoofs: [(color: UInt32, weight: Float, low: Bool)] = [
+    package static let cityRoofs: [(color: UInt32, weight: Float, low: Bool)] = [
         (roof, 4, false), (rgb(0x6C7279), 2, false), (rgb(0x5A4E4A), 1, false),
         (rgb(0x3C8A5A), 1, false), (rgb(0x2D68AC), 1, false), (rgb(0xB85A42), 1, true),
     ]
     /// Offices: ``officeWalls`` and a beige stone, a pale blue grey and a
     /// dark grey aluminium cladding.
-    static let cityOfficeWalls: [UInt32] = officeWalls + [rgb(0xD9D4C8), rgb(0xDAE2E6), rgb(0x8A949E)]
+    package static let cityOfficeWalls: [UInt32] = officeWalls + [rgb(0xD9D4C8), rgb(0xDAE2E6), rgb(0x8A949E)]
     /// Fair-faced concrete: ``concreteWalls`` and a warm grey, a white
     /// grey and a darker weathered grey.
-    static let cityConcreteWalls: [UInt32] = concreteWalls + [rgb(0xBBB2A9), rgb(0xDADCDD), rgb(0xA9B0B8)]
+    package static let cityConcreteWalls: [UInt32] = concreteWalls + [rgb(0xBBB2A9), rgb(0xDADCDD), rgb(0xA9B0B8)]
     /// Big halls (arenas, gyms, markets, a hall of 3,000 m² or more under
     /// six storeys): white, warm grey, silver grey or brick walls...
-    static let hallWalls: [UInt32] = [rgb(0xDADCDD), rgb(0xBBB2A9), rgb(0xA9B0B8), rgb(0xB0624A), rgb(0xEBD099)]
+    package static let hallWalls: [UInt32] = [rgb(0xDADCDD), rgb(0xBBB2A9), rgb(0xA9B0B8), rgb(0xB0624A), rgb(0xEBD099)]
     /// ...under a blue, green, silver or grey sheet-steel roof.
-    static let hallRoofs: [UInt32] = [rgb(0x2D68AC), rgb(0x3C8A5A), rgb(0x8A949E), rgb(0x4F7FB0), roof]
+    package static let hallRoofs: [UInt32] = [rgb(0x2D68AC), rgb(0x3C8A5A), rgb(0x8A949E), rgb(0x4F7FB0), roof]
 
     /// Decision 1392: the warm light inside a shop, seen along the top of
     /// its window.
-    static let shopLight = rgb(0xFFE2B0)
+    package static let shopLight = rgb(0xFFE2B0)
     /// Decision 1392: a rolling shutter's (鐵捲門) grey.
-    static let shutterGrey = rgb(0xB9BCBF)
+    package static let shutterGrey = rgb(0xB9BCBF)
     /// Decision 1392: an open shop's painted front, a little lighter than
     /// an arcade's shadow so nothing takes it for one.
-    static let shopInterior = rgb(0x76706A)
+    package static let shopInterior = rgb(0x76706A)
     /// Decision 1392: a projecting shop sign's dark metal bracket.
-    static let signBracket = rgb(0x3A3D40)
+    package static let signBracket = rgb(0x3A3D40)
 
     private static func rgb(_ hex: UInt32) -> UInt32 { Map3DColor.rgb(hex) }
 }

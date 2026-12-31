@@ -17,7 +17,7 @@ def sha(path):
 source = Path(__file__).resolve().parents[2]
 # Reject a fabricated / stale producer: every recipe and batch tool must be
 # byte-identical to that real commit. Metadata cannot substitute for this.
-producer_files = sorted(set([source/'tools/station-kit/package.mjs',source/'tools/station-kit/renderer.js'] + list((source/'Sources/GamePresentation').glob('Map3D*.swift')) + [p for p in (source/'tools/four-car-metro').glob('*') if p.is_file()]))
+producer_files = sorted(set([source/'tools/station-kit/package.mjs',source/'tools/station-kit/renderer.js'] + list((source/'Sources/GamePresentation').rglob('Map3D*.swift')) + [p for p in (source/'tools/four-car-metro').glob('*') if p.is_file()]))
 for path in producer_files:
     if not path.is_file(): continue
     rel=path.relative_to(source).as_posix()

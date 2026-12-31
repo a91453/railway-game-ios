@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(sys.argv[1]).resolve();producer=sys.argv[2];repo=Path(__file__).resolve().parents[2]
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 manifest=json.loads((root/'manifest.json').read_text());assert manifest['producer_commit']==producer,'Re-export with PRODUCER_COMMIT; do not patch provenance after export'
-source_files=sorted((repo/'Sources/GamePresentation').glob('*.swift'))+sorted(p for p in (repo/'tools/emu3000-refresh').iterdir() if p.is_file())+[repo/'tools/station-kit/package.mjs',repo/'tools/station-kit/renderer.js',repo/'Tests/GamePresentationTests/Map3DEMU3000Tests.swift',repo/'Tests/GamePresentationTests/Map3DTrainSetTests.swift']
+source_files=sorted((repo/'Sources/GamePresentation').glob('*.swift'))+sorted((repo/'Sources/GamePresentation/Map3DKit').glob('*.swift'))+sorted(p for p in (repo/'tools/emu3000-refresh').iterdir() if p.is_file())+[repo/'tools/station-kit/package.mjs',repo/'tools/station-kit/renderer.js',repo/'Tests/GamePresentationTests/Map3DEMU3000Tests.swift',repo/'Tests/GamePresentationTests/Map3DTrainSetTests.swift']
 for p in source_files:
  assert subprocess.check_output(['git','show',f'{producer}:{p.relative_to(repo)}'],cwd=repo)==p.read_bytes(),('Producer source differs',p)
 for m in manifest['models']:

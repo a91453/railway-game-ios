@@ -13,11 +13,13 @@ final class Map3DPaletteGuardTests: XCTestCase {
     static let sources = root.appendingPathComponent("Sources/GamePresentation")
     static let baselineFile = root.appendingPathComponent("tools/palette-guard/baseline.txt")
 
-    /// Each GamePresentation source file's name and text, sorted by name.
+    /// Each source file's name and text, GamePresentation's and those of
+    /// Map3DKit (the palette's module since decision 2508), sorted by name.
     static func sourceFiles() throws -> [(name: String, text: String)] {
-        let names = try FileManager.default.contentsOfDirectory(atPath: sources.path)
-            .filter { $0.hasSuffix(".swift") }.sorted()
-        return try names.map { ($0, try String(contentsOf: sources.appendingPathComponent($0), encoding: .utf8)) }
+        try [sources, sources.appendingPathComponent("Map3DKit")].flatMap { folder in
+            try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".swift") }
+                .map { (name: $0, text: try String(contentsOf: folder.appendingPathComponent($0), encoding: .utf8)) }
+        }.sorted { $0.name < $1.name }
     }
 
     /// The `enum Map3DPalette { … }` and `extension Map3DPalette { … }`

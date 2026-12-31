@@ -33,8 +33,8 @@ read, is ui=gate and the four run as before:
 - the release notes: `Sources/GamePresentation/WhatsNew.swift` changed
   only inside its entries (release-notes-only.py's own test), a line in
   `WhatsNewNext/new/` or `fixed/`;
-- a `Sources/GamePresentation/Map3D*.swift` or `Sources/Map3DMeshData/Map3D*.swift`
-  file none of whose top-level
+- a `Sources/GamePresentation/Map3D*.swift`, `Sources/GamePresentation/Map3DKit/Map3D*.swift`
+  (decision 2508) or `Sources/Map3DMeshData/Map3D*.swift` file none of whose top-level
   names (the types, extensions, functions and constants it declares,
   before or after the change) appears in the app's own 2D code
   (`RailwayGameApp/App/`, `RailwayGameApp/Views/` but `Views/Map3D/` and
@@ -69,10 +69,10 @@ IGNORED = re.compile(
 DATA = re.compile(r"RailwayGameApp/Resources/(MapPacks|RealWorld|RealRailways|RealBuses|RealCoaches|Map3D|Models)/.+")
 WHATS_NEW = "Sources/GamePresentation/WhatsNew.swift"
 NEXT_LINE = re.compile(r"Sources/GamePresentation/WhatsNewNext/(new|fixed)/[^/]+\.txt")
-MAP3D = re.compile(r"Sources/(GamePresentation|Map3DMeshData)/Map3D[^/]*\.swift")
+MAP3D = re.compile(r"Sources/(GamePresentation(/Map3DKit)?|Map3DMeshData)/Map3D[^/]*\.swift")
 MESH_PACK = re.compile(r"Sources/Map3DMeshData/Packs/([A-Za-z_]\w*)\.m3mp")
 TWO_D = re.compile(r"RailwayGameApp/(App|Views)/.*\.swift")
-THREE_D = re.compile(r"RailwayGameApp/Views/(Map3D/.*|CityView3D\.swift)|Sources/(GamePresentation|Map3DMeshData)/Map3D[^/]*\.swift")
+THREE_D = re.compile(r"RailwayGameApp/Views/(Map3D/.*|CityView3D\.swift)|Sources/(GamePresentation(/Map3DKit)?|Map3DMeshData)/Map3D[^/]*\.swift")
 # A top-level declaration (no indentation): its name, or the first part of
 # an extension's dotted name.
 DECLARATION = re.compile(
@@ -188,7 +188,7 @@ BASE_FILES = {
     "Sources/Map3DMeshData/Map3DFortMesh.swift": "public enum Map3DFortMesh {\n    public static let encoded = \"\"\n}\n",
     "Sources/GamePresentation/Map3DQuality.swift": "public struct Map3DQuality {}\n",
     "Sources/GamePresentation/Map3DLandmarkRegistryList.swift": "extension Map3DLandmarkRegistry {\n    static let all = [Map3DCastle.self]\n}\n",
-    "Sources/GamePresentation/Map3DLandmarkRegistry.swift": "public enum Map3DLandmarkRegistry {}\n",
+    "Sources/GamePresentation/Map3DKit/Map3DLandmarkRegistry.swift": "public enum Map3DLandmarkRegistry {}\n",
     "Sources/GamePresentation/GameSession.swift": "let a = 1\n",
     "RailwayGameApp/Views/ControlPanel.swift": "let quality = Map3DQuality()\n",
     "Sources/GamePresentation/RealTemples.swift": "let castle = Map3DCastle.parts\n",
@@ -266,6 +266,12 @@ def selftest():
     })
     check("a 3D file only GamePresentation's other files name", True,
           {"Sources/GamePresentation/Map3DCastle.swift": "public enum Map3DCastle {\n    static let parts = 2\n}\n"})
+    check("a Map3DKit file only the 3D side names (decision 2508)", True,
+          {"Sources/GamePresentation/Map3DKit/Map3DLandmarkRegistry.swift": "public enum Map3DLandmarkRegistry { static let a = 1 }\n"})
+    check("a Map3DKit file the 2D side names", False, {
+        "Sources/GamePresentation/Map3DKit/Map3DPalette.swift": "public enum Map3DPalette {}\n",
+        "RailwayGameApp/Views/ControlPanel.swift": "let quality = Map3DPalette.self\n",
+    })
     check("a 3D model beside a 2D source file", False, {**castle, "Sources/GamePresentation/GameSession.swift": "let b = 2\n"})
     check("a 3D model beside the tutorial", False, {**castle, "RailwayGameApp/Views/TutorialOverlay.swift": "let a = 2\n"})
     check("the base map", False, {"RailwayGameApp/Resources/BaseMap/style.json": "{\"v\": 2}\n"})

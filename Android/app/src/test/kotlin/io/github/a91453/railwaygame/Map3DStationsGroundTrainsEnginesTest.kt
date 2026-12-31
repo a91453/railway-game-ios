@@ -236,7 +236,7 @@ class Map3DStationsGroundTrainsEnginesTest {
         assertTrue(gr.contains("static let median = 1.0"))
         assertTrue(gr.contains("static let farthest = 30.0"))
         assertTrue(gr.contains("static let doubleLampReach: Float = 2.25"))
-        val palette = swift("Map3DPalette.swift")
+        val palette = swift("Map3DKit/Map3DPalette.swift")
         assertTrue(palette.contains("static let lampCoolWhite = Map3DColor.rgb(0xD9EDFF)"))
         assertTrue(palette.contains("static let lampSodiumPool = Map3DColor.rgb(0xFFB62B)"))
         assertTrue(palette.contains("static let lampSodiumHead = Map3DColor.rgb(0xFFA01A)"))

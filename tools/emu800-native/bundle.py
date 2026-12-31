@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(sys.argv[1]).resolve();producer=sys.argv[2]
 sha=lambda b:hashlib.sha256(b).hexdigest()
 assert subprocess.check_output(['git','rev-parse',producer],text=True).strip()==producer
-paths=['Sources/GamePresentation/Map3DEMU800.swift','Sources/GamePresentation/Map3DModels.swift','Sources/GamePresentation/Map3DTrainSets.swift','Sources/GamePresentation/Map3DGeometry.swift','Sources/GamePresentation/Map3DProps.swift','Sources/GamePresentation/Map3DStationKitGeometry.swift','Sources/GamePresentation/Map3DE500.swift','Sources/GamePresentation/Map3DEMU3000.swift','Tests/GamePresentationTests/Map3DEMU800Tests.swift','tools/station-kit/package.mjs','tools/station-kit/renderer.js']
+paths=['Sources/GamePresentation/Map3DEMU800.swift','Sources/GamePresentation/Map3DModels.swift','Sources/GamePresentation/Map3DTrainSets.swift','Sources/GamePresentation/Map3DKit/Map3DGeometry.swift','Sources/GamePresentation/Map3DProps.swift','Sources/GamePresentation/Map3DStationKitGeometry.swift','Sources/GamePresentation/Map3DE500.swift','Sources/GamePresentation/Map3DEMU3000.swift','Tests/GamePresentationTests/Map3DEMU800Tests.swift','tools/station-kit/package.mjs','tools/station-kit/renderer.js']
 paths+=['Tests/GamePresentationTests/Map3DModelTests.swift','Sources/GamePresentation/TrainLivery.swift','Sources/GamePresentation/Map3DCivicKitGeometry.swift']
 paths+=sorted(str(p) for p in Path('tools/emu800-native').glob('*') if p.is_file())
 paths+=sorted(str(p) for p in Path('docs/art/emu800-native-2026-10-27').glob('*') if p.is_file())

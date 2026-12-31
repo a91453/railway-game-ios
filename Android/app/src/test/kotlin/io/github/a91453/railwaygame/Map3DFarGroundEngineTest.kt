@@ -78,7 +78,7 @@ class Map3DFarGroundEngineTest {
 
     @Test
     fun theGroundsColoursAreSwifts() {
-        val palette = ElevatedRoadScenes.swift("Map3DPalette.swift")
+        val palette = ElevatedRoadScenes.swift("Map3DKit/Map3DPalette.swift")
         fun colour(name: String) = Bed.Color.rgb(checkNotNull(Regex("""static let $name = Map3DColor\.rgb\(0x(\w+)\)""").find(palette)).groupValues[1].toUInt(16))
         fun cover(name: String) = Bed.Color.rgb(checkNotNull(Regex("""case \.$name: rgb\(0x(\w+)\)""").find(palette)).groupValues[1].toUInt(16))
         val wanted = mapOf(
