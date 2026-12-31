@@ -96,7 +96,7 @@ class ReleaseAnd16KbGuardTest {
             "GameCoreC" to """"**/*.swift", "**/*.h", "**/*.c"""",
             "GameCoreJNI" to """"**/*.h", "**/*.c"""",
             "Map3DTrackLayout" to """"**/*.swift"""",
-            "GamePresentation" to """"*.swift", "Translations/*.swift"""",
+            "GamePresentation" to """"*.swift", "Translations/*.swift", "Map3DKit/*.swift"""",
         )) {
             val line = "fileTree(repository.resolve(\"Sources/$folder\")) { include($patterns) },"
             assertTrue("the tests' inputs lack $line", inputs.contains(line))
