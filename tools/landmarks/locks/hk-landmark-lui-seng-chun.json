@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-lui-seng-chun: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-lui-seng-chun" : {
+      "hash" : "065758b6315f62a2",
+      "triangles" : 4980
+    },
+    "hk-landmark-lui-seng-chun-far" : {
+      "hash" : "f0049edeef1fc486",
+      "triangles" : 2178
+    }
+  }
+}

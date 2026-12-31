@@ -133,9 +133,11 @@ public struct StationOperations: Equatable, Sendable {
             busyPercent.map(Busyness.init(percent:))
         }
 
-        /// "Line 1 to East", "Line 1, ends here", or "Free".
+        /// "Line 1 to East", "Line 1, ends here", or "Vacant". Not "Free":
+        /// alone that word is a price of nothing (decision 2496), and Japanese
+        /// has one sentence for each English key.
         public func trainText(lineName: String?, in language: DisplayLanguage) -> String {
-            guard let trainName else { return language.text("Free", "空著") }
+            guard let trainName else { return language.text("Vacant", "空著") }
             let name = lineName ?? trainName
             guard let destination else { return language.text("\(name), ends here", "\(name)・終點") }
             return language.text("\(name) to \(destination)", "\(name)・往 \(destination)")

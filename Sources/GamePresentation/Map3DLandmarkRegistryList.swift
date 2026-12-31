@@ -496,5 +496,10 @@ extension Map3DLandmarkRegistry {
         Map3DShuianTempleStation.registration,
         Map3DWenxinForestParkStation.registration,
         Map3DWuquanStation.registration,
+        Map3DHKKowloonBritishSchool.registration,
+        Map3DHKLuiSengChun.registration,
+        Map3DHKMeiHoHouse.registration,
+        Map3DHKKowloonMosque.registration,
+        Map3DDonggangDonglongTemple.registration,
     ]
 }

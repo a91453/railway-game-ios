@@ -445,6 +445,11 @@ int32_t rg_world_take_term_loan(void *world, int64_t principal, int64_t years, i
 // RG_STATUS_INVALID_TARGET also when term loan `id` is no longer owed.
 int32_t rg_world_repay_term_loan(void *world, int64_t id, int64_t shown_elapsed_days, int64_t shown_interest);
 
+// Decision 2484: real-time signal waits, deadlocks and held departures
+// (Sources/GameCoreC/DeadlockBridge.swift). Read-only UTF-8 JSON (schema 1)
+// under decision 1736's buffer convention above; -1 for no world.
+int32_t rg_world_signal_alerts_json(void *world, char *out, int32_t capacity);
+
 #ifdef __cplusplus
 }
 #endif
