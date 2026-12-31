@@ -31,6 +31,12 @@ HALF_HOUR, DAY = 1800, 86400
 NORTH, SOUTH = "天王寺", "日根野"
 # Stations with a passing loop between the two (Wikipedia, 阪和線, facts only).
 LOOPS = ("鶴之丘", "杉本町", "上野芝", "鳳", "和泉府中", "東岸和田", "東貝塚", "熊取")
+# Of them, those no train toward the airport is passed at. From Kumatori the
+# two run on into Hineno on tracks of their own, and the game, which looks for
+# a pass between two stations they run through on one, stood the train at
+# Higashi-Kaizuka instead: the next train found that loop taken and ran on in
+# the Haruka's way, which came to Hineno five minutes late all day.
+NOT_SOUTH = ("熊取",)
 
 # Seconds, read from the game's own rules or measured in it (decision 2416):
 # in the loop this long before the Haruka passes, and out this long after;
@@ -40,7 +46,17 @@ STANDS_BEFORE, LEAVES_AFTER, BEHIND, AHEAD = 100, 50, 110, 70
 # The game holds a train for a late one 300 s past its time at the most; a
 # longer call than this is not planned.
 LONGEST_CALL = 330
-CLOSEST, FURTHEST = 300, 600  # between two Hanwa trains leaving the same end
+CLOSEST = 300  # between two Hanwa trains leaving the same end
+FURTHEST = {"south": 600, "north": 800}
+# The Haruka comes onto the line at Hineno from the airport's track, and the
+# game keeps its way through for it from this long before: a train from
+# Wakayama due there in those minutes stood outside, came after it, and was in
+# the next one's way at Tennoji half an hour later, all day.
+CLEAR_AT_HINENO = 330
+# Toward the airport no Hanwa train leaves Tennoji this soon after the Haruka:
+# a minute after it, it got out first when the Haruka stood a little longer,
+# and that and every pass after it went wrong for the rest of the day.
+CLEAR_AT_TENNOJI = 150
 SAME_WAY = 150                # and between them at every station
 STEP = 15                     # seconds between the departures tried
 CALL = 25                     # an ordinary call (`extract_metro_runs.DWELL`)
@@ -51,27 +67,30 @@ HARUKA_LEG = 1340
 # Taken off the Hanwa Line's running times, one way, in proportion: of the
 # 300 s they have to spare.
 TRIM = 100
-# Before this every other train is left out: the depot sends its trains out
-# one by one, along the tracks the trains in service use.
-THIN_UNTIL = {"south": 6 * 3600 + 30 * 60, "north": 8 * 3600 + 15 * 60}
-FIRST = 5 * 3600
-# Hineno Depot's real lead opens toward Hineno station only, so a train out of
-# it turns round there first. Sent on from there toward Wakayama, empty or in
-# service, it ran against the trains the other way: the shortest way on from
-# the platform it comes in at is their track. So every train of the depot
-# leaves it to run from Hineno to Tennoji: of the trains left out above, and
-# those that would leave Wakayama before the first, these start at Hineno
-# between these seconds. Until `HALF_HOURLY` only the first of the half hour's
-# four comes from Wakayama, whose four trains last till the first are back
-# from Tennoji. Nineteen start there.
-HALF_HOURLY = 6 * 3600 + 30 * 60
-FROM_DEPOT = 4 * 3600 + 55 * 60, 8 * 3600 + 30 * 60
-# Two of the trains left out that run after all: with the first from Hineno
-# before five, Tennoji has one for the first, Wakayama then for the second.
-# Without them the last from Hineno left at 08:28; standing at its platform
-# while the trains into Wakayama ran a few minutes late, it was sent there
-# empty, its run never left, and Tennoji was a train short all day.
-NOT_LEFT_OUT = {"south": ("06:10",), "north": ("07:59",)}
+# Until `MORNING_UNTIL` only these run, by when they leave: the first of the
+# day bring the trains out of the depot. Hineno Depot's real lead opens toward
+# Hineno station only, so a train out of it turns round there first. Sent on
+# from there toward Wakayama, empty or in service, it ran against the trains
+# the other way: the shortest way on from the platform it comes in at is their
+# track. So all nineteen of the depot's run from Hineno to Tennoji.
+# Each comes out about seven minutes before it leaves, and the next follows
+# five minutes after it has gone; past its own time, the line behind it is late
+# all morning. So until all nineteen are out:
+# - after a train from Wakayama the next of the depot's leaves ten minutes
+#   later (sooner, the game brought it out first and kept that train outside),
+#   and a half hour holds one from Wakayama and two of the depot's, or three;
+# - the first three are ten and seven minutes apart;
+# - the four that stand at Wakayama overnight leave within two hours of the
+#   first out of the depot: kept longer, the game sent them empty into the
+#   siding just left, against those coming out.
+# The last leaves at 08:06. While the trains into Wakayama ran a few minutes
+# late, one that stood at Hineno till 08:28 was sent there empty, its run never
+# left, and Tennoji was a train short all day.
+MORNING_UNTIL = {"south": 7 * 3600, "north": 8 * 3600 + 15 * 60}
+MORNING = {"south": ("05:07", "05:22", "05:37", "05:52", "06:07", "06:17", "06:22", "06:37", "06:47", "06:57"),
+           "north": ("05:06", "05:36", "06:06", "06:36", "07:41", "07:46", "07:53", "08:06", "08:11")}
+FROM_DEPOT = ("04:36", "04:46", "04:53", "05:06", "05:11", "05:16", "05:23", "05:46", "05:53", "06:16", "06:23",
+              "06:46", "06:53", "07:16", "07:23", "07:41", "07:46", "07:53", "08:06")
 # From `EVENING_FROM` on only these run, those of `THROUGH` all the way, those
 # of `TO_DEPOT` as far as Hineno and into the depot, nineteen of them: every
 # train ends the day where the next begins and none ever runs empty. The game
@@ -85,9 +104,9 @@ NOT_LEFT_OUT = {"south": ("06:10",), "north": ("07:59",)}
 # minutes at the least.
 EVENING_FROM = 21 * 3600 + 30 * 60
 DEPOT_FULL = 24 * 3600
-THROUGH = {"south": ("21:46", "22:35", "23:05", "23:10", "23:16"), "north": ("22:11", "22:29", "22:41", "22:49", "22:59")}
-TO_DEPOT = {"south": ("21:35", "21:40", "21:55", "22:05", "22:10", "22:16", "22:25", "22:40", "22:46"),
-            "north": ("21:36", "21:41", "21:49", "21:59", "22:06", "22:19", "22:36", "23:06", "23:11", "23:29")}
+THROUGH = {"south": ("21:47", "22:37", "23:07", "23:17", "23:22"), "north": ("21:36", "22:11", "22:23", "22:41", "22:46", "22:53")}
+TO_DEPOT = {"south": ("21:37", "21:52", "21:57", "22:07", "22:17", "22:22", "22:27", "22:47", "22:52"),
+            "north": ("21:41", "21:46", "21:53", "22:06", "22:16", "22:36", "23:06", "23:11", "23:16", "23:23")}
 # Where the Haruka's six stand overnight. Not at Hineno: on shared tracks its
 # platforms are the Hanwa Line's main tracks, and one standing there from
 # midnight held sixteen trains on their way to the depot till morning. The
@@ -201,7 +220,8 @@ def one_train(calls, passes, start, stands=25):
 
     def clear(station, arrival, departure, besides=None):
         stay = stands if station == SOUTH else 0
-        return all(n == besides or passes[station] + n >= departure + BEHIND or passes[station] + n + stay + AHEAD <= arrival
+        behind = CLEAR_AT_HINENO if station == SOUTH and names[0] != NORTH else BEHIND
+        return all(n == besides or passes[station] + n >= departure + behind or passes[station] + n + stay + AHEAD <= arrival
                    for n in slots)
 
     def go(k, late, extra):
@@ -221,7 +241,7 @@ def one_train(calls, passes, start, stands=25):
                 return  # passed between two stations
         if clear(station, arrival, departure):
             go(k + 1, late, extra)
-        if station in LOOPS:
+        if station in LOOPS and not (names[0] == NORTH and station in NOT_SOUTH):
             n = next((n for n in slots if passes[station] + n >= arrival + STANDS_BEFORE), None)
             if n is not None:
                 leaves = max(departure, passes[station] + n + LEAVES_AFTER)
@@ -241,19 +261,21 @@ def with_extra(calls, start, extra):
     return out
 
 
-def find(calls, passes):
+def find(calls, passes, way):
     """The four trains of a half hour, [(start, {station: seconds})], whose
     longest wait and most uneven headway are the least."""
-    found = {s: t for s in range(0, HALF_HOUR, STEP) if (t := one_train(calls, passes, s))}
+    leaves = passes[NORTH] if way == "south" else None
+    found = {s: t for s in range(0, HALF_HOUR, STEP) if (leaves is None or BEHIND <= (leaves - s) % HALF_HOUR <= HALF_HOUR - CLEAR_AT_TENNOJI)
+             and (t := one_train(calls, passes, s))}
     times = {s: with_extra(calls, s, found[s][1]) for s in found}
 
     def follows(a, b, later=0):
-        return CLOSEST <= b + later - a <= FURTHEST and all(
+        return CLOSEST <= b + later - a <= FURTHEST[way] and all(
             y[1] + later - x[2] >= SAME_WAY for x, y in zip(times[a], times[b]))
 
     after = {a: [b for b in found if b > a and follows(a, b)] for a in found}
     best = None
-    for a in (s for s in found if s < FURTHEST):
+    for a in (s for s in found if s < FURTHEST[way]):
         for b in after[a]:
             for c in after[b]:
                 for d in after[c]:
@@ -261,7 +283,7 @@ def find(calls, passes):
                         continue
                     four = (a, b, c, d)
                     gaps = [(four[(i + 1) % 4] - four[i]) % HALF_HOUR for i in range(4)]
-                    score = (max(found[s][0] for s in four) + max(abs(g - 450) for g in gaps) / 2, four)
+                    score = (max(found[s][0] for s in four) + max(abs(g - 450) for g in gaps), four)
                     if best is None or score < best:
                         best = score
     if best is None:
@@ -277,10 +299,10 @@ def hanwa(line, plan):
     """The Hanwa Line's day from the half hour's four trains each way."""
     out = []
     for way, four in plan.items():
-        calls, sent = hanwa_way(line, way), 0
+        calls = hanwa_way(line, way)
         at = [c[0] for c in calls].index(SOUTH)
         for half in range(-3 * HALF_HOUR, DAY, HALF_HOUR):
-            for number, (second, extra) in enumerate(four):
+            for second, extra in four:
                 start = half + second
                 run = with_extra(calls, start, extra)
                 if start >= EVENING_FROM:
@@ -288,17 +310,9 @@ def hanwa(line, plan):
                         out.append(run)
                     elif clock(start) in TO_DEPOT[way]:
                         out.append(run[:at + 1])
-                    continue
-                runs = start >= FIRST
-                if runs and start < THIN_UNTIL[way]:
-                    sent += 1
-                    runs = sent % 2 == 1
-                if way == "north" and FIRST <= start < HALF_HOURLY:
-                    runs = number == 0
-                runs = runs or clock(start) in NOT_LEFT_OUT[way]
-                if runs:
+                elif start >= MORNING_UNTIL[way] or clock(start) in MORNING[way]:
                     out.append(run)
-                elif way == "north" and start < THIN_UNTIL[way] and FROM_DEPOT[0] <= run[at][2] <= FROM_DEPOT[1]:
+                elif way == "north" and clock(run[at][2]) in FROM_DEPOT:
                     out.append(run[at:])
     for calls in out:
         calls[0][1], calls[-1][2] = calls[0][2], calls[-1][1]
@@ -390,7 +404,7 @@ def passed(hanwa_runs, haruka_runs):
 def build():
     slow, fast = lines()
     fast_runs = haruka(fast)
-    plan = {way: find(hanwa_way(slow, way), haruka_passes(fast_runs, way)) for way in ("south", "north")}
+    plan = {way: find(hanwa_way(slow, way), haruka_passes(fast_runs, way), way) for way in ("south", "north")}
     return plan, hanwa(slow, plan), fast_runs
 
 
@@ -421,7 +435,8 @@ def document(plan, slow_runs, fast_runs):
     return {
         "note": "Decision 2416, estimated times, not the operator's timetable; the runs are in the map pack.",
         "halfHour": {way: [{"leaves": s, "standsLonger": extra} for s, extra in four] for way, four in plan.items()},
-        "harukaLeg": HARUKA_LEG, "trimmed": TRIM, "everyOtherTrainUntil": THIN_UNTIL, "notLeftOut": NOT_LEFT_OUT, "fromTheDepot": FROM_DEPOT,
+        "harukaLeg": HARUKA_LEG, "trimmed": TRIM, 
+        "morning": {"until": MORNING_UNTIL, "through": MORNING, "fromTheDepot": FROM_DEPOT},
         "evening": {"from": EVENING_FROM, "through": THROUGH, "toTheDepot": TO_DEPOT, "depotFull": DEPOT_FULL}, "overnight": OVERNIGHT,
         "runs": {"jrwest:R": len(slow_runs), "jrwest:HRK": len(fast_runs)},
         "standAside": dict(sorted(passed(slow_runs, fast_runs).items())),

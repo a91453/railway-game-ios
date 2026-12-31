@@ -106,10 +106,11 @@ final class KansaiCorridorChainTests: XCTestCase {
         }
     }
 
-    /// Haruka comes past Hineno onto the Kansai Airport Line's
-    /// track, whose trains go out of Hineno over the very track it cuts
-    /// there: the airport has that line's two platforms alone, and that
-    /// line's trains the same way out of Hineno's loops as before.
+    /// Haruka comes past Hineno onto the Kansai Airport Line's track over
+    /// the junction that line left the Hanwa Line by: on the Hanwa Line's
+    /// track already (decision 2416), it cuts none there. The airport has
+    /// that line's two platforms alone, and that line's trains the very same
+    /// way out of Hineno's loops as before.
     func testHarukaJoinsTheAirportLineThatLeavesTheHanwaLine() throws {
         let order = ["jrwest:R", "jrwest:S", "jrwest:HRK"]
         let session = try Self.bought(Array(order.prefix(2)))
@@ -124,16 +125,7 @@ final class KansaiCorridorChainTests: XCTestCase {
             }
             return (route, try XCTUnwrap(paths.min { $0.distance < $1.distance }, "a way out of the loop").traversals)
         }
-        // Where the way runs, not how long the game says it is: an edge's
-        // length is its samples' whole-unit pieces added up, some 0.6 m each,
-        // so the parts of a cut edge measured 0.6 % shorter along the same curve.
-        func points(_ tracks: [TrackTraversal]) -> [WorldVector] {
-            tracks.flatMap { track -> [WorldVector] in
-                let points = session.world.trackGeometry(of: track.edge)?.points.map { WorldVector($0.plan) } ?? []
-                return track.direction == .forward ? points : points.reversed()
-            }
-        }
-        let before = try wayOut(), ran = points(before.tracks)
+        let before = try wayOut()
         // A leg that names the way over a track keeps it when that is cut.
         do {
             var world = session.world
@@ -153,11 +145,7 @@ final class KansaiCorridorChainTests: XCTestCase {
         _ = try SharedStationLayoutTests.buy(["jrwest:HRK"], on: session)
         let after = try wayOut()
         XCTAssertEqual(after.route, before.route)
-        XCTAssertGreaterThan(after.tracks.count, before.tracks.count, "cut where Haruka comes onto it")
-        let runs = points(after.tracks), way = WorldPath(ran), again = WorldPath(runs)
-        XCTAssertEqual([runs.first, runs.last], [ran.first, ran.last], "from the same platform to the same one")
-        XCTAssertLessThan(try XCTUnwrap(runs.map { way.nearest($0).away }.max()), 0.1 * Self.metre, "the same way")
-        XCTAssertLessThan(try XCTUnwrap(ran.map { again.nearest($0).away }.max()), 0.1 * Self.metre, "all of it")
+        XCTAssertEqual(after.tracks, before.tracks, "the same tracks, none of them cut")
         let world = session.world
         let hineno = try Self.platforms("日根野", in: world)
         XCTAssertEqual(hineno.stations, 1)

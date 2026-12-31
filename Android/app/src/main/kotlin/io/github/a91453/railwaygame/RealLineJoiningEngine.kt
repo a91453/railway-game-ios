@@ -1638,7 +1638,7 @@ internal object RealLineJoiningEngine {
      */
     fun standsAside(world: GameWorldEngine.GameWorld, host: String): Boolean {
         if (host != "jrwest:R") return true
-        val line = acquisition(world, host)?.line?.let { GameWorldEngine.line(world, LineID(it)) } ?: return true
+        val line = acquisition(world, host)?.line?.let { GameWorldEngine.line(world, GameWorldEngine.LineID(it)) } ?: return true
         return line.stops.all { stop ->
             GameWorldEngine.station(world, stop)?.name !in RealLineAcquisitionEngine.hanwaPassingStations ||
                 platforms(world, stop).size >= 4
