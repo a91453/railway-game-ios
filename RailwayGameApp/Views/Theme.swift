@@ -189,8 +189,8 @@ extension View {
     /// Never more than `reach` past `size` on a side, where other buttons
     /// are closer than 44 points allow: less than 44 rather than shared.
     func touchTarget(around size: CGSize, reach: CGFloat = .infinity) -> some View {
-        let dx = min(reach, max(0, (44 - size.width) / 2))
-        let dy = min(reach, max(0, (44 - size.height) / 2))
+        let dx = CGFloat(AccessibleLayout.touchOutset(length: size.width, reach: reach))
+        let dy = CGFloat(AccessibleLayout.touchOutset(length: size.height, reach: reach))
         return padding(.horizontal, dx)
             .padding(.vertical, dy)
             .contentShape(Rectangle())

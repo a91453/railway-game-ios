@@ -502,6 +502,11 @@ struct Map3DPreviewScreen: View {
             transitMarks: transitMarks,
             stationTag: stationTag,
             edgeLabels: edgeLabels,
+            showsAheadAtEdge: MapStageHUD.aheadLabelPlace(
+                hasCompanyBar: showsCompanyBar,
+                middleIsTaken: verticalSizeClass == .compact && showsAircraftCard,
+                showsMessage: false
+            ) == .topEdge,
             // Decision 1848: the building the remove tool picked has its
             // wireframe on the map and its words in the building bar.
             activeBuilding: quickBuildTool == .remove || quickBuildTool == .sell ? nil : activeBuilding.card,
@@ -596,6 +601,7 @@ struct Map3DPreviewScreen: View {
             screenshotClean: Self.screenshotClean,
             compass: compass,
             currentPlace: currentPlace,
+            edgeLabels: edgeLabels,
             stats: statsState,
             followView: $followView,
             reduceMotion: reduceMotion,
@@ -2910,8 +2916,12 @@ struct Map3DPreviewScreen: View {
     /// one row on a phone.
     private var buildsInTwoRows: Bool { screenWidth < CGFloat(Map3DBuildBarFit.oneRowWidth) }
 
+    private var showsCompanyBar: Bool {
+        launcher != nil && canManage && !Self.screenshotClean && session.tutorial == nil
+    }
+
     @ViewBuilder private var companyBar: some View {
-        if let launcher, canManage, !Self.screenshotClean, session.tutorial == nil {
+        if let launcher, showsCompanyBar {
             Map3DCompanyBar(session: session, launcher: launcher, screen: map3DScreen, prompts: menuPrompts) {
                 // The idle mode is the game screen's, which directs it.
                 guard let ambientScreen else { return }
@@ -3209,6 +3219,7 @@ private struct Map3DOverlaysStack: View {
     let transitMarks: Map3DTransitMarkState
     let stationTag: Map3DStationTagState
     let edgeLabels: Map3DCompassEdgeLabelsState
+    let showsAheadAtEdge: Bool
     let activeBuilding: Map3DBuildingCard?
     let onTapTrain: (TrainID) -> Void
     let onTapTrainCab: (TrainID) -> Void
@@ -3250,7 +3261,7 @@ private struct Map3DOverlaysStack: View {
                 )
             }
             if !ambientActive, !screenshotClean, !photoModeOpen, !session.isFollowingVehicle, !driving {
-                Map3DCompassEdgeLabelsOverlay(state: edgeLabels, language: language)
+                Map3DCompassEdgeLabelsOverlay(state: edgeLabels, language: language, showsAhead: showsAheadAtEdge)
             }
             if !ambientActive, !screenshotClean, !photoModeOpen,
                canManageIn3D, !isQuickBuilding, !picksStations, !session.isFollowingVehicle, !driving, session.tutorial == nil {
@@ -3317,6 +3328,7 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     let screenshotClean: Bool
     let compass: Map3DCompassState
     let currentPlace: Map3DCurrentPlaceState
+    let edgeLabels: Map3DCompassEdgeLabelsState
     let stats: Map3DStatsState
     @Binding var followView: Map3DFollow.View
     let reduceMotion: Bool
@@ -3334,6 +3346,16 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     /// flight's card's, while there is one.
     private var middleIsTaken: Bool {
         verticalSizeClass == .compact && (driving || driver != nil || showsAircraftCard)
+    }
+
+    /// The bar, with the place ahead under it when the map is only looked
+    /// over (``Map3DCompassEdgeLabelsOverlay`` shows none on a ride either).
+    private var companyBarOverAheadLabel: some View {
+        companyBar().overlay(alignment: .bottom) {
+            if !driving, !session.isFollowingVehicle {
+                Map3DAheadLabelUnderBar(session: session, state: edgeLabels, language: language, showsMessages: showsMessages)
+            }
+        }
     }
 
     var body: some View {
@@ -3388,7 +3410,7 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                     Spacer(minLength: 8)
                 }
                 if !hud.companyBarHasOwnRow, !middleIsTaken {
-                    companyBar()
+                    companyBarOverAheadLabel
                     Spacer(minLength: 8)
                 }
                 let corner = joinsClockToSpeed
@@ -3430,7 +3452,7 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                 }
             }
             if hud.companyBarHasOwnRow, !middleIsTaken {
-                companyBar()
+                companyBarOverAheadLabel
                     .padding(.top, 8)
             }
             if compassPlace == .ownRow {
@@ -3463,6 +3485,30 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                     .padding(.top, 8)
                     .transition(.card(from: .top, reduceMotion: reduceMotion))
             }
+        }
+    }
+}
+
+/// Decision 2558: the place the map looks towards, under the company bar
+/// (``MapStageHUD/aheadLabelPlace(hasCompanyBar:middleIsTaken:showsMessage:)``).
+/// It reads the message and the label in its own body, so neither draws the
+/// whole top row again.
+private struct Map3DAheadLabelUnderBar: View {
+    let session: GameSession
+    let state: Map3DCompassEdgeLabelsState
+    let language: DisplayLanguage
+    /// Whether a message would stand under the top row, where the label hangs.
+    let showsMessages: Bool
+
+    var body: some View {
+        let place = MapStageHUD.aheadLabelPlace(
+            hasCompanyBar: true, middleIsTaken: false, showsMessage: showsMessages && session.message != nil
+        )
+        if place == .underCompanyBar, let ahead = state.labels.ahead {
+            Map3DHangsBelow(gap: 8) {
+                Map3DEdgePill(label: ahead, language: language, accessibilityID: "map3D.edgeLabel.ahead")
+            }
+            .allowsHitTesting(false)
         }
     }
 }

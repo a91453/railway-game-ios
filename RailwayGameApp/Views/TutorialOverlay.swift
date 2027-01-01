@@ -344,13 +344,6 @@ private struct TutorialCardSlot: View {
         chapterFold = value
     }
 
-    /// Whether the card offers "Skip this step" (decision 188): for an
-    /// action step not done, at once when something is wrong, else after
-    /// the step's wait.
-    private func offersSkip(hint: TutorialHint?, done: Bool) -> Bool {
-        !done && tutorial.step.goal != .read && (hint?.isProblem == true || waitedForSkip)
-    }
-
     /// Narrower and shorter on a phone on its side, whose map is short and
     /// wide: the explanation scrolls, so the map shows beside the card.
     private var sized: TutorialCardPlacement {
@@ -367,7 +360,7 @@ private struct TutorialCardSlot: View {
 
     var body: some View {
         let hint = session.tutorialHint
-        let skips = offersSkip(hint: hint, done: session.isTutorialStepDone)
+        let skips = tutorial.offersSkip(hint: hint, isDone: session.isTutorialStepDone, waited: waitedForSkip)
         // Read here: the animator's closures run off the main actor.
         let reduceMotion = self.reduceMotion, settle = self.settle
         TutorialCardLayout(placement: isFolded ? sized.folded : sized, shownHeight: isFolded ? Double(foldedHeight) : 0) {
@@ -666,18 +659,28 @@ private struct TutorialCard: View {
             .accessibilityHidden(true)
     }
 
+    /// The height of Skip's and Back's words: with the 7 points a bordered
+    /// button of the regular size has above and below them, 44.
+    private var borderedLabelHeight: CGFloat? { isCompact ? 30 : nil }
+
     @ViewBuilder
     private var navigationButtons: some View {
-        Button("Skip") {
+        // Decision 2558: each at least 44 points tall on a phone on its side
+        // too, where the regular size's bordered buttons are 34.
+        Button {
             UITestTrace.action("tutorial.skip")
             session.skipTutorial()
+        } label: {
+            Text("Skip").frame(minHeight: borderedLabelHeight)
         }
             .buttonStyle(.bordered)
             .accessibilityIdentifier("tutorial.skip")
         if !tutorial.isFirstStep {
-            Button("Back") {
+            Button {
                 UITestTrace.action("tutorial.back")
                 session.showPreviousTutorialStep()
+            } label: {
+                Text("Back").frame(minHeight: borderedLabelHeight)
             }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("tutorial.back")
@@ -693,7 +696,7 @@ private struct TutorialCard: View {
                     Text("Next")
                 }
             }
-            .frame(minHeight: isCompact ? 36 : 44)
+            .frame(minHeight: 44)
         }
         .buttonStyle(ThemeProminentButtonStyle())
         .disabled(!session.isTutorialStepDone)

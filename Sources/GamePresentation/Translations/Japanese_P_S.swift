@@ -580,6 +580,7 @@ Running empty	回送中
 Running normally	平常運転
 Running now: you take over at once	走行中：開始するとすぐに運転を引き継ぎます
 Running on time: delays cost this trip nothing.	定時運行中：遅延による体感時間の損失はありません。
+Running out of money in a lesson no longer leaves you stuck: you get just enough tutorial aid to finish the step.	レッスン中に資金を使い切っても行き詰まらなくなりました。そのステップに必要な分だけ、チュートリアルの補助金を受け取れます。
 Running trains	運行
 Running {0} over {1}, due {2}	{1}を{0}で走行、{2}着予定
 Runs all day · Set first and last trains	24時間運行 · 始発と終電を設定

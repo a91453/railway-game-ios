@@ -52,7 +52,7 @@ struct HUDView: View {
                 gameMenu
             }
             HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 8) {
                     HUDCash(session: session)
                     HUDTime(session: session, short: false)
                 }
@@ -62,24 +62,48 @@ struct HUDView: View {
                 HUDNewsBell(session: session)
                 gameMenu
             }
-            VStack(alignment: .leading, spacing: 4) {
+            cashRow(over: HUDTime(session: session, short: false))
+            cashRow(over: HUDTime(session: session, short: true))
+            // Decision 2558: with the largest text on a narrow phone the row
+            // of buttons was wider than the screen and the game menu, its
+            // last, was cut off. They get a row of their own under the cash
+            // and the menu, which are always whole.
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     HUDCash(session: session)
+                    Spacer(minLength: 0)
+                    gameMenu
+                }
+                HStack(spacing: 10) {
                     speed
                     HUDRequestsButton(session: session)
                     HUDSightsButton(session: session)
                     HUDNewsBell(session: session)
-                    gameMenu
                 }
-                HUDTime(session: session, short: false)
-                    .minimumScaleFactor(0.75)
+                HUDTime(session: session, short: true)
             }
+            .minimumScaleFactor(0.75)
         }
         .font(.subheadline.weight(.semibold))
         .monospacedDigit()
         .lineLimit(1)
         // Decision 1840: the 3D map over this bar asks for itself.
         .modifier(GameMenuPromptsHost(session: session, launcher: launcher, prompts: prompts, isActive: !screen.showsMap3D))
+    }
+
+    /// The cash and every button in one row, `time` under it.
+    private func cashRow(over time: HUDTime) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                HUDCash(session: session)
+                speed
+                HUDRequestsButton(session: session)
+                HUDSightsButton(session: session)
+                HUDNewsBell(session: session)
+                gameMenu
+            }
+            time
+        }
     }
 
     /// Pause, the speed and, beside it, the dot or the followed train's speed.
@@ -298,7 +322,7 @@ struct Map3DCompanyBar: View {
 
 // Decision 377: each part of the bar that a tick can change is a view of
 // its own, which reads the world in its own body, so a tick rebuilds that
-// part, not the bar's four layouts round it.
+// part, not the bar's layouts round it.
 
 struct HUDCash: View {
     let session: GameSession
@@ -332,9 +356,8 @@ struct HUDCash: View {
                         lineWidth: screen.panel == .economy ? 1.5 : 1
                     ))
                     .padding(.vertical, 3)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(HUDCashButtonStyle())
             .accessibilityLabel(Text(verbatim: session.language.text("Unlimited funds", "資金無限")))
             .accessibilityHint(Text(verbatim: session.language.text("Shows fares, running costs and the ledger.", "顯示票收、營運成本與帳本。")))
             .accessibilityIdentifier("hud.unlimitedFunds")
@@ -380,9 +403,8 @@ struct HUDCash: View {
             .padding(.vertical, 5)
             // Decision 1260: the capsule that says the cash can be tapped.
             .background { HUDCashCapsule(isOpen: screen.panel == .economy) }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HUDCashButtonStyle())
         // Decision 117: what just came in, under the cash.
         .overlay(alignment: .bottom) {
             IncomeFloat(pulse: session.incomePulse, language: session.language)
@@ -391,6 +413,20 @@ struct HUDCash: View {
         .accessibilityHint(Text(verbatim: session.language.text("Shows fares, running costs and the ledger.", "顯示票收、營運成本與帳本。")))
         // Decision 125: the tutorial's first fares come in here.
         .tutorialTarget(.cash)
+    }
+}
+
+/// Decision 2558: the cash, drawn as tall as its line, touched over at least
+/// 44 points (`touchTarget(around:reach:)`), so the bar keeps its height.
+/// What stands under it in the bar is 8 points away.
+private struct HUDCashButtonStyle: ButtonStyle {
+    /// A line of the bar's text and the 5 points above and below it.
+    @ScaledMetric(relativeTo: .subheadline) private var line: CGFloat = 20
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.5 : 1)
+            .touchTarget(around: CGSize(width: CGFloat(AccessibleLayout.minimumTouchTarget), height: line + 10))
     }
 }
 

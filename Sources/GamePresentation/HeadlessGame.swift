@@ -197,6 +197,8 @@ public final class HeadlessGame {
             session.readLand(within: reach, of: point)
         case .transfers(let points):
             session.applyTransfers(points)
+        case .tutorialAid(let target):
+            session.logging(.tutorialAid(upTo: target)) { $0.grantTutorialAid(upTo: target) }
         case .unrecorded(let caller):
             return "\(caller) changed the world with no recorded command"
         }
