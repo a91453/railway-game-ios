@@ -216,7 +216,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Decision 2267: a vertex many triangles share is on the GPU once
     /// (``Map3DPackedMesh``, what the renderer makes its buffers of), so
     /// each mesh is counted so, turned as it stands. The cap stays.
-    /// Decision 2302: a landmark laid into its chunk's mesh takes 24 bytes
+    /// Decisions 2302 and 2530: a landmark laid into its chunk's mesh takes 20 bytes
     /// a vertex and 8 more for each with a place on a texture
     /// (``Map3DCompactMesh``); a shared one's meshes, drawn as instances,
     /// still 32. The cap stays.
@@ -368,7 +368,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// count. Their bytes are printed and may not grow; whether the 90 MB
     /// takes them in waits for a measurement on a phone. One moved into the
     /// registry leaves this list and counts there. Decision 2267: each
-    /// vertex counted once, and decision 2302: at 24 bytes, as the budget does.
+    /// vertex counted once, and decision 2530: at 20 bytes, as the budget does.
     func testTheLandmarksOutsideTheBudgetDoNotGrow() {
         func bytes(_ meshes: [LandmarkMesh]) -> Int {
             meshes.reduce(0) { $0 + Map3DCompactMesh(Map3DPackedMesh(vertices: $1.vertices, indices: $1.indices)).budgetBytes }
@@ -378,12 +378,12 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         }
         measured.append(("formosaEntrances", bytes(Map3DFormosaEntrances.models(full: true) + Map3DFormosaEntrances.models(full: false))))
         let most: [String: Int] = [
-            "taipei101": 563_648, "taipeiMainStation": 629_488, "kaohsiungMainStation": 63_840, "kaohsiung85SkyTower": 500_992,
-            "shinKongLifeTower": 318_656, "kaohsiungMusicCenter": 650_504,
-            "chiangKaiShekMemorialHall": 315_504,
-            "libertySquareGate": 324_888, "nationalTheater": 353_752, "nationalConcertHall": 351_656, "presidentialOffice": 474_072,
-            "ximenRedHouse": 284_776, "sunYatSenMemorialHall": 304_848, "grandHotel": 491_440,
-            "formosaEntrances": 353_904,
+            "taipei101": 487_556, "taipeiMainStation": 541_544, "kaohsiungMainStation": 57_176, "kaohsiung85SkyTower": 436_736,
+            "shinKongLifeTower": 278_088, "kaohsiungMusicCenter": 558_072,
+            "chiangKaiShekMemorialHall": 271_632,
+            "libertySquareGate": 279_520, "nationalTheater": 305_348, "nationalConcertHall": 303_708, "presidentialOffice": 412_880,
+            "ximenRedHouse": 246_092, "sunYatSenMemorialHall": 263_136, "grandHotel": 424_296,
+            "formosaEntrances": 304_856,
         ]
         for (name, bytes) in measured {
             print("LANDMARK-OUTSIDE \(name): \(bytes) bytes")

@@ -1,8 +1,12 @@
 // Decision 2302, after verify-metal.swift.txt in the same program: chunks of
-// real landmarks on a textured ground, drawn from 24-byte vertices and their
-// table of places (Map3DCompactMesh, the app's own shader) and from the
-// 32-byte ones they replaced (packed-reference.metal.txt). Every pixel and
-// every depth must be the same.
+// real landmarks on a textured ground, drawn from the chunks' vertices and
+// their table of places (Map3DCompactMesh, the app's own shader) and from the
+// 32-byte ones they replaced (packed-reference.metal.txt). Decision 2530: the
+// chunks' are 20 bytes, their normals 11 bits a number, so the 32-byte ones
+// are given those normals, and then every pixel and every depth must be the
+// same; how far the pictures are from the 16-bit normals' is measured too.
+// Before that, every word a vertex can hold is taken apart by the shader and
+// by Swift.
 // BEGIN COMPACT SCENES
 @MainActor func compactScene(_ landmarks: [Map3DLandmarkRegistration]) -> Map3DMesh {
     var vertices: [Map3DVertex] = [], indices: [UInt32] = []
@@ -48,9 +52,9 @@ let reference = try device.makeLibrary(URL: URL(fileURLWithPath: CommandLine.arg
     layout.layouts[0].stride = stride
     return layout
 }
-let compactLayout = layout([(.float3, 0), (.short2Normalized, 12), (.uchar4Normalized, 16), (.short2, 20)],
+let compactLayout = layout([(.float3, 0), (.uchar4Normalized, 12), (.uint, 16)],
                            stride: MemoryLayout<Map3DCompactVertex>.stride)
-let packedLayout = layout([(.float3, 0), (.short2Normalized, 12), (.uchar4Normalized, 16), (.float2, 20), (.short, 28)],
+let packedLayout = layout([(.float3, 0), (.short2, 12), (.uchar4Normalized, 16), (.float2, 20), (.short, 28)],
                           stride: MemoryLayout<Map3DPackedVertex>.stride)
 
 /// Something to see of a place on a texture: a pattern of its own per layer.
@@ -75,7 +79,7 @@ for slice in 0..<24 {
 
 /// A mesh's buffers as Map3DMetalView makes them; `places` is `nil` for the
 /// 32-byte vertices, which hold their own.
-struct Drawn { let vertices: MTLBuffer; let places: Int?; let indices: MTLBuffer; let count: Int; let type: MTLIndexType }
+struct Drawn { let vertices: MTLBuffer; let places: Int?; let indices: MTLBuffer; let count: Int; let type: MTLIndexType; var octSteps: Float = 1_023 }
 @MainActor func indexBuffer(_ indices: [UInt32], short: Bool) -> MTLBuffer {
     short ? buffer(Map3DPackedVertex.packUInt16Indices(indices))! : buffer(indices)!
 }
@@ -85,9 +89,16 @@ struct Drawn { let vertices: MTLBuffer; let places: Int?; let indices: MTLBuffer
     return Drawn(vertices: vertices, places: mesh.placesOffset, indices: indexBuffer(mesh.indices, short: mesh.usesUInt16Indices),
                  count: mesh.indices.count, type: mesh.usesUInt16Indices ? .uint16 : .uint32)
 }
-@MainActor func packedBuffers(_ mesh: Map3DPackedMesh) -> Drawn {
-    Drawn(vertices: buffer(mesh.vertices)!, places: nil, indices: indexBuffer(mesh.indices, short: mesh.usesUInt16Indices),
-          count: mesh.indices.count, type: mesh.usesUInt16Indices ? .uint16 : .uint32)
+/// `rounded`: with the normals the chunks' 20 bytes hold, else the 16-bit ones.
+@MainActor func packedBuffers(_ mesh: Map3DPackedMesh, rounded: Bool) -> Drawn {
+    let vertices = !rounded ? mesh.vertices : mesh.vertices.map { vertex in
+        var vertex = vertex
+        let held = Map3DCompactVertex(vertex)
+        (vertex.octX, vertex.octY) = (held.octX, held.octY)
+        return vertex
+    }
+    return Drawn(vertices: buffer(vertices)!, places: nil, indices: indexBuffer(mesh.indices, short: mesh.usesUInt16Indices),
+                 count: mesh.indices.count, type: mesh.usesUInt16Indices ? .uint16 : .uint32, octSteps: rounded ? 1_023 : 32_767)
 }
 
 /// What a pass draws: the colour's bytes (none for the sun's depth) and
@@ -147,6 +158,8 @@ enum Stage: String, CaseIterable { case chunk, far, shadow, sunDepth }
         encoder.setFragmentBytes(bytes.baseAddress!, length: bytes.count, index: 1)
     }
     encoder.setVertexBuffer(drawn.vertices, offset: 0, index: 0)
+    var octSteps = drawn.octSteps
+    encoder.setVertexBytes(&octSteps, length: MemoryLayout<Float>.stride, index: 5)
     if let places = drawn.places { encoder.setVertexBuffer(drawn.vertices, offset: places, index: 4) }
     encoder.drawIndexedPrimitives(type: .triangle, indexCount: drawn.count, indexType: drawn.type, indexBuffer: drawn.indices, indexBufferOffset: 0)
     encoder.endEncoding()
@@ -168,12 +181,54 @@ enum Stage: String, CaseIterable { case chunk, far, shadow, sunDepth }
     return Frame(colour: bytes, depth: Array(depths))
 }
 
+/// Every normal a word can hold (-1023...1023 each way), and with them every
+/// layer's code and both of the place's bit: taken apart by the GPU as Swift
+/// does it, whole numbers the same and normals to a few of a float's last bits.
+@MainActor func checkUnpacking() throws -> (words: Int, normal: Float) {
+    var words: [UInt32] = []
+    words.reserveCapacity(2_047 * 2_047)
+    for x in -1_023...1_023 {
+        for y in -1_023...1_023 {
+            let code = UInt32(words.count % 256), placed = UInt32(words.count / 256 % 2)
+            words.append(UInt32(bitPattern: Int32(x)) & 0x7FF | (UInt32(bitPattern: Int32(y)) & 0x7FF) << 11 | code << 22 | placed << 30)
+        }
+    }
+    // Whole groups of 64, so none reads or writes past the buffers.
+    while words.count % 64 != 0 { words.append(words[0]) }
+    let whole = device.makeBuffer(length: words.count * 16, options: .storageModeShared)!
+    let normals = device.makeBuffer(length: words.count * 12, options: .storageModeShared)!
+    let state = try device.makeComputePipelineState(function: reference.makeFunction(name: "probeCompactUnpack")!)
+    let command = queue.makeCommandBuffer()!, encoder = command.makeComputeCommandEncoder()!
+    encoder.setComputePipelineState(state)
+    encoder.setBuffer(buffer(words)!, offset: 0, index: 0)
+    encoder.setBuffer(whole, offset: 0, index: 1)
+    encoder.setBuffer(normals, offset: 0, index: 2)
+    encoder.dispatchThreadgroups(MTLSize(width: words.count / 64, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+    encoder.endEncoding()
+    command.commit()
+    command.waitUntilCompleted()
+    if let error = command.error { throw error }
+    let wholes = whole.contents().assumingMemoryBound(to: SIMD4<Int32>.self), floats = normals.contents().assumingMemoryBound(to: Float.self)
+    var vertex = Map3DCompactVertex(Map3DPackedVertex(Map3DVertex(Map3DPoint(0, 0, 0), normal: Map3DPoint(0, 1, 0), color: 0))), worst: Float = 0
+    for (i, word) in words.enumerated() {
+        vertex.packed = word
+        let here = SIMD4(Int32(vertex.octX), Int32(vertex.octY), Int32(vertex.layer), Int32(vertex.textured))
+        precondition(wholes[i] == here, "word \(word): \(wholes[i]) on the GPU, \(here) in Swift")
+        let normal = vertex.normal
+        worst = max(worst, abs(floats[i * 3] - normal.x), abs(floats[i * 3 + 1] - normal.y), abs(floats[i * 3 + 2] - normal.z))
+    }
+    precondition(worst < 1e-6, "a normal off by \(worst)")
+    return (words.count, worst)
+}
+let unpacked = try checkUnpacking()
+print("VERIFIED \(unpacked.words) words taken apart alike by Metal and Swift, normals within \(unpacked.normal)")
+
 var compared: [[String: Any]] = [], wrongTableSeen = false
 let compactSide = 512
 for scene in compactScenes() {
     let packed = Map3DPackedMesh(scene.mesh), compact = Map3DCompactMesh(packed)
     precondition(!compact.places.isEmpty && compact.places.count < compact.vertices.count, "A chunk has vertices of both kinds")
-    let before = packedBuffers(packed), after = compactBuffers(compact)
+    let before = packedBuffers(packed, rounded: true), finer = packedBuffers(packed, rounded: false), after = compactBuffers(compact)
     var low = Map3DPoint(.infinity, .infinity, .infinity), high = Map3DPoint(-.infinity, -.infinity, -.infinity)
     for v in packed.vertices {
         low = Map3DPoint(min(low.x, v.x), min(low.y, v.y), min(low.z, v.z))
@@ -210,7 +265,13 @@ for scene in compactScenes() {
                     let depths = zip(old.depth, new.depth).filter { $0 != $1 }.count
                     fatalError("\(name): \(colours.filter { $0 > 0 }.count) colour bytes (by at most \(colours.max() ?? 0)) and \(depths) depths differ")
                 }
-                compared.append(["name": name, "pixels_drawn": drawnPixels, "different": 0])
+                // Decision 2530: against the 16-bit normals, for the record.
+                let fine = try frame(finer, stage, matrix: matrix, u: u, side: compactSide)
+                precondition(fine.depth == new.depth, "\(name): the normal moved a depth")
+                let off = zip(fine.colour, new.colour).map { abs(Int($0) - Int($1)) }
+                let seen = stride(from: 0, to: off.count, by: 4).filter { off[$0..<$0 + 4].contains { $0 > 1 } }.count
+                compared.append(["name": name, "pixels_drawn": drawnPixels, "different": 0, "to_16_bit_normals_most": off.max() ?? 0,
+                                 "to_16_bit_normals_pixels_over_1": seen])
                 // The table one row out must show, or the pictures prove
                 // nothing about the places.
                 if stage == .chunk {
@@ -224,6 +285,7 @@ for scene in compactScenes() {
 }
 precondition(wrongTableSeen, "A table of places one row out was not detected")
 try JSONSerialization.data(withJSONObject: ["device": device.name, "compared": compared, "wrong_table_mutation_rejected": true,
+                                            "words_unpacked_alike": unpacked.words, "normal_worst": unpacked.normal,
                                             "limits": "Offscreen macOS Metal, not an iOS device; landmarks on a drawn ground, not a whole chunk."] as [String: Any],
                            options: [.prettyPrinted, .sortedKeys]).write(to: output.appendingPathComponent("compact-verification.json"))
-print("VERIFIED 24-byte vertices draw the 32-byte ones' \(compared.count) pictures bit for bit")
+print("VERIFIED 20-byte vertices draw the 32-byte ones' \(compared.count) pictures bit for bit")

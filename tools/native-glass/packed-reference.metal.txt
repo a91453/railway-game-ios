@@ -2,8 +2,19 @@
 // Decision 2302: the chunks' vertex stages as they were at 32 bytes, for
 // verify-compact.swift.txt to draw the same meshes with; run-metal.sh
 // compiles them after the app's own shaders. The game does not hold them.
-vertex Map3DVertexOut probePackedVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
-    float3 normal = map3dDecodeOctNormal(in.octNormal);
+// Decision 2530: the normal's two numbers come as they are, and `octSteps`
+// is what 1 is in them: 1023 as the chunks hold them now, 32767 as before.
+struct ProbePackedVertexIn {
+    float3 position [[attribute(0)]];
+    short2 oct [[attribute(1)]];
+    float4 color [[attribute(2)]];
+    float2 uv [[attribute(3)]];
+    short layer [[attribute(4)]];
+};
+
+vertex Map3DVertexOut probePackedVertex(ProbePackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                        constant float &octSteps [[buffer(5)]]) {
+    float3 normal = map3dDecodeOctNormal(float2(in.oct) / octSteps);
     Map3DVertexOut out;
     out.position = map3dClip(uniforms, in.position);
     out.position = map3dApplyRoadDepthBias(out.position, float(in.layer));
@@ -18,16 +29,25 @@ vertex Map3DVertexOut probePackedVertex(Map3DPackedVertexIn in [[stage_in]], con
     return out;
 }
 
-vertex float4 probePackedSunDepthVertex(Map3DPackedVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
+vertex float4 probePackedSunDepthVertex(ProbePackedVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
     if (map3dIsTransparentGlass(float(in.layer)) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
     return sun * float4(in.position, 1.0);
 }
 
-vertex Map3DShadowOut probePackedShadowVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+vertex Map3DShadowOut probePackedShadowVertex(ProbePackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DShadowOut out;
     out.position = map3dClip(uniforms, in.position);
     out.darkness = half(in.color.a);
     out.light = half3(in.color.rgb);
     out.world = in.position;
     return out;
+}
+
+// Decision 2530: what the app's own helpers take out of a word, to be held
+// against what Swift takes out of it.
+kernel void probeCompactUnpack(const device uint *words [[buffer(0)]], device int4 *whole [[buffer(1)]],
+                               device packed_float3 *normals [[buffer(2)]], uint at [[thread_position_in_grid]]) {
+    uint word = words[at];
+    whole[at] = int4(map3dUnpackCompactOct(word), int(map3dUnpackCompactLayer(word)), map3dUnpackCompactTextured(word) ? 1 : 0);
+    normals[at] = map3dUnpackCompactNormal(word);
 }
