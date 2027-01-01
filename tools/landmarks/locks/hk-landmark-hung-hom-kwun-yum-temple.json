@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-hung-hom-kwun-yum-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-hung-hom-kwun-yum-temple" : {
+      "hash" : "e47fcf9a418dfd8a",
+      "triangles" : 5428
+    },
+    "hk-landmark-hung-hom-kwun-yum-temple-far" : {
+      "hash" : "6f76e4368540b87d",
+      "triangles" : 2388
+    }
+  }
+}

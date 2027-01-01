@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-lin-fa-kung: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-lin-fa-kung" : {
+      "hash" : "fd6b1e000e6ebdf6",
+      "triangles" : 5726
+    },
+    "hk-landmark-lin-fa-kung-far" : {
+      "hash" : "df2473d907d5a266",
+      "triangles" : 2464
+    }
+  }
+}
