@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-shilin-residence: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-shilin-residence" : {
-      "hash" : "0cffba5143af123f",
+      "hash" : "ec2d73d379b56d8b",
       "triangles" : 5496
     },
     "tw-landmark-shilin-residence-far" : {
-      "hash" : "dc2dd81008cd3b0b",
+      "hash" : "bdd3cc04f819051f",
       "triangles" : 2400
     }
   }

@@ -31,8 +31,9 @@ enum Map3DExecutiveYuan {
             Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.limestoneWarm, Map3DPalette.redBrick,
             Map3DPalette.signBracket, Map3DPalette.slateRoofTile, Map3DPalette.terrazzo, Map3DPalette.timber,
         ],
-        // Its windows, and the pale columns of its porch. Not the stone: its
-        // two courts are of it, and would be lit whole.
+        // Its windows, the columns of its porch and the line along its foot.
+        // Not the pale stone: its two courts are of it, and would be lit
+        // whole.
         glass: [6], floodlit: [4],
         source: .packed(Map3DExecutiveYuanMesh.self),
         // Blocks A, B and C, the canteen, the two reception houses and the

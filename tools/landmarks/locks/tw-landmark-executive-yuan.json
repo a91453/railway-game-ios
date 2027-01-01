@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-executive-yuan: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-executive-yuan" : {
-      "hash" : "0c4803d39f0e1ea7",
+      "hash" : "08c7d312598665a7",
       "triangles" : 5986
     },
     "tw-landmark-executive-yuan-far" : {
-      "hash" : "ec9f92a9acec5af7",
+      "hash" : "d745565d73e59693",
       "triangles" : 2630
     }
   }
