@@ -266,12 +266,12 @@ final class Map3DFarViewTests: XCTestCase {
         /// there the place, and the level.
         var heaviest: (latitude: Double, longitude: Double, south: Double, target: Map3DPoint, level: Int) {
             switch self {
-            case .fukuoka: (33.5906, 130.3989, 0, Map3DPoint(-3_712, 0, 2_560), 2)
-            case .kobe: (34.6946, 135.1956, 0, Map3DPoint(6_016, 0, -3_072), 2)
-            case .kyoto: (34.9858, 135.7588, 0, Map3DPoint(-640, 0, -1_536), 2)
-            case .kumamoto: (32.8031, 130.7079, 0, Map3DPoint(2_432, 0, 1_536), 2)
+            case .fukuoka: (33.5906, 130.3989, 0, Map3DPoint(-3_200, 0, 2_816), 2)
+            case .kobe: (34.6946, 135.1956, 0, Map3DPoint(6_016, 0, -2_816), 2)
+            case .kyoto: (34.9858, 135.7588, 0, Map3DPoint(-2_176, 0, -2_816), 2)
+            case .kumamoto: (32.8031, 130.7079, 0, Map3DPoint(-640, 0, -256), 2)
             case .osaka: (34.7025, 135.4959, 4_500, Map3DPoint(4_736, 0, 256), 6)
-            case .hongKong: (22.3193, 114.1694, 0, Map3DPoint(1_536, 0, -1_152), 2)
+            case .hongKong: (22.3193, 114.1694, 0, Map3DPoint(384, 0, 256), 2)
             }
         }
 
