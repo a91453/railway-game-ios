@@ -183,8 +183,10 @@ final class RealLineLaneRoundTripTests: XCTestCase {
                     XCTAssertEqual(run.lineRun(stops: line.stops, reversed: reversed), Self.before(run, stops: line.stops, reversed: reversed), "\(id) \(run.train)")
                 }
             }
-            // Every file's lines read, none refused for a lane.
-            XCTAssertTrue(lines.values.allSatisfy { $0.runs.allSatisfy { $0.lane == nil } }, path)
+            // Every file's lines read, none refused for a lane: only the
+            // JR Kyoto and Kobe lines' runs have them (decision 2549).
+            let laned = Set(lines.filter { $0.value.runs.contains { $0.lane != nil } }.keys)
+            XCTAssertEqual(laned, id == "jrwest:O" ? ["jrwest:A"] : [], path)
         }
         // The airport line's expresses from between the ends still call
         // at the station after the one they start from.
