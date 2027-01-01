@@ -152,11 +152,13 @@ import io.github.a91453.railwaygame.ui.panels.FinanceWriteBindings
 import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
 import io.github.a91453.railwaygame.ui.panels.FleetStatusEmpty
 import io.github.a91453.railwaygame.ui.panels.FleetStatusFilterRow
+import io.github.a91453.railwaygame.ui.panels.ContractsFreightEditing
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
 import io.github.a91453.railwaygame.ui.panels.GoalsPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.GoalsPanelProps
 import io.github.a91453.railwaygame.ui.panels.LineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.LocalContractsFreight
 import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
@@ -787,6 +789,13 @@ fun GameScreen(
     val trainCarsEditing = remember(session) {
         TrainCarsEditing(
             session.trainCars, session::openTrainCars, session::lookAgainAtTrainCars, session::closeTrainCars, session::pressTrainCars,
+        )
+    }
+
+    // Decision 2527: the money rules, contracts and freight on the settings, finance, station and line pages.
+    val contractsFreightEditing = remember(session) {
+        ContractsFreightEditing(
+            session.contractsFreight, session.actionFeedback, session::refreshContractsFreight, session::changeContractsFreight, session::clearActionFeedback,
         )
     }
 
@@ -1449,6 +1458,7 @@ fun GameScreen(
                     LocalLineHeadwayEditing provides lineHeadwayEditing,
                     LocalRealLineSales provides realLineSales,
                     LocalTrainCarsEditing provides trainCarsEditing,
+                    LocalContractsFreight provides contractsFreightEditing,
                     LocalTrainAppearanceEditing provides trainAppearanceEditing,
                     LocalOpenStationCutaway provides openStationCutaway,
                     LocalOpenPhotoMode provides openPhotoMode.takeIf { mode == ViewMode.MAP_3D },

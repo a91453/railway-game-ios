@@ -11,6 +11,129 @@ import XCTest
 /// unlimited-funds games untouched.
 @MainActor
 final class RegionalStarterLoanTests: XCTestCase {
+    // MARK: - Shared immutable data, parallel bundle offers, and teardown (decision 2532)
+
+    private struct StartKey: Hashable, Sendable {
+        let city: OverseasMap
+        let start: Int
+        let wholeMap: Bool
+        let bundleID: String
+    }
+
+    private struct PreparedStart {
+        let started: Bool
+        let startMessage: String
+        let opening: GameSession?
+        let offer: RealLineBundleOffer?
+    }
+
+    /// Starts checked by both the single-city end-to-end tests and the
+    /// all-starts sweep, so their opening session and bundle offer are built once.
+    private static let reusedKeys: Set<StartKey> = [
+        StartKey(city: .kansai, start: 0, wholeMap: false, bundleID: "jrwest:O"),
+        StartKey(city: .fukuoka, start: 0, wholeMap: false, bundleID: "fksubway:N"),
+        StartKey(city: .fukuoka, start: 2, wholeMap: false, bundleID: "kumamotocity:A+kumamotocity:B"),
+    ]
+
+    private static var taiwanBaseData: RealWorldData?
+    private static var cachedGrounds: [OverseasMap: OverseasGround] = [:]
+    private static var cachedNoBuilds: [OverseasMap: RealNoBuildLand?] = [:]
+    private static var cachedRailways: [Set<OverseasMap>: RealRailways.Loaded] = [:]
+    private static var cachedRealWorldData: [Set<OverseasMap>: RealWorldData] = [:]
+    private static var sharedStarts: [StartKey: PreparedStart] = [:]
+    private static let offers = TestBuildPool<StartKey, RealLineBundleOffer>()
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            offers.end()
+            sharedStarts = [:]
+            cachedRealWorldData = [:]
+            cachedRailways = [:]
+            cachedNoBuilds = [:]
+            cachedGrounds = [:]
+            taiwanBaseData = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    private static func realWorldData(overseas: Set<OverseasMap>) -> RealWorldData {
+        if let cached = cachedRealWorldData[overseas] { return cached }
+        let base: RealWorldData
+        if let existing = taiwanBaseData {
+            base = existing
+        } else {
+            let loaded = RealWorldData.load(
+                overseas: [],
+                pack: { _ in nil },
+                manifest: { _ in nil },
+                file: RealWorldDataLoadTests.file
+            )
+            taiwanBaseData = loaded
+            base = loaded
+        }
+        var places = base.places
+        var overseasGrounds: [OverseasGround] = []
+        for city in OverseasMap.allCases where overseas.contains(city) {
+            let land: RealNoBuildLand?
+            if let cached = cachedNoBuilds[city] {
+                land = cached
+            } else {
+                let loaded = HongKongRailwaysTests.pack(city)?.noBuildLand(airfields: false)
+                cachedNoBuilds[city] = loaded
+                land = loaded
+            }
+            if let land {
+                let taiwan = places?.noBuild
+                places?.noBuild = taiwan.map { $0.adding(land) } ?? land
+            }
+            let ground: OverseasGround?
+            if let cached = cachedGrounds[city] {
+                ground = cached
+            } else if let pack = HongKongRailwaysTests.pack(city),
+                      let loaded = try? OverseasGround(city: city, pack: pack) {
+                cachedGrounds[city] = loaded
+                ground = loaded
+            } else {
+                ground = nil
+            }
+            if let ground { overseasGrounds.append(ground) }
+        }
+        let loadedRailways: RealRailways.Loaded
+        if let cached = cachedRailways[overseas] {
+            loadedRailways = cached
+        } else {
+            let loaded = RealRailways.load(
+                overseas: overseas,
+                pack: HongKongRailwaysTests.pack,
+                file: RealWorldDataLoadTests.file
+            )
+            cachedRailways[overseas] = loaded
+            loadedRailways = loaded
+        }
+        let railwayFiles = Set(loadedRailways.issues.map(\.file))
+        let mergedIssues = base.issues.filter { !railwayFiles.contains($0.file) } + loadedRailways.issues
+        var data = RealWorldData(
+            population: base.population,
+            places: places,
+            water: base.water,
+            heights: base.heights,
+            coverage: base.coverage,
+            placeNames: base.placeNames,
+            realBuses: base.realBuses,
+            coaches: base.coaches,
+            railways: loadedRailways.railways,
+            issues: mergedIssues
+        )
+        data.overseas = overseasGrounds
+        data.overseasAwaited = []
+        data.overseasUnreadable = []
+        data.sightVisitors = base.sightVisitors
+        data.landCover = base.landCover
+        cachedRealWorldData[overseas] = data
+        return data
+    }
+
     private func makeDirectory() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("RegionalStarterLoanTests-\(UUID().uuidString)", isDirectory: true)
@@ -25,10 +148,48 @@ final class RegionalStarterLoanTests: XCTestCase {
         let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: language)
         launcher.isDemoMode = demo
         launcher.carriedManifest = { city in try? HongKongRailwaysTests.pack(city)?.file("pack", "json") }
-        await launcher.loadRealWorldData {
-            RealWorldData.load(overseas: overseas, pack: HongKongRailwaysTests.pack, file: RealWorldDataLoadTests.file)
-        }.value
+        let data = Self.realWorldData(overseas: overseas)
+        await launcher.loadRealWorldData { data }.value
         return launcher
+    }
+
+    private func prepareStart(
+        city: OverseasMap,
+        start: Int,
+        wholeMap: Bool = false,
+        bundleID: String
+    ) async throws -> PreparedStart {
+        let key = StartKey(city: city, start: start, wholeMap: wholeMap, bundleID: bundleID)
+        if let cached = Self.sharedStarts[key] {
+            return PreparedStart(
+                started: cached.started,
+                startMessage: cached.startMessage,
+                opening: cached.opening?.copy().kept(),
+                offer: cached.offer
+            )
+        }
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let launcher = await makeLauncher(in: directory, overseas: [city], language: .traditionalChinese)
+        let started = launcher.startOverseasMap(city, wholeMap: wholeMap, start: start)
+        let startMessage = launcher.message?.text ?? ""
+        let opening = launcher.session?.kept()
+        let offer: RealLineBundleOffer?
+        if let opening, let bundle = opening.realLineBundles.first(where: { $0.id == bundleID }) {
+            offer = opening.realLineBundleOffer(for: bundle)
+        } else {
+            offer = nil
+        }
+        let prepared = PreparedStart(started: started, startMessage: startMessage, opening: opening, offer: offer)
+        if Self.reusedKeys.contains(key) {
+            Self.sharedStarts[key] = prepared
+        }
+        return PreparedStart(
+            started: prepared.started,
+            startMessage: prepared.startMessage,
+            opening: prepared.opening?.copy().kept(),
+            offer: prepared.offer
+        )
     }
 
     // MARK: - Plan math and eligibility
@@ -167,11 +328,10 @@ final class RegionalStarterLoanTests: XCTestCase {
     // MARK: - End-to-end opening, acquisition, accounting identity, and save round-trip
 
     func testKansaiStandardStartAcquiresOsakaLoopLineWithWorkingCapitalAndValidSave() async throws {
-        let directory = makeDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let launcher = await makeLauncher(in: directory, overseas: [.kansai], language: .traditionalChinese)
-        XCTAssertTrue(launcher.startOverseasMap(.kansai, start: 0), launcher.message?.text ?? "")
-        let session = try XCTUnwrap(launcher.session)
+        let prepared = try await prepareStart(city: .kansai, start: 0, bundleID: "jrwest:O")
+        XCTAssertTrue(prepared.started, prepared.startMessage)
+        let session = try XCTUnwrap(prepared.opening)
+        defer { _ = session.kept() }
         let world = session.world
 
         // Opening cash = NT$93,000,000 (NT$9M equity + NT$84M 10-year starter term loan).
@@ -208,7 +368,7 @@ final class RegionalStarterLoanTests: XCTestCase {
 
         // Directly acquire the cheapest real line (Osaka Loop Line jrwest:O) with cash alone and keep >= NT$6M working capital.
         let bundle = try XCTUnwrap(session.realLineBundles.first { $0.id == "jrwest:O" })
-        let offer = session.realLineBundleOffer(for: bundle)
+        let offer = prepared.offer ?? session.realLineBundleOffer(for: bundle)
         let price = try XCTUnwrap(offer.price, offer.problem ?? "")
         XCTAssertLessThan(price.total, world.economy.balance)
         XCTAssertGreaterThanOrEqual(world.economy.balance - price.total, RegionalStarterLoan.workingCapitalBuffer)
@@ -222,11 +382,10 @@ final class RegionalStarterLoanTests: XCTestCase {
     func testKyushuStandardStartsAcquireCheapestRealLineWithWorkingCapitalAndValidSave() async throws {
         // 1. Default Fukuoka start (start=0): acquires Nanakuma Line (fksubway:N).
         do {
-            let directory = makeDirectory()
-            defer { try? FileManager.default.removeItem(at: directory) }
-            let launcher = await makeLauncher(in: directory, overseas: [.fukuoka], language: .traditionalChinese)
-            XCTAssertTrue(launcher.startOverseasMap(.fukuoka, start: 0), launcher.message?.text ?? "")
-            let session = try XCTUnwrap(launcher.session)
+            let prepared = try await prepareStart(city: .fukuoka, start: 0, bundleID: "fksubway:N")
+            XCTAssertTrue(prepared.started, prepared.startMessage)
+            let session = try XCTUnwrap(prepared.opening)
+            defer { _ = session.kept() }
             let world = session.world
             XCTAssertEqual(world.economy.balance, Money(8_970_000_000))
             XCTAssertEqual(world.accounts.termLoans.count, 1)
@@ -243,7 +402,7 @@ final class RegionalStarterLoanTests: XCTestCase {
             XCTAssertEqual(try JSONDecoder().decode(SavedGame.self, from: savedJSON).world, world)
 
             let bundle = try XCTUnwrap(session.realLineBundles.first { $0.id == "fksubway:N" })
-            let offer = session.realLineBundleOffer(for: bundle)
+            let offer = prepared.offer ?? session.realLineBundleOffer(for: bundle)
             let price = try XCTUnwrap(offer.price, offer.problem ?? "")
             XCTAssertGreaterThanOrEqual(world.economy.balance - price.total, RegionalStarterLoan.workingCapitalBuffer)
             XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
@@ -253,16 +412,15 @@ final class RegionalStarterLoanTests: XCTestCase {
 
         // 2. Kumamoto start (start=2): acquires Kumamoto City Tram (kumamotocity:A+B) with tailored starter loan.
         do {
-            let directory = makeDirectory()
-            defer { try? FileManager.default.removeItem(at: directory) }
-            let launcher = await makeLauncher(in: directory, overseas: [.fukuoka], language: .traditionalChinese)
-            XCTAssertTrue(launcher.startOverseasMap(.fukuoka, start: 2), launcher.message?.text ?? "")
-            let session = try XCTUnwrap(launcher.session)
+            let prepared = try await prepareStart(city: .fukuoka, start: 2, bundleID: "kumamotocity:A+kumamotocity:B")
+            XCTAssertTrue(prepared.started, prepared.startMessage)
+            let session = try XCTUnwrap(prepared.opening)
+            defer { _ = session.kept() }
             let world = session.world
             XCTAssertEqual(world.economy.balance, Money(5_940_000_000))
             XCTAssertEqual(world.accounts.termLoans.first?.principal, Money(5_040_000_000))
             let bundle = try XCTUnwrap(session.realLineBundles.first { $0.id == "kumamotocity:A+kumamotocity:B" })
-            let offer = session.realLineBundleOffer(for: bundle)
+            let offer = prepared.offer ?? session.realLineBundleOffer(for: bundle)
             let price = try XCTUnwrap(offer.price, offer.problem ?? "")
             XCTAssertGreaterThanOrEqual(world.economy.balance - price.total, RegionalStarterLoan.workingCapitalBuffer)
             XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
@@ -282,7 +440,7 @@ final class RegionalStarterLoanTests: XCTestCase {
             defer { try? FileManager.default.removeItem(at: directory) }
             let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .traditionalChinese)
             launcher.startWholeTaiwan()
-            let world = try XCTUnwrap(launcher.session?.world)
+            let world = try XCTUnwrap(launcher.session?.kept().world)
             XCTAssertEqual(world.economy.balance, standardBalance)
             XCTAssertTrue(world.accounts.termLoans.isEmpty)
         }
@@ -293,7 +451,7 @@ final class RegionalStarterLoanTests: XCTestCase {
             defer { try? FileManager.default.removeItem(at: directory) }
             let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .traditionalChinese)
             launcher.startNewGame()
-            let world = try XCTUnwrap(launcher.session?.world)
+            let world = try XCTUnwrap(launcher.session?.kept().world)
             XCTAssertEqual(world.economy.balance, standardBalance)
             XCTAssertTrue(world.accounts.termLoans.isEmpty)
         }
@@ -304,7 +462,7 @@ final class RegionalStarterLoanTests: XCTestCase {
             defer { try? FileManager.default.removeItem(at: directory) }
             let launcher = await makeLauncher(in: directory, overseas: [.hongKong], language: .traditionalChinese)
             XCTAssertTrue(launcher.startOverseasMap(.hongKong), launcher.message?.text ?? "")
-            let world = try XCTUnwrap(launcher.session?.world)
+            let world = try XCTUnwrap(launcher.session?.kept().world)
             XCTAssertEqual(world.economy.balance, standardBalance)
             XCTAssertTrue(world.accounts.termLoans.isEmpty)
         }
@@ -315,7 +473,7 @@ final class RegionalStarterLoanTests: XCTestCase {
             defer { try? FileManager.default.removeItem(at: directory) }
             let launcher = await makeLauncher(in: directory, overseas: [.rovaniemi], language: .traditionalChinese)
             XCTAssertTrue(launcher.startOverseasMap(.rovaniemi), launcher.message?.text ?? "")
-            let world = try XCTUnwrap(launcher.session?.world)
+            let world = try XCTUnwrap(launcher.session?.kept().world)
             XCTAssertEqual(world.economy.balance, standardBalance)
             XCTAssertTrue(world.accounts.termLoans.isEmpty)
         }
@@ -327,7 +485,7 @@ final class RegionalStarterLoanTests: XCTestCase {
             let launcher = await makeLauncher(in: directory, overseas: [.kansai], language: .traditionalChinese)
             launcher.newGameOptions.funds = .unlimited
             XCTAssertTrue(launcher.startOverseasMap(.kansai), launcher.message?.text ?? "")
-            let world = try XCTUnwrap(launcher.session?.world)
+            let world = try XCTUnwrap(launcher.session?.kept().world)
             XCTAssertTrue(world.economy.unlimitedFunds)
             XCTAssertEqual(world.economy.balance, standardBalance)
             XCTAssertTrue(world.accounts.termLoans.isEmpty)
@@ -339,7 +497,7 @@ final class RegionalStarterLoanTests: XCTestCase {
             defer { try? FileManager.default.removeItem(at: directory) }
             let launcher = await makeLauncher(in: directory, overseas: [.kansai], language: .traditionalChinese, demo: true)
             XCTAssertTrue(launcher.startOverseasMap(.kansai), launcher.message?.text ?? "")
-            let world = try XCTUnwrap(launcher.session?.world)
+            let world = try XCTUnwrap(launcher.session?.kept().world)
             XCTAssertTrue(world.economy.unlimitedFunds)
             XCTAssertEqual(world.economy.balance, standardBalance)
             XCTAssertTrue(world.accounts.termLoans.isEmpty)
@@ -353,7 +511,7 @@ final class RegionalStarterLoanTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let launcher = await makeLauncher(in: directory, overseas: [.kansai], language: .japanese)
         XCTAssertTrue(launcher.startOverseasMap(.kansai, start: 0), launcher.message?.text ?? "")
-        let session = try XCTUnwrap(launcher.session)
+        let session = try XCTUnwrap(launcher.session).kept()
         let loan = try XCTUnwrap(session.world.accounts.termLoans.first)
         let grant = RegionalStarterLoan.Grant(city: .kansai, loan: loan, targetOpeningCash: Money(9_300_000_000))
 
@@ -465,60 +623,133 @@ final class RegionalStarterLoanTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let launcher = await makeLauncher(in: directory, overseas: [city], language: .traditionalChinese)
 
-        var failures: [String] = []
-        for entry in cases {
-            guard launcher.startOverseasMap(city, wholeMap: entry.wholeMap, start: entry.start),
-                  let session = launcher.session else {
-                failures.append("\(entry.label): failed to start (\(launcher.message?.text ?? "no message"))")
-                continue
-            }
-            defer { launcher.returnToStart() }
+        struct PendingCase {
+            let entry: StartAcquisitionCase
+            let key: StartKey
+            let opening: GameSession
+            let bundle: RealLineBundle
+            let precomputedOffer: RealLineBundleOffer?
+            let startMessage: String
+        }
 
-            let world = session.world
-            let openingCash = world.economy.balance
+        // Schedule the heaviest bundles first (LPT) so worker threads finish closer together.
+        func offerWeight(_ bundleID: String) -> Int {
+            switch bundleID {
+            case "jrkyushu:NP+jrkyushu:NS": return 5
+            case "jrkyushu:HH", "jrwest:R+jrwest:S": return 4
+            case "jrkyushu:RK", "hankyu:HK": return 3
+            case "kumamotocity:A+kumamotocity:B", "nagasakitram:1+nagasakitram:3", "kagoshimatram:1+kagoshimatram:2": return 2
+            default: return 1
+            }
+        }
+
+        var failuresByIndex: [Int: [String]] = [:]
+        var pendingByIndex: [Int: PendingCase] = [:]
+        var toSchedule: [(weight: Int, key: StartKey, laying: RealLineLaying, bundle: RealLineBundle)] = []
+
+        for (index, entry) in cases.enumerated() {
+            let key = StartKey(city: city, start: entry.start, wholeMap: entry.wholeMap, bundleID: entry.expectedCheapestBundleID)
+            let session: GameSession
+            let startMessage: String
+            let precomputedOffer: RealLineBundleOffer?
+            if let cached = Self.sharedStarts[key], cached.started, let opening = cached.opening {
+                session = opening
+                startMessage = cached.startMessage
+                precomputedOffer = cached.offer
+            } else {
+                guard launcher.startOverseasMap(city, wholeMap: entry.wholeMap, start: entry.start),
+                      let startedSession = launcher.session else {
+                    failuresByIndex[index, default: []].append("\(entry.label): failed to start (\(launcher.message?.text ?? "no message"))")
+                    continue
+                }
+                session = startedSession.kept()
+                startMessage = launcher.message?.text ?? ""
+                precomputedOffer = nil
+            }
+
+            let openingCash = session.world.economy.balance
             guard let expectedTarget = RegionalStarterLoan.targetOpeningCash(
                 for: city, start: entry.start, wholeMap: entry.wholeMap
             ) else {
-                failures.append("\(entry.label): missing targetOpeningCash")
+                failuresByIndex[index, default: []].append("\(entry.label): missing targetOpeningCash")
                 continue
             }
             if openingCash != expectedTarget {
-                failures.append("\(entry.label): openingCash=\(openingCash.amount) != expectedTarget=\(expectedTarget.amount)")
+                failuresByIndex[index, default: []].append("\(entry.label): openingCash=\(openingCash.amount) != expectedTarget=\(expectedTarget.amount)")
             }
 
             guard let bundle = session.realLineBundles.first(where: { $0.id == entry.expectedCheapestBundleID }) else {
-                failures.append("\(entry.label): bundle \(entry.expectedCheapestBundleID) not found in realLineBundles")
+                failuresByIndex[index, default: []].append("\(entry.label): bundle \(entry.expectedCheapestBundleID) not found in realLineBundles")
                 continue
             }
-            let offer = session.realLineBundleOffer(for: bundle)
+
+            pendingByIndex[index] = PendingCase(
+                entry: entry,
+                key: key,
+                opening: session,
+                bundle: bundle,
+                precomputedOffer: precomputedOffer,
+                startMessage: startMessage
+            )
+            if precomputedOffer == nil {
+                let laying = session.realLineLaying
+                toSchedule.append((offerWeight(bundle.id), key, laying, bundle))
+            }
+        }
+
+        for item in toSchedule.sorted(by: { $0.weight > $1.weight }) {
+            let laying = item.laying
+            let bundle = item.bundle
+            Self.offers.start(item.key, ahead: false) { _ in laying.offer(for: bundle) }
+        }
+
+        var failures: [String] = []
+        for index in cases.indices {
+            if let early = failuresByIndex[index] {
+                failures.append(contentsOf: early)
+            }
+            guard let pending = pendingByIndex[index] else { continue }
+            let entry = pending.entry
+            let offer = try pending.precomputedOffer ?? Self.offers.take(pending.key)
+            if Self.reusedKeys.contains(pending.key), Self.sharedStarts[pending.key] == nil {
+                Self.sharedStarts[pending.key] = PreparedStart(
+                    started: true,
+                    startMessage: pending.startMessage,
+                    opening: pending.opening,
+                    offer: offer
+                )
+            }
+            let session = Self.reusedKeys.contains(pending.key) ? pending.opening.copy().kept() : pending.opening
+            defer { _ = session.kept() }
+            let openingCash = session.world.economy.balance
             guard offer.problem == nil, let price = offer.price else {
-                failures.append("\(entry.label): bundle \(bundle.id) offer unavailable (\(offer.problem ?? "nil price"))")
+                failures.append("\(entry.label): bundle \(pending.bundle.id) offer unavailable (\(offer.problem ?? "nil price"))")
                 continue
             }
             let remaining = openingCash - price.total
             if remaining < RegionalStarterLoan.workingCapitalBuffer {
                 failures.append(
-                    "\(entry.label): bundle \(bundle.id) costs \(price.total.amount) cents, openingCash=\(openingCash.amount), remaining=\(remaining.amount) < buffer \(RegionalStarterLoan.workingCapitalBuffer.amount)"
+                    "\(entry.label): bundle \(pending.bundle.id) costs \(price.total.amount) cents, openingCash=\(openingCash.amount), remaining=\(remaining.amount) < buffer \(RegionalStarterLoan.workingCapitalBuffer.amount)"
                 )
                 continue
             }
             guard session.acquireRealLines(offer) else {
                 failures.append(
-                    "\(entry.label): acquire \(bundle.id) (cost=\(price.total.amount), openingCash=\(openingCash.amount)) failed: \(session.message?.text ?? "unknown")"
+                    "\(entry.label): acquire \(pending.bundle.id) (cost=\(price.total.amount), openingCash=\(openingCash.amount)) failed: \(session.message?.text ?? "unknown")"
                 )
                 continue
             }
             if session.world.economy.balance < RegionalStarterLoan.workingCapitalBuffer {
                 failures.append(
-                    "\(entry.label): post-acquisition cash \(session.world.economy.balance.amount) < buffer \(RegionalStarterLoan.workingCapitalBuffer.amount) after buying \(bundle.id)"
+                    "\(entry.label): post-acquisition cash \(session.world.economy.balance.amount) < buffer \(RegionalStarterLoan.workingCapitalBuffer.amount) after buying \(pending.bundle.id)"
                 )
             }
             let sheet = session.world.balanceSheet()
             if sheet.totalAssets != sheet.loan + sheet.termLoans + sheet.taxPayable + sheet.equity {
-                failures.append("\(entry.label): balance sheet mismatch after buying \(bundle.id)")
+                failures.append("\(entry.label): balance sheet mismatch after buying \(pending.bundle.id)")
             }
             if let problem = session.world.accountsProblem() {
-                failures.append("\(entry.label): accountsProblem after buying \(bundle.id): \(problem)")
+                failures.append("\(entry.label): accountsProblem after buying \(pending.bundle.id): \(problem)")
             }
         }
         XCTAssertEqual(failures, [], "Regional starter loan start-point failures:\n\(failures.joined(separator: "\n"))")

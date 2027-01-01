@@ -176,13 +176,13 @@ class GameWorldEnginesTest {
         val raw = swift("World/GameWorld.swift")
         assertEquals(
             "GameWorld.swift raw content changed: update Kotlin port first, then refresh lock",
-            "bb658e4abf0f9cedea2d6e227d4ea2e9bdf763557f0e8a2efaecf9ae62901e70",
+            "c611cd6d1dfdbab0126b6885063a99e666b06c255a2e0ae3542678ed0776db5b",
             sha256(raw),
         )
         val bare = raw.replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
         assertEquals(
             "GameWorld.swift bare content changed: update Kotlin port first, then refresh lock",
-            "de97aadda74f48b343d17d5819caec554dd6904f7c48ad8d8e0f56fd85b82654",
+            "e3af2fde12a41b4a98b90b6eaef0921eae29254fe0b6ffa5520b3843822247ca",
             sha256(bare),
         )
     }
@@ -1330,6 +1330,80 @@ class GameWorldEnginesTest {
         // Quirk 4: switchLies:[] is refused when switchInterlocking is false, accepted when true.
         assertEquals("ERR", decodeWorld(baseHead + ""","switchInterlocking":false,"switchLies":[]}"""))
         assertTrue(decodeWorld(baseHead + ""","switchInterlocking":true,"switchLies":[]}""").startsWith("OK:"))
+    }
+
+    @Test
+    fun unassignTrainsMatchesSequentialAtomicallyAndCallsAbandonOnce() {
+        val w = makeWorld()
+        val s1 = unwrap(GameWorldOperationsEngine.buildStation(w, "S1", CatalogPlanPoint(10_000L, 10_000L)))
+        val s2 = unwrap(GameWorldOperationsEngine.buildStation(w, "S2", CatalogPlanPoint(20_000L, 10_000L)))
+        val s3 = unwrap(GameWorldOperationsEngine.buildStation(w, "S3", CatalogPlanPoint(30_000L, 10_000L)))
+        val l1 = unwrap(GameWorldOperationsEngine.createLine(w, "L1", listOf(s1.id, s2.id, s3.id)))
+        val p1 = unwrap(GameWorldOperationsEngine.addLinePattern(w, l1.id, listOf(0, 2)))
+        val l2 = unwrap(GameWorldOperationsEngine.createLine(w, "L2", listOf(s2.id, s3.id)))
+
+        val t1 = unwrap(GameWorldOperationsEngine.purchaseTrain(w, "T1"))
+        val t2 = unwrap(GameWorldOperationsEngine.purchaseTrain(w, "T2"))
+        val t3 = unwrap(GameWorldOperationsEngine.purchaseTrain(w, "T3"))
+        val t4 = unwrap(GameWorldOperationsEngine.purchaseTrain(w, "T4"))
+        val tUnassigned = unwrap(GameWorldOperationsEngine.purchaseTrain(w, "Idle"))
+        unwrap(GameWorldOperationsEngine.assignTrain(w, t1.id, l1.id))
+        unwrap(GameWorldOperationsEngine.assignTrain(w, t2.id, l1.id, pattern = p1))
+        unwrap(GameWorldOperationsEngine.assignTrain(w, t3.id, l2.id))
+        unwrap(GameWorldOperationsEngine.assignTrain(w, t4.id, l2.id))
+
+        var abandonCalls = 0
+        val countingOps = object : GameWorldEngine.DefaultOps() {
+            override fun abandonUnservedPassengers(world: GameWorldEngine.GameWorld) {
+                abandonCalls += 1
+                super.abandonUnservedPassengers(world)
+            }
+        }
+
+        val beforeJson = encodeSorted(w)
+        // 1. Empty list is a no-op and calls abandonUnservedPassengers 0 times.
+        unwrap(GameWorldOperationsEngine.unassignTrains(w, emptyList(), countingOps))
+        assertEquals(0, abandonCalls)
+        assertEquals(beforeJson, encodeSorted(w))
+
+        // 2. Failure atomicity & error ordering (unknown, unassigned, duplicates).
+        val ghost = TrainID(999L)
+        val cases = listOf(
+            listOf(ghost) to GameError.UnknownTrain(ghost.rawValue),
+            listOf(tUnassigned.id) to GameError.TrainNotOnLine(tUnassigned.id.rawValue),
+            listOf(t1.id, ghost) to GameError.UnknownTrain(ghost.rawValue),
+            listOf(t1.id, tUnassigned.id) to GameError.TrainNotOnLine(tUnassigned.id.rawValue),
+            listOf(t1.id, t1.id) to GameError.TrainNotOnLine(t1.id.rawValue),
+            listOf(t2.id, t3.id, t2.id) to GameError.TrainNotOnLine(t2.id.rawValue),
+            listOf(t1.id, t1.id, ghost) to GameError.TrainNotOnLine(t1.id.rawValue),
+            listOf(ghost, t1.id, t1.id) to GameError.UnknownTrain(ghost.rawValue),
+        )
+        for ((ids, expectedErr) in cases) {
+            val outcome = GameWorldOperationsEngine.unassignTrains(w, ids, countingOps)
+            assertEquals("Refusal mismatch for $ids", GameErrorOutcome.Refused(expectedErr), outcome)
+            assertEquals("World mutated on failure for $ids", beforeJson, encodeSorted(w))
+            assertEquals("abandonUnservedPassengers called on failure for $ids", 0, abandonCalls)
+        }
+
+        // 3. Cross-line + pattern mixed batch matches sequential unassignTrain byte-for-byte with 1 abandon call.
+        val batchWorld = w.deepCopy()
+        val seqWorld = w.deepCopy()
+        val toUnassign = listOf(t3.id, t2.id, t1.id)
+
+        abandonCalls = 0
+        unwrap(GameWorldOperationsEngine.unassignTrains(batchWorld, toUnassign, countingOps))
+        assertEquals(1, abandonCalls)
+
+        abandonCalls = 0
+        for (id in toUnassign) {
+            unwrap(GameWorldOperationsEngine.unassignTrain(seqWorld, id, countingOps))
+        }
+        assertEquals(toUnassign.size, abandonCalls)
+        assertEquals(encodeSorted(seqWorld), encodeSorted(batchWorld))
+        assertNull(GameWorldEngine.assignedLine(batchWorld, t1.id))
+        assertNull(GameWorldEngine.assignedLine(batchWorld, t2.id))
+        assertNull(GameWorldEngine.assignedLine(batchWorld, t3.id))
+        assertEquals(l2.id, GameWorldEngine.assignedLine(batchWorld, t4.id))
     }
 
     // endregion

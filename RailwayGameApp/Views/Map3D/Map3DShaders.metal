@@ -52,13 +52,14 @@ struct Map3DPackedVertexIn {
     short layer [[attribute(4)]];
 };
 
-// Decision 2302: a scene chunk's vertex (Map3DCompactVertex, 24 bytes):
-// the same less its place on a texture, with 1 in layer.y when it has one.
+// Decision 2302: a scene chunk's vertex (Map3DCompactVertex), the same less
+// its place on a texture. Decision 2530: 20 bytes, the rest in one word: the
+// octahedral normal's two 11-bit signed numbers (bits 0-10 and 11-21, of
+// 1023), the layer's code (22-29) and whether it has a place (30).
 struct Map3DCompactVertexIn {
     float3 position [[attribute(0)]];
-    float2 octNormal [[attribute(1)]];
-    float4 color [[attribute(2)]];
-    short2 layer [[attribute(3)]];
+    float4 color [[attribute(1)]];
+    uint packed [[attribute(2)]];
 };
 
 static inline float3 map3dDecodeOctNormal(float2 e) {
@@ -68,6 +69,34 @@ static inline float3 map3dDecodeOctNormal(float2 e) {
         n.xy = (1.0 - abs(n.yx)) * s;
     }
     return normalize(n);
+}
+
+// Decision 242: the first of the materials (Map3DSurface.materials, from
+// layer 18 on).
+constant uint firstMaterial = 18;
+
+// Decision 2530: Map3DCompactVertex.packed taken apart, as its Swift
+// properties do. extract_bits of a signed number carries its sign up.
+static inline int2 map3dUnpackCompactOct(uint packed) {
+    int bits = as_type<int>(packed);
+    return int2(extract_bits(bits, 0u, 11u), extract_bits(bits, 11u, 11u));
+}
+
+static inline float3 map3dUnpackCompactNormal(uint packed) {
+    return map3dDecodeOctNormal(float2(map3dUnpackCompactOct(packed)) / 1023.0);
+}
+
+// A code from 192 on is a layer below 0, less 256; one under it the surface
+// in its low 5 bits and, over them, which material it has (0: none).
+static inline float map3dUnpackCompactLayer(uint packed) {
+    uint code = extract_bits(packed, 22u, 8u);
+    if (code >= 192u) { return float(int(code) - 256); }
+    uint material = code >> 5u;
+    return float((code & 31u) + (material > 0u ? (firstMaterial + material) * 64u : 0u));
+}
+
+static inline bool map3dUnpackCompactTextured(uint packed) {
+    return extract_bits(packed, 30u, 1u) != 0u;
 }
 
 // Laid out as Map3DRenderer.uniforms writes it: a matrix, then eight
@@ -254,18 +283,21 @@ vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DU
 // Decision 2302: a chunk's meshes. The places on a texture are a table of
 // the first so many vertices' (Map3DCompactMesh.places), read by the
 // vertex's own number; a vertex without one is at (0, 0) and reads nothing.
+// Decision 2530: packed_float2, for after an odd number of 20-byte vertices
+// the table starts on 4 bytes, not the 8 a float2 must.
 vertex Map3DVertexOut map3dCompactVertex(Map3DCompactVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                                         const device float2 *places [[buffer(4)]], uint number [[vertex_id]]) {
-    float3 normal = map3dDecodeOctNormal(in.octNormal);
+                                         const device packed_float2 *places [[buffer(4)]], uint number [[vertex_id]]) {
+    float3 normal = map3dUnpackCompactNormal(in.packed);
+    float layer = map3dUnpackCompactLayer(in.packed);
     Map3DVertexOut out;
     out.position = map3dClip(uniforms, in.position);
-    out.position = map3dApplyRoadDepthBias(out.position, float(in.layer.x));
+    out.position = map3dApplyRoadDepthBias(out.position, layer);
     out.color = half3(in.color.rgb);
     out.normal = normal;
     out.world = in.position;
     out.wrapped = map3dWrapped(uniforms, in.position);
-    out.surfaceAt = in.layer.y != 0 ? places[number] : float2(0.0);
-    out.layer = float(in.layer.x);
+    out.surfaceAt = map3dUnpackCompactTextured(in.packed) ? float2(places[number]) : float2(0.0);
+    out.layer = layer;
     out.plane = dot(in.position, normal);
     out.lit = 0.0;
     // Decision 2357: a landmark of the skyline (Map3DSkylineBeacons.mark, an
@@ -462,9 +494,8 @@ vertex Map3DVertexOut map3dInstancedVertex(Map3DPackedVertexIn in [[stage_in]], 
     return out;
 }
 
-// Decision 242: the materials (Map3DSurface.materials, from layer 18 on)
-// and how many metres one repeat of each covers (detailRepeat).
-constant uint firstMaterial = 18;
+// Decision 242: how many metres one repeat of each material covers, from
+// firstMaterial on (Map3DSurface.detailRepeat).
 constant float detailRepeat[4] = {3.6, 1.8, 1.8, 1.8};
 
 // Decision 231: where a texel's alpha (its mask) is 1 it is a brightness
@@ -1877,7 +1908,7 @@ vertex float4 map3dSunDepthVertex(Map3DVertexIn in [[stage_in]], constant float4
 }
 
 vertex float4 map3dCompactSunDepthVertex(Map3DCompactVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
-    if (map3dIsTransparentGlass(float(in.layer.x)) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
+    if (map3dIsTransparentGlass(map3dUnpackCompactLayer(in.packed)) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
     return sun * float4(in.position, 1.0);
 }
 

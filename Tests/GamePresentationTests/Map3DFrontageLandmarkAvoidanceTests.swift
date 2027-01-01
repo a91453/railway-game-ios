@@ -46,7 +46,7 @@ final class Map3DFrontageLandmarkAvoidanceTests: XCTestCase {
         return mesh
     }
 
-    private func lay(_ builder: Builder, _ cells: [Map3DScene.ChunkKey]) -> [House] {
+    private static func lay(_ builder: Builder, _ cells: [Map3DScene.ChunkKey]) -> [House] {
         var builder = builder
         return cells.flatMap { builder.layFrontage($0, density: 1, shops: false, blocked: []).houses.map(\.house) }
     }
@@ -60,7 +60,7 @@ final class Map3DFrontageLandmarkAvoidanceTests: XCTestCase {
         var builder = bare
         builder.coverGround(under: mesh)
         let ground = Self.triangles(mesh)
-        let before = lay(bare, cells), after = lay(builder, cells)
+        let before = Self.lay(bare, cells), after = Self.lay(builder, cells)
         let hit = before.filter { Self.distance($0, ground) == 0 }
         XCTAssertFalse(hit.isEmpty, "the case: no house stood in it", file: file, line: line)
         for house in after { XCTAssertGreaterThanOrEqual(Self.distance(house, ground), Builder.RealCover.margin - 0.01, file: file, line: line) }
@@ -112,15 +112,15 @@ final class Map3DFrontageLandmarkAvoidanceTests: XCTestCase {
             let off = house.middle - middle
             return abs(off.x) < 30 && abs(off.z) < 24
         }
-        XCTAssertGreaterThan(lay(bare, cells).filter(inside).count, 3)
+        XCTAssertGreaterThan(Self.lay(bare, cells).filter(inside).count, 3)
         var walled = bare
         walled.coverGround(under: model(walls).placed(origin: middle, ground: 0, rotation: 0))
-        let after = lay(walled, cells)
+        let after = Self.lay(walled, cells)
         XCTAssertEqual(after.filter(inside).count, 0)
         XCTAssertGreaterThan(after.count, 0, "the street outside it")
         var open = bare
         open.coverGround(under: model(Array(walls.dropLast())).placed(origin: middle, ground: 0, rotation: 0))
-        XCTAssertGreaterThan(lay(open, cells).filter(inside).count, 3)
+        XCTAssertGreaterThan(Self.lay(open, cells).filter(inside).count, 3)
     }
 
     /// The corner buildings (FUSE-FLATIRON) keep off it too.
@@ -197,36 +197,49 @@ final class Map3DFrontageLandmarkAvoidanceTests: XCTestCase {
     /// is one.
     private func checkLandmarks(of folder: String, tiles: BaseMapTiles, onThem least: Int) throws {
         var checked = 0, hit = 0, bareCount = 0, onThem = 0, count = 0
-        for landmark in Map3DLandmarkRegistry.landmarks where landmark.map == folder {
-            var (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: folder, latitude: landmark.latitude, longitude: landmark.longitude,
-                                                                               half: Double(max(landmark.size.x, landmark.size.y)) / 2 + 100)
-            let map = Map3DBaseMap(tiles: tiles, frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY)
-            Self.lineRoads(of: map, in: &builder)
-            guard builder.addHongKongLandmarks(frame: frame).contains(landmark.id) else {
-                XCTFail("\(landmark.id) does not stand")
+        let crew = Map3DFarViewTests.Crew()
+        defer { crew.end() }
+        let found = Map3DLandmarkRegistry.landmarks.filter { $0.map == folder }.map { landmark in
+            (landmark.id, crew.job { _ in try Self.houses(by: landmark, tiles: tiles) })
+        }
+        for (id, job) in found {
+            guard let houses = try job.get() else {
+                XCTFail("\(id) does not stand")
                 continue
             }
-            // Where it stands: a station's may be moved.
-            let at = landmark.station == nil ? Map3DPoint.zero : builder.stationLandmarkPlace(landmark, snapshot: nil, frame: frame).centre
-            let ground = [true, false].flatMap { Self.triangles(landmark.model(full: $0).placed(origin: at, ground: 0, rotation: 0)) }
-            // The cells round it.
-            let half = Map3DPoint(landmark.size.x / 2 + 30, 0, landmark.size.y / 2 + 30)
-            let cells = builder.cells(under: [at - half, at + half]).sorted { ($0.row, $0.column) < ($1.row, $1.column) }
-            var bare = builder
-            bare.state.landmarks.cover = .init()
-            let before = lay(bare, cells), after = lay(builder, cells)
-            let on = before.filter { Self.distance($0, ground) == 0 }.count, left = after.filter { Self.distance($0, ground) == 0 }.count
-            XCTAssertEqual(left, 0, "\(landmark.id): \(left) houses on it")
+            XCTAssertEqual(houses.left, 0, "\(id): \(houses.left) houses on it")
             checked += 1
-            hit += on > 0 ? 1 : 0
-            bareCount += before.count
-            onThem += on
-            count += after.count
+            hit += houses.on > 0 ? 1 : 0
+            bareCount += houses.before
+            onThem += houses.on
+            count += houses.after
         }
         print("DECISION-2079 \(folder): \(checked) landmarks, \(hit) had houses on them, \(onThem) of \(bareCount) houses; \(count) laid now")
         XCTAssertGreaterThan(checked, 0)
         XCTAssertGreaterThanOrEqual(onThem, least, "the case: houses stood on them")
         XCTAssertGreaterThan(count, bareCount / 2, "the streets round them")
+    }
+
+    /// The houses laid by the roads round `landmark`: how many without
+    /// keeping off it and how many of those on it, and the same as the game
+    /// lays them. `nil` where it does not stand. Off the test's thread
+    /// (decision 2521), so nothing is asserted here.
+    private static func houses(by landmark: Map3DLandmarkRegistration, tiles: BaseMapTiles) throws -> (before: Int, on: Int, after: Int, left: Int)? {
+        var (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: landmark.map, latitude: landmark.latitude, longitude: landmark.longitude,
+                                                                           half: Double(max(landmark.size.x, landmark.size.y)) / 2 + 100)
+        let map = Map3DBaseMap(tiles: tiles, frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY)
+        lineRoads(of: map, in: &builder)
+        guard builder.addHongKongLandmarks(frame: frame).contains(landmark.id) else { return nil }
+        // Where it stands: a station's may be moved.
+        let at = landmark.station == nil ? Map3DPoint.zero : builder.stationLandmarkPlace(landmark, snapshot: nil, frame: frame).centre
+        let ground = [true, false].flatMap { triangles(landmark.model(full: $0).placed(origin: at, ground: 0, rotation: 0)) }
+        // The cells round it.
+        let half = Map3DPoint(landmark.size.x / 2 + 30, 0, landmark.size.y / 2 + 30)
+        let cells = builder.cells(under: [at - half, at + half]).sorted { ($0.row, $0.column) < ($1.row, $1.column) }
+        var bare = builder
+        bare.state.landmarks.cover = .init()
+        let before = lay(bare, cells), after = lay(builder, cells)
+        return (before.count, before.filter { distance($0, ground) == 0 }.count, after.count, after.filter { distance($0, ground) == 0 }.count)
     }
 
     /// The longest landmarks, whose middle a block of chunks beside them

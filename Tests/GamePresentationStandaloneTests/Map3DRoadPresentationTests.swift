@@ -138,7 +138,8 @@ final class Map3DRoadPresentationTests: XCTestCase {
         XCTAssertEqual(Map3DPalette.road(.primary), Map3DColor.rgb(R.fadeAsphalt))
 
         XCTAssertTrue(source.contains("out.position = map3dApplyRoadDepthBias(out.position, in.texture.z);"))
-        XCTAssertTrue(source.contains("out.position = map3dApplyRoadDepthBias(out.position, float(in.layer.x));"))
+        XCTAssertTrue(source.contains("float layer = map3dUnpackCompactLayer(in.packed);"))
+        XCTAssertTrue(source.contains("out.position = map3dApplyRoadDepthBias(out.position, layer);"))
         XCTAssertTrue(source.contains("float roadPixelMetres = max(length(dfdx(in.wrapped)), length(dfdy(in.wrapped)));"))
         XCTAssertTrue(source.contains("map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow)"))
 

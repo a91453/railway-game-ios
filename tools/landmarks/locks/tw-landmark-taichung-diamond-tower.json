@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taichung-diamond-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taichung-diamond-tower" : {
+      "hash" : "bb9d8b54eab0d38e",
+      "triangles" : 5988
+    },
+    "tw-landmark-taichung-diamond-tower-far" : {
+      "hash" : "7c5825ae69d243d3",
+      "triangles" : 2632
+    }
+  }
+}

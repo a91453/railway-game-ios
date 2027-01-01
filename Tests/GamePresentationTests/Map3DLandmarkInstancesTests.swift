@@ -307,13 +307,13 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
                 XCTAssertNil(plain.indices.indices.first {
                     !plain.vertices[Int(plain.indices[$0])].hasSameBits(as: welded.vertices[Int(welded.indices[$0])])
                 }, "\(chunk.column),\(chunk.row) \(name)")
-                // Decision 2302: and at 24 bytes a vertex, its place apart.
+                // Decision 2530: and at 20 bytes a vertex, its place apart.
                 let compact = Map3DCompactMesh(mesh)
                 XCTAssertNil(plain.indices.indices.first {
                     let at = Int(compact.indices[$0]), was = plain.vertices[Int(plain.indices[$0])]
                     let place = compact.vertices[at].textured == 0 ? SIMD2(0, 0) : compact.places[at]
                     return compact.vertices[at] != Map3DCompactVertex(was) || place.x.bitPattern != was.u.bitPattern || place.y.bitPattern != was.v.bitPattern
-                }, "\(chunk.column),\(chunk.row) \(name), 24 bytes")
+                }, "\(chunk.column),\(chunk.row) \(name), 20 bytes")
                 before += plain.gpuBytes
                 after += welded.gpuBytes
                 compacted += compact.gpuBytes
@@ -322,12 +322,12 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
         XCTAssertGreaterThan(chunks.reduce(0) { $0 + $1.far.triangleCount }, 4_000, "the measure: Fo Guang Shan's main hall copied into them")
         XCTAssertLessThan(after, before)
         XCTAssertLessThan(compacted, after)
-        print("PACKED-MESH-2267 Fo Guang Shan's chunks: \(before) bytes, \(after) with each vertex once, \(compacted) at 24 bytes (decision 2302)")
+        print("PACKED-MESH-2267 Fo Guang Shan's chunks: \(before) bytes, \(after) with each vertex once, \(compacted) at 20 bytes (decision 2530)")
     }
 
     /// What it saves on the GPU, by the landmarks' budget's count (32 bytes
     /// a packed vertex, each once since decision 2267, 4 an index, 56 an
-    /// instance; decision 2302: 24 a vertex in the copies, laid into their
+    /// instance; decision 2530: 20 a vertex in the copies, laid into their
     /// chunks; `testTheBudgets`): six models once each and 62 records in
     /// the place of 62 copies.
     func testTheMemoryItSaves() throws {
@@ -342,8 +342,8 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
             }
         }
         XCTAssertEqual(records, 62 * 56)
-        XCTAssertEqual(copies, 5_048_304)
+        XCTAssertEqual(copies, 4_374_192)
         XCTAssertEqual(shared, 517_480)
-        XCTAssertEqual(copies - shared - records, 4_527_352, "4.53 MB")
+        XCTAssertEqual(copies - shared - records, 3_853_240, "3.85 MB")
     }
 }

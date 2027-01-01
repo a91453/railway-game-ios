@@ -106,12 +106,13 @@ final class Map3DRoadBedTests: XCTestCase {
     }
 
     /// Decision 2327: from afar a road's wall counts as how far its height
-    /// leans, though laid among what carries the bridges (12 m); and the
-    /// size it was laid at is as it was after.
+    /// leans, though laid among what carries the bridges; and the size it
+    /// was laid at is as it was after. Decision 2526: that is its face;
+    /// what of it is in the soil, its ends, coping and railing go first.
     func testFromAfarAWallCountsAsItsOwnHeight() throws {
         let flat = try world(hillside: false)
         let line = road([(500, 256), (500, 280)], kind: .secondary)
-        for (drop, rail) in [(Float(1), Float(0)), (6, Map3DRoadBed.railHeight)] {
+        for drop in [Float(1), 6] {
             var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: flat.bounds), world: flat)
             var bed = builder.roadBed(of: Map3DBaseMap(roads: [line]))
             bed.pieces[0].levels = bed.pieces[0].along.map { _ in 20 + drop - (Map3DScene.Builder.sidewalkLift - 0.02) }
@@ -120,10 +121,21 @@ final class Map3DRoadBedTests: XCTestCase {
             builder.addRoadBedWalls([line])
             XCTAssertEqual(builder.sizing, Map3DFarDetail.bridgeStructure)
             let parts = builder.baseParts.values.flatMap { $0 }
-            XCTAssertEqual(parts.count, 2)
-            let height = drop + Map3DScene.Builder.wallFoot + Map3DRoadBed.coping + rail
-            XCTAssertEqual(Set(parts.map(\.rank)), [Map3DFarDetail.rank(size: height * Map3DFarDetail.heightSeen)], "\(drop) m")
-            XCTAssertLessThan(parts[0].rank, Map3DFarDetail.level(distance: 5_500))
+            // A face and the rest of it each side.
+            let face = Map3DFarDetail.rank(size: (drop + Map3DScene.Builder.wallFoot) * Map3DFarDetail.heightSeen)
+            let rest = Map3DFarDetail.rank(size: Map3DRoadBed.railHeight * Map3DFarDetail.heightSeen)
+            XCTAssertEqual(parts.map(\.rank), [face, rest, face, rest], "\(drop) m")
+            XCTAssertEqual(parts.map(\.count)[0], 6)
+            XCTAssertEqual(parts.map(\.count)[2], 6)
+            XCTAssertGreaterThan(parts[1].count, 24)
+            XCTAssertLessThan(face, Map3DFarDetail.level(distance: 5_500))
+            XCTAssertLessThan(rest, Map3DFarDetail.level(distance: Map3DFarDetail.from + 1))
+            // What is left from afar is the two faces, the wall's own height.
+            guard let mesh = builder.meshes.values.first else { return XCTFail("no wall") }
+            for part in [parts[0], parts[2]] {
+                let ys = mesh.indices[part.first..<part.first + part.count].map { mesh.vertices[Int($0)].y }
+                XCTAssertEqual((ys.max() ?? 0) - (ys.min() ?? 0), drop + Map3DScene.Builder.wallFoot, accuracy: 0.05, "\(drop) m")
+            }
         }
     }
 

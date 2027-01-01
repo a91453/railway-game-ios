@@ -613,7 +613,7 @@ class StringsAndWiringTest {
         val panels = source("ui/panels/InteractivePanels.kt")
         for ((text, start, end) in listOf(
             Triple(screen, "private fun SettingsSwitchRow(", "role = Role.Switch"),
-            Triple(panels, "private fun InteractiveSwitchRow(", "role = Role.Switch"),
+            Triple(panels, "internal fun InteractiveSwitchRow(", "role = Role.Switch"),
         )) {
             val row = text.indexOf(start).let { text.substring(it, minOf(text.length, it + 2500)) }
             assertTrue("$start toggles", row.contains(".toggleable("))

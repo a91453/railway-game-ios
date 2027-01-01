@@ -228,13 +228,17 @@ internal object RealLineAcquisitionBuild {
             plan.joins?.let { join ->
                 val ends = listOfNotNull(existing(join.at), join.inbound?.let(::existing))
                 val touching = world.network.edges.filter { it.from in ends || it.to in ends }.map { it.id }.toSet()
+                val toUnassign = mutableListOf<TrainID>()
                 for (train in world.trains.toList()) {
                     if (train.execution != null || train.reservation.isNotEmpty() || train.position?.traversal?.edge !in touching) continue
                     val line = world.lines.firstOrNull { train.id in it.assignedTrains }
                     val pattern = line?.patterns?.indexOfFirst { train.id in it.trains }?.takeIf { it >= 0 }
-                    if (line != null) Ops.unassignTrain(world, train.id).get()
-                    Ops.unplaceTrain(world, train.id).get()
+                    if (line != null) toUnassign.add(train.id)
                     lifted.add(Triple(train, line?.id, pattern))
+                }
+                Ops.unassignTrains(world, toUnassign).get()
+                for ((train, _, _) in lifted) {
+                    Ops.unplaceTrain(world, train.id).get()
                 }
             }
             deferred {

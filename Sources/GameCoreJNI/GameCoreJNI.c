@@ -1017,6 +1017,65 @@ static jbyteArray signal_alerts_json(JNIEnv *env, jclass type, jlong world) {
     return result;
 }
 
+static jbyteArray contracts_freight_json(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int32_t needed = rg_world_contracts_freight_json(world_of(world), NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_contracts_freight_json(world_of(world), buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jint set_rule_modifiers(JNIEnv *env, jclass type, jlong world, jboolean no_costs, jboolean no_vehicle_retirement, jlong revenue, jlong construction, jlong maintenance, jlong refund_window, jlong refund) {
+    (void)env;
+    (void)type;
+    return rg_world_set_rule_modifiers(world_of(world), no_costs != JNI_FALSE, no_vehicle_retirement != JNI_FALSE, revenue, construction, maintenance, refund_window, refund);
+}
+
+static jint accept_government_contract(JNIEnv *env, jclass type, jlong world, jlong contract_id) {
+    (void)env;
+    (void)type;
+    return rg_world_accept_government_contract(world_of(world), contract_id);
+}
+
+static jint decline_government_contract(JNIEnv *env, jclass type, jlong world, jlong contract_id) {
+    (void)env;
+    (void)type;
+    return rg_world_decline_government_contract(world_of(world), contract_id);
+}
+
+static jint set_station_freight_express(JNIEnv *env, jclass type, jlong world, jlong station_id, jboolean enabled) {
+    (void)env;
+    (void)type;
+    return rg_world_set_station_freight_express(world_of(world), station_id, enabled != JNI_FALSE);
+}
+
+static jint set_line_freight(JNIEnv *env, jclass type, jlong world, jlong line_id, jboolean is_freight) {
+    (void)env;
+    (void)type;
+    return rg_world_set_line_freight(world_of(world), line_id, is_freight != JNI_FALSE);
+}
+
+static jint set_economy_depth(JNIEnv *env, jclass type, jlong world, jboolean enabled) {
+    (void)env;
+    (void)type;
+    return rg_world_set_economy_depth(world_of(world), enabled != JNI_FALSE);
+}
+
+static jint build_freight_facility(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)env;
+    (void)type;
+    return rg_world_build_freight_facility(world_of(world), station_id);
+}
+
+static jint remove_freight_facility(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)env;
+    (void)type;
+    return rg_world_remove_freight_facility(world_of(world), station_id);
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -1092,6 +1151,15 @@ static const JNINativeMethod methods[] = {
     {"takeTermLoan", "(JJJJJJJ)I", (void *)take_term_loan},
     {"repayTermLoan", "(JJJJ)I", (void *)repay_term_loan},
     {"signalAlertsJson", "(J)[B", (void *)signal_alerts_json},
+    {"contractsFreightJson", "(J)[B", (void *)contracts_freight_json},
+    {"setRuleModifiers", "(JZZJJJJJ)I", (void *)set_rule_modifiers},
+    {"acceptGovernmentContract", "(JJ)I", (void *)accept_government_contract},
+    {"declineGovernmentContract", "(JJ)I", (void *)decline_government_contract},
+    {"setStationFreightExpress", "(JJZ)I", (void *)set_station_freight_express},
+    {"setLineFreight", "(JJZ)I", (void *)set_line_freight},
+    {"setEconomyDepth", "(JZ)I", (void *)set_economy_depth},
+    {"buildFreightFacility", "(JJ)I", (void *)build_freight_facility},
+    {"removeFreightFacility", "(JJ)I", (void *)remove_freight_facility},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

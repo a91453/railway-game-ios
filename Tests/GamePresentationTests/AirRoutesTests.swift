@@ -17,10 +17,160 @@ final class AirRoutesTests: XCTestCase {
     /// A player who began in Hong Kong, in a game there.
     private var fromHongKong: AirRoutes { AirRoutes(cities: [.hongKong], opened: [hongKong], here: hongKong) }
 
+    // MARK: - Shared immutable real-world data cache (decision 2532)
+
+    private struct DataKey: Hashable, Sendable {
+        let overseas: Set<OverseasMap>
+        let missing: Set<OverseasMap>
+        let withManifest: Bool
+    }
+
+    private struct RailwaysKey: Hashable, Sendable {
+        let overseas: Set<OverseasMap>
+        let missing: Set<OverseasMap>
+    }
+
+    private static var taiwanBaseData: RealWorldData?
+    private static var cachedGrounds: [OverseasMap: OverseasGround] = [:]
+    private static var cachedNoBuilds: [OverseasMap: RealNoBuildLand?] = [:]
+    private static var cachedAwaitedPlaces: [OverseasMap: OverseasPlace?] = [:]
+    private static var cachedRailways: [RailwaysKey: RealRailways.Loaded] = [:]
+    private static var cachedRealWorldData: [DataKey: RealWorldData] = [:]
+    private static var blankTaiwanWorld: GameWorld?
+    private static var blankHongKongWorld: GameWorld?
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            taiwanBaseData = nil
+            cachedGrounds = [:]
+            cachedNoBuilds = [:]
+            cachedAwaitedPlaces = [:]
+            cachedRailways = [:]
+            cachedRealWorldData = [:]
+            blankTaiwanWorld = nil
+            blankHongKongWorld = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    private static func ground(_ city: OverseasMap) throws -> OverseasGround {
+        if let cached = cachedGrounds[city] { return cached }
+        let pack = try XCTUnwrap(HongKongRailwaysTests.pack(city))
+        let loaded = try OverseasGround(city: city, pack: pack)
+        cachedGrounds[city] = loaded
+        return loaded
+    }
+
+    private static func taiwanBaseWorld() -> GameWorld {
+        if let blankTaiwanWorld { return blankTaiwanWorld }
+        let world = GameWorld.newWholeTaiwanGame()
+        blankTaiwanWorld = world
+        return world
+    }
+
+    private static func hongKongBaseWorld() throws -> GameWorld {
+        if let blankHongKongWorld { return blankHongKongWorld }
+        let world = GameWorld.newOverseasGame(try ground(.hongKong))
+        blankHongKongWorld = world
+        return world
+    }
+
+    private static func realWorldData(
+        overseas: Set<OverseasMap>,
+        missing: Set<OverseasMap> = [],
+        withManifest: Bool = false
+    ) -> RealWorldData {
+        let key = DataKey(overseas: overseas, missing: missing, withManifest: withManifest)
+        if let cached = cachedRealWorldData[key] { return cached }
+        let base: RealWorldData
+        if let existing = taiwanBaseData {
+            base = existing
+        } else {
+            let loaded = RealWorldData.load(
+                overseas: [],
+                pack: { _ in nil },
+                manifest: { _ in nil },
+                file: RealWorldDataLoadTests.file
+            )
+            taiwanBaseData = loaded
+            base = loaded
+        }
+        var places = base.places
+        var overseasGrounds: [OverseasGround] = []
+        var awaited: [OverseasPlace] = []
+        for city in OverseasMap.allCases where overseas.contains(city) {
+            if missing.contains(city) {
+                if withManifest {
+                    let place: OverseasPlace?
+                    if let cached = cachedAwaitedPlaces[city] {
+                        place = cached
+                    } else {
+                        let loaded = manifest(city).flatMap { OverseasPlace(city: city, manifest: $0) }
+                        cachedAwaitedPlaces[city] = loaded
+                        place = loaded
+                    }
+                    if let place { awaited.append(place) }
+                }
+                continue
+            }
+            let land: RealNoBuildLand?
+            if let cached = cachedNoBuilds[city] {
+                land = cached
+            } else {
+                let loaded = HongKongRailwaysTests.pack(city)?.noBuildLand(airfields: false)
+                cachedNoBuilds[city] = loaded
+                land = loaded
+            }
+            if let land {
+                let taiwan = places?.noBuild
+                places?.noBuild = taiwan.map { $0.adding(land) } ?? land
+            }
+            if let ground = try? ground(city) {
+                overseasGrounds.append(ground)
+            }
+        }
+        let railwaysKey = RailwaysKey(overseas: overseas, missing: missing)
+        let loadedRailways: RealRailways.Loaded
+        if let cached = cachedRailways[railwaysKey] {
+            loadedRailways = cached
+        } else {
+            let loaded = RealRailways.load(
+                overseas: overseas,
+                pack: { missing.contains($0) ? nil : HongKongRailwaysTests.pack($0) },
+                file: RealWorldDataLoadTests.file
+            )
+            cachedRailways[railwaysKey] = loaded
+            loadedRailways = loaded
+        }
+        let railwayFiles = Set(loadedRailways.issues.map(\.file))
+        let mergedIssues = (base.issues.filter { !railwayFiles.contains($0.file) } + loadedRailways.issues)
+            .filter { issue in !awaited.contains { issue.file == "MapPacks/\($0.city.packFolder)" } }
+        var data = RealWorldData(
+            population: base.population,
+            places: places,
+            water: base.water,
+            heights: base.heights,
+            coverage: base.coverage,
+            placeNames: base.placeNames,
+            realBuses: base.realBuses,
+            coaches: base.coaches,
+            railways: loadedRailways.railways,
+            issues: mergedIssues
+        )
+        data.overseas = overseasGrounds
+        data.overseasAwaited = awaited
+        data.overseasUnreadable = []
+        data.sightVisitors = base.sightVisitors
+        data.landCover = base.landCover
+        cachedRealWorldData[key] = data
+        return data
+    }
+
     /// The whole of Taiwan with `riders` on the company's trains yesterday
     /// at the airport called `name`.
     private func taiwanWorld(_ name: String, riders: Int64) throws -> GameWorld {
-        var world = GameWorld.newWholeTaiwanGame()
+        var world = Self.taiwanBaseWorld()
         let index = try XCTUnwrap(world.airports.firstIndex { $0.englishName == name }, name)
         world.airports[index].yesterdayRiders = riders
         return world
@@ -28,7 +178,7 @@ final class AirRoutesTests: XCTestCase {
 
     /// Hong Kong's map with `riders` at its airport yesterday.
     private func hongKongWorld(riders: Int64) throws -> GameWorld {
-        var world = GameWorld.newOverseasGame(try HongKongMapTests.ground())
+        var world = try Self.hongKongBaseWorld()
         world.airports[0].yesterdayRiders = riders
         return world
     }
@@ -41,9 +191,8 @@ final class AirRoutesTests: XCTestCase {
     ) async -> GameLauncher {
         let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: language)
         launcher.isDemoMode = demo
-        await launcher.loadRealWorldData {
-            RealWorldData.load(overseas: overseas, pack: HongKongRailwaysTests.pack, file: RealWorldDataLoadTests.file)
-        }.value
+        let data = Self.realWorldData(overseas: overseas)
+        await launcher.loadRealWorldData { data }.value
         return launcher
     }
 
@@ -58,7 +207,7 @@ final class AirRoutesTests: XCTestCase {
     /// Hong Kong's airport flies to Taiwan, and no Taiwan airport's
     /// domestic flights count as flights to Taiwan.
     func testTheAirportsThatFlyToEachMap() throws {
-        let airports = GameWorld.newWholeTaiwanGame().airports
+        let airports = Self.taiwanBaseWorld().airports
         XCTAssertEqual(airports.filter { $0.flies(to: .hongKong) }.map(\.englishName), [
             "Taoyuan Airport Terminal 1", "Taoyuan Airport Terminal 2", "Taichung International Airport", "Kaohsiung International Airport",
             "Hualien Airport",
@@ -74,11 +223,11 @@ final class AirRoutesTests: XCTestCase {
     /// 50-2), and Fukuoka Airport, on its own map, flies to Taiwan with the
     /// same figures at both ends.
     func testTheAirportsThatFlyToFukuoka() throws {
-        let airports = GameWorld.newWholeTaiwanGame().airports
+        let airports = Self.taiwanBaseWorld().airports
         XCTAssertEqual(airports.filter { $0.flies(to: .fukuoka) }.map(\.englishName), [
             "Taoyuan Airport Terminal 1", "Taoyuan Airport Terminal 2", "Kaohsiung International Airport",
         ])
-        var world = GameWorld.newOverseasGame(try FukuokaRailwaysTests.ground())
+        var world = GameWorld.newOverseasGame(try Self.ground(.fukuoka))
         XCTAssertEqual(world.airports.filter { $0.flies(to: AirMap.taiwan) }.map(\.name), ["福岡機場"])
         XCTAssertFalse(world.airports[0].flies(to: .hongKong))
         let place = try XCTUnwrap(AirportCatalog.overseasPlaces.first { $0.key == "fuk" })
@@ -283,7 +432,8 @@ final class AirRoutesTests: XCTestCase {
         before.hasLaunched = true
         before.write(to: directory.appendingPathComponent(GameLauncher.preferencesFileName))
         let launcher = await launcher(in: directory)
-        let session = GameSession(world: managedTaiwan(), language: .traditionalChinese)
+        let session = GameSession(world: managedTaiwan(), language: .traditionalChinese).kept()
+        defer { _ = launcher.session?.kept() }
         launcher.checkAirRoutes(of: session)
         XCTAssertEqual(launcher.preferences.airRoutesOpened, ["taiwan"])
         let listing = try XCTUnwrap(session.airRouteListings.first { $0.airportName == "高雄國際機場" && $0.destination.name == "香港" })
@@ -319,7 +469,7 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertEqual(launcher.message?.text, fromTaiwan.howToOpen(hongKong, in: .traditionalChinese))
         XCTAssertNil(launcher.session)
 
-        let short = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 499), language: .traditionalChinese)
+        let short = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 499), language: .traditionalChinese).kept()
         launcher.checkAirRoutes(of: short)
         XCTAssertEqual(short.airRoutes.opened, [taiwan])
         XCTAssertNil(short.message)
@@ -327,7 +477,7 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertEqual(launcher.preferences.airRouteBest, ["hongKong": 499])
         XCTAssertTrue(launcher.airRoutes.howToOpen(hongKong, in: .traditionalChinese).hasSuffix("目前最多的一天：499／500 人。"))
 
-        let session = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 500), language: .traditionalChinese)
+        let session = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 500), language: .traditionalChinese).kept()
         launcher.checkAirRoutes(of: session)
         XCTAssertEqual(launcher.preferences.airRoutesOpened, ["taiwan", "hongKong"])
         XCTAssertEqual(session.airRoutes.opened, [taiwan, hongKong])
@@ -342,6 +492,7 @@ final class AirRoutesTests: XCTestCase {
 
         // The next launch has it open, and starts the city's map.
         let next = await self.launcher(in: directory)
+        defer { _ = next.session?.kept() }
         XCTAssertEqual(next.airRoutes.opened, [taiwan, hongKong])
         XCTAssertTrue(next.startOverseasMap(.hongKong), next.message?.text ?? "")
         XCTAssertEqual(next.session?.airRoutes.opened, [taiwan, hongKong])
@@ -386,6 +537,7 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertNil(launcher.firstMapConfirmation(for: taiwan))
         launcher.isDemoMode = false
         launcher.startWholeTaiwan()
+        _ = launcher.session?.kept()
         XCTAssertNil(launcher.airRoutes.firstMapHint(in: .traditionalChinese))
         XCTAssertNil(launcher.firstMapConfirmation(for: taiwan))
         XCTAssertNil(launcher.firstMapConfirmation(for: hongKong))
@@ -437,9 +589,10 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertTrue(launcher.startOverseasMap(.hongKong), launcher.message?.text ?? "")
         XCTAssertEqual(launcher.preferences.airRoutesOpened, ["hongKong"])
         XCTAssertEqual(launcher.session?.airRoutes.here, hongKong)
-        let first = try XCTUnwrap(launcher.session)
+        let first = try XCTUnwrap(launcher.session).kept()
 
         let again = await self.launcher(in: directory)
+        defer { _ = again.session?.kept() }
         XCTAssertEqual(again.airRoutes.opened, [hongKong])
         again.startWholeTaiwan()
         XCTAssertNil(again.session)
@@ -451,7 +604,7 @@ final class AirRoutesTests: XCTestCase {
 
         var world = first.world
         world.airports[0].yesterdayRiders = 640
-        let session = GameSession(world: world, language: .traditionalChinese)
+        let session = GameSession(world: world, language: .traditionalChinese).kept()
         again.checkAirRoutes(of: session)
         XCTAssertEqual(again.preferences.airRoutesOpened, ["hongKong", "taiwan"])
         XCTAssertEqual(session.message?.text, "香港↔台灣開航了。回開始畫面按「新遊戲」→「實景地圖」，清單最上面就有「全台灣」。")
@@ -464,6 +617,7 @@ final class AirRoutesTests: XCTestCase {
         let directory = folder()
         defer { try? FileManager.default.removeItem(at: directory) }
         let launcher = await launcher(in: directory)
+        defer { _ = launcher.session?.kept() }
         launcher.startWholeTaiwan()
         XCTAssertNotNil(launcher.session)
         XCTAssertEqual(launcher.preferences.airRoutesOpened, ["taiwan"])
@@ -476,8 +630,9 @@ final class AirRoutesTests: XCTestCase {
         let directory = folder()
         defer { try? FileManager.default.removeItem(at: directory) }
         let launcher = await launcher(in: directory)
+        defer { _ = launcher.session?.kept() }
         launcher.rememberAirRoutes([taiwan])
-        let demo = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 5_000), language: .english)
+        let demo = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 5_000), language: .english).kept()
         demo.news.isDemo = true
         launcher.checkAirRoutes(of: demo)
         XCTAssertEqual(launcher.preferences.airRoutesOpened, ["taiwan"])
@@ -500,8 +655,9 @@ final class AirRoutesTests: XCTestCase {
         let directory = folder()
         defer { try? FileManager.default.removeItem(at: directory) }
         let launcher = await launcher(in: directory, overseas: [])
+        defer { _ = launcher.session?.kept() }
         XCTAssertEqual(launcher.airRoutes, AirRoutes())
-        let session = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 5_000), language: .english)
+        let session = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 5_000), language: .english).kept()
         launcher.checkAirRoutes(of: session)
         XCTAssertNil(session.message)
         XCTAssertEqual(launcher.preferences.airRoutesOpened, [])
@@ -517,6 +673,7 @@ final class AirRoutesTests: XCTestCase {
         let directory = folder()
         defer { try? FileManager.default.removeItem(at: directory) }
         let launcher = await launcher(in: directory)
+        defer { _ = launcher.session?.kept() }
         launcher.startWholeTaiwan()
         XCTAssertEqual(launcher.session?.airRoutes, fromTaiwan)
     }
@@ -541,7 +698,7 @@ final class AirRoutesTests: XCTestCase {
     /// Express's station; its flights to Taiwan carry what Taiwan's
     /// airports' flights to it do, and all of them are international.
     func testHongKongsMapHasItsAirport() throws {
-        let world = GameWorld.newOverseasGame(try HongKongMapTests.ground())
+        let world = try Self.hongKongBaseWorld()
         XCTAssertEqual(world.airports.map(\.name), ["香港國際機場"])
         let airport = try XCTUnwrap(world.airports.first)
         XCTAssertEqual(airport.dailyPassengers, 61_000_000 / 365)
@@ -561,7 +718,7 @@ final class AirRoutesTests: XCTestCase {
         }
         // Taiwan's maps do not hold it, and a game of Hong Kong read back
         // keeps it.
-        XCTAssertFalse(GameWorld.newWholeTaiwanGame().airports.contains { $0.name == "香港國際機場" })
+        XCTAssertFalse(Self.taiwanBaseWorld().airports.contains { $0.name == "香港國際機場" })
         XCTAssertEqual(AirportCatalog.withAirports(world).airports, world.airports)
     }
 
@@ -574,11 +731,13 @@ final class AirRoutesTests: XCTestCase {
         let directory = folder()
         defer { try? FileManager.default.removeItem(at: directory) }
         let launcher = await launcher(in: directory, overseas: [.hongKong, .rovaniemi])
+        defer { _ = launcher.session?.kept() }
         XCTAssertEqual(launcher.overseasMapRows(in: .english), [
             OverseasMapRow(city: .hongKong, closed: nil),
             OverseasMapRow(city: .rovaniemi, closed: nil),
         ])
         XCTAssertTrue(launcher.startOverseasMap(.rovaniemi), launcher.message?.text ?? "")
+        _ = launcher.session?.kept()
         XCTAssertEqual(launcher.preferences.airRoutesOpened ?? [], [])
         launcher.rememberAirRoutes([taiwan])
         let rows = launcher.overseasMapRows(in: .english)
@@ -586,6 +745,7 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertNotNil(rows[0].closed, "Hong Kong waits for its flights")
         XCTAssertNil(rows[1].closed)
         XCTAssertTrue(launcher.startOverseasMap(.rovaniemi), launcher.message?.text ?? "")
+        _ = launcher.session?.kept()
         XCTAssertEqual(launcher.preferences.airRoutesOpened, [taiwan])
         XCTAssertFalse(launcher.startOverseasMap(.hongKong))
     }
@@ -598,9 +758,8 @@ final class AirRoutesTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .english)
         XCTAssertEqual(launcher.overseasMapRows(in: .english), [])
-        await launcher.loadRealWorldData {
-            RealWorldData.load(overseas: [.hongKong, .rovaniemi], pack: { $0 == .rovaniemi ? nil : HongKongRailwaysTests.pack($0) }, file: RealWorldDataLoadTests.file)
-        }.value
+        let data = Self.realWorldData(overseas: [.hongKong, .rovaniemi], missing: [.rovaniemi])
+        await launcher.loadRealWorldData { data }.value
         XCTAssertEqual(launcher.overseasMapRows(in: .english), [OverseasMapRow(city: .hongKong, closed: nil)])
         XCTAssertFalse(launcher.startOverseasMap(.rovaniemi))
         XCTAssertNil(launcher.session)
@@ -618,12 +777,8 @@ final class AirRoutesTests: XCTestCase {
     /// map packs on the device.
     private func launcher(in directory: URL, without missing: Set<OverseasMap>) async -> GameLauncher {
         let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .traditionalChinese)
-        await launcher.loadRealWorldData {
-            RealWorldData.load(
-                overseas: [.hongKong, .rovaniemi], pack: { missing.contains($0) ? nil : HongKongRailwaysTests.pack($0) },
-                manifest: Self.manifest, file: RealWorldDataLoadTests.file
-            )
-        }.value
+        let data = Self.realWorldData(overseas: [.hongKong, .rovaniemi], missing: missing, withManifest: true)
+        await launcher.loadRealWorldData { data }.value
         return launcher
     }
 
@@ -664,9 +819,9 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertTrue(rows[1].waitsForDownload)
 
         // The packs arrive: the data is read again, the rows open.
-        await launcher.reloadRealWorldData {
-            RealWorldData.load(overseas: [.hongKong, .rovaniemi], pack: HongKongRailwaysTests.pack, manifest: Self.manifest, file: RealWorldDataLoadTests.file)
-        }.value
+        let reloaded = Self.realWorldData(overseas: [.hongKong, .rovaniemi], missing: [], withManifest: true)
+        await launcher.reloadRealWorldData { reloaded }.value
+        defer { _ = launcher.session?.kept() }
         XCTAssertFalse(launcher.isLoadingRealWorldData)
         XCTAssertEqual(launcher.overseasAwaited.map(\.city), [])
         XCTAssertEqual(launcher.overseasMapRows(in: .traditionalChinese).last, OverseasMapRow(city: .rovaniemi, closed: nil))
@@ -681,16 +836,17 @@ final class AirRoutesTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let first = await launcher(in: directory, without: [])
         XCTAssertTrue(first.startOverseasMap(.rovaniemi), first.message?.text ?? "")
-        let world = try XCTUnwrap(first.session?.world)
+        let world = try XCTUnwrap(first.session?.kept().world)
         first.returnToStart()
 
         let later = await launcher(in: directory, without: [.rovaniemi])
+        defer { _ = later.session?.kept() }
         XCTAssertEqual(later.awaitedCity(of: world), .rovaniemi)
-        XCTAssertNil(later.awaitedCity(of: GameWorld.newWholeTaiwanGame()))
+        XCTAssertNil(later.awaitedCity(of: Self.taiwanBaseWorld()))
         XCTAssertNil(later.population(for: world), "not Taiwan's people")
         XCTAssertNil(later.water(for: world))
         XCTAssertNil(later.heights(for: world))
-        XCTAssertNotNil(later.population(for: GameWorld.newWholeTaiwanGame()))
+        XCTAssertNotNil(later.population(for: Self.taiwanBaseWorld()))
         let saves = later.entries.filter { $0.kind == .autosave }.count
         XCTAssertGreaterThan(saves, 0)
         await later.continueGame()?.value
@@ -699,11 +855,10 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertEqual(later.message?.text, OverseasMap.rovaniemi.notDownloadedText(.bundled, in: .traditionalChinese))
         XCTAssertEqual(later.entries.filter { $0.kind == .autosave }.count, saves, "the save is kept")
 
-        await later.reloadRealWorldData {
-            RealWorldData.load(overseas: [.hongKong, .rovaniemi], pack: HongKongRailwaysTests.pack, manifest: Self.manifest, file: RealWorldDataLoadTests.file)
-        }.value
+        let reloaded = Self.realWorldData(overseas: [.hongKong, .rovaniemi], missing: [], withManifest: true)
+        await later.reloadRealWorldData { reloaded }.value
         await later.continueGame()?.value
-        let session = try XCTUnwrap(later.session, later.message?.text ?? "")
+        let session = try XCTUnwrap(later.session, later.message?.text ?? "").kept()
         XCTAssertNotNil(session.population)
         XCTAssertEqual(session.world.geoAnchor, world.geoAnchor)
     }
@@ -750,12 +905,8 @@ final class AirRoutesTests: XCTestCase {
     /// on the device and Japan's there only when `japan`.
     private func launcher(in directory: URL, japan: Bool) async -> GameLauncher {
         let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .traditionalChinese)
-        await launcher.loadRealWorldData {
-            RealWorldData.load(
-                overseas: [.hongKong, .fukuoka], pack: { $0 == .fukuoka && !japan ? nil : HongKongRailwaysTests.pack($0) },
-                manifest: Self.manifest, file: RealWorldDataLoadTests.file
-            )
-        }.value
+        let data = Self.realWorldData(overseas: [.hongKong, .fukuoka], missing: japan ? [] : [.fukuoka], withManifest: true)
+        await launcher.loadRealWorldData { data }.value
         return launcher
     }
 
@@ -866,11 +1017,11 @@ final class AirRoutesTests: XCTestCase {
         let launcher = await launcher(in: directory, japan: false)
         XCTAssertEqual(launcher.preferences.airRoutesOpened, ["taiwan"])
 
-        let short = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 499), language: .traditionalChinese)
+        let short = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 499), language: .traditionalChinese).kept()
         launcher.checkAirRoutes(of: short)
         XCTAssertEqual(asked.cities, [])
 
-        let session = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 500), language: .traditionalChinese)
+        let session = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 500), language: .traditionalChinese).kept()
         launcher.checkAirRoutes(of: session)
         XCTAssertEqual(Set(launcher.preferences.airRoutesOpened ?? []), ["taiwan", "hongKong", "fukuoka"])
         XCTAssertEqual(asked.cities, [.fukuoka])
@@ -889,11 +1040,12 @@ final class AirRoutesTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let first = await launcher(in: directory, japan: true)
         XCTAssertTrue(first.startOverseasMap(.fukuoka), first.message?.text ?? "")
-        let world = try XCTUnwrap(first.session?.world)
+        let world = try XCTUnwrap(first.session?.kept().world)
         first.returnToStart()
 
         let asked = asked()
         let later = await launcher(in: directory, japan: false)
+        defer { _ = later.session?.kept() }
         XCTAssertEqual(later.awaitedCity(of: world), .fukuoka)
         let saves = later.entries.filter { $0.kind == .autosave }.count
         XCTAssertGreaterThan(saves, 0)
@@ -904,11 +1056,10 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertEqual(later.message?.text, "日本・九州的地圖下載中，下載完就可以玩。")
         XCTAssertEqual(later.entries.filter { $0.kind == .autosave }.count, saves, "the save is kept")
 
-        await later.reloadRealWorldData {
-            RealWorldData.load(overseas: [.hongKong, .fukuoka], pack: HongKongRailwaysTests.pack, manifest: Self.manifest, file: RealWorldDataLoadTests.file)
-        }.value
+        let reloaded = Self.realWorldData(overseas: [.hongKong, .fukuoka], missing: [], withManifest: true)
+        await later.reloadRealWorldData { reloaded }.value
         await later.continueGame()?.value
-        let session = try XCTUnwrap(later.session, later.message?.text ?? "")
+        let session = try XCTUnwrap(later.session, later.message?.text ?? "").kept()
         XCTAssertEqual(session.world.geoAnchor, world.geoAnchor)
         XCTAssertEqual(asked.cities, [.fukuoka])
     }
@@ -924,10 +1075,12 @@ final class AirRoutesTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let first = await launcher(in: directory, japan: true)
         XCTAssertTrue(first.startOverseasMap(.fukuoka), first.message?.text ?? "")
+        _ = first.session?.kept()
         first.returnToStart()
 
         _ = asked()
         let later = await launcher(in: directory, japan: false)
+        defer { _ = later.session?.kept() }
         // The app at launch: the earlier version is not taken, the pack is
         // fetched, and what is on the device counts as all come.
         MapPackDownloads.note(.fukuoka, .downloading)
@@ -948,9 +1101,8 @@ final class AirRoutesTests: XCTestCase {
         MapPackDownloads.note(.fukuoka, .downloaded)
         later.refreshMapPackMessage()
         XCTAssertEqual(later.message?.text, "日本・九州的地圖下載中，下載完就可以玩。", "not read yet")
-        await later.reloadRealWorldData {
-            RealWorldData.load(overseas: [.hongKong, .fukuoka], pack: HongKongRailwaysTests.pack, manifest: Self.manifest, file: RealWorldDataLoadTests.file)
-        }.value
+        let reloaded = Self.realWorldData(overseas: [.hongKong, .fukuoka], missing: [], withManifest: true)
+        await later.reloadRealWorldData { reloaded }.value
         XCTAssertEqual(later.message, StatusMessage(kind: .success, text: "日本・九州的地圖下載好了，現在可以玩。"))
         await later.continueGame()?.value
         XCTAssertNotNil(later.session, later.message?.text ?? "")
@@ -997,7 +1149,7 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertNil(OverseasMap.hongKong.partFolder(forStartIndex: 1))
 
         // 2. Start-tile geographic region intersections match 1-to-1 with zero false positives.
-        let ground = try FukuokaRailwaysTests.ground()
+        let ground = try Self.ground(.fukuoka)
         let fullFrame = RealWorldFrame(anchor: ground.anchor, bounds: ground.bounds)
         let expectedByStart: [Int: Set<String>] = [
             0: [],
@@ -1053,13 +1205,14 @@ final class AirRoutesTests: XCTestCase {
         }
 
         let launcher = await launcher(in: directory, japan: true)
+        defer { _ = launcher.session?.kept() }
         launcher.newGameOptions.funds = .unlimited
         // Starting in Fukuoka (base) asks ZERO optional prefectures.
         XCTAssertTrue(launcher.startOverseasMap(.fukuoka, start: 0), launcher.message?.text ?? "")
         XCTAssertEqual(askedParts.list, [])
 
         // Buying an adjacent tile south into Saga asks ONLY `fukuoka-saga`.
-        let fukuokaSession = try XCTUnwrap(launcher.session)
+        let fukuokaSession = try XCTUnwrap(launcher.session).kept()
         // New games start in management mode where buying a 5th tile requires
         // daily ridership; switch to free mode to exercise tile purchase directly.
         fukuokaSession.world.setEconomyMode(.free)
@@ -1074,11 +1227,13 @@ final class AirRoutesTests: XCTestCase {
         let area = fukuokaSession.world.mapArea(of: sagaTile)
         XCTAssertTrue(fukuokaSession.tapMapExpansion(at: PlanPoint(x: (area.minX + area.maxX) / 2, y: (area.minY + area.maxY) / 2)))
         XCTAssertTrue(fukuokaSession.buyChosenMapTile(), fukuokaSession.message?.text ?? "")
+        _ = fukuokaSession.kept()
         XCTAssertEqual(askedParts.list, [MapPackPart(city: .fukuoka, folder: "fukuoka-saga")])
 
         // Starting in Kumamoto starts immediately and asks ONLY `fukuoka-kumamoto`.
         askedParts.clear()
         XCTAssertTrue(launcher.startOverseasMap(.fukuoka, start: 2), launcher.message?.text ?? "")
+        _ = launcher.session?.kept()
         XCTAssertEqual(askedParts.list, [MapPackPart(city: .fukuoka, folder: "fukuoka-kumamoto")])
         launcher.returnToStart()
 
@@ -1087,6 +1242,7 @@ final class AirRoutesTests: XCTestCase {
         MapPackDownloads.note(MapPackPart(city: .fukuoka, folder: "fukuoka-kumamoto"), .notAsked)
         await launcher.continueGame()?.value
         XCTAssertNotNil(launcher.session)
+        _ = launcher.session?.kept()
         XCTAssertEqual(askedParts.list, [MapPackPart(city: .fukuoka, folder: "fukuoka-kumamoto")])
         launcher.returnToStart()
 
@@ -1095,6 +1251,7 @@ final class AirRoutesTests: XCTestCase {
         MapPackDownloads.note(MapPackPart(city: .fukuoka, folder: "fukuoka-kumamoto"), .removed)
         await launcher.continueGame()?.value
         XCTAssertNotNil(launcher.session)
+        _ = launcher.session?.kept()
         XCTAssertEqual(askedParts.list, [])
     }
 }

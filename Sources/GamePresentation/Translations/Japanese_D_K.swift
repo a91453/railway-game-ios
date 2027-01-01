@@ -501,6 +501,7 @@ Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
 Five Japanese trains join the fleet: Shinkansen N700A, JR Kyushu 305 series, and classic trams for Kagoshima, Kumamoto and Nagasaki.	新幹線N700A、JR九州305系に加え、鹿児島・熊本・長崎のクラシック路面電車3形式が加わりました。
 Five heritage landmarks now stand in 3D: the Former Kowloon British School, Lui Seng Chun, Mei Ho House and the Kowloon Mosque in Hong Kong, and Donglong Temple with its golden gateway in Donggang, Pingtung.	3D地図に5つの歴史的な建物が加わりました。香港の旧九龍英国人学校、雷生春、美荷楼、九龍モスクと、金色の牌楼が目を引く屏東・東港の東隆宮です。
+Five new landmarks on Taiwan's 3D map: Taipei Post Office by the old North Gate, Taipei Guest House, Songshan's Ciyou Temple, Dalongdong's Baoan Temple, and Keelung Tower.	台湾の3D地図に5つのランドマークが加わりました。北門のそばの台北郵便局、台北賓館、松山慈祐宮、大龍峒保安宮、そして基隆タワーです。
 Five new landmarks stand in 3D: the riverside farm museum in Rovaniemi, Hong Kong City Hall, St Andrew's Church in Tsim Sha Tsui, the Kaohsiung Museum of Fine Arts, and the shopping centre on Fuxing Road behind Taichung Station.	3D地図に5つのランドマークが加わりました。ロヴァニエミの川辺に建つ農家の博物館、香港大会堂、尖沙咀の聖アンデレ教会、高雄市立美術館、台中駅裏の復興路にあるショッピングセンターです。
 Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
 Five-section light rail	5車体連接のライトレール
@@ -578,6 +579,7 @@ Formosan Aboriginal Culture Village	九族文化村
 Fort San Domingo	紅毛城
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
 Four more landmarks in Taichung on Taiwan's 3D map: the International Convention and Exhibition Center at Shuinan, the Shuinan Transit Hub, the skybridge that joins the two, and the old Taichung Distillery.	台中にさらに4つのランドマークが3Dで登場しました。水湳の台中国際会議展示センター、水湳バスターミナル、二つをつなぐ空中歩道、そして旧台中酒廠です。
+Four more landmarks stand in 3D: Murray House, the Hong Kong Museum of Medical Sciences and the Kowloon Walled City Yamen in Hong Kong, and the Taichung Seventh District Diamond Tower in Taiwan.	さらに4つのランドマークが3Dで登場しました。香港のマレー・ハウス、香港医学博物館、九龍寨城の衙門、そして台湾の台中七期ダイヤモンド・ツインタワーです。
 Four more landmarks stand in 3D: Ninnaji in Kyoto and Kohfukuji in Nara, each with its five-storey pagoda, the Memorial Hall of Founding of Yilan Administration, and Hong Kong's Western Market.	3D地図に4つのランドマークが加わりました。五重塔と御堂が並ぶ京都の仁和寺と奈良の興福寺、台湾の宜蘭設治紀念館、香港・上環の西港城です。
 Four new landmarks in Taichung on Taiwan's 3D map: the National Library of Public Information, the Imperial Sugar Company's lakeside office, the Green Museumbrary, and the shopping centre beside the Intercontinental Baseball Stadium.	台中に4つのランドマークが3Dで登場しました。国立公共資訊図書館、湖畔の旧帝国製糖台中営業所、美術館と図書館が一つになった台中緑美図、台中洲際野球場の隣のショッピングセンターです。
 Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk in Sha Tin, the Kwai Tsing Container Terminals, and Kat Hing Wai in Kam Tin.	香港の3D地図に4つのランドマークが加わりました。荃湾の如心広場（ニーナタワー）、沙田の曾大屋、葵青コンテナターミナル、錦田の吉慶囲です。

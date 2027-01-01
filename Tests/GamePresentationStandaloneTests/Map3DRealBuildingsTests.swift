@@ -17,8 +17,29 @@ final class Map3DRealBuildingsTests: XCTestCase {
         }
     }
 
-    private static let base: Result<BaseMapTiles, Error> = Result {
-        try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
+    /// Decision 2521: `works` on a thread each, waited for here. With the 16
+    /// MiB of stack a debug build of a scene needs; a queue's threads have
+    /// half a megabyte.
+    private static func sideBySide(_ works: [@Sendable () -> Void]) {
+        let all = DispatchGroup()
+        for work in works {
+            all.enter()
+            let thread = Thread {
+                work()
+                all.leave()
+            }
+            thread.stackSize = 16 << 20
+            #if os(macOS)
+            thread.qualityOfService = .userInitiated
+            #endif
+            thread.start()
+        }
+        all.wait()
+    }
+
+    /// What a thread of ``sideBySide(_:)`` made, read once they have all ended.
+    private final class Made<Value>: @unchecked Sendable {
+        var value: Value?
     }
 
     // MARK: - Reading
@@ -138,7 +159,8 @@ final class Map3DRealBuildingsTests: XCTestCase {
     }
 
     func testAKaohsiungMapStandsOnItsRealBuildings() throws {
-        let tiles = try Self.base.get()
+        let tiles = try BaseMapTiles(data: Data(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"),
+                                                options: .alwaysMapped))
         // Every area the app's folder lists, as the 3D map reads them.
         let areas = CityTileArea.areas(in: Self.city)
         XCTAssertEqual(areas.map(\.id), ["kaohsiung", "taichung"])
@@ -146,14 +168,27 @@ final class Map3DRealBuildingsTests: XCTestCase {
         // A real-world game at Kaohsiung Station (the tiles' origin).
         let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 22.6394, longitudeDegrees: 120.3024))
         let world = GameWorld.newGame(anchor: anchor)
-        let plain = Map3DScene(world: world, baseMap: tiles)
-        let real = Map3DScene(world: world, baseMap: tiles, cityTiles: areas)
-        func triangles(_ scene: Map3DScene) -> Int { scene.chunks.reduce(0) { $0 + $1.mesh.triangleCount } }
+        let taipei = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
+        // Decision 2521: the scenes side by side, but the real one's second
+        // time after its first, as a build that changed the next would show.
+        @Sendable func triangles(_ scene: Map3DScene) -> Int { scene.chunks.reduce(0) { $0 + $1.mesh.triangleCount } }
+        let plainTriangles = Made<Int>(), first = Made<Map3DScene>()
+        let again = Made<[[Map3DVertex]]>(), taipeiReal = Made<[[Map3DVertex]]>(), taipeiPlain = Made<[[Map3DVertex]]>()
+        Self.sideBySide([
+            { plainTriangles.value = triangles(Map3DScene(world: world, baseMap: tiles)) },
+            {
+                first.value = Map3DScene(world: world, baseMap: tiles, cityTiles: areas)
+                again.value = Map3DScene(world: world, baseMap: tiles, cityTiles: areas).chunks.map(\.mesh.vertices)
+            },
+            { taipeiReal.value = Map3DScene(world: taipei, baseMap: tiles, cityTiles: areas).chunks.map(\.mesh.vertices) },
+            { taipeiPlain.value = Map3DScene(world: taipei, baseMap: tiles).chunks.map(\.mesh.vertices) },
+        ])
+        let real = try XCTUnwrap(first.value)
         // Real buildings in the middle of the map: a temple's ridge and
         // sheet-steel works among them. (They take the cells they stand
         // on from the city's own lots, which since decision 345 also fill
         // the room beside the streets, so they need not add triangles.)
-        XCTAssertNotEqual(triangles(real), triangles(plain))
+        XCTAssertNotEqual(triangles(real), try XCTUnwrap(plainTriangles.value))
         let colors = Set(real.chunks.flatMap(\.mesh.vertices).map(\.color))
         XCTAssertTrue(colors.contains(Map3DLook.colour(Map3DPalette.templeRidge)))
         // Afar, the same buildings, simplified: fewer triangles than near.
@@ -161,11 +196,9 @@ final class Map3DRealBuildingsTests: XCTestCase {
         XCTAssertFalse(middle.far.isEmpty)
         XCTAssertLessThan(middle.far.triangleCount, middle.mesh.triangleCount - middle.baseIndexCount / 3)
         // The same every time.
-        XCTAssertEqual(Map3DScene(world: world, baseMap: tiles, cityTiles: areas).chunks.map(\.mesh.vertices), real.chunks.map(\.mesh.vertices))
+        XCTAssertEqual(try XCTUnwrap(again.value), real.chunks.map(\.mesh.vertices))
         // Nowhere near Taipei: nothing changes.
-        let taipei = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
-        XCTAssertEqual(Map3DScene(world: taipei, baseMap: tiles, cityTiles: areas).chunks.map(\.mesh.vertices),
-                       Map3DScene(world: taipei, baseMap: tiles).chunks.map(\.mesh.vertices))
+        XCTAssertEqual(try XCTUnwrap(taipeiReal.value), try XCTUnwrap(taipeiPlain.value))
         // A blank map has no Earth to stand them on.
         let blank = GameWorld.newGame()
         XCTAssertEqual(Map3DScene(world: blank, cityTiles: areas).chunks.map(\.mesh.vertices), Map3DScene(world: blank).chunks.map(\.mesh.vertices))
@@ -316,7 +349,7 @@ final class Map3DRealBuildingsTests: XCTestCase {
             let own = Map3DFarDetail.rank(size: floor * Map3DFarDetail.heightSeen)
             let whole = Map3DFarDetail.rank(size: height * Map3DFarDetail.heightSeen)
             XCTAssertLessThan(own, Map3DFarDetail.level(distance: 3_000), name)
-            XCTAssertGreaterThan(whole, Map3DFarDetail.level(distance: 5_500), name)
+            XCTAssertGreaterThan(whole, Map3DFarDetail.level(distance: 5_200), name)
             for level in 0...own {
                 XCTAssertEqual(drawn(at: level).count / 3, band + rest, "\(name), level \(level)")
                 XCTAssertEqual(drawn(at: level).map(\.y).min() ?? .nan, 0, accuracy: 0.001, "\(name), level \(level)")

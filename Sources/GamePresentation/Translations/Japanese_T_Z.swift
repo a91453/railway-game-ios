@@ -468,6 +468,7 @@ The Kyushu Shinkansen from Hakata to Kagoshima-Chuo, with its twelve stations’
 The Kyushu Shinkansen from Hakata to Kumamoto, with its seven stations’ names in Chinese, English and Japanese. Its trains call at every station, at estimated times.	博多〜熊本間の九州新幹線で、7駅の駅名は中国語・英語・日本語です。列車は各駅に停車し、推定の時刻で走ります。
 The Kyushu Shinkansen goes on south from Kumamoto to Shin-Yatsushiro and Shin-Minamata on the Japan map; a game that already has Hakata to Kumamoto can buy the rest.	日本地図の九州新幹線が熊本から新八代・新水俣まで南へ延びました。博多〜熊本を買ってあるゲームでは残りを買い足せます。
 The Kyushu Shinkansen now runs all the way to Kagoshima-Chuo with Izumi, Sendai and Kagoshima-Chuo stations, Sendai Sidings, and Mizuho, Sakura and Tsubame services.	日本マップの九州新幹線が鹿児島中央まで全線開通し、出水・川内・鹿児島中央駅、川内留置線と「みずほ」「さくら」「つばめ」を追加しました。
+The Lo Pan Temple in Kennedy Town now stands on Hong Kong's 3D map.	香港の3D地図に、堅尼地城の魯班先師廟が加わりました。
 The Main Line from Chiayi to Alishan and the Shenmu, Zhaoping and Zhushan Lines, in the Alishan Forest Railway’s red.	本線（嘉義〜阿里山）と神木線、沼平線、祝山線を、阿里山森林鉄道の赤で描きます。
 The Melody Workshop becomes a Sound Hub: set 1-bar cab announcement chimes, separate outbound and inbound line melodies, and trade melodies with offline share codes.	メロディ工房がサウンドハブに進化。路線の往路・復路別メロディや車内放送の1小節チャイム設定、共有コードでの交換に対応しました。
 The Midsummer Formosa CT273 steam locomotive now animates its driving rods and valve gear in sync with speed, puffing gentle smoke at idle and steam plumes underway.	台湾の蒸気機関車 CT273 の主連棒と弁装置が速度に合わせて動き、停車中はうっすら煙を、走行中はリズムよく蒸気を吐きます。

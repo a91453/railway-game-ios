@@ -603,6 +603,11 @@ internal data class ContractsFreightInput(
     val industryCampaignRecords: List<IndustryFreightCampaignRecord> = emptyList(),
     val industryActiveRegions: Set<IndustryFreightRegion> = IndustryFreightRegion.entries.toSet(),
     val consistAdvisors: List<FreightConsistAdvisorInput> = emptyList(),
+    /**
+     * The tons a day GameCore says each station's yard is made. A yard not in it
+     * is worked out from [freightWorld]'s land, which a bridge snapshot has none of.
+     */
+    val yardSupplyTons: Map<Long, Long> = emptyMap(),
 )
 
 /** Top-level immutable view-model snapshot consumed by `ContractsFreightSection.kt`. */
@@ -660,6 +665,7 @@ internal object ContractsFreightPresenter {
             industryCampaignRecords = input.industryCampaignRecords,
             industryActiveRegions = input.industryActiveRegions,
             consistAdvisors = input.consistAdvisors,
+            yardSupplyTons = input.yardSupplyTons,
             language = language,
         ),
     )
@@ -798,6 +804,13 @@ internal object ContractsFreightPresenter {
     // endregion
 
     // region 2. Government & Multi-Region Contracts
+
+    /** Why no contract can be taken on: shown on the offer, and said of a press (decision 2527). */
+    fun contractsFullText(capacity: Int, language: AdvisorLanguage): String = language.pick(
+        "You have $capacity contracts in hand. Finish or give up one to take on another.",
+        "手上已有 $capacity 件合約，先完成或放棄一件才能再承接。",
+        "すでに${capacity}件を契約中です。どれかを達成するか、やめると引き受けられます。",
+    )
 
     /**
      * Builds the unified contracts board, deduplicating single-region offers/active/results
@@ -979,11 +992,7 @@ internal object ContractsFreightPresenter {
                 "目前沒有可承接的合約，下個月 1 日可能會有新的。",
                 "いま募集中の契約はありません。来月1日に新しい契約が出ることがあります。",
             ),
-            capacityFullText = language.pick(
-                "You have $capacity contracts in hand. Finish or give up one to take on another.",
-                "手上已有 $capacity 件合約，先完成或放棄一件才能再承接。",
-                "すでに${capacity}件を契約中です。どれかを達成するか、やめると引き受けられます。",
-            ),
+            capacityFullText = contractsFullText(capacity, language),
             helpText = language.pick(
                 "A contract starts the day after you take it on. What it earns is paid on the 1st of the next month, and missing one costs nothing.",
                 "合約從承接的隔天開始計算，賺到的補助在下個月 1 日入帳；沒達成也不罰錢。",
@@ -1506,6 +1515,7 @@ internal object ContractsFreightPresenter {
         industryCampaignRecords: List<IndustryFreightCampaignRecord> = emptyList(),
         industryActiveRegions: Set<IndustryFreightRegion> = IndustryFreightRegion.entries.toSet(),
         consistAdvisors: List<FreightConsistAdvisorInput> = emptyList(),
+        yardSupplyTons: Map<Long, Long> = emptyMap(),
         language: AdvisorLanguage,
     ): FreightExpressCardModel {
         val sectionTitle = language.pick("Freight", "貨運", "貨物")
@@ -1527,7 +1537,9 @@ internal object ContractsFreightPresenter {
                 val waiting = ContractsFreightFormatting.safeNonNegative(yard.stock)
                 val limit = FreightEngine.STOCK_LIMIT
                 val supply = try {
-                    ContractsFreightFormatting.safeNonNegative(FreightEngine.freightSupply(freightWorld, yard.station))
+                    ContractsFreightFormatting.safeNonNegative(
+                        yardSupplyTons[yard.station] ?: FreightEngine.freightSupply(freightWorld, yard.station),
+                    )
                 } catch (_: ArithmeticException) {
                     0L
                 }

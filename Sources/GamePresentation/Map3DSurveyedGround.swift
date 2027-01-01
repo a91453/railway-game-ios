@@ -117,6 +117,12 @@ enum Map3DSurveyedGrounds {
         Map3DHKStAndrewsChurch.ground,
         Map3DTaichungConventionCenter.ground,
         Map3DTaichungDistillery.ground,
+        Map3DHKMurrayHouse.ground,
+        Map3DHKMedicalMuseum.ground,
+        Map3DHKWalledCityYamen.ground,
+        Map3DHKLoPanTemple.ground,
+        Map3DKeelungTower.ground,
+        Map3DSongshanCiyouTemple.ground,
     ]
 }
 

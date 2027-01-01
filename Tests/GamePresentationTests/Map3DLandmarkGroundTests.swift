@@ -270,6 +270,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // it the ground is 0.24 m and 0.09 m or more under all of theirs
         // (`Map3DDecision2517LandmarksTests`).
         "tw-landmark-taichung-convention-center", "tw-landmark-taichung-distillery",
+        // Decision 2524, Keelung Tower (`sink` 1.64 m), at the foot of a
+        // cliff: this measure reads the ground before it is laid level at
+        // 8 m, where the hill's side is 8.3 m over that at its middle. As
+        // the map draws it the ground is under its lowest pane and all of
+        // its floors (`Map3DDecision2524LandmarksTests`).
+        "tw-landmark-keelung-tower",
         // Decision 2061, Tofukuji in Kyoto (`sink` 13.81 m) on both sides of
         // a ravine: this measure reads the ground before the surveyed one
         // is laid and the ravine and courts are cut, and takes the ground at
@@ -547,6 +553,16 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // draws it the ground is over the lowest steps of the first two only
         // (`Map3DDecision2497LandmarksTests`).
         "hk-landmark-former-kowloon-british-school", "hk-landmark-kowloon-mosque", "hk-landmark-mei-ho-house",
+        // Decision 2519: Murray House, the Museum of Medical Sciences and the
+        // Yamen of the Kowloon Walled City, each on surveyed ground (their
+        // `ground`), which this measure does not set: it reads the map's own
+        // slopes there. As the map draws it the ground is over none of their
+        // floors, the real lines laid or not
+        // (`Map3DDecision2519LandmarksTests`).
+        "hk-landmark-murray-house", "hk-landmark-medical-museum", "hk-landmark-kowloon-walled-city-yamen",
+        // Decision 2528: the Lo Pan Temple on surveyed ground too, a level
+        // terrace on a hillside (`Map3DDecision2528LandmarksTests`).
+        "hk-landmark-lo-pan-temple",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

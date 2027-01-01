@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-beimen-post-office: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-beimen-post-office" : {
+      "hash" : "853f3b38343379de",
+      "triangles" : 5776
+    },
+    "tw-landmark-beimen-post-office-far" : {
+      "hash" : "2ff7e3273df855b6",
+      "triangles" : 2500
+    }
+  }
+}

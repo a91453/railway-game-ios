@@ -318,6 +318,7 @@ extension Map3DScene.Builder {
                 return ring.map { point(x: $0.x, y: $0.y, height: 0) }
             })
         }
+        var houses: [DrawnFootprint] = []
         for building in footprints.buildings {
             guard let outline = building.rings.first, outline.count >= 3 else { continue }
             let middle = (x: outline.reduce(0) { $0 + $1.x } / Double(outline.count), y: outline.reduce(0) { $0 + $1.y } / Double(outline.count))
@@ -348,11 +349,37 @@ extension Map3DScene.Builder {
             // Decision 1113: Ocean Park's own, low, in its colours.
             let oceanPark = storeys <= Map3DOceanParkRides.highestStoreys
                 && state.landmarks.oceanParkGrounds.contains { Map3DOceanParkRides.contains($0, x: middle.x, y: middle.y) }
-            addRealBuilding([rings], ground: ground(x: middle.x, y: middle.y), height: Float(storeys) * Self.storeyHeight,
-                            storeys: storeys, kind: kind, oceanPark: oceanPark)
+            houses.append(DrawnFootprint(rings: rings, ground: ground(x: middle.x, y: middle.y), storeys: storeys, kind: kind, oceanPark: oceanPark))
+        }
+        // Decision 2523: from afar, a wall against another house is drawn
+        // as far out as what shows of it. Not on a Finnish map, whose
+        // houses stand apart and are not as high as their floors say.
+        // Decision 2526: and their ground shadows, laid with them near.
+        let walls = (sizesFar || !isFar) && look.buildings != .nordic ? Map3DPartyWalls(houses.map(\.house)) : nil
+        for (index, house) in houses.enumerated() {
+            addRealBuilding([house.rings], ground: house.ground, height: house.height, storeys: house.storeys, kind: house.kind,
+                            oceanPark: house.oceanPark, among: walls.map { ($0, index) })
         }
         state.realCover.footprintCover = cover
         return standing
+    }
+
+    /// A footprint `addFootprints` draws.
+    private struct DrawnFootprint {
+        let rings: [[Map3DPoint]]
+        let ground: Float
+        let storeys: Int
+        let kind: RealKind
+        let oceanPark: Bool
+
+        var height: Float { Float(storeys) * Map3DScene.Builder.storeyHeight }
+
+        /// What it hides of the walls against it: nothing where it is a
+        /// station's roof on pillars or a temple's hall, lower than its
+        /// storeys under its hipped roof.
+        var house: Map3DPartyWalls.House {
+            Map3DPartyWalls.House(rings: rings, roof: kind == .transport || kind == .temple ? -.infinity : ground + height)
+        }
     }
 
     /// Decision 386: a storey's height, the tool's `LEVEL_HEIGHT`.

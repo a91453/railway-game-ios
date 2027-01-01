@@ -108,6 +108,12 @@ object GameCoreNative {
     const val STATUS_STATION_TOO_QUIET = 13
     /** Decision 2515: the station has not been full on enough of the last days. */
     const val STATUS_STATION_NOT_FULL = 14
+    /** Decision 2520: both government contracts the company may hold are in hand. */
+    const val STATUS_CONTRACTS_FULL = 15
+    /** Decision 2520: the game has no deeper economy, or no freight. */
+    const val STATUS_NOT_ENABLED = 16
+    /** Decision 2520: a train is still on the line. */
+    const val STATUS_TRAIN_ON_LINE = 17
 
     @JvmStatic external fun sceneMeshCounts(world: Long, centerX: Float, centerZ: Float, radius: Float): IntArray?
 
@@ -433,4 +439,35 @@ object GameCoreNative {
 
     /** Signal waits, deadlocks and held departures ([SignalAlertsSnapshot]); `null` for no world. */
     @JvmStatic external fun signalAlertsJson(world: Long): ByteArray?
+
+    // Decision 2520: the world's rules, the government's contracts and freight ([ContractsFreightBridge] reads and words them).
+
+    /** The rules, contracts and freight ([ContractsFreightState]); `null` for no world. */
+    @JvmStatic external fun contractsFreightJson(world: Long): ByteArray?
+
+    // Each command gives a `STATUS_*`; the world changes only on [STATUS_OK].
+
+    /** [STATUS_LOCKED] in a scenario. */
+    @JvmStatic external fun setRuleModifiers(world: Long, noCosts: Boolean, noVehicleRetirement: Boolean, revenuePermille: Long, constructionPermille: Long, maintenancePermille: Long, refundWindowSeconds: Long, refundPermille: Long): Int
+
+    @JvmStatic external fun acceptGovernmentContract(world: Long, contractId: Long): Int
+
+    /** Turns down a contract on offer, or gives up one in hand. */
+    @JvmStatic external fun declineGovernmentContract(world: Long, contractId: Long): Int
+
+    @JvmStatic external fun setStationFreightExpress(world: Long, stationId: Long, enabled: Boolean): Int
+
+    /** [STATUS_TRAIN_ON_LINE] while a train is assigned to it. */
+    @JvmStatic external fun setLineFreight(world: Long, lineId: Long, isFreight: Boolean): Int
+
+    // Decision 2527: the deeper economy's switch and a station's freight yard ([ContractsFreightBridge]).
+
+    /** [STATUS_LOCKED] in a scenario, [STATUS_NEEDS_MANAGEMENT] to turn it on outside management mode. */
+    @JvmStatic external fun setEconomyDepth(world: Long, enabled: Boolean): Int
+
+    /** [STATUS_ALREADY_OWNED] where there is one, or [STATUS_INSUFFICIENT_FUNDS]. */
+    @JvmStatic external fun buildFreightFacility(world: Long, stationId: Long): Int
+
+    /** What waits there is lost. */
+    @JvmStatic external fun removeFreightFacility(world: Long, stationId: Long): Int
 }

@@ -211,8 +211,11 @@ public struct Map3DPackedVertex: Hashable, Sendable {
 
     /// Decodes a 16-bit octahedral normal back to a unit vector (for tests & validation).
     public static func decodeOctNormal(x: Int16, y: Int16) -> Map3DPoint {
-        let ex = max(-1.0 as Float, Float(x) / 32767.0)
-        let ey = max(-1.0 as Float, Float(y) / 32767.0)
+        decodeOctNormal(max(-1.0, Float(x) / 32767.0), max(-1.0, Float(y) / 32767.0))
+    }
+
+    /// Decodes octahedral coordinates, each -1 to 1, to a unit vector.
+    public static func decodeOctNormal(_ ex: Float, _ ey: Float) -> Map3DPoint {
         var nx = ex, ny = ey
         let nz = 1.0 - abs(ex) - abs(ey)
         if nz < 0 {

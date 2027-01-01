@@ -104,6 +104,11 @@ internal fun ContractsFreightSection(
 internal fun WorldRulesSummaryCard(
     model: WorldRulesCardModel,
     modifier: Modifier = Modifier,
+    /** Decision 2527: whether the rules are listed; they are not beside controls that say the same. */
+    showsModifiers: Boolean = true,
+    /** `null` where the deeper economy cannot be changed: it is only told then. */
+    onToggleEconomyDepth: (() -> Unit)? = null,
+    controls: @Composable () -> Unit = {},
 ) {
     val c = AlongTheme.colors
     val policy = rememberPanelLayoutPolicy()
@@ -158,9 +163,13 @@ internal fun WorldRulesSummaryCard(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (item in model.modifiers) {
-                    WorldRuleModifierRow(item = item)
+            controls()
+
+            if (showsModifiers) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (item in model.modifiers) {
+                        WorldRuleModifierRow(item = item)
+                    }
                 }
             }
 
@@ -192,26 +201,37 @@ internal fun WorldRulesSummaryCard(
                         RoundedCornerShape(8.dp),
                     )
                     .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .semantics(mergeDescendants = true) {},
+                    // The switch is a control of its own, apart from the text under it.
+                    .then(if (onToggleEconomyDepth == null) Modifier.semantics(mergeDescendants = true) {} else Modifier),
             ) {
-                AlongAdaptiveRow(
-                    stacked = policy.stackTrailingContent,
-                    leading = { leading ->
-                        Text(
-                            text = model.economyDepthTitle,
-                            color = c.textPrimary,
-                            style = AlongTheme.typography.bodyCompact,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = leading,
-                        )
-                    },
-                    trailing = {
-                        AlongStatusBadge(
-                            text = model.economyDepthStatusText,
-                            tone = if (model.economyDepthEnabled) StatusTone.ON_TIME else StatusTone.WARNING,
-                        )
-                    },
-                )
+                if (onToggleEconomyDepth != null) {
+                    InteractiveSwitchRow(
+                        title = model.economyDepthTitle,
+                        subtitle = null,
+                        pillText = model.economyDepthStatusText,
+                        isOn = model.economyDepthEnabled,
+                        onToggle = onToggleEconomyDepth,
+                    )
+                } else {
+                    AlongAdaptiveRow(
+                        stacked = policy.stackTrailingContent,
+                        leading = { leading ->
+                            Text(
+                                text = model.economyDepthTitle,
+                                color = c.textPrimary,
+                                style = AlongTheme.typography.bodyCompact,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = leading,
+                            )
+                        },
+                        trailing = {
+                            AlongStatusBadge(
+                                text = model.economyDepthStatusText,
+                                tone = if (model.economyDepthEnabled) StatusTone.ON_TIME else StatusTone.WARNING,
+                            )
+                        },
+                    )
+                }
                 Text(
                     text = model.economyDepthDescription,
                     color = c.textSecondary,

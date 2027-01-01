@@ -24,7 +24,7 @@ class Map3DSkylineBeaconsEngineTest {
             val (id, map, latitude, longitude, height, floor) = it.destructured
             Beacons.Beacon(id, map, latitude.toDouble(), longitude.toDouble(), height.toFloat(), floor.toFloat())
         }.toList()
-        assertEquals(21, rows.size)
+        assertEquals(22, rows.size)
         assertEquals(rows, Beacons.catalog)
         assertTrue(Beacons.catalog.all { it.height >= Beacons.LEAST_HEIGHT })
         for (line in listOf(

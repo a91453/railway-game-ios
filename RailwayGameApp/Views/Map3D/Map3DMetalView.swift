@@ -492,7 +492,7 @@ final class Map3DMetalView: MTKView {
 
     /// Track 4a: a packed scene mesh on the GPU (32 B vertices + automatic
     /// `UInt16` indices when `vertices.count <= 65_535`, falling back to `UInt32`).
-    /// Decision 2302: a chunk's own at 24 B (``Map3DCompactMesh``), its
+    /// Decisions 2302 and 2530: a chunk's own at 20 B (``Map3DCompactMesh``), its
     /// places on a texture from `placesOffset` of the same buffer.
     struct IndexedMesh {
         let vertices: MTLBuffer
@@ -1050,21 +1050,18 @@ final class Map3DMetalView: MTKView {
         packedVertexDescriptor.attributes[4].offset = 28
         packedVertexDescriptor.attributes[4].bufferIndex = 0
         packedVertexDescriptor.layouts[0].stride = MemoryLayout<Map3DPackedVertex>.stride
-        // Decision 2302: 24 bytes for the scene chunks' meshes and shadows,
-        // their places on a texture apart (`bindVertices`).
+        // Decision 2302: the scene chunks' meshes and shadows, their places
+        // on a texture apart (`bindVertices`); decision 2530: 20 bytes.
         let compactVertexDescriptor = MTLVertexDescriptor()
         compactVertexDescriptor.attributes[0].format = .float3
         compactVertexDescriptor.attributes[0].offset = 0
         compactVertexDescriptor.attributes[0].bufferIndex = 0
-        compactVertexDescriptor.attributes[1].format = .short2Normalized
+        compactVertexDescriptor.attributes[1].format = .uchar4Normalized
         compactVertexDescriptor.attributes[1].offset = 12
         compactVertexDescriptor.attributes[1].bufferIndex = 0
-        compactVertexDescriptor.attributes[2].format = .uchar4Normalized
+        compactVertexDescriptor.attributes[2].format = .uint
         compactVertexDescriptor.attributes[2].offset = 16
         compactVertexDescriptor.attributes[2].bufferIndex = 0
-        compactVertexDescriptor.attributes[3].format = .short2
-        compactVertexDescriptor.attributes[3].offset = 20
-        compactVertexDescriptor.attributes[3].bufferIndex = 0
         compactVertexDescriptor.layouts[0].stride = MemoryLayout<Map3DCompactVertex>.stride
 
         let backfaceTint = isBackfaceTintEnabled()
@@ -2986,7 +2983,7 @@ final class Map3DMetalView: MTKView {
     }
 
     /// `mesh`'s buffers on `device`, `nil` for an empty one. Decision 2267:
-    /// each vertex once; decision 2302: at 24 bytes, its place on a texture
+    /// each vertex once; decision 2530: at 20 bytes, its place on a texture
     /// apart (``Map3DCompactMesh``, which the landmarks' budget counts by).
     nonisolated static func makeIndexedMesh(_ mesh: Map3DMesh, device: MTLDevice) -> IndexedMesh? {
         guard !mesh.isEmpty else { return nil }
@@ -5463,7 +5460,8 @@ private extension Map3DMetalView {
         // Decision 1217 (PR 2B): version tag invalidates older cached vertex pipelines
         // built before `map3dInstancedVertex` / `map3dSunDepthInstancedVertex` switched
         // to 32-byte `Map3DPackedVertexIn` and full-pipeline FP16 textures.
-        // Decision 2302: and before the chunks' switched to 24 bytes.
-        return directory.appendingPathComponent("\(buildPart)-p24-\(gpuPart).metallibcache")
+        // Decision 2302: and before the chunks' switched to 24 bytes;
+        // decision 2530: and to 20.
+        return directory.appendingPathComponent("\(buildPart)-p20-\(gpuPart).metallibcache")
     }
 }

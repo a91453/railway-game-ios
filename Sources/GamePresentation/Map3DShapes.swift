@@ -12,7 +12,7 @@ extension Map3DMesh {
     /// round. Both slopes in `color` (painted with `paint`); the two
     /// gables, the triangles under the ridge's ends, in `gable`.
     public mutating func addGableRoof(base: Map3DPoint, forward: Map3DPoint = Map3DPoint(0, 0, -1), length: Float, width: Float, rise: Float,
-                                      overhang: Float = 0.4, color: UInt32, gable: UInt32, paint: Map3DPaint? = nil) {
+                                      overhang: Float = 0.4, color: UInt32, gable: UInt32, paint: Map3DPaint? = nil, gables: Bool = true) {
         guard length > 0, width > 0, rise > 0, let along = Map3DPoint(forward.x, 0, forward.z).normalized else { return }
         let across = Map3DPoint(-along.z, 0, along.x)
         let f = along * (length / 2 + overhang), r = across * (width / 2 + overhang), up = Map3DPoint(0, rise, 0)
@@ -22,7 +22,14 @@ extension Map3DMesh {
         let eaves = [base + f - r + drop, base + f + r + drop, base - f + r + drop, base - f - r + drop]
         addFacet([ridgeFront, ridgeBack, eaves[2], eaves[1]], color: Map3DColor.shaded(color, 0.95), paint: paint)
         addFacet([ridgeBack, ridgeFront, eaves[0], eaves[3]], color: Map3DColor.shaded(color, 0.82), paint: paint)
-        // The gables stand on the walls, not the eaves.
+        if gables { addGables(base: base, forward: forward, length: length, width: width, rise: rise, color: gable) }
+    }
+
+    /// The two gables of ``addGableRoof(base:forward:length:width:rise:overhang:color:gable:paint:gables:)``.
+    /// They stand on the walls, not the eaves.
+    mutating func addGables(base: Map3DPoint, forward: Map3DPoint, length: Float, width: Float, rise: Float, color gable: UInt32) {
+        guard length > 0, width > 0, rise > 0, let along = Map3DPoint(forward.x, 0, forward.z).normalized else { return }
+        let across = Map3DPoint(-along.z, 0, along.x), up = Map3DPoint(0, rise, 0)
         let wallFront = along * (length / 2), wallSide = across * (width / 2)
         addFacet([base + wallFront + up, base + wallFront + wallSide, base + wallFront - wallSide], color: Map3DColor.shaded(gable, 0.9))
         addFacet([base - wallFront + up, base - wallFront - wallSide, base - wallFront + wallSide], color: Map3DColor.shaded(gable, 0.75))

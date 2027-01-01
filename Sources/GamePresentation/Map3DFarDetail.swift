@@ -15,6 +15,9 @@ import Foundation
 // instance buffers, drawn shorter. As the camera pulls out the smallest
 // things go first, a size class at a time, each when it is about a point
 // and a half across on a phone.
+//
+// Decision 2526: past 2 km the first three classes go at once
+// (``least``): each is under a point across there.
 
 /// Decision 709: how much of what is drawn from afar a camera's distance
 /// leaves out.
@@ -31,13 +34,27 @@ public enum Map3DFarDetail {
     /// chunk drawn in full is beside one thinned.
     public static let from: Float = 2_000
     /// Metres of the smallest thing drawn for each metre the camera is
-    /// past ``from``: 32 m at ``Map3DCamera/farthest`` (12 km), where a
-    /// point of an iPhone's screen is 19 m of ground. At 0.0034 the
-    /// farthest view drew things from 45 m and a town's streets (the
-    /// tertiary roads count as 40 m) were gone with its houses; at this
-    /// the streets stay (measured on an iPhone, decision 709's later
-    /// part).
-    public static let slope: Float = 0.0032
+    /// past ``from``, as far as ``most``. Decision 2526: with ``atFrom``
+    /// each level begins some 5 % nearer than at 0.0032 alone, its smallest
+    /// houses gone that much sooner.
+    public static let slope: Float = 0.0034
+    /// And metres of it just past ``from``.
+    public static let atFrom: Float = 0.35
+    /// The largest thing left out at all, 32 m, from 11.3 km to
+    /// ``Map3DCamera/farthest`` (12 km), where a point of an iPhone's screen
+    /// is 19 m of ground. Past it a town's streets (the tertiary roads count
+    /// as 40 m) were gone with its houses (measured on an iPhone, decision
+    /// 709's later part).
+    public static let most: Float = 32
+    /// Decision 2526: the smallest class drawn past ``from``. What is under
+    /// 2.8 m across, less than a point of a phone's screen there (3.1 m of
+    /// ground), is left out at once. Before, everything was drawn out to
+    /// 2,381 m and two classes more from there to 2,703 m: 1.4 to 1.8 million
+    /// triangles in Fukuoka, Kobe, Kyoto, Kumamoto, Osaka and Hong Kong.
+    public static let least = 3
+    /// And the first level: the same classes as the next, ``least``, but
+    /// with the ground as it is (``groundSwapLevel``).
+    public static let first = 2
 
     /// The most triangles the still scene's chunks are drawn with from
     /// ``from`` out, whatever the map and however much of it is built: as
@@ -48,7 +65,7 @@ public enum Map3DFarDetail {
     /// How much of a building's height counts in its size from afar.
     /// From ``from`` out the camera looks straight down (leaned by two
     /// fingers, from ``Map3DCamera/leanGoneFrom``, before which only things
-    /// under 1.4 m are left out: decision 1913), so a building shows its
+    /// under 2.8 m are left out: decisions 1913 and 2526), so a building shows its
     /// roof, and its walls only as far as the view's perspective leans them: at most
     /// this share of its height, at a corner of the widest view (a phone
     /// held sideways, 874 by 402 points, ``Map3DCamera/fieldOfView`` high:
@@ -60,13 +77,17 @@ public enum Map3DFarDetail {
 
     /// The size, in metres, of the smallest thing drawn from `distance`.
     public static func smallest(distance: Float) -> Float {
-        max(0, distance - from) * slope
+        distance > from ? min(most, atFrom + (distance - from) * slope) : 0
     }
 
     /// The smallest size of each class, in metres: 1, 1.41, 2, … 362.
     static let sizes: [Float] = (0..<ranks).map { rank in
         (0..<rank).reduce(Float(1)) { size, _ in size * 1.414_213_5 }
     }
+
+    /// Where the things of class `rank` are the smallest drawn: the next
+    /// level begins there.
+    static func end(of rank: Int) -> Float { from + (sizes[rank] - atFrom) / slope }
 
     /// The class of a thing `size` metres across.
     public static func rank(size: Float) -> Int {
@@ -76,18 +97,21 @@ public enum Map3DFarDetail {
 
     /// The level a camera at `distance` draws: the classes from it up
     /// (0: everything), the smallest of them no smaller than
-    /// ``smallest(distance:)``.
+    /// ``smallest(distance:)``; past ``from`` never under ``first``.
     public static func level(distance: Float) -> Int {
+        guard distance > from else { return 0 }
         let size = smallest(distance: distance)
-        guard size > 1 else { return 0 }
-        return sizes.firstIndex { $0 * 1.000_01 >= size } ?? always
+        return max(first, sizes.firstIndex { $0 * 1.000_01 >= size } ?? always)
     }
 
     /// The level at `distance` when the last frame drew `was`: the same
     /// while the camera is within ``margin`` of where it would change, so
     /// a camera resting at a step does not flicker between two levels.
+    /// Decision 2526: ``from`` itself is no such step: up to it nothing is
+    /// left out, whichever way the camera comes, and past it ``first`` is.
     public static func level(distance: Float, was: Int) -> Int {
-        min(max(was, level(distance: distance / margin)), level(distance: distance * margin))
+        guard distance > from else { return 0 }
+        return max(first, min(max(was, level(distance: distance / margin)), level(distance: distance * margin)))
     }
 
     /// ``level(distance:was:)``'s margin either way.
@@ -96,10 +120,10 @@ public enum Map3DFarDetail {
     /// Decision 2348: the level from which a chunk's ground is drawn simple
     /// (``Map3DScene/Chunk/farGround``): the first a camera coming nearer
     /// leaves (``level(distance:was:)``) before ``Map3DCamera/leanGoneFrom``.
-    /// So 2.6 km going out and 2.5 km coming back. The level 2.5 km is in
-    /// would be held to 2,371 m.
+    /// So 2.6 km going out and 2.4 km coming back; ``first``, drawn from
+    /// ``from`` on, keeps the ground as it is.
     public static let groundSwapLevel: Int = (1..<ranks).first { level in
-        (from + sizes[level - 1] / slope) / margin >= Map3DCamera.leanGoneFrom
+        end(of: level - 1) / margin >= Map3DCamera.leanGoneFrom
     } ?? always
 
     /// Decision 2348: what a chunk whose level draws `counts` draws, by a
@@ -166,8 +190,9 @@ public enum Map3DFarDetail {
     static let centreLines: Float = 6
     static let roadMarkings: Float = 4
     /// What carries a road bridge (girders, piers, parapets), under its
-    /// deck seen from above.
-    static let bridgeStructure: Float = 12
+    /// deck seen from above. Decision 2526: 8 m, gone from 4.4 km; at 12 m
+    /// it was drawn out to 5.7 km, a tenth of the heaviest views there.
+    static let bridgeStructure: Float = 8
     /// A ground shadow counts as this share of what casts it: a soft rim
     /// a few metres wide round it.
     static let shadowShare: Float = 0.5
@@ -221,10 +246,11 @@ public enum Map3DFarDetail {
 
         public var isEmpty: Bool { counts.isEmpty }
 
-        /// How many of `all` level `level` draws.
+        /// How many of `all` level `level` draws: past 0, no class under
+        /// ``Map3DFarDetail/least``.
         public func count(at level: Int, of all: Int) -> Int {
             guard !counts.isEmpty, level > 0 else { return all }
-            return min(all, counts[min(level, counts.count - 1)])
+            return min(all, counts[min(max(level, Map3DFarDetail.least), counts.count - 1)])
         }
     }
 
