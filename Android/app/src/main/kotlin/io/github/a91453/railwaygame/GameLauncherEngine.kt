@@ -10,6 +10,7 @@ import io.github.a91453.railwaygame.SaveLibraryEngine.SaveError
 import io.github.a91453.railwaygame.SaveLibraryEngine.SaveLibrary
 import io.github.a91453.railwaygame.SaveLibraryEngine.SaveLibraryException
 import io.github.a91453.railwaygame.SaveLibraryEngine.SavedMap
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Decision 2217. GameLauncher.swift, rule for rule. The launcher itself belongs to one thread, as the
@@ -403,10 +404,15 @@ internal object GameLauncherEngine {
     /** Whether a game is open, or a save being loaded, as a round on the saves' queue asks it. */
     class GameOpenFlag {
         @Volatile var isOpen = false
-        private val loads = AtomicInteger()
-        val value get() = isOpen || loads.get() > 0
-        fun loading(started: Boolean) {
-            val _ = loads.addAndGet(if (started) 1 else -1)
+        /** The loadings under way, each its own token (decision 2560). */
+        private val loads = ConcurrentHashMap.newKeySet<LoadingRun>()
+        val value get() = isOpen || loads.isNotEmpty()
+        fun beginLoading(run: LoadingRun) {
+            loads.add(run)
+        }
+        /** [run] ended, or was stopped: only its own hold goes, and ending it twice changes nothing. */
+        fun endLoading(run: LoadingRun) {
+            loads.remove(run)
         }
     }
 
@@ -855,11 +861,29 @@ internal object GameLauncherEngine {
             shownRun = null
             run.undo()
         }
-        /** Runs one step off this thread and marks it finished; [stopped] instead once the loading was. */
+        private class Built<T>(val value: T)
+        /** The steps queued in the [background] and not yet handed back. */
+        private var stepsRunning = 0
+        /**
+         * Runs one step off this thread and marks it finished; [stopped] instead once the loading was.
+         * Decision 2560 (`BuildLine`): the [background] runs one at a time, so a step waits for that of a
+         * loading stopped before it. One stopped while it waited never begins, and what one stopped
+         * part way made is thrown away there, before the next begins.
+         */
         private fun <T> step(run: LoadingRun, work: (LoadingRun) -> T, stopped: () -> Unit = {}, then: (T) -> Unit) {
             if (run.cancelled) return stopped()
             run.share = 0.0
-            background.enqueue(false, { work(run) }) { if (run.advance()) then(it.getOrThrow()) else stopped() }
+            stepsRunning++
+            background.enqueue(false, {
+                if (run.cancelled) null else Built(work(run)).takeUnless { run.cancelled }
+            }) {
+                stepsRunning--
+                if (run.advance()) then(requireNotNull(it.getOrThrow()).value) else stopped()
+            }
+        }
+        /** Calls [next] once the steps queued so far have ended; at once without one (`BuildLine.finished`). */
+        private fun afterSteps(next: () -> Unit) {
+            if (stepsRunning > 0) background.enqueue(false, {}) { next() } else next()
         }
         private fun finishLoading(run: LoadingRun): Boolean {
             if (run.cancelled) return false
@@ -1341,8 +1365,14 @@ internal object GameLauncherEngine {
             entries = saves.sync(library::entries)
         }
         fun refreshInBackground() {
+            refreshInBackground {}
+        }
+        private fun refreshInBackground(done: () -> Unit) {
             val read = ++listRead
-            saves.enqueue(false, library::entries) { if (listRead == read) entries = it.getOrThrow() }
+            saves.enqueue(false, library::entries) {
+                if (listRead == read) entries = it.getOrThrow()
+                done()
+            }
         }
         fun rename(entry: Entry, name: String) = changeSaves { library.rename(entry, name) }
         fun delete(entries: List<Entry>) = changeSaves { library.delete(entries) }
@@ -1568,6 +1598,7 @@ internal object GameLauncherEngine {
         var readsSavesAtOnce = false
         var isLoadingSave = false
             private set
+        /** Decision 2560: the loading [isLoadingSave] stands for (`savingRun`); only it ends it. */
         private var saveRun: LoadingRun? = null
         private var saveScreenDue: Double? = null
 
@@ -1579,61 +1610,76 @@ internal object GameLauncherEngine {
             if (date < (saveScreenDue ?: return)) return
             saveScreenDue = null
             val run = saveRun ?: return
-            if (isLoadingSave && shownRun == null && !run.cancelled && !run.loading.isDone) shownRun = run
+            if (shownRun == null && !run.cancelled) shownRun = run
+        }
+        /** Ends the reading of [run]'s save; nothing when it is another's turn (decision 2560). */
+        private fun endLoadingSave(run: LoadingRun) {
+            gameIsOpen.endLoading(run)
+            if (saveRun !== run) return
+            saveRun = null
+            saveScreenDue = null
+            isLoadingSave = false
         }
         /**
-         * Reads a save after the saves queued before it, then the roads its game will read. [finish] calls
-         * its last argument once what it writes is written; [ended] runs however the read ends.
+         * Reads a save after the saves queued before it, then the roads its game will read. [finish] has
+         * the loading (`null` with [readsSavesAtOnce]) and calls its last argument once what it writes is
+         * written; [ended] runs however the read ends. Decision 2560: the loading screen, once up, stays
+         * until the game opens, over what is written first too.
          */
-        private fun open(read: () -> Read?, ended: () -> Unit = {}, finish: (Result<Read?>, Any?, () -> Unit) -> Unit): Boolean {
+        private fun open(
+            read: () -> Read?, ended: () -> Unit = {}, finish: (Result<Read?>, Any?, LoadingRun?, () -> Unit) -> Unit,
+        ): Boolean {
             if (isLoadingSave) return false
             if (readsSavesAtOnce) {
-                finish(runCatching { saves.sync(read) }, null) {}
+                finish(runCatching { saves.sync(read) }, null, null) {}
                 ended()
                 return true
             }
-            isLoadingSave = true
-            gameIsOpen.loading(true)
             val begun = gamesBegun
-            val run = LoadingRun(RealWorldLoading(null, listOf(Step.READING_SAVE, Step.READING_ROADS), session != null)) {
-                isLoadingSave = false
-                saveRun = null
+            lateinit var run: LoadingRun
+            run = LoadingRun(RealWorldLoading(null, listOf(Step.READING_SAVE, Step.READING_ROADS), session != null)) {
+                // Stopped on the start screen while the autosaves are being put in order: another save
+                // waits for the list to say so.
+                if (!run.loading.isDone || session != null) endLoadingSave(run)
             }
-            saveScreenDue = now() + loadingScreenDelayMillis / 1000.0
+            isLoadingSave = true
             saveRun = run
+            gameIsOpen.beginLoading(run)
+            saveScreenDue = now() + loadingScreenDelayMillis / 1000.0
+            fun release() {
+                val _ = finishLoading(run)
+                endLoadingSave(run)
+            }
             fun end() {
-                gameIsOpen.loading(false)
+                release()
                 ended()
             }
             fun opened(result: Result<Read?>, roads: Any?) {
-                isLoadingSave = false
-                saveRun = null
-                val _ = finishLoading(run)
                 if (gamesBegun != begun) return end()
                 // Until the game opens, no other save is opened meanwhile.
-                var isWritten = false
-                var holdsOthers = false
-                finish(result, roads) {
-                    isWritten = true
-                    if (holdsOthers) isLoadingSave = false
-                    end()
+                var waited = false
+                finish(result, roads, run) {
+                    if (waited && run.cancelled && session == null) refreshInBackground(::end) else end()
                 }
-                if (!isWritten && gamesBegun == begun) {
-                    holdsOthers = true
-                    isLoadingSave = true
-                }
+                waited = true
+                // The game is open already, whatever is still being written.
+                if (gamesBegun != begun) release()
             }
-            saves.enqueue(work = read) { result ->
-                val world = result.getOrNull()?.world
-                fun readRoads() {
-                    val source = data
-                    step(run, { meter ->
-                        world?.let { roadsReadAhead(it, source, source.water(SavedMap.fromWorld(it)), meter) }
-                    }, ::end) { opened(result, it) }
+            afterSteps {
+                if (run.cancelled) return@afterSteps end()
+                // One stopped before its turn is not read.
+                saves.enqueue(work = { if (run.cancelled) null else read() }) { result ->
+                    val world = result.getOrNull()?.world
+                    fun readRoads() {
+                        val source = data
+                        step(run, { meter ->
+                            world?.let { roadsReadAhead(it, source, source.water(SavedMap.fromWorld(it)), meter) }
+                        }, ::end) { opened(result, it) }
+                    }
+                    if (!run.advance()) end()
+                    else if (world != null && unplayable(world)?.reason == Reason.NOT_READ) whenDataIsRead(::readRoads)
+                    else readRoads()
                 }
-                if (!run.advance()) end()
-                else if (world != null && unplayable(world)?.reason == Reason.NOT_READ) whenDataIsRead(::readRoads)
-                else readRoads()
             }
             return true
         }
@@ -1648,7 +1694,7 @@ internal object GameLauncherEngine {
         /** [then] runs once the load is over, however it went; not when none was started (`false`). */
         fun load(entry: Entry, date: Double = now(), then: () -> Unit = {}): Boolean {
             if (entry.kind == Kind.AUTOSAVE) return loadAutosave(listOf(entry), false, date, then)
-            return open({ Read(library.load(entry), library.news(entry)) }, then) { result, roads, done ->
+            return open({ Read(library.load(entry), library.news(entry)) }, then) { result, roads, _, done ->
                 val version = entry.id.startsWith(SaveLibraryEngine.VERSIONS_FOLDER + "/")
                 val read = result.getOrElse {
                     message = failure(it)
@@ -1668,7 +1714,7 @@ internal object GameLauncherEngine {
                 if (bytes.size > maximumSaveBytes) throw SaveLibraryException(SaveError.TooLarge)
                 val (world, news) = SaveLibraryEngine.decodeWithNews(bytes)
                 Read(world, news)
-            }) { result, roads, done ->
+            }) { result, roads, _, done ->
                 result.onFailure { message = failure(it) }
                 result.getOrNull()?.let { begin(it.world, true, it.news, roads = roads) }
                 done()
@@ -1697,7 +1743,7 @@ internal object GameLauncherEngine {
                 }
                 return null
             }
-            return open(::readCandidates, then) { result, roads, done ->
+            return open(::readCandidates, then) { result, roads, run, done ->
                 val read = result.getOrElse {
                     report(it, playing)
                     return@open done()
@@ -1729,7 +1775,8 @@ internal object GameLauncherEngine {
                 }
                 val begun = gamesBegun
                 fun goOn(kept: Result<Boolean>) {
-                    if (gamesBegun != begun) return
+                    // Decision 2560: nor does one the player stopped open.
+                    if (gamesBegun != begun || run?.cancelled == true) return
                     val wentBack = kept.getOrElse { report(it, playing); return }
                     start()
                     if (read.fallback) {
