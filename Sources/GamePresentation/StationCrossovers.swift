@@ -48,8 +48,10 @@ extension GameSession {
     /// tracks all day. ``layLiftingTrains(_:in:)`` lays them with the trains.
     func missingStationCrossovers(of id: StationID, in world: GameWorld) -> (stretches: [PlayerCommand.TrackStretch], built: GameWorld) {
         var draft = world
-        for train in draft.trains where train.position != nil {
-            _ = try? draft.unassignTrain(train.id)
+        let placed = draft.trains.filter { $0.position != nil }
+        let assigned = Set(draft.lines.flatMap(\.assignedTrains))
+        _ = try? draft.unassignTrains(placed.compactMap { assigned.contains($0.id) ? $0.id : nil })
+        for train in placed {
             if draft.train(id: train.id)?.execution != nil { _ = try? draft.stopTrainService(train.id) }
             _ = try? draft.unplaceTrain(train.id)
         }
