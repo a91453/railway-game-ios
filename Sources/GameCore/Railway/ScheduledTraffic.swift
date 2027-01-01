@@ -114,6 +114,10 @@ extension GameWorld {
         /// spec (berths, reversal, length, preference), persisted across plans
         /// in ``TrafficParts`` so rebuilds avoid redoing Dijkstra searches.
         var corridorSpecs: [TrafficCorridorSpec: [TrackStretch]] = [:]
+        /// Decision 2543: tracks and directions through a station by what
+        /// they read (see ``TrafficTrackSpec``), kept in ``TrafficParts``
+        /// from plan to plan, for every train that runs the same way.
+        var trackSpecs: [TrafficTrackSpec: TrafficTrackAnswers] = [:]
     }
     struct TrafficCorridorKey: Hashable {
         var train: TrainID
@@ -151,6 +155,11 @@ extension GameWorld {
             var period: Int64?
             var length: Int64
             var performance: TrainPerformance
+
+            init(_ source: Train, cycle: Int64) {
+                (train, self.cycle, timetable, period) = (source.id, cycle, source.timetable, source.timetablePeriod)
+                (length, performance) = (source.length, source.performance)
+            }
         }
         var points: [Run: [TrafficPoint]?] = [:]
         var tracks: [TrafficSection: Int] = [:]
@@ -238,6 +247,16 @@ extension GameWorld {
         /// across plan rebuilds (reads only network, `keepLeft`, and route
         /// preferences, all covered by `RouteMemo.ServiceKey`).
         var corridorSpecs: [TrafficCorridorSpec: [TrackStretch]] = [:]
+        /// Decision 2543: see ``TrafficPlan/trackSpecs``.
+        var trackSpecs: [TrafficTrackSpec: TrafficTrackAnswers] = [:]
+        /// Decision 2543: the last plan's meets and overtakes, kept with
+        /// the parts from one call of ``advance(ticks:)`` to the next: a
+        /// call of one minute worked them out again each time, though no
+        /// train had gone on to another run.
+        var core: TrafficCore?
+        /// Decision 2543: the last plan's pairs of services an overtake
+        /// may be planned for (see ``TrafficPairTable``).
+        var pairs = TrafficPairTable()
 
         /// Keeps what `plan`, of services of `runs` (when known), worked
         /// out that a later plan reads.
@@ -246,6 +265,7 @@ extension GameWorld {
             hasSiding = plan.hasSiding
             nominal = plan.nominal
             corridorSpecs = plan.corridorSpecs
+            trackSpecs = plan.trackSpecs.count > RouteMemo.limit ? [:] : plan.trackSpecs
             for (id, entry) in plan.kept { kept[id]?[0] = entry }
             if let runs, let counts = plan.opposite { opposite = (runs, counts) }
         }
@@ -312,14 +332,16 @@ extension GameWorld {
         if let step = memo.stepTraffic { return step }
         let key = trafficPlanKey()
         if let kept = memo.traffic, kept.key == key { return kept.plan }
+        if memo.trafficCore == nil { memo.trafficCore = memo.trafficParts.core }
         let plan = trafficPlan(parts: &memo.trafficParts, paths: &memo.paths, core: &memo.trafficCore)
+        memo.trafficParts.core = memo.trafficCore
         memo.traffic = (key, plan)
         return plan
     }
 
     func trafficPlan() -> TrafficPlan {
         var memo = questionMemo()
-        return trafficPlan(parts: &memo.trafficParts, paths: &memo.paths)
+        return trafficPlan(memo: &memo)
     }
 
     /// The plan, with what it reads that only a command changes from
@@ -355,6 +377,10 @@ extension GameWorld {
             var first: Bool
             var near: Near?
         }
+        /// Decision 2543: whether the overtakes real timetables have are
+        /// planned (decision 294), the one setting the plan reads that
+        /// ``RouteMemo/ServiceKey`` has not.
+        var blockSections: Bool
         var entries: [Entry]
     }
 
@@ -437,8 +463,7 @@ extension GameWorld {
         for source in trains where source.position != nil && (source.execution != nil || !source.trafficVisits.isEmpty) {
             guard source.timetable.count >= 2 else { continue }
             let cycle = source.execution?.cycle ?? source.trafficVisits.last?.cycle ?? 0
-            let run = TrafficParts.Run(train: source.id, cycle: cycle, timetable: source.timetable, period: source.timetablePeriod,
-                                       length: source.length, performance: source.performance)
+            let run = TrafficParts.Run(source, cycle: cycle)
             let points: [TrafficPoint]?
             if let kept = parts.points[run] {
                 points = kept
@@ -454,7 +479,7 @@ extension GameWorld {
         }
         guard plan.services.count >= 2 else { return plan }
         // Decision 1039: what the meets and overtakes read of the trains.
-        let key = TrafficCoreKey(entries: zip(plan.services, runs).map { service, run in
+        let key = TrafficCoreKey(blockSections: blockSections, entries: zip(plan.services, runs).map { service, run in
             let train = service.train
             var near: TrafficCoreKey.Near?
             if case .onEdge(let traversal, _)? = train.position,
@@ -486,6 +511,7 @@ extension GameWorld {
             plan.hasSiding = parts.hasSiding
             plan.nominal = parts.nominal
             plan.corridorSpecs = parts.corridorSpecs
+            plan.trackSpecs = parts.trackSpecs
             for service in plan.services { plan.kept[service.train.id] = parts.kept[service.train.id]?.first }
             if let known = parts.opposite, known.runs == runs { plan.opposite = known.counts }
             index = TrafficPointIndex(plan)
@@ -494,7 +520,7 @@ extension GameWorld {
             // each accepted overtake rebuilds that train's meets immediately.
             // Decision 1199 (TICK-PERF): build the invariant partner/run table
             // once for all eight passes instead of rebuilding it on every pass.
-            let overtakeContext = trafficOvertakeContext(for: plan, lines: &paths.trainLines, index: index)
+            let overtakeContext = trafficOvertakeContext(for: plan, runs: runs, kept: &parts.pairs, lines: &paths.trainLines, index: index)
             for _ in 0..<8 {
                 if !planTrafficOvertakes(&plan, context: overtakeContext) { break }
             }
@@ -503,7 +529,16 @@ extension GameWorld {
         defer { parts.keep(plan, runs: runs) }
         // Decision 366: trips of lines that run at a headway.
         // Decision 637: left out only by the report that times it.
-        if headwayOvertakes { planHeadwayOvertakes(&plan, index: index) }
+        if headwayOvertakes {
+            let waits = plan.waits
+            planHeadwayOvertakes(&plan, index: index)
+            // Decision 2543: it adds waits and moves nothing else, so what
+            // it found along the way (the sidings, and the ways through a
+            // station) is kept with the meets and overtakes for the next
+            // plan of the same runs, which asked for it all again.
+            core?.plan = plan
+            core?.plan.waits = waits
+        }
         plan.waits.sort(by: Self.trafficWaitOrder)
         return plan
     }
@@ -534,6 +569,9 @@ extension GameWorld {
     /// the searches read only the network, so the points are the same.
     func trafficPoints(of train: Train, cycle: Int64, paths: inout PathMemo) -> [TrafficPoint]? {
         let first = train.timetable[0]
+        // Decision 2543: every station's berths, asked for once, not again
+        // for each leg from each berth of the first call.
+        let places = stations.map { (station: $0.id, berths: berths(of: $0.id, length: train.length)) }
         var best: (points: [TrafficPoint], distance: Int64, matched: Int)?
         for berth in berths(of: first.station, length: train.length) {
             var placement = TrainPlacement(position: .onEdge(berth.traversal, offset: berth.offset), trailEdges: [], length: train.length)
@@ -561,12 +599,12 @@ extension GameWorld {
                 let stretches = trafficStretches(from: placement.position, along: path)
                 var pass: [(distance: Int64, station: StationID, berth: Berth)] = []
                 if let curve, path.distance > 0 {
-                    for station in stations where station.id != points.last!.station && station.id != target {
-                        for place in berths(of: station.id, length: train.length) {
+                    for (station, berths) in places where station != points.last!.station && station != target {
+                        for place in berths {
                             var before: Int64 = 0
                             for stretch in stretches {
                                 if stretch.traversal == place.traversal, place.offset > stretch.from, place.offset < stretch.to {
-                                    pass.append((before + place.offset - stretch.from, station.id, place))
+                                    pass.append((before + place.offset - stretch.from, station, place))
                                 }
                                 before += stretch.to - stretch.from
                             }
@@ -920,10 +958,10 @@ extension GameWorld {
     /// route preferences or common-station runs.
     struct TrafficOvertakeContext {
         struct Pair {
-            let ia: Int
-            let ib: Int
+            var ia: Int
+            var ib: Int
             let physical: Bool
-            let timetabled: Bool
+            var timetabled: Bool
             let runs: [[(ai: Int, bi: Int)]]
         }
         let pairs: [Pair]
@@ -932,37 +970,99 @@ extension GameWorld {
         let index: TrafficPointIndex
     }
 
-    func trafficOvertakeContext(for plan: TrafficPlan, lines known: inout TrainLineIndex, index: TrafficPointIndex? = nil) -> TrafficOvertakeContext {
-        let prefers = plan.services.map { hasRoutePreferences($0.train, known: &known) }
-        let first = plan.services.map { service in
-            service.points.indices.reversed().reduce(into: [StationID: Int]()) { $0[service.points[$1].station] = $1 }
+    /// Decision 2543: the pairs of the last plan worked out, by the runs
+    /// of its services. What two services share reads their runs (their
+    /// points and timetables), and the lines, which do not change while
+    /// the table is kept (``TrafficParts``); when one train of a hundred
+    /// goes on to its next run, the pairs of the other ninety-nine are as
+    /// they were. Derived, never saved.
+    struct TrafficPairTable {
+        struct Service {
+            var run: TrafficParts.Run
+            var prefers: Bool
+            /// The first point at each of its stations.
+            var first: [StationID: Int]
+            /// Its directed runs, once a pair has asked for them.
+            var directed: TrafficRuns?
         }
-        let partners = Self.trafficPartners(first)
-        let directed = prefers.contains(true) ? plan.services.map(Self.trafficRuns) : []
+        var services: [Service] = []
+        /// For each service, its pairs with those after it, in order.
+        var pairs: [[TrafficOvertakeContext.Pair]] = []
+    }
+
+    func trafficOvertakeContext(for plan: TrafficPlan, lines known: inout TrainLineIndex, index: TrafficPointIndex? = nil) -> TrafficOvertakeContext {
+        var none = TrafficPairTable()
+        let runs = plan.services.map { TrafficParts.Run($0.train, cycle: $0.points.first?.cycle ?? 0) }
+        return trafficOvertakeContext(for: plan, runs: runs, kept: &none, lines: &known, index: index ?? TrafficPointIndex(plan))
+    }
+
+    /// ``trafficOvertakeContext(for:lines:index:)`` of a plan whose
+    /// services are of `runs`, the pairs of two services that were both in
+    /// the plan before, of the same runs, taken from `table` (decision
+    /// 2543), which is then this plan's.
+    func trafficOvertakeContext(for plan: TrafficPlan, runs: [TrafficParts.Run], kept table: inout TrafficPairTable,
+                                lines known: inout TrainLineIndex, index: TrafficPointIndex) -> TrafficOvertakeContext {
+        let count = plan.services.count
+        // Where each service was in the plan before. Both are in the order
+        // of the trains, which one walk along the two keeps to: one the
+        // walk cannot place is worked out again.
+        var was = [Int?](repeating: nil, count: count), now = [Int?](repeating: nil, count: table.services.count)
+        var next = 0
+        for s in 0..<count {
+            while next < table.services.count, table.services[next].run.train < runs[s].train { next += 1 }
+            guard next < table.services.count else { break }
+            if table.services[next].run == runs[s] { (was[s], now[next]) = (next, s); next += 1 }
+        }
+        var services: [TrafficPairTable.Service] = []
+        services.reserveCapacity(count)
+        for s in 0..<count {
+            if let old = was[s] { services.append(table.services[old]); continue }
+            let service = plan.services[s]
+            services.append(.init(
+                run: runs[s],
+                prefers: hasRoutePreferences(service.train, known: &known),
+                first: service.points.indices.reversed().reduce(into: [:]) { $0[service.points[$1].station] = $1 }
+            ))
+        }
         let real = blockSections ? plan.services.map { followsRealTimetable($0.train) } : []
-        var pairs: [TrafficOvertakeContext.Pair] = []
-        for ia in plan.services.indices {
-            for ib in partners[ia] {
-                let physical = prefers[ia] || prefers[ib]
-                let rawRuns: [[(ai: Int, bi: Int)]]
-                if physical {
-                    rawRuns = preferredTrafficCommon(plan.services[ia], directed[ia], plan.services[ib], directed[ib])
-                } else {
-                    var common: [(ai: Int, bi: Int)] = []
-                    for (j, p) in plan.services[ib].points.enumerated() {
-                        if let i = first[ia][p.station] { common.append((i, j)) }
-                    }
-                    rawRuns = [common]
+        func timetabled(_ ia: Int, _ ib: Int) -> Bool { blockSections && real[ia] && real[ib] }
+        func worked(_ ia: Int, _ ib: Int) -> TrafficOvertakeContext.Pair? {
+            let physical = services[ia].prefers || services[ib].prefers
+            let rawRuns: [[(ai: Int, bi: Int)]]
+            if physical {
+                for s in [ia, ib] where services[s].directed == nil { services[s].directed = Self.trafficRuns(plan.services[s]) }
+                rawRuns = preferredTrafficCommon(plan.services[ia], services[ia].directed!, plan.services[ib], services[ib].directed!)
+            } else {
+                var common: [(ai: Int, bi: Int)] = []
+                for (j, p) in plan.services[ib].points.enumerated() {
+                    if let i = services[ia].first[p.station] { common.append((i, j)) }
                 }
-                let valid = rawRuns.filter { common in
-                    common.count >= 2 && zip(common, common.dropFirst()).allSatisfy({ $0.ai < $1.ai })
-                }
-                if !valid.isEmpty {
-                    pairs.append(.init(ia: ia, ib: ib, physical: physical, timetabled: blockSections && real[ia] && real[ib], runs: valid))
+                rawRuns = [common]
+            }
+            let valid = rawRuns.filter { common in
+                common.count >= 2 && zip(common, common.dropFirst()).allSatisfy({ $0.ai < $1.ai })
+            }
+            return valid.isEmpty ? nil : .init(ia: ia, ib: ib, physical: physical, timetabled: timetabled(ia, ib), runs: valid)
+        }
+        var pairs = [[TrafficOvertakeContext.Pair]](repeating: [], count: count)
+        let partners = Self.trafficPartners(services.map(\.first), new: was.map { $0 == nil }, at: index.points)
+        for ia in 0..<count {
+            var mine: [TrafficOvertakeContext.Pair] = []
+            if let old = was[ia] {
+                mine.reserveCapacity(table.pairs[old].count + partners[ia].count)
+                for var pair in table.pairs[old] {
+                    guard let ib = now[pair.ib] else { continue }
+                    (pair.ia, pair.ib, pair.timetabled) = (ia, ib, timetabled(ia, ib))
+                    mine.append(pair)
                 }
             }
+            let kept = mine.count
+            for ib in partners[ia] { if let pair = worked(ia, ib) { mine.append(pair) } }
+            if kept > 0, mine.count > kept { mine.sort { $0.ib < $1.ib } }
+            pairs[ia] = mine
         }
-        return TrafficOvertakeContext(pairs: pairs, index: index ?? TrafficPointIndex(plan))
+        table = TrafficPairTable(services: services, pairs: pairs)
+        return TrafficOvertakeContext(pairs: pairs.flatMap { $0 }, index: index)
     }
 
     /// ``planTrafficOvertakes(_:)``, the trains' lines looked up in `known`
@@ -1058,17 +1158,35 @@ extension GameWorld {
     /// stations or more, in ascending order: the only pairs
     /// ``planTrafficOvertakes(_:lines:)`` can propose an overtake for.
     static func trafficPartners(_ first: [[StationID: Int]]) -> [[Int]] {
-        var calling: [StationID: [Int]] = [:]
+        var calling: [StationID: [TrafficMeetIndex.Found]] = [:]
         for (index, stations) in first.enumerated() {
-            for station in stations.keys { calling[station, default: []].append(index) }
+            for (station, point) in stations { calling[station, default: []].append(.init(service: index, point: point)) }
         }
-        return first.indices.map { ia in
-            var shared: [Int: Int] = [:]
-            for station in first[ia].keys {
-                for ib in calling[station]! where ib > ia { shared[ib, default: 0] += 1 }
+        return trafficPartners(first, new: Array(repeating: true, count: first.count)) { calling[$0]! }
+    }
+
+    /// ``trafficPartners(_:)``, of the pairs with a service that is `new`
+    /// alone (decision 2543); `points` gives the services' points at a
+    /// station, in service order.
+    static func trafficPartners(_ first: [[StationID: Int]], new: [Bool], at points: (StationID) -> [TrafficMeetIndex.Found]) -> [[Int]] {
+        var partners = [[Int]](repeating: [], count: first.count)
+        var shared = [Int](repeating: 0, count: first.count)
+        for a in first.indices where new[a] {
+            for b in shared.indices { shared[b] = 0 }
+            for station in first[a].keys {
+                var last = -1
+                for found in points(station) where found.service != last {
+                    last = found.service
+                    shared[last] += 1
+                }
             }
-            return shared.compactMap { $0.value >= 2 ? $0.key : nil }.sorted()
+            // A pair of two new ones is found once, from the earlier.
+            for b in first.indices where shared[b] >= 2 && b != a && (b > a || !new[b]) {
+                partners[min(a, b)].append(max(a, b))
+            }
         }
+        for a in partners.indices { partners[a].sort() }
+        return partners
     }
 
     /// Decision 294: the overtake the timetables of the services at `ia`

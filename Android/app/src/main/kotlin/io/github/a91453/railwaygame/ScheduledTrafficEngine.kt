@@ -274,20 +274,30 @@ internal object ScheduledTrafficEngine {
     }
 
     /** The services running and the waits planned between them, with what has been worked out on the way (`TrafficPlan`). */
-    class TrafficPlan(services: List<TrafficService> = emptyList(), waits: List<HeadwayOvScheduledWait> = emptyList()) {
+    class TrafficPlan private constructor(services: List<TrafficService>, waits: List<HeadwayOvScheduledWait>, known: TrafficPlan?) {
+        constructor(services: List<TrafficService> = emptyList(), waits: List<HeadwayOvScheduledWait> = emptyList()) : this(services, waits, null)
+
         val services: MutableList<TrafficService> = services.toMutableList()
         val waits: MutableList<HeadwayOvScheduledWait> = waits.toMutableList()
-        internal val tracks: MutableMap<Section, Int> = HashMap()
-        internal val moves: MutableMap<ScheduledOvertakeTracksEngine.MoveKey, List<ScheduledOvertakeTracksEngine.TrafficTrack>> = HashMap()
+        internal val tracks: MutableMap<Section, Int> = known?.tracks ?: HashMap()
+        internal val moves: MutableMap<ScheduledOvertakeTracksEngine.MoveKey, List<ScheduledOvertakeTracksEngine.TrafficTrack>> =
+            known?.moves ?: HashMap()
         internal val movesBySignature: MutableMap<ScheduledOvertakeTracksEngine.MoveSignature, List<ScheduledOvertakeTracksEngine.TrafficTrack>> =
-            HashMap()
-        internal val sidings: MutableMap<ScheduledOvertakeTracksEngine.MoveKey, List<ScheduledOvertakeTracksEngine.TrafficTrack>> = HashMap()
-        internal val hasSiding: MutableMap<SidingQuery, Boolean> = HashMap()
-        internal val nominal: MutableMap<Nominal, Set<InterlockingTraversal>> = HashMap()
-        internal val kept: MutableMap<Long, KeptService> = HashMap()
-        internal var opposite: Map<InterlockingTraversal, Int>? = null
-        internal val corridors: HashMap<LineRoutePreferenceEngine.TrafficCorridorKey, List<TrackStretch>> = HashMap()
-        internal val corridorSpecs: HashMap<LineRoutePreferenceEngine.TrafficCorridorSpec, List<TrackStretch>> = HashMap()
+            known?.movesBySignature ?: HashMap()
+        internal val sidings: MutableMap<ScheduledOvertakeTracksEngine.MoveKey, List<ScheduledOvertakeTracksEngine.TrafficTrack>> =
+            known?.sidings ?: HashMap()
+        internal val hasSiding: MutableMap<SidingQuery, Boolean> = known?.hasSiding ?: HashMap()
+        internal val nominal: MutableMap<Nominal, Set<InterlockingTraversal>> = known?.nominal ?: HashMap()
+        internal val kept: MutableMap<Long, KeptService> = known?.kept ?: HashMap()
+        internal var opposite: Map<InterlockingTraversal, Int>? = known?.opposite
+        internal val corridors: HashMap<LineRoutePreferenceEngine.TrafficCorridorKey, List<TrackStretch>> =
+            known?.corridors ?: HashMap()
+        internal val corridorSpecs: HashMap<LineRoutePreferenceEngine.TrafficCorridorSpec, List<TrackStretch>> =
+            known?.corridorSpecs ?: HashMap()
+
+        /** Decision 2543: tracks and directions through a station by what they read (`trackSpecs`). */
+        internal val trackSpecs: MutableMap<ScheduledOvertakeTracksEngine.TrackSpec, ScheduledOvertakeTracksEngine.TrackAnswers> =
+            known?.trackSpecs ?: HashMap()
 
         // Neither reads a time, so an anchor does not change them.
         internal val routed: LineRoutePreferenceEngine.TrafficPlan by lazy {
@@ -296,6 +306,13 @@ internal object ScheduledTrafficEngine {
         internal val places: HeadwayOvPlan by lazy { toHeadway() }
 
         internal fun toHeadway(): HeadwayOvPlan = HeadwayOvPlan(services.map { it.toHeadway() }, waits.toList())
+
+        /**
+         * Decision 2543: the same plan, its services' trains and its waits to
+         * change without changing this one; what has been worked out on the
+         * way is the same for both, and kept for both.
+         */
+        internal fun again(): TrafficPlan = TrafficPlan(services, waits, this)
 
         /** The same plan, to change without changing this one. */
         fun copy(): TrafficPlan {
@@ -310,6 +327,7 @@ internal object ScheduledTrafficEngine {
             other.opposite = opposite
             other.corridors += corridors
             other.corridorSpecs += corridorSpecs
+            other.trackSpecs += trackSpecs
             return other
         }
     }
@@ -322,8 +340,15 @@ internal object ScheduledTrafficEngine {
         private val hasSiding: MutableMap<SidingQuery, Boolean> = HashMap()
         private val nominal: MutableMap<Nominal, Set<InterlockingTraversal>> = HashMap()
         private val corridorSpecs: MutableMap<LineRoutePreferenceEngine.TrafficCorridorSpec, List<TrackStretch>> = HashMap()
+        private val trackSpecs: MutableMap<ScheduledOvertakeTracksEngine.TrackSpec, ScheduledOvertakeTracksEngine.TrackAnswers> = HashMap()
         private val kept: MutableMap<Long, List<KeptService>> = HashMap()
         private var opposite: Pair<List<Run>, Map<InterlockingTraversal, Int>>? = null
+
+        /** Decision 2543: the last plan's meets and overtakes, for the next memo these parts are kept in. */
+        internal var core: TrafficCore? = null
+
+        /** Decision 2543: the last plan's pairs (`pairs`). */
+        internal var pairs: PairTable = PairTable(emptyList(), emptyList())
 
         /** Keeps what [plan] worked out (`keep(_:runs:)`). */
         internal fun keep(plan: TrafficPlan, runs: List<Run>) {
@@ -331,6 +356,7 @@ internal object ScheduledTrafficEngine {
             replace(hasSiding, plan.hasSiding)
             replace(nominal, plan.nominal)
             replace(corridorSpecs, plan.corridorSpecs)
+            if (plan.trackSpecs.size > ServiceDirectionsEngine.ROUTE_MEMO_LIMIT) trackSpecs.clear() else replace(trackSpecs, plan.trackSpecs)
             for ((id, entry) in plan.kept) kept[id]?.let { kept[id] = listOf(entry.copy()) + it.drop(1) }
             plan.opposite?.let { opposite = runs to it }
         }
@@ -354,6 +380,7 @@ internal object ScheduledTrafficEngine {
             plan.hasSiding += hasSiding
             plan.nominal += nominal
             plan.corridorSpecs += corridorSpecs
+            plan.trackSpecs += trackSpecs
             for (service in plan.services) kept[service.train.id]?.firstOrNull()?.let { plan.kept[service.train.id] = it.copy() }
             opposite?.let { (known, counts) -> if (known == runs) plan.opposite = counts }
         }
@@ -376,7 +403,7 @@ internal object ScheduledTrafficEngine {
     }
 
     /** What a plan's meets and timetabled overtakes depend on (`TrafficCoreKey`). */
-    data class CoreKey(val entries: List<Entry>) {
+    data class CoreKey(val blockSections: Boolean, val entries: List<Entry>) {
         /** Where a train is at the station its timetable begins at. */
         data class Near(
             val position: EmptyRunPlatPosition,
@@ -496,12 +523,12 @@ internal object ScheduledTrafficEngine {
             }
         }
         if (services.size < 2) return TrafficPlan(services)
-        val key = CoreKey(services.zip(runs) { service, run -> coreEntry(world, service.train, run, parts) })
-        val kept = memo.core
+        val key = CoreKey(world.base.blockSections, services.zip(runs) { service, run -> coreEntry(world, service.train, run, parts) })
+        val kept = memo.core ?: parts.core
         val plan: TrafficPlan
         val index: PointIndex
         if (kept != null && kept.key == key) {
-            plan = kept.plan.copy()
+            plan = kept.plan.again()
             index = kept.index
             for (i in plan.services.indices) plan.services[i] = plan.services[i].copy(train = services[i].train)
         } else {
@@ -509,11 +536,13 @@ internal object ScheduledTrafficEngine {
             parts.lend(plan, runs)
             index = PointIndex(plan)
             inferTrafficMeets(world, plan, index = index)
-            val context = trafficOvertakeContext(world, plan, index)
+            val context = trafficOvertakeContext(world, plan, runs, parts, index)
             for (round in 0 until ROUNDS) if (!planTrafficOvertakes(world, plan, context)) break
-            memo.core = TrafficCore(key, plan.copy(), index)
+            memo.core = TrafficCore(key, plan.again(), index)
+            parts.core = memo.core
         }
         if (headwayOvertakes) planHeadwayOvertakes(world, plan, index)
+        (memo.core ?: kept)?.plan?.opposite = plan.opposite
         plan.waits.sortWith(TRAFFIC_WAIT_ORDER)
         parts.keep(plan, runs)
         return plan
@@ -534,7 +563,7 @@ internal object ScheduledTrafficEngine {
 
     /** The overtakes of trains sent by headway, added to [plan] (`planHeadwayOvertakes(_:index:)`). */
     private fun planHeadwayOvertakes(world: World, plan: TrafficPlan, index: PointIndex) {
-        val planned = HeadwayOvertakeEngine.planHeadwayOvertakes(world.headway, plan.toHeadway(), HeadwayOps(world, plan, index))
+        val planned = HeadwayOvertakeEngine.planHeadwayOvertakes(world.headway, plan.toHeadway(), HeadwayOps(world, plan, index), index::pointsAt)
         plan.waits.clear()
         plan.waits += planned.waits
     }
@@ -653,9 +682,12 @@ internal object ScheduledTrafficEngine {
         cycle: Long,
         paths: ServicePathEngine.PathMemo = ServicePathEngine.PathMemo(),
     ): List<TrafficPoint>? {
+        // Decision 2543: every station's berths, asked for once, not again
+        // for each leg from each berth of the first call.
+        val places = world.base.stations.map { it.id to ServicePathEngine.berths(world.ways, it.id, train.length) }
         var best: Way? = null
         for (berth in ServicePathEngine.berths(world.ways, train.timetable[0].station, train.length)) {
-            val way = wayFrom(world, train, cycle, berth, paths) ?: continue
+            val way = wayFrom(world, train, cycle, berth, paths, places) ?: continue
             val known = best
             if (known == null || way.matched > known.matched || way.matched == known.matched && way.distance < known.distance) best = way
         }
@@ -666,7 +698,14 @@ internal object ScheduledTrafficEngine {
 
     private fun departure(train: TrafficTrain, stop: Int, cycle: Long): Long = DepotEngine.scheduledDeparture(train.train, stop, cycle).seconds
 
-    private fun wayFrom(world: World, train: TrafficTrain, cycle: Long, berth: EmptyRunPlatBerth, paths: ServicePathEngine.PathMemo): Way? {
+    private fun wayFrom(
+        world: World,
+        train: TrafficTrain,
+        cycle: Long,
+        berth: EmptyRunPlatBerth,
+        paths: ServicePathEngine.PathMemo,
+        places: List<Pair<Long, List<EmptyRunPlatBerth>>>,
+    ): Way? {
         val ways = world.ways
         val length = train.length
         val routing = Routing(ways, paths)
@@ -698,7 +737,7 @@ internal object ScheduledTrafficEngine {
             if (curve != null) {
                 val seen = HashSet<Long>()
                 var previous = 0L
-                for (p in passed(world, points.last().station, target, length, trafficStretches(world, placement.position, path))) {
+                for (p in passed(places, points.last().station, target, trafficStretches(world, placement.position, path))) {
                     if (!seen.add(p.station)) continue
                     val time = Math.addExact(leaves, trafficTime(curve, p.distance))
                     points += TrafficPoint(
@@ -721,16 +760,21 @@ internal object ScheduledTrafficEngine {
         return Way(points, total, matched)
     }
 
-    /** The berths of stations other than [from] and [target] that [stretches] run past, the nearest first. */
-    private fun passed(world: World, from: Long, target: Long, length: Long, stretches: List<EmptyRunPlatStretch>): List<Passed> {
+    /** The berths in [places] of stations other than [from] and [target] that [stretches] run past, the nearest first. */
+    private fun passed(
+        places: List<Pair<Long, List<EmptyRunPlatBerth>>>,
+        from: Long,
+        target: Long,
+        stretches: List<EmptyRunPlatStretch>,
+    ): List<Passed> {
         val pass = ArrayList<Passed>()
-        for (station in world.base.stations) {
-            if (station.id == from || station.id == target) continue
-            for (place in ServicePathEngine.berths(world.ways, station.id, length)) {
+        for ((station, berths) in places) {
+            if (station == from || station == target) continue
+            for (place in berths) {
                 var before = 0L
                 for (stretch in stretches) {
                     if (stretch.traversal == place.traversal && place.offset > stretch.from && place.offset < stretch.to) {
-                        pass += Passed(Math.addExact(before, place.offset) - stretch.from, station.id, place)
+                        pass += Passed(Math.addExact(before, place.offset) - stretch.from, station, place)
                     }
                     before = Math.addExact(before, stretch.to - stretch.from)
                 }
@@ -1020,46 +1064,121 @@ internal object ScheduledTrafficEngine {
         )
     }
 
-    /** `trafficOvertakeContext(for:lines:index:)`. */
-    internal fun trafficOvertakeContext(world: World, plan: TrafficPlan, index: PointIndex = PointIndex(plan)): OvertakeContext {
-        val lines = TrainLineIndex()
-        val prefers = plan.services.map { LineRoutePreferenceEngine.hasRoutePreferences(world.routing, it.train.snapshot, lines) }
-        val first = plan.services.map { service ->
-            val places = HashMap<Long, Int>()
-            for ((i, point) in service.points.withIndex()) places.putIfAbsent(point.station, i)
-            places
+    /**
+     * Decision 2543: the pairs of the last plan worked out, by the runs of its
+     * services (`TrafficPairTable`): the pairs of two services of the same runs
+     * as before are as they were.
+     */
+    internal class PairTable(val services: List<Service>, val pairs: List<List<OvertakeContext.Pair>>) {
+        /** One service: its [run], whether it has chosen routes, and the first point at each of its stations. */
+        class Service(val run: Run, val prefers: Boolean, val first: Map<Long, Int>) {
+            /** Its directed runs, once a pair has asked for them. */
+            var directed: LineRoutePreferenceEngine.TrafficRuns? = null
         }
-        val partners = trafficPartners(first)
-        val directed = if (true in prefers) plan.services.map { LineRoutePreferenceEngine.trafficRuns(it.routed) } else emptyList()
-        val real = plan.services.map { world.base.blockSections && world.base.followsRealTimetable(it.train.train) }
-        val pairs = ArrayList<OvertakeContext.Pair>()
-        for (a in plan.services.indices) {
-            for (b in partners[a]) {
-                val physical = prefers[a] || prefers[b]
-                val runs = if (physical) {
-                    LineRoutePreferenceEngine.preferredTrafficCommon(plan.services[a].routed, directed[a], plan.services[b].routed, directed[b])
-                } else {
-                    listOf(
-                        plan.services[b].points.mapIndexedNotNull { j, p ->
-                            first[a][p.station]?.let { LineRoutePreferenceEngine.CommonPointPair(it, j) }
-                        },
-                    )
-                }.filter { common -> common.size >= 2 && common.zipWithNext().all { (p, q) -> p.ai < q.ai } }
-                if (runs.isNotEmpty()) pairs += OvertakeContext.Pair(a, b, physical, real[a] && real[b], runs)
+    }
+
+    /**
+     * `trafficOvertakeContext(for:runs:kept:lines:index:)`: [plan]'s services
+     * are of [runs]; what two of them shared in the plan before comes from
+     * [parts], whose table is then this plan's.
+     */
+    internal fun trafficOvertakeContext(
+        world: World,
+        plan: TrafficPlan,
+        runs: List<Run>,
+        parts: TrafficParts = TrafficParts(),
+        index: PointIndex = PointIndex(plan),
+    ): OvertakeContext {
+        val table = parts.pairs
+        val count = plan.services.size
+        // Where each service was in the plan before; both are in the order of the trains.
+        val was = IntArray(count) { -1 }
+        val now = IntArray(table.services.size) { -1 }
+        var next = 0
+        for (s in 0 until count) {
+            while (next < table.services.size && table.services[next].run.train < runs[s].train) next += 1
+            if (next >= table.services.size) break
+            if (table.services[next].run == runs[s]) {
+                was[s] = next
+                now[next] = s
+                next += 1
             }
         }
-        return OvertakeContext(pairs, index)
+        val lines = TrainLineIndex()
+        val services = plan.services.mapIndexed { s, service ->
+            if (was[s] >= 0) return@mapIndexed table.services[was[s]]
+            val first = HashMap<Long, Int>()
+            for ((i, point) in service.points.withIndex()) first.putIfAbsent(point.station, i)
+            PairTable.Service(runs[s], LineRoutePreferenceEngine.hasRoutePreferences(world.routing, service.train.snapshot, lines), first)
+        }
+        val real = plan.services.map { world.base.blockSections && world.base.followsRealTimetable(it.train.train) }
+        val partners = trafficPartners(services.map { it.first }, BooleanArray(count) { was[it] < 0 }, index::pointsAt)
+        val pairs = services.indices.map { a ->
+            val mine = ArrayList<OvertakeContext.Pair>()
+            if (was[a] >= 0) {
+                for (pair in table.pairs[was[a]]) {
+                    val b = now[pair.b]
+                    if (b >= 0) mine += OvertakeContext.Pair(a, b, pair.physical, real[a] && real[b], pair.runs)
+                }
+            }
+            val kept = mine.size
+            for (b in partners[a]) pairOf(plan, services, a, b, real[a] && real[b])?.let { mine += it }
+            if (kept > 0 && mine.size > kept) mine.sortBy { it.b }
+            mine
+        }
+        parts.pairs = PairTable(services, pairs)
+        return OvertakeContext(pairs.flatten(), index)
+    }
+
+    /** What services [a] and [b] share, or `null` when they go the same way nowhere. */
+    private fun pairOf(plan: TrafficPlan, services: List<PairTable.Service>, a: Int, b: Int, timetabled: Boolean): OvertakeContext.Pair? {
+        val physical = services[a].prefers || services[b].prefers
+        fun directed(s: Int): LineRoutePreferenceEngine.TrafficRuns = services[s].directed
+            ?: LineRoutePreferenceEngine.trafficRuns(plan.services[s].routed).also { services[s].directed = it }
+        val runs = if (physical) {
+            LineRoutePreferenceEngine.preferredTrafficCommon(plan.services[a].routed, directed(a), plan.services[b].routed, directed(b))
+        } else {
+            listOf(
+                plan.services[b].points.mapIndexedNotNull { j, p ->
+                    services[a].first[p.station]?.let { LineRoutePreferenceEngine.CommonPointPair(it, j) }
+                },
+            )
+        }.filter { common -> common.size >= 2 && common.zipWithNext().all { (p, q) -> p.ai < q.ai } }
+        return if (runs.isEmpty()) null else OvertakeContext.Pair(a, b, physical, timetabled, runs)
     }
 
     /** For each service the later ones it shares two stations or more with (`trafficPartners(_:)`). */
     internal fun trafficPartners(first: List<Map<Long, Int>>): List<List<Int>> {
-        val calling = HashMap<Long, MutableList<Int>>()
-        for ((n, stations) in first.withIndex()) for (station in stations.keys) calling.getOrPut(station) { ArrayList() } += n
-        return first.mapIndexed { a, stations ->
-            val shared = HashMap<Int, Int>()
-            for (station in stations.keys) for (b in calling.getValue(station)) if (b > a) shared.merge(b, 1, Int::plus)
-            shared.filterValues { it >= 2 }.keys.sorted()
+        val calling = HashMap<Long, MutableList<Found>>()
+        for ((n, stations) in first.withIndex()) {
+            for ((station, point) in stations) calling.getOrPut(station) { ArrayList() } += Found(n, point)
         }
+        return trafficPartners(first, BooleanArray(first.size) { true }) { calling.getValue(it) }
+    }
+
+    /**
+     * For each service the later ones it shares two stations or more with, of
+     * the pairs with a service that is [new] alone (`trafficPartners(_:new:at:)`).
+     */
+    internal fun trafficPartners(first: List<Map<Long, Int>>, new: BooleanArray, at: (Long) -> List<Found>): List<List<Int>> {
+        val partners = first.map { ArrayList<Int>() }
+        val shared = IntArray(first.size)
+        for (a in first.indices) {
+            if (!new[a]) continue
+            shared.fill(0)
+            for (station in first[a].keys) {
+                var last = -1
+                for (found in at(station)) {
+                    if (found.service == last) continue
+                    last = found.service
+                    shared[last] += 1
+                }
+            }
+            // A pair of two new ones is found once, from the earlier.
+            for (b in first.indices) if (shared[b] >= 2 && b != a && (b > a || !new[b])) partners[minOf(a, b)] += maxOf(a, b)
+        }
+        for (mine in partners) mine.sort()
+        return partners
     }
 
     /**

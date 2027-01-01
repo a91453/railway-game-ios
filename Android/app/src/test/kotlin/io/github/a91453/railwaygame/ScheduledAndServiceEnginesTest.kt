@@ -1478,8 +1478,8 @@ class ScheduledAndServiceEnginesTest {
     @Test
     fun theSwiftSourcesAreTheOnesPorted() {
         val locks = mapOf(
-            "ScheduledOvertakeTracks.swift" to "41c839aef68a80af584a42451a63a439c53e5418f83c37fb0fbb2219541b0649",
-            "ScheduledTraffic.swift" to "ae35eefa750a4e624badd1c0f1c8750697eda272c64d8a4dbfb7ef34abc59695",
+            "ScheduledOvertakeTracks.swift" to "4f2f34175e47eb30ea3e604e913653fc9596ff92065294c59f4ddda203664a67",
+            "ScheduledTraffic.swift" to "1212130ee02237141f6e0b19b7fff7f47a0610d2a21641f51866b5d787ddb1f7",
             "ServiceLine.swift" to "a37881afdb78869e4e610ce74fcf584400a38383e37557a6297827e06ed6e00d",
             "ServicePath.swift" to "d5a0b688d81fb6e24fce88d5dd1c0d200e44db04450673980bed09b62609a628",
         )

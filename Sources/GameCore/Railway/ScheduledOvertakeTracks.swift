@@ -321,36 +321,99 @@ extension GameWorld {
     /// `plan`, kept in it (see ``TrafficParts/Kept``); at the first point,
     /// for a train standing at that berth, by where its body trails too.
     func keptTrafficTrack(_ plan: inout TrafficPlan, service s: Int, at j: Int, berth: Berth) -> TrafficTrack? {
-        let service = plan.services[s]
-        guard plan.kept[service.train.id] != nil else { return trafficTrack(service, at: j, berth: berth) }
-        let standing = j == 0 && service.train.position == .onEdge(berth.traversal, offset: berth.offset)
-        let query = TrafficParts.KeptQuery(point: j, berth: berth, trail: standing ? service.train.trailEdges : nil)
-        if let known = plan.kept[service.train.id]?.tracks[query] { return known }
-        let track = trafficTrack(service, at: j, berth: berth)
-        plan.kept[service.train.id]?.tracks[query] = .some(track)
+        let id = plan.services[s].train.id
+        guard plan.kept[id] != nil else { return trafficTrack(plan.services[s], at: j, berth: berth) }
+        let standing = j == 0 && plan.services[s].train.position == .onEdge(berth.traversal, offset: berth.offset)
+        let query = TrafficParts.KeptQuery(point: j, berth: berth, trail: standing ? plan.services[s].train.trailEdges : nil)
+        if let known = plan.kept[id]?.tracks[query] { return known }
+        let track: TrafficTrack?
+        if standing {
+            track = trafficTrack(plan.services[s], at: j, berth: berth)
+        } else {
+            let spec = trafficTrackSpec(plan.services[s], at: j, berth: berth)
+            if let known = plan.trackSpecs[spec]?.track { track = known } else {
+                track = trafficTrack(plan.services[s], at: j, berth: berth)
+                plan.trackSpecs[spec, default: .init()].track = .some(track)
+            }
+        }
+        plan.kept[id]?.tracks[query] = .some(track)
         return track
+    }
+
+    /// Decision 2543: what ``trafficTrack(_:at:berth:)`` and
+    /// ``trafficTrackDirections(_:at:berth:)`` read of a service at point
+    /// `j` besides the network and the lines, but for a train standing at
+    /// its first: where it comes from and goes on to, and the line's chosen
+    /// ways there, never whose train it is. The trains of a line run the
+    /// same few ways through a station, and each searched for them again.
+    func trafficTrackSpec(_ service: TrafficService, at j: Int, berth: Berth) -> TrafficTrackSpec {
+        let points = service.points
+        func turns(_ k: Int) -> Bool { points[k].calls && service.train.timetable[points[k].stop].reverses }
+        func chosen(to k: Int) -> LineRoutePreference? {
+            points[k].stop > 0 ? routePreference(for: service.train, from: points[k].stop - 1, to: points[k].stop) : nil
+        }
+        return TrafficTrackSpec(
+            station: points[j].station, berth: berth, length: service.train.length,
+            before: j > 0 ? .init(station: points[j - 1].station, berth: points[j - 1].berth, reverses: turns(j - 1),
+                                  distance: points[j].distance, preference: chosen(to: j)) : nil,
+            after: j + 1 < points.count ? .init(station: points[j + 1].station, berth: points[j + 1].berth, reverses: turns(j),
+                                                distance: points[j + 1].distance, preference: chosen(to: j + 1)) : nil
+        )
+    }
+
+    struct TrafficTrackSpec: Hashable {
+        /// The way from the point before, or on to the point after: that
+        /// point, whether the train turns round before setting off along
+        /// it, its length, and the line's chosen way.
+        struct Way: Hashable {
+            var station: StationID
+            var berth: Berth
+            var reverses: Bool
+            var distance: Int64
+            var preference: LineRoutePreference?
+        }
+        var station: StationID
+        var berth: Berth
+        var length: Int64
+        var before: Way?
+        var after: Way?
+    }
+    /// What is kept for a ``TrafficTrackSpec``, each once asked for.
+    struct TrafficTrackAnswers {
+        var track: TrafficTrack??
+        var directions: Set<TrackTraversal>?
+    }
+
+    /// ``trafficTrackDirections(_:at:berth:)`` of service `s` of `plan`,
+    /// kept in it by what it reads (see ``TrafficTrackSpec``).
+    private func specDirections(_ plan: inout TrafficPlan, service s: Int, at j: Int, berth: Berth) -> Set<TrackTraversal> {
+        let spec = trafficTrackSpec(plan.services[s], at: j, berth: berth)
+        if let known = plan.trackSpecs[spec]?.directions { return known }
+        let directions = trafficTrackDirections(plan.services[s], at: j, berth: berth)
+        plan.trackSpecs[spec, default: .init()].directions = directions
+        return directions
     }
 
     /// Decision 637: ``trafficTrackDirections(_:at:berth:)`` of service `s`
     /// of `plan`, kept in it (see ``TrafficParts/Kept``).
     func keptTrackDirections(_ plan: inout TrafficPlan, service s: Int, at j: Int, berth: Berth) -> Set<TrackTraversal> {
-        let service = plan.services[s]
-        guard plan.kept[service.train.id] != nil else { return trafficTrackDirections(service, at: j, berth: berth) }
+        let id = plan.services[s].train.id
+        guard plan.kept[id] != nil else { return trafficTrackDirections(plan.services[s], at: j, berth: berth) }
         let query = TrafficParts.KeptQuery(point: j, berth: berth)
-        if let known = plan.kept[service.train.id]?.directions[query] { return known }
-        let directions = trafficTrackDirections(service, at: j, berth: berth)
-        plan.kept[service.train.id]?.directions[query] = directions
+        if let known = plan.kept[id]?.directions[query] { return known }
+        let directions = specDirections(&plan, service: s, at: j, berth: berth)
+        plan.kept[id]?.directions[query] = directions
         return directions
     }
 
     /// Decision 637: ``trafficStraightBerth(_:at:)`` of service `s` of
     /// `plan`, kept in it (see ``TrafficParts/Kept``).
     func keptStraightBerth(_ plan: inout TrafficPlan, service s: Int, at j: Int) -> Berth {
-        let service = plan.services[s]
-        guard plan.kept[service.train.id] != nil else { return trafficStraightBerth(service, at: j) }
-        if let known = plan.kept[service.train.id]?.straight[j] { return known }
-        let berth = trafficStraightBerth(service, at: j)
-        plan.kept[service.train.id]?.straight[j] = berth
+        let id = plan.services[s].train.id
+        guard plan.kept[id] != nil else { return trafficStraightBerth(plan.services[s], at: j) }
+        if let known = plan.kept[id]?.straight[j] { return known }
+        let berth = trafficStraightBerth(plan.services[s], at: j)
+        plan.kept[id]?.straight[j] = berth
         return berth
     }
 
@@ -365,7 +428,9 @@ extension GameWorld {
             train: service.train.id, length: service.train.length, timetable: service.train.timetable,
             points: service.points.map { .init(station: $0.station, stop: $0.stop, calls: $0.calls, berth: $0.berth) }
         )
-        let directions = plan.nominal[key] ?? trafficNominalDirections(service)
+        let directions = plan.nominal[key] ?? service.points.indices.reduce(into: []) {
+            $0.formUnion(specDirections(&plan, service: s, at: $1, berth: service.points[$1].berth))
+        }
         plan.nominal[key] = directions
         if plan.kept[service.train.id] != nil { plan.kept[service.train.id]?.nominal = directions }
         return directions
