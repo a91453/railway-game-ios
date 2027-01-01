@@ -50,7 +50,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -1246,9 +1245,16 @@ fun GameScreen(
             .focusable(),
     ) {
         when (val current = state) {
-            SessionState.Loading -> CircularProgressIndicator(
+            // Decision 2559: what is loading, and a way out of it.
+            SessionState.Loading -> OpeningGameCard(
+                progressFlow = session.openingProgress,
+                onCancel = { session.cancelOpening() },
                 modifier = Modifier.align(Alignment.Center),
-                color = AlongTheme.colors.accentTeal,
+            )
+            SessionState.Stopped -> LoadStoppedCard(
+                onRetry = { session.retry() },
+                onCloseGame = onCloseGame,
+                modifier = Modifier.align(Alignment.Center),
             )
             is SessionState.Failed -> LoadFailedCard(
                 failure = current.failure,
@@ -1747,18 +1753,17 @@ fun GameScreen(
                 )
                 val openingNotice = openingFestival.notice
                 if (openingNotice != null && isMapBare) {
-                    OpeningNoticeCard(
-                        notice = openingNotice,
-                        onOpenGoals = {
-                            openingFestival.dismissNotice()
-                            activePanel = HudPanel.GOALS
-                        },
-                        onDismiss = { openingFestival.dismissNotice() },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .windowInsetsPadding(WindowInsets.safeDrawing)
-                            .padding(start = 16.dp, end = 16.dp, bottom = 88.dp),
-                    )
+                    CoachCardSlot(isFollowingTrain = isFollowingTrain, map2D = mode == ViewMode.MAP_2D) { _, cardModifier ->
+                        OpeningNoticeCard(
+                            notice = openingNotice,
+                            onOpenGoals = {
+                                openingFestival.dismissNotice()
+                                activePanel = HudPanel.GOALS
+                            },
+                            onDismiss = { openingFestival.dismissNotice() },
+                            modifier = cardModifier,
+                        )
+                    }
                 }
 
                 // Decision 1748: one coach card at a time, only over the bare map.
@@ -1773,7 +1778,6 @@ fun GameScreen(
                     followingTrain = isFollowingTrain,
                     financeOpen = activePanel == HudPanel.FINANCE,
                     visible = isMapBare && openingNotice == null,
-                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
                 if (stationCutawayOpen) {
@@ -1820,6 +1824,8 @@ fun GameScreen(
                         onCancel = { pendingWorldSwitch = null },
                     )
                 }
+                // Decision 2559: cancelled, the game stays as it was and the page the player chose from is still open.
+                WorldLoadDialog(session.worldLoadProgress, onCancel = { session.cancelWorldLoad() })
             }
         }
     }
@@ -2077,7 +2083,6 @@ private fun FirstFiveMinCoachHudSlot(
     followingTrain: Boolean,
     financeOpen: Boolean,
     visible: Boolean,
-    modifier: Modifier = Modifier,
 ) {
     if (FirstFiveMinCoach.isFinished(done)) return
     val lines by linesFlow.collectAsStateWithLifecycle()
@@ -2103,11 +2108,42 @@ private fun FirstFiveMinCoachHudSlot(
     }
     val step = FirstFiveMinCoach.current(done, context) ?: return
     if (!visible) return
-    FirstFiveMinCoachCard(
-        step = step,
-        onDismiss = { onDoneChange(FirstFiveMinCoach.dismiss(done, step)) },
-        modifier = modifier,
-    )
+    CoachCardSlot(isFollowingTrain = followingTrain, map2D = !is3DActive) { placement, cardModifier ->
+        FirstFiveMinCoachCard(
+            step = step,
+            stacksButton = placement.stacksButton,
+            onDismiss = { onDoneChange(FirstFiveMinCoach.dismiss(done, step)) },
+            modifier = cardModifier.widthIn(max = placement.maxWidth).heightIn(max = placement.maxHeight),
+        )
+    }
+}
+
+/** Decision 2559: the place of a card over the bare map's bottom ([resolveCoachCardPlacement]), for the coach's and the opening's word. */
+@Composable
+private fun CoachCardSlot(
+    isFollowingTrain: Boolean,
+    map2D: Boolean,
+    card: @Composable (CoachCardPlacement, Modifier) -> Unit,
+) {
+    AlongSafeHudBox {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val fontScale = LocalDensity.current.fontScale
+            val placement = resolveCoachCardPlacement(
+                layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale),
+                isFollowingTrain = isFollowingTrain,
+                map2D = map2D,
+                maxWidth = maxWidth,
+                maxHeight = maxHeight,
+                fontScale = fontScale,
+            )
+            card(
+                placement,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = placement.start, end = placement.end, bottom = placement.bottom),
+            )
+        }
+    }
 }
 
 private fun coachStepText(step: CoachStep): Int = when (step) {
@@ -2121,57 +2157,65 @@ private fun coachStepText(step: CoachStep): Int = when (step) {
 @Composable
 private fun FirstFiveMinCoachCard(
     step: CoachStep,
+    stacksButton: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = AlongTheme.colors
     val stepLabel = stringResource(R.string.coach_step_a11y_fmt, step.number, CoachStep.COUNT)
     val dismissLabel = stringResource(R.string.coach_dismiss_a11y)
+    val words: @Composable (Modifier) -> Unit = { wordsModifier ->
+        Column(modifier = wordsModifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.coach_step_indicator_fmt, step.number, CoachStep.COUNT),
+                color = c.textSecondary,
+                style = AlongTheme.typography.microLabel,
+                modifier = Modifier.semantics { contentDescription = stepLabel },
+            )
+            Text(
+                text = stringResource(coachStepText(step)),
+                color = c.textPrimary,
+                style = AlongTheme.typography.bodyCompact,
+            )
+        }
+    }
+    val button: @Composable (Modifier) -> Unit = { buttonModifier ->
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = buttonModifier
+                .heightIn(min = 48.dp)
+                .widthIn(min = 48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button, onClickLabel = dismissLabel, onClick = onDismiss)
+                .padding(horizontal = 12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.coach_got_it),
+                color = c.accentTeal,
+                style = AlongTheme.typography.bodyCompact,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
     // A new node per step, so TalkBack reads each newly shown step once.
     key(step) {
         AlongFloatingCard(
-            modifier = modifier
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(start = 16.dp, end = 16.dp, bottom = 88.dp)
-                .widthIn(max = 420.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+            modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
             borderColor = c.accentTeal,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.coach_step_indicator_fmt, step.number, CoachStep.COUNT),
-                        color = c.textSecondary,
-                        style = AlongTheme.typography.microLabel,
-                        modifier = Modifier.semantics { contentDescription = stepLabel },
-                    )
-                    Text(
-                        text = stringResource(coachStepText(step)),
-                        color = c.textPrimary,
-                        style = AlongTheme.typography.bodyCompact,
-                    )
+            // Decision 2559: a tip too long for a low window scrolls; nothing of it is cut off.
+            if (stacksButton) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    words(Modifier.fillMaxWidth())
+                    button(Modifier.align(Alignment.End))
                 }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .widthIn(min = 48.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button, onClickLabel = dismissLabel, onClick = onDismiss)
-                        .padding(horizontal = 12.dp),
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.coach_got_it),
-                        color = c.accentTeal,
-                        style = AlongTheme.typography.bodyCompact,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    words(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    button(Modifier)
                 }
             }
         }

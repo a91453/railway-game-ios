@@ -94,7 +94,7 @@ class GoalsPanelTest {
         assertTrue("Key.G -> if (isInitialPress) { togglePanel(HudPanel.GOALS); true } else false" in screen)
         assertTrue("\"goals\" -> HudPanel.GOALS" in StringsAndWiringTestSources.source("MainActivity.kt"))
         val notice = section(screen, "OpeningNoticeCard(\n", "// Decision 1748: one coach card")
-        assertTrue("openingFestival.dismissNotice()\n                            activePanel = HudPanel.GOALS" in notice)
+        assertTrue("openingFestival.dismissNotice()\n                                activePanel = HudPanel.GOALS" in notice)
         assertTrue("one card at a time", "visible = isMapBare && openingNotice == null," in screen)
     }
 

@@ -12,6 +12,15 @@
     <string name="load_failed_engine_message">この端末でゲームを起動できませんでした。もう一度試すか、ゲームを閉じて開き直してください。</string>
     <string name="action_retry">再試行</string>
     <string name="action_close_game">ゲームを閉じる</string>
+    <!-- Decision 2559: a game, a save or a map being loaded, and a cold start the player cancelled. -->
+    <string name="loading_game">ゲームを読み込み中…</string>
+    <string name="loading_save">セーブを読み込み中…</string>
+    <string name="loading_map">地図を読み込み中…</string>
+    <string name="loading_saving_first">今のゲームを保存中…</string>
+    <string name="loading_almost_ready">まもなく始まります…</string>
+    <string name="loading_stopped_title">読み込みをキャンセルしました</string>
+    <string name="loading_stopped_message">セーブはそのまま残っています。</string>
+    <string name="loading_again_action">もう一度読み込む</string>
     <string name="action_dismiss">OK</string>
     <string name="notice_earlier_save_opened">最新のセーブを読み込めなかったため、以前のセーブを開きました。</string>
     <string name="notice_saves_unreadable">セーブを読み込めなかったため、デモを開きました。</string>

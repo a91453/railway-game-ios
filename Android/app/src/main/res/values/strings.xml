@@ -13,6 +13,15 @@
     <string name="load_failed_engine_message">The game could not start on this device. Try again, or close the game and open it again.</string>
     <string name="action_retry">Try Again</string>
     <string name="action_close_game">Close Game</string>
+    <!-- Decision 2559: a game, a save or a map being loaded, and a cold start the player cancelled. -->
+    <string name="loading_game">Loading your game…</string>
+    <string name="loading_save">Loading the save…</string>
+    <string name="loading_map">Loading the map…</string>
+    <string name="loading_saving_first">Saving your current game…</string>
+    <string name="loading_almost_ready">Almost ready…</string>
+    <string name="loading_stopped_title">Loading cancelled</string>
+    <string name="loading_stopped_message">Your saves are just as they were.</string>
+    <string name="loading_again_action">Load Again</string>
     <string name="action_dismiss">OK</string>
     <string name="notice_earlier_save_opened">Your latest save could not be read, so an earlier save was opened.</string>
     <string name="notice_saves_unreadable">None of your saves could be read, so the demo game was opened.</string>

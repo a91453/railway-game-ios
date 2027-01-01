@@ -125,9 +125,9 @@ class GameCoreThreadAndTrainDotsTest {
         assertTrue(session.contains("Thread(null, work, \"GameCore\", GAMECORE_THREAD_STACK_BYTES).apply { start() }"))
         assertFalse("one made without a size has 1 MiB", session.contains("thread(name = \"GameCore\")"))
         // As the session is made, and when the player tries again after a game that did not open.
-        assertTrue(session.contains("@Volatile private var loop = gameCoreThread { run() }"))
+        assertTrue(session.contains("@Volatile private var loop = gameCoreThread { run(firstOpening) }"))
         val retry = session.substringAfter("fun retry() {").substringBefore("\n    }\n")
         assertTrue(retry.contains("loop = gameCoreThread {"))
-        assertTrue("the old one ends first", retry.indexOf("ended.join()") in 1 until retry.indexOf("run()"))
+        assertTrue("the old one ends first", retry.indexOf("ended.join()") in 1 until retry.indexOf("run(load)"))
     }
 }

@@ -12,6 +12,15 @@
     <string name="load_failed_engine_message">這台裝置目前無法啟動遊戲。請再試一次，或關閉遊戲後重新開啟。</string>
     <string name="action_retry">再試一次</string>
     <string name="action_close_game">關閉遊戲</string>
+    <!-- Decision 2559: a game, a save or a map being loaded, and a cold start the player cancelled. -->
+    <string name="loading_game">正在載入遊戲…</string>
+    <string name="loading_save">正在載入存檔…</string>
+    <string name="loading_map">正在載入地圖…</string>
+    <string name="loading_saving_first">正在儲存目前的遊戲…</string>
+    <string name="loading_almost_ready">快好了…</string>
+    <string name="loading_stopped_title">已取消載入</string>
+    <string name="loading_stopped_message">你的存檔都沒有變動。</string>
+    <string name="loading_again_action">重新載入</string>
     <string name="action_dismiss">知道了</string>
     <string name="notice_earlier_save_opened">最新的存檔讀不到，已改開較早的存檔。</string>
     <string name="notice_saves_unreadable">存檔都讀不到，已改開示範局。</string>

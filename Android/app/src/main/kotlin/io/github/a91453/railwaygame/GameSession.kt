@@ -245,6 +245,8 @@ enum class Speed(val tenthsPerTick: Int) {
 
 sealed interface SessionState {
     data object Loading : SessionState
+    /** Decision 2559: the player cancelled the cold start; [GameSession.retry] loads again. */
+    data object Stopped : SessionState
     class Running(val map: WorldMap) : SessionState
     /**
      * Decision 1419: [failure] is what the screen tells the player, in their
@@ -573,7 +575,16 @@ class GameSession internal constructor(
     /** Decision 2314: the player looks from the followed train, not at it. */
     @Volatile var isRidingAtRailLevel: Boolean = false
 
-    @Volatile private var loop = gameCoreThread { run() }
+    /** Decision 2559: the cold start, and the new game or save being opened over the game on the screen. Before [loop]. */
+    private val opening = WorldLoadDesk()
+    private val worldLoads = WorldLoadDesk()
+    /** What the page of the cold start says; `null` once the game is open, or the start failed or was cancelled. */
+    val openingProgress: StateFlow<WorldLoadProgress?> = opening.progress
+    /** The new game or the save on its way, `null` for none. */
+    val worldLoadProgress: StateFlow<WorldLoadProgress?> = worldLoads.progress
+
+    private val firstOpening = opening.begin(WorldLoadKind.COLD_START)
+    @Volatile private var loop = gameCoreThread { run(firstOpening) }
 
     private fun wakeLoop() {
         wakeLock.withLock { wakeCondition.signalAll() }
@@ -643,18 +654,39 @@ class GameSession internal constructor(
 
     /**
      * Decision 1419: opens the game again after it [SessionState.Failed] to
-     * open, the same way a cold start does.
+     * open, the same way a cold start does. Decision 2559: or after the player
+     * cancelled it; the load cancelled ends first, so no two worlds are read at once.
      */
     @Synchronized
     fun retry() {
-        if (closed || _state.value !is SessionState.Failed) return
+        if (closed || (_state.value !is SessionState.Failed && _state.value !is SessionState.Stopped)) return
+        val load = opening.begin(WorldLoadKind.COLD_START) ?: return
         val ended = loop
         _state.value = SessionState.Loading
         loop = gameCoreThread {
             ended.join()
-            run()
+            run(load)
         }
     }
+
+    /**
+     * Decision 2559: the player cancels the cold start. The screen is theirs at once; the world still
+     * being read is let go of when it comes ([run]). They stopped it, the app did not die: the save is
+     * no suspect at the next start (decision 1421). `false` when it was too late.
+     */
+    @Synchronized
+    fun cancelOpening(): Boolean {
+        if (!opening.cancel()) return false
+        _state.value = SessionState.Stopped
+        launchGuard?.markLoadEnded()
+        return true
+    }
+
+    /**
+     * Decision 2559: the player cancels the new game or the save on its way: the game on the screen
+     * stays, and no free map is used up (`onStarted` is not called). `false` when it was too late.
+     */
+    fun cancelWorldLoad(): Boolean = worldLoads.cancel()
 
     /** The player's choice of speed. */
     fun setSpeed(speed: Speed) {
@@ -1323,11 +1355,13 @@ class GameSession internal constructor(
     fun loadSaveSlot(slot: SaveSlotSummary, saveFirstAs: String? = null, onLoaded: (() -> Unit)? = null) {
         val repo = saveRepository ?: return
         val leaving = shownWorldEpoch
-        enqueueCommand { ctx ->
+        enqueueWorldLoad(WorldLoadKind.SAVE, slot.name) { ctx, load ->
             var opened: OpenedSave? = null
             val outcome = switchWorld(
                 // Decision 2518: the game to keep, not one opened since: asked for twice, the first took it away.
                 saveFirst = saveFirstAs?.takeIf { worldEpoch == leaving }?.let { name -> { saveBeforeSwitch(ctx, name) } },
+                load = load,
+                discard = { save -> saveBridge.free(save.world) },
                 // Decision 1419: a save that cannot be read, or has no map, leaves the game as it is.
                 open = { openSlot(repo, slot, saveBridge) },
                 swap = { save ->
@@ -1341,7 +1375,7 @@ class GameSession internal constructor(
                 if (outcome == WorldSwitchOutcome.OPEN_FAILED) {
                     emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slot.name)
                 }
-                return@enqueueCommand
+                return@enqueueWorldLoad
             }
             // Decision 1283 / 1419: the save stays loaded whatever became of its
             // paused lines' file; when GameCore refused it (-1, -2) or it is
@@ -1426,12 +1460,31 @@ class GameSession internal constructor(
         }
     }
 
+    /**
+     * Decision 2559: [block] opens another world on the GameCore thread, with the ticket the player may
+     * cancel it by. Pressed again while one is on its way, it does nothing. However it ends, the
+     * screen's loading card goes with it.
+     */
+    private fun enqueueWorldLoad(kind: WorldLoadKind, label: String, block: (LoopContext, WorldLoadDesk.Ticket) -> Unit) {
+        if (closed) return
+        val load = worldLoads.begin(kind, label) ?: return
+        enqueueCommand { ctx ->
+            try {
+                block(ctx, load)
+            } finally {
+                load.end()
+            }
+        }
+    }
+
     private fun startNewWorld(label: String, saveFirstAs: String?, onStarted: (() -> Unit)?, create: () -> Long?) {
         val leaving = shownWorldEpoch
-        enqueueCommand { ctx ->
+        enqueueWorldLoad(WorldLoadKind.NEW_GAME, label) { ctx, load ->
             val outcome = switchWorld(
                 // Decision 2518: as in [loadSaveSlot].
                 saveFirst = saveFirstAs?.takeIf { worldEpoch == leaving }?.let { name -> { saveBeforeSwitch(ctx, name) } },
+                load = load,
+                discard = { world -> saveBridge.free(world) },
                 open = { create()?.takeIf { it != 0L } },
                 swap = { world -> swapActiveWorld(ctx, world, fresh = true) },
             )
@@ -1441,8 +1494,8 @@ class GameSession internal constructor(
                     onStarted?.invoke()
                 }
                 WorldSwitchOutcome.OPEN_FAILED -> emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = label)
-                // The save that failed first has said so itself.
-                WorldSwitchOutcome.SAVE_FAILED -> Unit
+                // The save that failed first has said so itself; the player knows what they cancelled.
+                WorldSwitchOutcome.SAVE_FAILED, WorldSwitchOutcome.CANCELLED -> Unit
             }
         }
     }
@@ -1588,17 +1641,33 @@ class GameSession internal constructor(
         ensureUnboughtTrafficLoaded(_region.value)
     }
 
-    private fun run() {
+    private fun run(load: WorldLoadDesk.Ticket?) {
+        // Decision 2559: cancelled before its turn came.
+        if (load?.isWanted != true) return
+        try {
+            openAndRun(load)
+        } finally {
+            load.end()
+        }
+    }
+
+    private fun openAndRun(load: WorldLoadDesk.Ticket) {
         saveRepository?.let { _saveSlots.value = it.listSlots() }
         // Decision 1419: where the player left, else the bundled game.
         val opened = try {
             openColdStart(saveRepository.takeIf { continueSavedGame }, saveBridge, save)
         } catch (failure: Exception) {
-            _state.value = SessionState.Failed(LoadFailure.GAME_UNREADABLE, failure.message ?: failure.toString())
+            openingFailed(load, LoadFailure.GAME_UNREADABLE, failure.message ?: failure.toString())
             return
         } catch (failure: LinkageError) {
             // The library is missing, or did not load an earlier time.
-            _state.value = SessionState.Failed(LoadFailure.ENGINE_UNAVAILABLE, failure.message ?: failure.toString())
+            openingFailed(load, LoadFailure.ENGINE_UNAVAILABLE, failure.message ?: failure.toString())
+            return
+        }
+        // Decision 2559: cancelled while it was read. Nobody sees this world, and its save is no suspect.
+        if (!load.take()) {
+            launchGuard?.markLoadEnded()
+            saveBridge.free(opened.world)
             return
         }
         val initialReq = pendingScene3D ?: Scene3DRequest(0f, 0f, 6500f)
@@ -1622,7 +1691,7 @@ class GameSession internal constructor(
             if (anchor == null) {
                 // The app lives and says what happened: no suspect for the next start.
                 launchGuard?.markLoadEnded()
-                _state.value = SessionState.Failed(LoadFailure.GAME_UNREADABLE, "The save has no place on the Earth.")
+                openingFailed(load, LoadFailure.GAME_UNREADABLE, "The save has no place on the Earth.")
                 return
             }
             // The save written last, read whole, is already on the disk; anything
@@ -1638,6 +1707,7 @@ class GameSession internal constructor(
             _state.value = SessionState.Running(
                 WorldMap(anchor[0], anchor[1], GameCoreNative.tracks(ctx.world), ctx.stations, ctx.mapRevision),
             )
+            load.end()
             buildScene3D(ctx.world, ctx.lastSceneRequest)?.let { _scene3d.value = it }
 
             if (initialAdvanceTicks > 0) {
@@ -1869,6 +1939,13 @@ class GameSession internal constructor(
             }
             GameCoreNative.free(ctx.world)
         }
+    }
+
+    /** Decision 2559: says why the cold start did not open, unless the player has cancelled it. The load ends first, so that [retry] can begin another. */
+    private fun openingFailed(load: WorldLoadDesk.Ticket, failure: LoadFailure, detail: String) {
+        if (!load.take()) return
+        load.end()
+        _state.value = SessionState.Failed(failure, detail)
     }
 
     private fun buildScene3D(world: Long, req: Scene3DRequest): Scene3DMeshData? {
