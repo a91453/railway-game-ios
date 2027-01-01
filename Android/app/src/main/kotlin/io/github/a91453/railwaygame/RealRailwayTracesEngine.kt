@@ -24,6 +24,9 @@ private class Drawn(val system: String, val path: Path) {
     val minY = path.points.minOf { it.y }
     val maxY = path.points.maxOf { it.y }
 
+    /** Its drawing ends where it began: a ring, such as the Kaohsiung light rail (decision 2540). */
+    val closes = path.points.size > 2 && (path.points.last() - path.points.first()).length <= METRE
+
     fun isNear(p: Vector, reach: Double) = p.x >= minX - reach && p.x <= maxX + reach && p.y >= minY - reach && p.y <= maxY + reach
 
     /** The place nearest [p] within [reach]: how far along, and how far off. */
@@ -141,6 +144,8 @@ internal class RealRailwayTracesEngine(railways: RealRailwayData, frame: Catalog
             val order = alongLine[places[here].line] ?: byLine[places[here].line]
             val at = order.indexOf(here)
             for (next in listOf(at - 1, at + 1)) order.getOrNull(next)?.let { step(it, kotlin.math.abs(places[it].along - places[here].along)) }
+            // A closed line's two ends are one place.
+            if (lines[places[here].line].closes && order.size > 1 && (at == 0 || at == order.lastIndex)) step(if (at == 0) order.last() else order.first(), 0.0)
             links[here]?.forEach { (next, gap) -> step(next, gap) }
         }
         if (distance[to].isInfinite()) return null
@@ -155,6 +160,11 @@ internal class RealRailwayTracesEngine(railways: RealRailwayData, frame: Catalog
             }
             val low = min(p.along, q.along)
             val high = max(p.along, q.along)
+            // Across a closed line's join, not along all of it.
+            if (lines[p.line].closes && low == 0.0 && high == line.length) {
+                points += line.point(q.along)
+                continue
+            }
             val between = listOf(line.point(low)) + line.points.indices.filter { line.distances[it] > low && line.distances[it] < high }.map(line.points::get) +
                 line.point(high)
             points += if (p.along <= q.along) between else between.asReversed()
