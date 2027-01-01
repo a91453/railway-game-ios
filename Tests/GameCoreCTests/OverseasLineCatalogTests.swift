@@ -32,6 +32,66 @@ final class OverseasLineCatalogTests: XCTestCase {
         return session
     }
 
+    /// Decision 2541: another game on `blank`'s map, as ``session(_:_:)``
+    /// opens one, without the map read again. `blank` has nothing bought.
+    private static func another(_ blank: GameSession) -> GameSession {
+        let session = GameSession(world: blank.world, language: .traditionalChinese)
+        session.railways = blank.railways
+        session.population = blank.population
+        session.water = blank.water
+        session.heights = blank.heights
+        session.realRailwayTracesMemo = blank.realRailwayTracesMemo
+        session.buyableRealLinesMemo = blank.buyableRealLinesMemo
+        return session
+    }
+
+    /// What ``sideBySide(_:_:)``'s threads share, read and written with `state` held.
+    private final class SideBySide<T>: @unchecked Sendable {
+        let state = NSCondition()
+        var next = 0, working = 0, results: [Int: Result<T, any Error>] = [:]
+    }
+
+    /// Decision 2541: `work` of 0 to `count - 1` on at most four threads, a CI
+    /// runner's cores, each with the stack a debug build of an offer needs;
+    /// returned in that order once every thread has ended. What is made is
+    /// looked at by the test, on its own thread.
+    private nonisolated static func sideBySide<T>(_ count: Int, _ work: @escaping @Sendable (Int) throws -> T) throws -> [T] {
+        let made = SideBySide<T>()
+        made.working = min(4, count)
+        for _ in 0..<made.working {
+            let thread = Thread {
+                while let index = made.state.withLock({ () -> Int? in
+                    guard made.next < count else {
+                        made.working -= 1
+                        made.state.broadcast()
+                        return nil
+                    }
+                    made.next += 1
+                    return made.next - 1
+                }) {
+                    let result = Result { try work(index) }
+                    made.state.withLock { made.results[index] = result }
+                }
+            }
+            thread.stackSize = 16 << 20
+            #if os(macOS)
+            thread.qualityOfService = .userInitiated
+            #endif
+            thread.start()
+        }
+        return try made.state.withLock {
+            while made.working > 0 { made.state.wait() }
+            return try (0..<count).map { try made.results[$0]!.get() }
+        }
+    }
+
+    /// The runs ahead (`NightSkip`) the purchases asked for wait for the main
+    /// actor, each with a copy of its world: they find their games gone and end.
+    override class func tearDown() {
+        MainActor.assumeIsolated { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5)) }
+        super.tearDown()
+    }
+
     private static func railways(_ map: OverseasMap) throws -> RealRailways {
         let loaded = RealRailways.load(overseas: [map], pack: { pack($0) }) { name, ext in
             try Data(contentsOf: resources.appendingPathComponent("RealRailways/\(name).\(ext)"))
@@ -62,11 +122,12 @@ final class OverseasLineCatalogTests: XCTestCase {
     // MARK: - The same lines as GamePresentation's
 
     /// Which lines, in which order, and each one's name, colour, stations,
-    /// places, trains, way of running and headway.
+    /// places, trains, way of running and headway. Returns the map's game,
+    /// nothing bought in it.
     @discardableResult
-    private func checkLines(_ map: OverseasMap, _ catalog: [CatalogLineSpec], signals: Set<String> = []) throws -> RealRailways {
-        let railways = try Self.railways(map)
-        let onSale = try Self.session(map, railways).buyableRealLines
+    private func checkLines(_ map: OverseasMap, _ catalog: [CatalogLineSpec], signals: Set<String> = []) throws -> GameSession {
+        let blank = try Self.session(map, Self.railways(map))
+        let onSale = blank.buyableRealLines
         XCTAssertEqual(catalog.map(\.key), onSale.map(\.id))
         XCTAssertEqual(Set(catalog.map(\.code)).count, catalog.count, "a code names one line of the map")
         var files: [String: [SystemFile.Line]] = [:]
@@ -95,31 +156,41 @@ final class OverseasLineCatalogTests: XCTestCase {
             XCTAssertEqual(spec.defaultHeadwayMinutes, source.peakHeadwaySec.map { min(60, ($0 + 59) / 60) } ?? 60, key)
             XCTAssertNotNil(LineCode(spec.code), key)
         }
-        return railways
+        return blank
     }
 
     /// What the purchase on iOS of the lines `keys` brings, and what their stations' riders are then.
     /// `trains` are the lines sold here with fewer; `after` those iOS sells once another is bought.
+    /// Each line is bought in a game of its own, like `blank`; their offers are laid out side by side.
     private func checkPurchases(
-        _ map: OverseasMap, _ catalog: [CatalogLineSpec], _ railways: RealRailways, keys: [String]? = nil, trains: [String: Int], after: [String: String] = [:]
+        _ map: OverseasMap, _ catalog: [CatalogLineSpec], _ blank: GameSession, keys: [String]? = nil, trains: [String: Int], after: [String: String] = [:]
     ) throws {
-        let handle = try create(map.regionID.rawValue, 1)
+        let handle = try Self.create(map.regionID.rawValue, 1)
         defer { worldFree(handle) }
         let quotes = catalog.contains(where: \.isStateTrack) ? self.catalog(handle) : []
-        for spec in catalog where keys?.contains(spec.key) ?? true {
+        let specs = catalog.filter { keys?.contains($0.key) ?? true }
+        // The lines sold on the blank map, those another waits for among them, then the rest.
+        let hosts = Set(specs.compactMap { after[$0.key] })
+        let first = catalog.map(\.key).filter { key in after[key] == nil && (hosts.contains(key) || specs.contains { $0.key == key }) }
+        var offers = try Self.offers(first.map { ($0, blank) })
+        var games: [String: GameSession] = [:]
+        for host in hosts {
+            let session = Self.another(blank)
+            XCTAssertTrue(session.acquireRealLine(try XCTUnwrap(offers[host], host)), host)
+            session.cancelNightSkipLookAhead()
+            games[host] = session
+        }
+        offers.merge(try Self.offers(specs.compactMap { spec in after[spec.key].flatMap { games[$0] }.map { (spec.key, $0) } })) { $1 }
+        for spec in specs {
             let key = spec.key
-            let session = try Self.session(map, railways)
-            if let host = after[key] {
-                let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == host }, host)
-                XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), host)
-            }
-            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == key }, key)
-            let offer = session.realLineOffer(for: line)
+            let session = after[key].flatMap { games[$0] } ?? Self.another(blank)
+            let offer = try XCTUnwrap(offers.removeValue(forKey: key), key)
             let price = try XCTUnwrap(offer.price, offer.problem ?? key)
             let bought = try XCTUnwrap(offer.acquisition, key).trainsBought
             XCTAssertEqual(spec.initialTrains, trains[key] ?? bought, key)
             XCTAssertLessThanOrEqual(spec.initialTrains, bought, key)
             XCTAssertTrue(session.acquireRealLine(offer), key)
+            session.cancelNightSkipLookAhead()
             for stop in spec.stops {
                 let station = try XCTUnwrap(session.world.stations.first { $0.name == stop.name }, "\(key) \(stop.name)")
                 let demand = try XCTUnwrap(session.world.stationDemand(of: station.id), "\(key) \(stop.name)")
@@ -135,10 +206,17 @@ final class OverseasLineCatalogTests: XCTestCase {
         }
     }
 
+    /// The offer of each line in the game it is to be bought in, by the line.
+    private static func offers(_ lines: [(key: String, game: GameSession)]) throws -> [String: RealLineOffer] {
+        let asked = try lines.map { key, game in (line: try XCTUnwrap(game.buyableRealLines.first { $0.id == key }, key), laying: game.realLineLaying) }
+        let offers = try sideBySide(asked.count) { asked[$0].laying.offer(for: asked[$0].line) }
+        return Dictionary(uniqueKeysWithValues: zip(lines.map(\.key), offers))
+    }
+
     func testHongKongSellsWhatGamePresentationDoes() throws {
-        let railways = try checkLines(.hongKong, hongKongLineCatalog)
+        let blank = try checkLines(.hongKong, hongKongLineCatalog)
         // Fewer than the purchase on iOS brings where the plainer track holds no more.
-        try checkPurchases(.hongKong, hongKongLineCatalog, railways, trains: [
+        try checkPurchases(.hongKong, hongKongLineCatalog, blank, trains: [
             "hkmtr:TCL": 6, "hkmtr:AEL": 4, "hkmtr:EAL_LMC": 2, "hkmtr:SIL": 4,
         ])
     }
@@ -163,15 +241,15 @@ final class OverseasLineCatalogTests: XCTestCase {
     /// long one on iOS takes up to a minute here. The rest's riders are held to
     /// what those purchases gave by ``testTheLongLinesRidersAreAsBought()``.
     func testKansaiSellsWhatGamePresentationDoes() throws {
-        let railways = try checkLines(.kansai, kansaiLineCatalog)
-        try checkPurchases(.kansai, kansaiLineCatalog, railways, keys: Self.kansaiBought, trains: Self.kansaiFleets)
+        let blank = try checkLines(.kansai, kansaiLineCatalog)
+        try checkPurchases(.kansai, kansaiLineCatalog, blank, keys: Self.kansaiBought, trains: Self.kansaiFleets)
     }
 
     func testKyushuSellsWhatGamePresentationDoes() throws {
         // Tateno's switchback is a signal station, where nobody gets on or off.
-        let railways = try checkLines(.fukuoka, kyushuLineCatalog, signals: ["立野折返線"])
+        let blank = try checkLines(.fukuoka, kyushuLineCatalog, signals: ["立野折返線"])
         try checkPurchases(
-            .fukuoka, kyushuLineCatalog, railways, keys: Self.kyushuBought, trains: Self.kyushuFleets,
+            .fukuoka, kyushuLineCatalog, blank, keys: Self.kyushuBought, trains: Self.kyushuFleets,
             after: ["kumamotocity:B": "kumamotocity:A", "kagoshimatram:2": "kagoshimatram:1"]
         )
     }
@@ -217,7 +295,7 @@ final class OverseasLineCatalogTests: XCTestCase {
         var isOwned: Bool { fields[4] & 1 != 0 }
     }
 
-    private func create(_ code: String, _ mode: Int32) throws -> UnsafeMutableRawPointer {
+    private nonisolated static func create(_ code: String, _ mode: Int32) throws -> UnsafeMutableRawPointer {
         try XCTUnwrap(code.withCString { worldCreateRegionNew($0, mode) }, code)
     }
 
@@ -237,7 +315,7 @@ final class OverseasLineCatalogTests: XCTestCase {
     /// Every line of the map bought one after the other, in the order given,
     /// is one more line each time, and the trains run.
     private func buyAndRun(_ region: String, _ specs: [CatalogLineSpec], hours: Int) throws {
-        let handle = try create(region, 0)
+        let handle = try Self.create(region, 0)
         defer { worldFree(handle) }
         let box = try XCTUnwrap(WorldBox.from(handle))
         XCTAssertEqual(Int(worldCatalogCount(handle)), specs.count)
@@ -304,47 +382,73 @@ final class OverseasLineCatalogTests: XCTestCase {
     /// on the track, none stop each other for good, and people ride. (All the lines of a map together run for
     /// hours in a release build; decision 2241 says how long they were watched.)
     func testJapansLinesRunTogether() throws {
-        for (region, keys) in [
+        let maps: [(region: String, keys: [String])] = [
             ("kansai", ["jrwest:O", "sanyoshinkansen:SYK", "keihan:KHN", "nankai:NKA"]),
             ("kyushu", ["fksubway:H", "kumamotocity:B", "kitakyushumonorail:KM", "kyushushinkansen:NK"]),
-        ] {
-            let handle = try create(region, 0)
-            defer { worldFree(handle) }
-            let box = try XCTUnwrap(WorldBox.from(handle))
-            for key in keys { XCTAssertEqual(key.withCString { worldBuyLine(handle, $0, nil, nil) }, 0, key) }
-            let start = Dictionary(uniqueKeysWithValues: box.world.trains.map { ($0.id, $0.position) })
-            var moved: Set<TrainID> = []
-            let began = worldSeconds(handle)
-            for _ in 0..<6 {
-                XCTAssertEqual(worldAdvance(handle, 600), 1)
-                XCTAssertEqual(box.world.deadlockedTrains(), [], region)
-                XCTAssertTrue(box.world.trains.allSatisfy { $0.position != nil }, "a train off the track in \(region)")
-                for train in box.world.trains where start[train.id] != train.position { moved.insert(train.id) }
+        ]
+        // Decision 2541: the two maps' hours side by side.
+        let hours = try Self.sideBySide(maps.count) { try Self.hour(in: maps[$0].region, of: maps[$0].keys) }
+        for ((region, keys), hour) in zip(maps, hours) {
+            XCTAssertEqual(hour.bought.count, keys.count, region)
+            for (key, status) in zip(keys, hour.bought) { XCTAssertEqual(status, 0, key) }
+            XCTAssertEqual(hour.steps.count, 6, region)
+            for step in hour.steps {
+                XCTAssertEqual(step.advanced, 1)
+                XCTAssertEqual(step.deadlocked, [], region)
+                XCTAssertTrue(step.isOnTrack, "a train off the track in \(region)")
             }
-            XCTAssertEqual(worldSeconds(handle) - began, 3_600)
-            XCTAssertFalse(box.world.passengers.isEmpty, "nobody rides in \(region)")
-            for (line, key) in zip(box.world.lines, keys) {
-                XCTAssertFalse(moved.isDisjoint(with: line.assignedTrains), "\(key) stands still")
+            XCTAssertEqual(hour.seconds, 3_600)
+            XCTAssertFalse(hour.world.passengers.isEmpty, "nobody rides in \(region)")
+            for (line, key) in zip(hour.world.lines, keys) {
+                XCTAssertFalse(hour.moved.isDisjoint(with: line.assignedTrains), "\(key) stands still")
             }
         }
+    }
+
+    /// An hour of a map's lines, ten minutes at a time, for the test to judge.
+    private struct Hour {
+        var bought: [Int32] = []
+        var steps: [(advanced: Int32, deadlocked: [TrainID], isOnTrack: Bool)] = []
+        var moved: Set<TrainID> = []
+        var seconds: Int64 = 0
+        /// The world at its end.
+        var world: GameWorld
+    }
+
+    private nonisolated static func hour(in region: String, of keys: [String]) throws -> Hour {
+        let handle = try create(region, 0)
+        defer { worldFree(handle) }
+        let box = try XCTUnwrap(WorldBox.from(handle))
+        var hour = Hour(world: box.world)
+        hour.bought = keys.map { key in key.withCString { worldBuyLine(handle, $0, nil, nil) } }
+        let start = Dictionary(uniqueKeysWithValues: box.world.trains.map { ($0.id, $0.position) })
+        let began = worldSeconds(handle)
+        for _ in 0..<6 {
+            let advanced = worldAdvance(handle, 600)
+            hour.steps.append((advanced, box.world.deadlockedTrains(), box.world.trains.allSatisfy { $0.position != nil }))
+            for train in box.world.trains where start[train.id] != train.position { hour.moved.insert(train.id) }
+        }
+        hour.seconds = worldSeconds(handle) - began
+        hour.world = box.world
+        return hour
     }
 
     /// Every line bought in the other order: each on its own gauge or beam, keeping left, with the trams' and the
     /// Shinkansen's own top speeds, and a ring where the real one is.
     func testJapansTrackIsTheRealLinesInTheOtherOrder() throws {
-        for (region, specs) in [("kansai", kansaiLineCatalog), ("kyushu", kyushuLineCatalog)] {
-            let handle = try create(region, 0)
-            defer { worldFree(handle) }
-            let box = try XCTUnwrap(WorldBox.from(handle))
-            for spec in specs.reversed() {
-                let before = Set(box.world.network.edges.map(\.id))
-                XCTAssertEqual(spec.key.withCString { worldBuyLine(handle, $0, nil, nil) }, 0, spec.key)
-                let laid = box.world.network.edges.filter { !before.contains($0.id) }
+        let maps: [(region: String, specs: [CatalogLineSpec])] = [("kansai", kansaiLineCatalog.reversed()), ("kyushu", kyushuLineCatalog.reversed())]
+        // Decision 2541: the two maps' lines bought side by side.
+        let bought = try Self.sideBySide(maps.count) { try Self.laid(in: maps[$0].region, maps[$0].specs.map(\.key)) }
+        for ((region, specs), laidLines) in zip(maps, bought) {
+            XCTAssertEqual(laidLines.count, specs.count, region)
+            for (spec, purchase) in zip(specs, laidLines) {
+                XCTAssertEqual(purchase.status, 0, spec.key)
+                let laid = purchase.laid
                 XCTAssertFalse(laid.isEmpty, spec.key)
                 let isMonorail = spec.key == "kitakyushumonorail:KM"
                 XCTAssertTrue(laid.allSatisfy { $0.system == (isMonorail ? .straddle : .conventional) }, spec.key)
                 if let gauge = TrackGauge.ofRealLine(spec.key) { XCTAssertTrue(laid.allSatisfy { $0.gauge == gauge }, spec.key) }
-                let line = try XCTUnwrap(box.world.lines.last, spec.key)
+                let line = try XCTUnwrap(purchase.line, spec.key)
                 XCTAssertEqual(line.isRing, spec.key == "jrwest:O", spec.key)
                 XCTAssertFalse(line.keepsRight, spec.key)
                 let system = String(spec.key.prefix { $0 != ":" })
@@ -355,11 +459,24 @@ final class OverseasLineCatalogTests: XCTestCase {
         }
     }
 
+    /// The lines `keys` bought one after the other in a free game: what each
+    /// purchase gave back, the track it laid and the world's last line then.
+    private nonisolated static func laid(in region: String, _ keys: [String]) throws -> [(status: Int32, laid: [TrackEdge], line: ServiceLine?)] {
+        let handle = try create(region, 0)
+        defer { worldFree(handle) }
+        let box = try XCTUnwrap(WorldBox.from(handle))
+        return keys.map { key in
+            let before = Set(box.world.network.edges.map(\.id))
+            let status = key.withCString { worldBuyLine(handle, $0, nil, nil) }
+            return (status, box.world.network.edges.filter { !before.contains($0.id) }, box.world.lines.last)
+        }
+    }
+
     /// In a managed game each line alone is within the money it starts
     /// with and costs what the catalog asks, and a line the company cannot pay for changes nothing.
     func testAManagedGameCanAffordEachLine() throws {
         for (region, specs) in [("hongKong", hongKongLineCatalog), ("rovaniemi", rovaniemiLineCatalog)] {
-            let handle = try create(region, 1)
+            let handle = try Self.create(region, 1)
             defer { worldFree(handle) }
             for entry in catalog(handle) { XCTAssertEqual(entry.fields[4] & 2, 2, entry.key) }
             let box = try XCTUnwrap(WorldBox.from(handle))
@@ -396,7 +513,7 @@ final class OverseasLineCatalogTests: XCTestCase {
                 "kagoshimatram:1", "kagoshimatram:2", "kitakyushumonorail:KM",
             ], ["kyushushinkansen:KS", "sanyoshinkansen:SY"] as Set<String>),
         ] {
-            let handle = try create(region, 1)
+            let handle = try Self.create(region, 1)
             defer { worldFree(handle) }
             let box = try XCTUnwrap(WorldBox.from(handle))
             let offers = catalog(handle)
@@ -427,7 +544,7 @@ final class OverseasLineCatalogTests: XCTestCase {
             ("rovaniemi", ["vr:KJA", "vr:MUL"]),
         ]
         for (region, keys) in expected {
-            let handle = try create(region, 1)
+            let handle = try Self.create(region, 1)
             defer { worldFree(handle) }
             XCTAssertEqual(catalog(handle).map(\.key), keys, region)
         }
