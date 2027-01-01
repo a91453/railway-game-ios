@@ -108,8 +108,8 @@ final class Map3DPackedMeshTests: XCTestCase {
         XCTAssertEqual(welded.gpuBytes, 3 * 32 + 90_000 * 2)
     }
 
-    /// What the renderer makes a scene mesh's buffers of is this at 24
-    /// bytes a vertex (decision 2302, ``Map3DCompactMesh``), and this as it
+    /// What the renderer makes a scene mesh's buffers of is this at 20
+    /// bytes a vertex (decision 2530, ``Map3DCompactMesh``), and this as it
     /// is for a mesh drawn as instances, so what the budget counts is what
     /// the GPU holds.
     func testTheRendererSendsIt() throws {
