@@ -47,10 +47,9 @@ class GameLauncherEngineTest {
         val bytes = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/GameLauncher.swift").readBytes()
         val bare = bytes.decodeToString().replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
         // iOS's decision 2322 made the launcher keep the railway passport too; Android's is kept by
-        // PassportDesk (decision 2323), so the file before that and since are both the one this matches.
+        // PassportDesk (decision 2323). Since decision 2552 both take a map as its game begins.
         val locks = listOf(
-            "af07c2278c8882439ce9d02a3b2a9961e775eb3aab71e277425e4b0314c7b4fc" to "1a41b3b30398d86b19187485b226fb4906e9b312a1fa5c6dbfdff65d4564846a",
-            "8c86376f8a3c8e8ffdb46ade8bf9652f96a73842f87fcfb38cf92d58648a1aaa" to "a06365d56bb7aa0d958ebec5a8d02bd5cc025b84738786166f94f7cfdc23a763",
+            "b3dc142f928b5e0b7bb5636182b1cc4342eb323c7eb78be8cd31b102becde423" to "9626fffc5fc27f3fb7d698ce1e347ab8e5a3c7b42a689094c97715e5f7d21a1e",
         )
         val lock = sha(bytes) to sha(bare.encodeToByteArray())
         assertTrue("GameLauncher.swift changed: $lock", lock in locks)
@@ -717,7 +716,7 @@ class GameLauncherEngineTest {
         val g = launcher()
         val region = AppStoreIAPRegion.entries.first()
         var claim: Claim = Claim.StorageUnavailable("full")
-        g.paywall = GameLauncherEngine.Paywall({ region }, { false }, setOf(region), { claim }, { "t" }, { "ok" }, "body", "no")
+        g.paywall = GameLauncherEngine.Paywall({ region }, { false }, setOf(region), { claim }, { "t" }, { "ok" }, "body", "no", status = { "status" })
         g.install(RealWorldData(awaited = listOf(Place(OverseasMap.KANSAI) { false })))
         val builder = Builder()
         g.isExpansion = { true }
@@ -726,10 +725,55 @@ class GameLauncherEngineTest {
         assertNull(g.pendingUnlock)
         claim = Claim.Blocked
         assertFalse(g.startNewGame(builder, anchor))
-        assertEquals(region, g.pendingUnlock)
+        assertEquals("status", g.message!!.text)
+        assertNull(g.pendingUnlock)
+        assertNull(g.session)
         assertNull(g.preferences.freeMap)
         claim = Claim.Claimed("taiwan")
         assertTrue(g.startNewGame(builder, anchor))
+        assertEquals("taiwan", g.preferences.freeMap)
+    }
+
+    /** Decision 2552: the free region is claimed as the game begins, never while its map is built. */
+    @Test fun aLoadingStoppedClaimsNothing() {
+        val g = launcher()
+        val region = AppStoreIAPRegion.entries.first()
+        var claims = 0
+        var chosen = false
+        var unreadable: String? = null
+        g.paywall = GameLauncherEngine.Paywall(
+            { region }, { false }, setOf(region), { if (chosen) Claim.Blocked else Claim.Claimed("taiwan").also { claims++ } },
+            { "t" }, { "ok" }, "body", "no", { unreadable }, { "status" },
+        )
+        g.isExpansion = { true }
+        val builder = Builder()
+        assertTrue(g.openRealWorldGame(builder, anchor))
+        g.background.run()
+        g.cancelLoading()
+        g.drain()
+        assertNull(g.session)
+        assertEquals(0, claims)
+        assertNull(g.preferences.freeMap)
+        // Not known whether one was chosen: said before anything is built.
+        unreadable = "full"
+        builder.calls.clear()
+        assertFalse(g.openRealWorldGame(builder, anchor))
+        assertEquals("full", g.message!!.text)
+        assertTrue(builder.calls.isEmpty())
+        unreadable = null
+        // Closed while it was built: no game, and it is said.
+        assertTrue(g.openRealWorldGame(builder, anchor))
+        chosen = true
+        g.drain()
+        assertNull(g.session)
+        assertNull(g.pendingUnlock)
+        assertEquals("status", g.message!!.text)
+        assertNull(g.preferences.freeMap)
+        chosen = false
+        assertTrue(g.openRealWorldGame(builder, anchor))
+        g.drain()
+        assertNotNull(g.session)
+        assertEquals(1, claims)
         assertEquals("taiwan", g.preferences.freeMap)
     }
 

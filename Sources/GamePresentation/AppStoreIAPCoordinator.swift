@@ -1252,6 +1252,18 @@ public final class AppStoreIAPCoordinator {
 
     // MARK: Free starter
 
+    /// Decision 2552: whether it is known if a free region was already chosen,
+    /// for a caller that asks before it claims. Claims and writes nothing; a
+    /// Keychain read that failed at launch is tried again, as a claim does.
+    public func canReadStarterRegion() -> Bool {
+        guard isPaywallActive, freeMapReadFailed else { return true }
+        retryFailedReads()
+        guard !freeMapReadFailed else { return false }
+        updateStorageHealth()
+        publish()
+        return true
+    }
+
     /// The one free region. The engine decides (already owned, refunded
     /// region, already chosen); an allowed claim is written to the Keychain
     /// and returned for the app's own preference. No store call, no charge.
