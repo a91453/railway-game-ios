@@ -68,10 +68,16 @@ class Map3DFarGroundEngineTest {
         assertEquals(ElevatedRoadScenes.constant(detail, "ranks").toInt(), Far.RANKS)
         assertEquals(ElevatedRoadScenes.constant(detail, "from").toFloat(), Far.FROM, 0f)
         assertEquals(ElevatedRoadScenes.constant(detail, "slope").toFloat(), Far.SLOPE, 0f)
+        assertEquals(ElevatedRoadScenes.constant(detail, "atFrom").toFloat(), Far.AT_FROM, 0f)
+        assertEquals(ElevatedRoadScenes.constant(detail, "most").toFloat(), Far.MOST, 0f)
+        assertEquals(ElevatedRoadScenes.constant(detail, "first").toInt(), Far.FIRST)
         assertEquals(ElevatedRoadScenes.constant(detail, "margin").toFloat(), Far.MARGIN, 0f)
         val bare = detail.replace(Regex("\\s+"), "")
-        assertTrue(bare.contains("(from+sizes[level-1]/slope)/margin>=Map3DCamera.leanGoneFrom}??always"))
-        assertTrue(bare.contains("min(max(was,level(distance:distance/margin)),level(distance:distance*margin))"))
+        assertTrue(bare.contains("{from+(sizes[rank]-atFrom)/slope}"))
+        assertTrue(bare.contains("end(of:level-1)/margin>=Map3DCamera.leanGoneFrom}??always"))
+        assertTrue(bare.contains("distance>from?min(most,atFrom+(distance-from)*slope):0"))
+        assertTrue(bare.contains("guarddistance>fromelse{return0}letsize=smallest(distance:distance)returnmax(first,sizes.firstIndex{$0*1.000_01>=size}??always)"))
+        assertTrue(bare.contains("guarddistance>fromelse{return0}returnmax(first,min(max(was,level(distance:distance/margin)),level(distance:distance*margin)))"))
         assertTrue(bare.contains("size*1.414_213_5"))
         assertEquals(ElevatedRoadScenes.constant(ElevatedRoadScenes.swift("Map3DCamera.swift"), "leanGoneFrom").toFloat(), Map3DFollowEngine.Camera.LEAN_GONE_FROM, 0f)
     }
@@ -292,10 +298,12 @@ class Map3DFarGroundEngineTest {
     @Test
     fun noCameraNearerThan2400MetresDrawsTheGroundSimple() {
         assertEquals(3, Far.GROUND_SWAP_LEVEL)
-        assertEquals(2, Far.level(2_500f))
+        assertEquals(2, Far.level(2_450f))
         assertEquals("level 2 is held nearer than 2,400 m", 2, Far.level(2_380f, was = 2))
+        assertEquals(Far.FIRST, Far.level(2_001f))
+        for (was in 0 until Far.RANKS) assertEquals(0, Far.level(2_000f, was))
         assertEquals(0, Far.level(1_000f))
-        assertEquals(Far.RANKS - 1, Far.level(Float.MAX_VALUE))
+        assertEquals("from the farthest, things from 32 m", 10, Far.level(Float.MAX_VALUE))
         var level = 0
         var out: Int? = null
         var back: Int? = null
@@ -309,8 +317,8 @@ class Map3DFarGroundEngineTest {
             if (level < Far.GROUND_SWAP_LEVEL && back == null) back = distance
             if (distance < 2_400) assertTrue("$distance m", level < Far.GROUND_SWAP_LEVEL)
         }
-        assertEquals(2_703.0, checkNotNull(out).toDouble(), 2.0)
-        assertEquals(2_548.0, checkNotNull(back).toDouble(), 2.0)
+        assertEquals(2_560.0, checkNotNull(out).toDouble(), 2.0)
+        assertEquals(2_414.0, checkNotNull(back).toDouble(), 2.0)
         assertFalse("the two are apart", out == back)
     }
 

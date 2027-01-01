@@ -348,7 +348,7 @@ extension Map3DSceneBudgetTests {
         XCTAssertEqual(was, 0, "reached, the chunk draws everything")
         XCTAssertLessThanOrEqual(changes, Map3DFarDetail.always, "a class at a time, each once")
         // Resting at a step, a wobble of a hundredth either way changes nothing.
-        let resting = Map3DFarDetail.from + 16 / Map3DFarDetail.slope
+        let resting = Map3DFarDetail.end(of: 8)
         let held = Map3DFarDetail.level(distance: resting * 0.99, was: Map3DFarDetail.level(distance: resting * 0.99))
         for wobble in [Float(0.99), 1.01, 0.995, 1.012, 0.99] {
             XCTAssertEqual(Map3DFarDetail.level(distance: resting * wobble, was: held), held)
