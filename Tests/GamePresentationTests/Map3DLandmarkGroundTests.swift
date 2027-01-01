@@ -560,6 +560,9 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // floors, the real lines laid or not
         // (`Map3DDecision2519LandmarksTests`).
         "hk-landmark-murray-house", "hk-landmark-medical-museum", "hk-landmark-kowloon-walled-city-yamen",
+        // Decision 2528: the Lo Pan Temple on surveyed ground too, a level
+        // terrace on a hillside (`Map3DDecision2528LandmarksTests`).
+        "hk-landmark-lo-pan-temple",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
