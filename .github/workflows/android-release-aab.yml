@@ -16,7 +16,10 @@ name: Android release bundle
 # packs (five until decision 1983 added northern Taiwan's) and their landmark
 # anchor JSONs are generated in parallel in the pinned Swift Linux container
 # (never committed to git), verified, summarized in the job summary, and
-# uploaded as an artifact ready for Play Asset Delivery.
+# uploaded as an artifact ready for Play Asset Delivery. Decision 2551: with
+# parts_only on, only the two neutral jobs run (no secret, no brand, no
+# bundle); tools/release/android-aab-local.sh makes the signed bundle from
+# their artifacts on the owner's Mac, for this repository's are public.
 on:
   workflow_dispatch:
     inputs:
@@ -31,6 +34,11 @@ on:
         required: true
       require_signing:
         description: 'Fail unless the release key secrets are set'
+        type: boolean
+        required: false
+        default: false
+      parts_only:
+        description: 'Build only the neutral native libraries and 3D packs (skip branded/signed AAB upload on public repo)'
         type: boolean
         required: false
         default: false
@@ -147,6 +155,7 @@ jobs:
 
   bundle-release:
     name: Release AAB
+    if: ${{ !inputs.parts_only }}
     needs: [jnilibs, regional-3d-packs]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -192,8 +201,10 @@ jobs:
             exit 1
           fi
           echo "versionCode $VERSION_CODE, versionName $VERSION_NAME"
-      - name: Cache Gradle packages
-        uses: actions/cache@v6
+      # Decision 2551: restored, never saved. Gradle's build cache would hold the
+      # brand applied below, and pull requests can read what main saves.
+      - name: Restore Gradle packages
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
