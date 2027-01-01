@@ -355,6 +355,32 @@ class AndroidRealLineSourceTest {
         buy(world, "hanshin:HS", source)
     }
 
+    /** Decision 2549: whichever is bought first, the JR Kyoto and Kobe Lines have four tracks, and the special rapids run on the outer two. */
+    @Test fun theKyotoAndKobeLinesHaveFourTracks() {
+        for (order in listOf(listOf("jrwest:A"), listOf("hankyu:HK", "jrwest:A"), listOf("jrwest:O", "jrwest:A"))) {
+            val world = order.fold(kansai()) { world, id -> buy(world, id) }
+            val owned = world.acquisitions.single { it.realLine == "jrwest:A" }
+            val line = world.lines.single { it.id.rawValue == owned.line }
+            val (expresses, stopping) = line.runs.partition { it.lane == LineRunsEngine.RunLane.EXPRESS }
+            assertEquals("$order", listOf(150, 346), listOf(expresses.size, stopping.size))
+            val track = owned.track.orEmpty().toSet()
+            fun platforms(name: String) = world.stations.single { it.name == name && it.id in line.stops }.let { station ->
+                world.network.platforms.filter { it.station == station.id.rawValue && it.edge in track }
+            }
+            for (name in listOf("高槻", "新大阪", "大阪", "尼崎", "三之宮")) assertEquals("$order $name", 4, platforms(name).size)
+            for (name in listOf("桂川", "山崎", "摩耶")) assertEquals("$order $name", 2, platforms(name).size)
+            // Every leg of a special rapid ends at a platform no stopping train is sent to.
+            val (fast, others) = line.routePreferences.partition { it.lane == LineRunsEngine.RunLane.EXPRESS }
+            val legs = expresses.flatMap { it.calls.zipWithNext() }.toSet()
+            assertEquals("$order", legs, fast.map { it.from to it.to }.toSet())
+            val kept = fast.map { it.platform }.toSet()
+            assertTrue("$order", others.none { it.platform in kept || it.alternates.any(kept::contains) })
+            // All four tracks are at one height.
+            val height = platforms("高槻").map { requireNotNull(world.network.node(requireNotNull(world.network.edge(it.edge)).from)).position.z }
+            assertEquals("$order", 1, height.toSet().size)
+        }
+    }
+
     /** Decision 2459: whichever is bought first, Hankyu's tunnel is under the JR Kyoto Line at Oyamazaki. */
     @Test fun hankyuPassesUnderTheKyotoLineAtOyamazaki() {
         for (order in listOf(listOf("jrwest:A", "hankyu:HK"), listOf("hankyu:HK", "jrwest:A"))) {

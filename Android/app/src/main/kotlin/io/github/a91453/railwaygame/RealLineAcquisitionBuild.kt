@@ -296,7 +296,8 @@ internal object RealLineAcquisitionBuild {
                     if (turning.isNotEmpty() && turning.size < host.runs.size) Ops.removeLineRuns(world, host.id, turning).get()
                 }
             }
-            if (plan.ring != true && plan.pieces.any { it.lane != null }) {
+            val lanes = plan.pieces.mapNotNull { it.lane }.toSet()
+            if (plan.ring != true && LineRunsEngine.RunLane.LOCAL in lanes) {
                 val tracks = mutableMapOf<TrackEdgeID, Routes.Track>()
                 for ((piece, built) in plan.pieces.zip(edges)) {
                     val track = Routes.Track(piece.lane ?: continue, piece.up ?: continue)
@@ -313,7 +314,7 @@ internal object RealLineAcquisitionBuild {
             val kokura = plan.through?.takeIf { it.realLine == "kyushushinkansen:THROUGH" }?.let {
                 stations.lastIndex - (it.ownStops.firstOrNull() ?: 1)
             }
-            return Routes.forLine(
+            val own = Routes.forLine(
                 plan.realLine, platforms, stations.size, plan.ring == true, runs, joined, kokura,
                 env.corridorPlatforms(world, plan, stations),
                 if (plan.realLine != "jrwest:R") emptySet() else stations.indices.filter {
@@ -326,6 +327,12 @@ internal object RealLineAcquisitionBuild {
                 }
                 RealLineJoiningEngine.routesOnHosts(hosts, to, stations.reversed(), runs, world)
             }
+            if (lanes.isEmpty()) return own
+            // Decision 2549: a line with a pair of fast tracks outside its own two names the legs of the trains on it beside the others'.
+            val fast = plan.pieces.zip(edges).filter { it.first.lane != null }
+            val tracks = fast.flatMap { (piece, built) -> built.map { it to (piece.up == true) } }.toMap()
+            val ends = fast.flatMap { (piece, _) -> listOfNotNull(piece.start, piece.end) }.map { it.piece }.filter { it != 0 }.flatMap { edges[it] }.toSet()
+            return QuadExpressPair.keepingOff(ends, own, platforms) + QuadExpressPair.expressLegs(runs, platforms, tracks, ends)
         }
 
         /** Decision 2416: [Routes.straightPastTheHost] for line [id] as it now stands. */

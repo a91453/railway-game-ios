@@ -475,6 +475,15 @@ internal object RealLineAcquisitionGeometry {
             return TrackPlan(shifted, ds, edges)
         }
 
+        /** Decision 2549: with an edge more, from [node] to its first node or, [atEnd], from its last to [node], which lies at [distance]. */
+        fun reaching(node: Node, distance: Double, atEnd: Boolean): TrackPlan {
+            val (from, to) = if (atEnd) nodes.last() to node else node to nodes.first()
+            val handle = (to.point.vector - from.point.vector).length / 3
+            val edge = listOf(curve(from, to, handle, handle))
+            return if (atEnd) TrackPlan(nodes + node, distances + distance, curves + edge)
+            else TrackPlan(listOf(node) + nodes, listOf(distance) + distances, edge + curves)
+        }
+
         fun coordinates() = nodes.map { WorldCoordinate(it.point.x, it.point.y, it.height) }
         fun steep(grade: Double): List<GradeLimit> {
             val coordinates = coordinates()

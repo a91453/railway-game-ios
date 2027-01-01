@@ -289,7 +289,7 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("bfbea6f9dae544fe3879eb305dbd354464e577af22613d14bef0283ad07a1752", sha(source.readBytes()))
+        assertEquals("c31dc351399c243eed0c50365359ecea1826e049e3a7c6c2fd070be827765c03", sha(source.readBytes()))
     }
 
     /** Decision 2493: the MTR's stations laid as an island are iOS's, name for name, each as the map pack writes it. */

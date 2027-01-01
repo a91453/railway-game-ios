@@ -193,7 +193,7 @@ internal class AndroidRealLineSource(
         val name = RealLineAcquisitionText(language).name(line)
         val whole = Planning.Geography(
             stations = stations, shape = if (line.isRing) shape(key) else emptyList(),
-            timetable = Planning.Timetable(runs.calls(), runs.overnight, riders), name = name,
+            timetable = Planning.Timetable(runs.calls(), runs.overnight, riders, expressOvernight = runs.expressOvernight), name = name,
             trainName = { language.pick("$name Train $it", "${name}列車 $it", "$name ${it}列車") },
             demand = { AndroidRealLineEnvironment.CITY_DEMAND }, ground = { AndroidRealLineEnvironment.ground(world, it.plan).toDouble() },
             wet = { false }, traces = at.traces, color = drawn?.let { RealRailwayColours.of(it.system, it.key) },
