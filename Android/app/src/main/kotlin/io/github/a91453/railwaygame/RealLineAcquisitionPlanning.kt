@@ -546,8 +546,12 @@ internal object RealLineAcquisitionPlanning {
             Build.Stop(station.display, point.plan, existing?.id, geo.demand(point.plan))
         }
         val laysStations = !options.joining || line.id in setOf("hanshin:HSN", "kintetsu:A")
-        val (path, moved) = if (options.whereItStood || !laysStations || ring != null || zigzag != null) original to emptyList()
+        val (shared, moved) = if (options.whereItStood || !laysStations || ring != null || zigzag != null) original to emptyList()
             else Geometry.sharedEnds(original, layout, stops, world, options.besideThrough)
+        // Decision 2549: and its four tracks clear of another line's piers.
+        val path = quad?.let { QuadAside.DECLARED[it.line] }.orEmpty().fold(shared) { way, aside ->
+            aside.moved(way, frame.worldPosition(aside.latitude, aside.longitude))
+        }
         if (options.besideThrough && moved.none { it in 1 until stops.lastIndex }) return null
         val sections = if (line.id == "vr:KJA" && line.stops.toSet().containsAll(listOf("羅瓦涅米", "凱米耶爾維"))) {
             val short = Laying.End(path.nearest(frame.worldPosition(66.50644, 25.75578)).along, true)

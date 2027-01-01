@@ -54,6 +54,47 @@ extension QuadTrackSpec {
     }
 }
 
+/// Decision 2549: a stretch a line's four tracks stand to one side of its
+/// drawing, which is its double track's: where the two fast tracks outside
+/// that come onto another line's real place.
+struct QuadAside: Hashable, Sendable {
+    /// The middle of it, on the line.
+    let latitude: Double
+    let longitude: Double
+    /// How far to either side of that they stand so, and over how much
+    /// further they come back onto the drawing, in metres.
+    let half: Double
+    let ease: Double
+    /// How far off the drawing, in metres: positive on its right going up
+    /// the line, as a lane's (``RealLineLane``).
+    let offset: Double
+
+    /// By the line's id. Between Nishioji and Katsuragawa the Tokaido
+    /// Shinkansen's viaduct stands beside the JR Kyoto Line, its nearer track
+    /// 4.8 m from that line's nearest and its middle 7.2 m (OpenStreetMap,
+    /// 2026-12-30). On the drawing the fast track ran under it, 1.8 m from
+    /// its middle, with its piers on the rails; aside as far as this it is
+    /// 4.8 m off too, clear of them, and more than GameCore's 4 m between two
+    /// tracks, which on flat ground the two come near one level for.
+    static let declared: [String: [QuadAside]] = [
+        "jrwest:A": [QuadAside(latitude: 34.97815, longitude: 135.72610, half: 120, ease: 250, offset: 5.5)],
+    ]
+
+    /// `way`, the line's, moved aside here; the points it has elsewhere.
+    /// `middle` is where on the map the stretch's middle is.
+    func moved(_ way: WorldPath, middle: WorldVector) -> WorldPath {
+        let metre = RealLineAcquisition.metre, at = way.nearest(middle).along, reach = (half + ease) * metre
+        let low = max(0, at - reach), high = min(way.length, at + reach), count = max(2, Int(((high - low) / (5 * metre)).rounded()))
+        let aside = (0...count).map { step -> WorldVector in
+            let along = low + (high - low) * Double(step) / Double(count)
+            let t = min(1, max(0, (reach - abs(along - at)) / (ease * metre)))
+            return way.point(at: along) + way.tangent(at: along).normal * (offset * metre * t * t * (3 - 2 * t))
+        }
+        let ahead = zip(way.points, way.distances)
+        return WorldPath(ahead.filter { $0.1 < low }.map(\.0) + aside + ahead.filter { $0.1 > high }.map(\.0))
+    }
+}
+
 /// Where a line's two fast tracks lie along its way (decision 2549).
 struct QuadExpressPair: Sendable {
     /// A stretch a fast track stands further out on, `out` off the stopping

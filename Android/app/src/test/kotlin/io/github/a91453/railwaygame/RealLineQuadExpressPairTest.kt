@@ -19,7 +19,7 @@ class RealLineQuadExpressPairTest {
 
     @Test fun swiftSource() {
         val sha = MessageDigest.getInstance("SHA-256").digest(source.encodeToByteArray()).joinToString("") { "%02x".format(it) }
-        assertEquals("b653f691a2898eddb3cd460f815d82b182df35844ab9745d19f8ed608844304f", sha)
+        assertEquals("ef22822eafed56adea648d1154660a2b334b5d93312659ec49e9dbbd98c471fb", sha)
     }
 
     @Test fun theStationsAreIOSs() {
@@ -68,6 +68,22 @@ class RealLineQuadExpressPairTest {
         assertNull(pair.beside(nodes.map { it + METRE }, true))
         // No room for the last fast track outside the second.
         assertNull(pair(-10 * METRE))
+    }
+
+    /** Off the Shinkansen's piers: iOS's place, as far aside at its middle, and back on the drawing past its ends. */
+    @Test fun aStretchStandsAside() {
+        val numbers = Regex("""QuadAside\(latitude: ([\d.]+), longitude: ([\d.]+), half: ([\d.]+), ease: ([\d.]+), offset: ([\d.]+)\)""")
+            .findAll(source.substringAfter("static let declared: [String: [QuadAside]]").substringBefore("\n    ]")).map { m -> m.groupValues.drop(1).map { it.toDouble() } }.toList()
+        assertEquals(setOf("jrwest:A"), QuadAside.DECLARED.keys)
+        assertEquals(numbers, QuadAside.DECLARED.getValue("jrwest:A").map { listOf(it.latitude, it.longitude, it.half, it.ease, it.offset) })
+        fun at(x: Double, y: Double) = CatalogWorldVector(x * METRE, y * METRE)
+        val way = RealLineAcquisitionGeometry.Path(listOf(0.0, 400.0, 900.0, 2_000.0, 3_000.0).map { at(it, 0.0) })
+        val moved = QuadAside(0.0, 0.0, 120.0, 250.0, 5.5).moved(way, at(1_500.0, 0.0))
+        for ((x, off) in listOf(0.0 to 0.0, 1_100.0 to 0.0, 1_255.0 to 2.75, 1_385.0 to 5.5, 1_500.0 to 5.5, 1_615.0 to 5.5, 1_745.0 to 2.75, 1_900.0 to 0.0, 3_000.0 to 0.0)) {
+            assertEquals("at $x m", 0.0, moved.nearest(at(x, off)).away / METRE, 0.05)
+        }
+        assertEquals(way.points.first(), moved.points.first())
+        assertEquals(way.points.last(), moved.points.last())
     }
 
     /** A Haruka bought while its lane was nearer stands where the fast tracks go. */

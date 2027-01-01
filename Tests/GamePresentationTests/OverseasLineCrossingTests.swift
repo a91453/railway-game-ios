@@ -87,6 +87,10 @@ final class OverseasLineCrossingTests: XCTestCase {
         .init(upper: "sanyoshinkansen:SYK", lower: "jrwest:A", latitude: 34.7340, longitude: 135.5020),
         .init(upper: "sanyoshinkansen:SYK", lower: "jrwest:HRK", latitude: 34.7339, longitude: 135.5016),
         .init(upper: "tokaidoshinkansen:TK", lower: "keihan:KH", latitude: 34.9854, longitude: 135.7695),
+        // Sannomiya to Motomachi: 1 over -4. In reality the two stand side by
+        // side here, Hanshin's tunnel some 10 m toward the sea; the game's
+        // JR line, on four tracks (decision 2549), stands partly over it.
+        .init(upper: "jrwest:A", lower: "hanshin:HS", latitude: 34.6905, longitude: 135.1885),
     ]
 
     /// Hankyu after JR's Kyoto Line on flat ground was laid over it at

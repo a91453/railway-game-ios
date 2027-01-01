@@ -5,6 +5,7 @@ import io.github.a91453.railwaygame.LineRunsEngine.LineRun
 import io.github.a91453.railwaygame.LineRunsEngine.RunLane
 import io.github.a91453.railwaygame.RealLineAcquisitionEngine.METRE
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /*
  * Decision 2549 (iOS `RealLineQuadExpressPair.swift` and the declaration in `RealLineQuadTrack.swift`): a real line's
@@ -59,6 +60,37 @@ internal data class QuadTrackSpec(val line: String, val from: String, val to: St
         )
         val DECLARED = listOf(KYOTO_KOBE)
         fun declared(line: String) = DECLARED.firstOrNull { it.line == line }
+    }
+}
+
+/**
+ * A stretch a line's four tracks stand [offset] metres to one side of its drawing (positive on its right going up the
+ * line), [half] metres either side of the place and back onto it over [ease] more: where the fast tracks outside come
+ * onto another line's real place (`QuadAside`).
+ */
+internal data class QuadAside(val latitude: Double, val longitude: Double, val half: Double, val ease: Double, val offset: Double) {
+    /** [way], the line's, moved aside here; the points it has elsewhere. [middle] is where on the map the stretch's middle is. */
+    fun moved(way: RealLineAcquisitionGeometry.Path, middle: CatalogWorldVector): RealLineAcquisitionGeometry.Path {
+        val at = way.nearest(middle).along
+        val reach = (half + ease) * METRE
+        val low = maxOf(0.0, at - reach)
+        val high = minOf(way.length, at + reach)
+        val count = maxOf(2, ((high - low) / (5 * METRE)).roundToInt())
+        val aside = (0..count).map { step ->
+            val along = low + (high - low) * step / count
+            val t = ((reach - abs(along - at)) / (ease * METRE)).coerceIn(0.0, 1.0)
+            val off = offset * METRE * t * t * (3 - 2 * t)
+            val on = way.point(along)
+            val ahead = way.tangent(along)
+            CatalogWorldVector(on.x - ahead.y * off, on.y + ahead.x * off)
+        }
+        val placed = way.points.zip(way.distances)
+        return RealLineAcquisitionGeometry.Path(placed.filter { it.second < low }.map { it.first } + aside + placed.filter { it.second > high }.map { it.first })
+    }
+
+    companion object {
+        /** By the line's id: between Nishioji and Katsuragawa, off the piers of the Tokaido Shinkansen beside the JR Kyoto Line. */
+        val DECLARED = mapOf("jrwest:A" to listOf(QuadAside(latitude = 34.97815, longitude = 135.72610, half = 120.0, ease = 250.0, offset = 5.5)))
     }
 }
 

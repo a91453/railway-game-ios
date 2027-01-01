@@ -586,7 +586,8 @@ class MapPackDownloadsEngineTest {
         }
         // Decision 2406: Hong Kong's three track files are 649 bytes longer (22,084,800 to 22,085,449); no other row moved.
         // Decision 2416: Kansai's timetables are 43,224 bytes shorter (66,441,685 to 66,398,461); no other row moved.
-        rows.check(38, "b91dd21bd47a892cc4b26f67ea09892f81d67dd45b4043431d2e87a03354d89a")
+        // Decision 2549: Kansai's timetables are 174,241 bytes longer with the special rapids (66,398,461 to 66,572,702: 67 MB, was 66); no other row moved.
+        rows.check(38, "0bc4003ca703111cca230bdad4cd88d88a1b186980ff609099ffec81759dcd65")
     }
 
     @Test

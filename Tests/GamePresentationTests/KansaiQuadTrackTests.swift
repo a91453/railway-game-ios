@@ -148,6 +148,65 @@ final class KansaiQuadTrackTests: XCTestCase {
         XCTAssertEqual(rails[0], 12.2, accuracy: 1)
     }
 
+    /// Between Nishioji and Katsuragawa the Tokaido Shinkansen's viaduct
+    /// stands beside the line. Its piers stood on the outer track's rails on
+    /// the real ground; on the flat one the line bought after it was laid on
+    /// two tracks, as there both climb to the bridge over the Katsura River
+    /// and the outer track came within GameCore's 4 m of it.
+    func testTheShinkansensPiersStandClearOfTheOuterTrack() throws {
+        for (flat, shinkansenFirst) in [(false, false), (true, true)] {
+            let what = flat ? "flat, after the Shinkansen" : "before the Shinkansen"
+            let session = try KansaiRailwaysTests.kansai(balance: Money(1_000_000_000_000), flat: flat, rules: .realistic)
+            let shinkansen = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK"]
+            for ids in shinkansenFirst ? [shinkansen, [Self.kobe]] : [[Self.kobe], shinkansen] { try TimetableCheckupAllBoughtTests.buyAsSold(ids, in: session) }
+            _ = try checkFourTracks(session.world, what)
+            let world = session.world, metre = RealLineAcquisition.metre, half = 320 * metre
+            let centre = try XCTUnwrap(RealWorldFrame(world: world)).worldPosition(latitude: 34.97830, longitude: 135.72640)
+            var rails: [SIMD3<Double>] = []
+            for edge in try XCTUnwrap(world.acquisition(of: Self.kobe)?.track) {
+                guard let geometry = world.trackGeometry(of: edge) else { continue }
+                for along in stride(from: Int64(0), through: geometry.length, by: 64) {
+                    let at = geometry.location(at: along).position, x = Double(at.x) - centre.x, y = Double(at.y) - centre.y
+                    if abs(x) < half * 1.2, abs(y) < half * 1.2 { rails.append(SIMD3(x, y, Double(at.z)) / metre) }
+                }
+            }
+            XCTAssertFalse(rails.isEmpty, what)
+            let snapshot = world.railwaySnapshot()
+            var builder = Map3DScene.Builder(originX: centre.x, originY: centre.y,
+                                             region: WorldRegion(minX: centre.x - half, minY: centre.y - half, maxX: centre.x + half, maxY: centre.y + half),
+                                             world: world, heights: session.heights)
+            builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+            builder.levelGround(under: snapshot)
+            builder.addGround()
+            _ = builder.addTrack(snapshot)
+            builder.addViaducts()
+            var beside = 0
+            for (foot, top) in zip(builder.state.elevated.piers, builder.state.elevated.pierTops) {
+                let under = rails.filter { $0.z < Double(top) - 1 }
+                let near = under.map { hypot($0.x - Double(foot.x), $0.y - Double(foot.z)) }.min() ?? .infinity
+                if near < 15 { beside += 1 }
+                // A train's half width and a wide pier's.
+                XCTAssertGreaterThan(near, 5, "\(what): a pier at \(foot.x), \(foot.z)")
+            }
+            XCTAssertGreaterThan(beside, 9, "\(what): the viaduct runs beside the line here")
+            XCTAssertTrue(builder.state.elevated.portals.isEmpty, "\(what): none has to stand astride it")
+        }
+    }
+
+    /// A stretch moved aside is so far off at its middle, back on the drawing
+    /// past its ends, and the same elsewhere.
+    func testAStretchMovedAside() {
+        let metre = RealLineAcquisition.metre
+        let way = WorldPath([0, 400, 900, 2_000, 3_000].map { WorldVector(x: $0 * metre, y: 0) })
+        let moved = QuadAside(latitude: 0, longitude: 0, half: 120, ease: 250, offset: 5.5).moved(way, middle: WorldVector(x: 1_500 * metre, y: 0))
+        for (x, off) in [(0.0, 0.0), (1_100, 0), (1_255, 2.75), (1_385, 5.5), (1_500, 5.5), (1_615, 5.5), (1_745, 2.75), (1_900, 0), (3_000, 0)] {
+            XCTAssertEqual(moved.nearest(WorldVector(x: x * metre, y: off * metre)).away / metre, 0, accuracy: 0.05, "at \(x) m")
+        }
+        XCTAssertEqual(moved.points.first, way.points.first)
+        XCTAssertEqual(moved.points.last, way.points.last)
+        XCTAssertLessThan(moved.length - way.length, metre / 2)
+    }
+
     /// Two nodes that come to one place are one: the fast track finds the
     /// line's own there, and asks for no other.
     func testANodeWorkedOutTwoWaysIsOne() throws {

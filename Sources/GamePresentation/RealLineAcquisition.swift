@@ -4355,7 +4355,10 @@ extension RealLineLaying {
         // turnout, the next leg out of the turnout the way the train came
         // (``folded(_:at:offset:ramp:)``). A single track only, on its own
         // way from end to end.
-        let unfolded = besideShared?.path ?? inItsLane
+        // Decision 2549: and its four tracks clear of another line's piers.
+        let unfolded = (quad.flatMap { QuadAside.declared[$0.line] } ?? []).reduce(besideShared?.path ?? inItsLane) { way, aside in
+            aside.moved(way, middle: WorldVector(frame.worldPosition(latitude: aside.latitude, longitude: aside.longitude)))
+        }
         let path: WorldPath
         let folds: [RealWorldDemo.TrackPlan.Fold]
         let foldedStops: [Int: Double]
