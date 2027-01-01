@@ -32,7 +32,9 @@ final class Map3DDecision2402LandmarksTests: XCTestCase {
     }
 
     private static let liu = Place(Map3DHKLiuManShekTong.registration, (22.510414645196473, 114.12410433779053), (3_982, 1_740), foot: 3.80, buried: 2.5, own: 3)
-    private static let temple = Place(Map3DTaipeiConfuciusTemple.registration, (25.072681548688468, 121.51650784314116), (5_984, 2_632), foot: 1.33, buried: 1.2, own: 18)
+    // One of its nineteen is the main hall of the Baoan Temple across the
+    // street, which that temple's own model stands for (decision 2524).
+    private static let temple = Place(Map3DTaipeiConfuciusTemple.registration, (25.072681548688468, 121.51650784314116), (5_984, 2_632), foot: 1.33, buried: 1.2, own: 19)
     private static let office = Place(Map3DHKOldDistrictOfficeNorth.registration, (22.44567939934062, 114.17065444213675), (4_492, 1_968), foot: 32.5, buried: 0.3, own: 1)
     private static let museum = Place(Map3DHKSamTungUk.registration, (22.371964989539315, 114.12026784802778), (5_462, 2_398), foot: 9.54, buried: 1, own: 6)
     private static let hongKong = [liu, office, museum]

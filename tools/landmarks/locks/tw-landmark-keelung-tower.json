@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-keelung-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-keelung-tower" : {
+      "hash" : "1c4a0ccdfa03a231",
+      "triangles" : 5496
+    },
+    "tw-landmark-keelung-tower-far" : {
+      "hash" : "0d2efa4037495549",
+      "triangles" : 2396
+    }
+  }
+}
