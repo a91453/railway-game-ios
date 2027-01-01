@@ -509,5 +509,6 @@ extension Map3DLandmarkRegistry {
         Map3DHKMedicalMuseum.registration,
         Map3DHKWalledCityYamen.registration,
         Map3DTaichungDiamondTower.registration,
+        Map3DHKLoPanTemple.registration,
     ]
 }
