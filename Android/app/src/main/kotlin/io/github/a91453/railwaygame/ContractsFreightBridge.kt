@@ -2,7 +2,8 @@ package io.github.a91453.railwaygame
 
 /*
  * Decision 2520: the world's rules, the government's contracts and freight
- * through `Sources/GameCoreC/ContractsFreightBridge.swift`.
+ * through `Sources/GameCoreC/ContractsFreightBridge.swift`. Decision 2527: the
+ * deeper economy's switch and a station's freight yard, too.
  *
  * Pure Kotlin, JVM-testable. GameCore decides everything: this reads its
  * snapshot into what [ContractsFreightPresenter] takes, asks it for one change
@@ -55,6 +56,8 @@ internal data class ContractsFreightState(
     val freight: FreightEngine.State?,
     val stations: List<ContractsFreightStation>,
     val lines: List<ContractsFreightLine>,
+    /** What a freight yard costs at this world's rules. */
+    val yardPrice: Money,
     val freightRevenueToday: Money,
     val exportRevenueToday: Money,
 ) {
@@ -98,6 +101,18 @@ internal data class ContractsFreightState(
     fun rulesRequest(rules: WorldRuleModifiers): ContractsFreightRequest? =
         if (rulesAreFixed) null else ContractsFreightRequest.SetRules(worldEpoch, this.rules, rules)
 
+    /** As on iOS: turned on only for a managed company, turned off anywhere but in a scenario. */
+    fun economyDepthRequest(enabled: Boolean): ContractsFreightRequest? {
+        val shown = economyDepth != null
+        if (enabled == shown || rulesAreFixed || (enabled && mode != EconomyMode.MANAGEMENT)) return null
+        return ContractsFreightRequest.SetEconomyDepth(worldEpoch, shown, enabled)
+    }
+
+    /** iOS's `economyDepthHoldsSomething`: what is lost when the deeper economy is turned off. */
+    val economyDepthHoldsSomething: Boolean
+        get() = economyDepth != null &&
+            (economyDepth.active.isNotEmpty() || economyDepth.owed > Money.ZERO || freight?.facilities.orEmpty().any { it.isExpress })
+
     /** Stays with both contracts in hand, so that GameCore's answer can say why not. */
     fun acceptRequest(contractId: Long): ContractsFreightRequest? =
         if (isOnOffer(contractId)) ContractsFreightRequest.Accept(worldEpoch, contractId) else null
@@ -114,6 +129,13 @@ internal data class ContractsFreightState(
         val shown = isExpress(stationId) ?: return null
         return ContractsFreightRequest.SetExpress(worldEpoch, stationId, shown, enabled)
     }
+
+    /** `null` without freight, and where there is a yard. */
+    fun buildYardRequest(stationId: Long): ContractsFreightRequest? =
+        if (freight == null || isExpress(stationId) != null) null else ContractsFreightRequest.BuildYard(worldEpoch, stationId, yardPrice)
+
+    fun removeYardRequest(stationId: Long): ContractsFreightRequest? =
+        if (isExpress(stationId) == null) null else ContractsFreightRequest.RemoveYard(worldEpoch, stationId)
 
     fun lineFreightRequest(lineId: Long, isFreight: Boolean): ContractsFreightRequest? {
         val line = line(lineId)?.takeIf { it.canSetFreight } ?: return null
@@ -177,6 +199,7 @@ internal data class ContractsFreightState(
                         )
                     }
                 },
+                yardPrice = Money.fromJson(world.value("yardPrice")),
                 freightRevenueToday = Money.fromJson(world.value("freightRevenueToday")),
                 exportRevenueToday = Money.fromJson(world.value("exportRevenueToday")),
             )
@@ -255,12 +278,19 @@ internal sealed interface ContractsFreightRequest {
 
     data class SetRules(override val worldEpoch: Long, val shown: WorldRuleModifiers, val rules: WorldRuleModifiers) : ContractsFreightRequest
 
+    data class SetEconomyDepth(override val worldEpoch: Long, val shown: Boolean, val enabled: Boolean) : ContractsFreightRequest
+
     data class Accept(override val worldEpoch: Long, val contractId: Long) : ContractsFreightRequest
 
     /** [shownInHand]: it was shown in hand, to be given up, rather than on offer, to be turned down. */
     data class Decline(override val worldEpoch: Long, val contractId: Long, val shownInHand: Boolean) : ContractsFreightRequest
 
     data class SetExpress(override val worldEpoch: Long, val stationId: Long, val shown: Boolean, val enabled: Boolean) : ContractsFreightRequest
+
+    /** [shownPrice]: what the button said it costs, so that no more is paid than was read. */
+    data class BuildYard(override val worldEpoch: Long, val stationId: Long, val shownPrice: Money) : ContractsFreightRequest
+
+    data class RemoveYard(override val worldEpoch: Long, val stationId: Long) : ContractsFreightRequest
 
     data class SetLineFreight(override val worldEpoch: Long, val lineId: Long, val shown: Boolean, val isFreight: Boolean) : ContractsFreightRequest
 }
@@ -269,11 +299,18 @@ internal sealed interface ContractsFreightRequest {
 internal enum class ContractsFreightAnswer(val status: Int) {
     DONE(GameCoreNative.STATUS_OK),
 
-    /** No such contract, line or yard any more. */
+    /** There is a yard already. */
+    ALREADY_THERE(GameCoreNative.STATUS_ALREADY_OWNED),
+    INSUFFICIENT_FUNDS(GameCoreNative.STATUS_INSUFFICIENT_FUNDS),
+
+    /** No such contract, line, station or yard any more. */
     GONE(GameCoreNative.STATUS_INVALID_TARGET),
 
     /** The rules are a scenario's own. */
     LOCKED(GameCoreNative.STATUS_LOCKED),
+
+    /** The deeper economy is a managed company's. */
+    NEEDS_MANAGEMENT(GameCoreNative.STATUS_NEEDS_MANAGEMENT),
     CONTRACTS_FULL(GameCoreNative.STATUS_CONTRACTS_FULL),
 
     /** The game has no deeper economy, or no freight. */
@@ -293,16 +330,22 @@ internal interface ContractsFreightCore {
 
     fun setRules(world: Long, rules: WorldRuleModifiers): ContractsFreightAnswer
 
+    fun setEconomyDepth(world: Long, enabled: Boolean): ContractsFreightAnswer
+
     fun accept(world: Long, contractId: Long): ContractsFreightAnswer
 
     fun decline(world: Long, contractId: Long): ContractsFreightAnswer
 
     fun setExpress(world: Long, stationId: Long, enabled: Boolean): ContractsFreightAnswer
 
+    fun buildYard(world: Long, stationId: Long): ContractsFreightAnswer
+
+    fun removeYard(world: Long, stationId: Long): ContractsFreightAnswer
+
     fun setLineFreight(world: Long, lineId: Long, isFreight: Boolean): ContractsFreightAnswer
 }
 
-/** The six functions themselves. */
+/** The functions themselves. */
 internal object ContractsFreightBridge : ContractsFreightCore {
     override fun state(world: Long, worldEpoch: Long): ContractsFreightState? =
         ContractsFreightState.parse(GameCoreNative.contractsFreightJson(world), worldEpoch)
@@ -320,6 +363,9 @@ internal object ContractsFreightBridge : ContractsFreightCore {
         ),
     )
 
+    override fun setEconomyDepth(world: Long, enabled: Boolean): ContractsFreightAnswer =
+        ContractsFreightAnswer.of(GameCoreNative.setEconomyDepth(world, enabled))
+
     override fun accept(world: Long, contractId: Long): ContractsFreightAnswer =
         ContractsFreightAnswer.of(GameCoreNative.acceptGovernmentContract(world, contractId))
 
@@ -328,6 +374,12 @@ internal object ContractsFreightBridge : ContractsFreightCore {
 
     override fun setExpress(world: Long, stationId: Long, enabled: Boolean): ContractsFreightAnswer =
         ContractsFreightAnswer.of(GameCoreNative.setStationFreightExpress(world, stationId, enabled))
+
+    override fun buildYard(world: Long, stationId: Long): ContractsFreightAnswer =
+        ContractsFreightAnswer.of(GameCoreNative.buildFreightFacility(world, stationId))
+
+    override fun removeYard(world: Long, stationId: Long): ContractsFreightAnswer =
+        ContractsFreightAnswer.of(GameCoreNative.removeFreightFacility(world, stationId))
 
     override fun setLineFreight(world: Long, lineId: Long, isFreight: Boolean): ContractsFreightAnswer =
         ContractsFreightAnswer.of(GameCoreNative.setLineFreight(world, lineId, isFreight))
@@ -342,7 +394,7 @@ internal class ContractsFreightDesk(private val core: ContractsFreightCore = Con
      * of another world than the open one ([worldEpoch]), whose contract, line
      * or station of that number is not the one shown, or when what it showed
      * has changed since: a second tap must not give up the contract the first
-     * one took, nor halve a yard's stock again.
+     * one took, halve a yard's stock again, nor pay for a second yard.
      */
     fun apply(world: Long, worldEpoch: Long, request: ContractsFreightRequest): ContractsFreightAnswer? {
         if (request.worldEpoch != worldEpoch) return null
@@ -350,6 +402,8 @@ internal class ContractsFreightDesk(private val core: ContractsFreightCore = Con
         return when (request) {
             is ContractsFreightRequest.SetRules ->
                 if (now.rules == request.shown) core.setRules(world, request.rules) else null
+            is ContractsFreightRequest.SetEconomyDepth ->
+                if ((now.economyDepth != null) == request.shown) core.setEconomyDepth(world, request.enabled) else null
             is ContractsFreightRequest.Accept ->
                 if (now.isOnOffer(request.contractId)) core.accept(world, request.contractId) else null
             is ContractsFreightRequest.Decline -> {
@@ -358,6 +412,10 @@ internal class ContractsFreightDesk(private val core: ContractsFreightCore = Con
             }
             is ContractsFreightRequest.SetExpress ->
                 if (now.isExpress(request.stationId) == request.shown) core.setExpress(world, request.stationId, request.enabled) else null
+            is ContractsFreightRequest.BuildYard ->
+                if (now.buildYardRequest(request.stationId) == request) core.buildYard(world, request.stationId) else null
+            is ContractsFreightRequest.RemoveYard ->
+                if (now.isExpress(request.stationId) != null) core.removeYard(world, request.stationId) else null
             is ContractsFreightRequest.SetLineFreight ->
                 if (now.line(request.lineId)?.isFreight == request.shown) core.setLineFreight(world, request.lineId, request.isFreight) else null
         }

@@ -1,7 +1,7 @@
 import Foundation
 @testable import GameCore
 import GameCoreC
-import GamePresentation
+@testable import GamePresentation
 import XCTest
 
 /// Decision 2520: the rules, contracts and freight told through the C
@@ -36,7 +36,7 @@ final class ContractsFreightBridgeTests: XCTestCase {
         let freight: FreightState?
         let stations: [Place]
         let lines: [Service]
-        let freightRevenueToday, exportRevenueToday: Money
+        let yardPrice, freightRevenueToday, exportRevenueToday: Money
     }
 
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -174,6 +174,7 @@ final class ContractsFreightBridgeTests: XCTestCase {
             let today = world.financeReport(.day).current
             XCTAssertEqual(told.freightRevenueToday, today.freightRevenue)
             XCTAssertEqual(told.exportRevenueToday, today.exportRevenue)
+            XCTAssertEqual(told.yardPrice, Freight.facilityCost)
         }
     }
 
@@ -209,6 +210,7 @@ final class ContractsFreightBridgeTests: XCTestCase {
         XCTAssertEqual(told.freight, try XCTUnwrap(world(handle).freight))
         XCTAssertEqual(told.freight?.facilities, [])
         XCTAssertTrue(told.lines.isEmpty && told.stations.isEmpty)
+        XCTAssertEqual(told.yardPrice, Freight.facilityCost)
     }
 
     /// Whole numbers only, a name with quotes kept whole, and the buffer convention.
@@ -348,6 +350,8 @@ final class ContractsFreightBridgeTests: XCTestCase {
             try assertRefused(handle, rgStatusInvalidTarget) { worldSetStationFreightExpress($0, id, 1) }
             try assertRefused(handle, rgStatusInvalidTarget) { worldSetLineFreight($0, id, 1) }
             try assertRefused(handle, rgStatusInvalidTarget) { worldSetLineFreight($0, id, 0) }
+            try assertRefused(handle, rgStatusInvalidTarget) { worldBuildFreightFacility($0, id) }
+            try assertRefused(handle, rgStatusInvalidTarget) { worldRemoveFreightFacility($0, id) }
         }
         // The result's contract is done with.
         try assertRefused(handle, rgStatusInvalidTarget) { worldDeclineGovernmentContract($0, 1) }
@@ -356,6 +360,9 @@ final class ContractsFreightBridgeTests: XCTestCase {
         XCTAssertEqual(worldDeclineGovernmentContract(nil, 1), rgStatusInvalidTarget)
         XCTAssertEqual(worldSetStationFreightExpress(nil, 1, 1), rgStatusInvalidTarget)
         XCTAssertEqual(worldSetLineFreight(nil, 1, 1), rgStatusInvalidTarget)
+        XCTAssertEqual(worldSetEconomyDepth(nil, 1), rgStatusInvalidTarget)
+        XCTAssertEqual(worldBuildFreightFacility(nil, 1), rgStatusInvalidTarget)
+        XCTAssertEqual(worldRemoveFreightFacility(nil, 1), rgStatusInvalidTarget)
     }
 
     /// Without the deeper economy, or without freight.
@@ -372,6 +379,8 @@ final class ContractsFreightBridgeTests: XCTestCase {
         XCTAssertTrue(try told(handle).lines.isEmpty)
         try assertRefused(handle, rgStatusNotEnabled) { worldSetLineFreight($0, 1, 1) }
         XCTAssertEqual(worldSetLineFreight(handle, 1, 0), rgStatusOk, "it is a passenger line already")
+        try assertRefused(handle, rgStatusNotEnabled) { worldBuildFreightFacility($0, 1) }
+        try assertRefused(handle, rgStatusNotEnabled) { worldRemoveFreightFacility($0, 1) }
     }
 
     // MARK: - Freight
@@ -404,6 +413,141 @@ final class ContractsFreightBridgeTests: XCTestCase {
         try assertDone(handle, { worldSetLineFreight($0, Int64(bare.rawValue), 1) }) { try $0.setLineFreight(bare, to: true) }
         XCTAssertEqual(try told(handle).lines.filter(\.isFreight).map(\.id), [line, bare])
         try assertDone(handle, { worldSetLineFreight($0, Int64(bare.rawValue), 0) }) { try $0.setLineFreight(bare, to: false) }
+    }
+
+    // MARK: - The deeper economy and the yards (decision 2527)
+
+    func testTheDeeperEconomyIsTurnedOnAsIosTurnsItOn() throws {
+        // A new game: its contracts are drawn from its own seed.
+        let handle = try XCTUnwrap(worldCreateTaiwanNew(1))
+        defer { worldFree(handle) }
+        let world = try world(handle)
+        try assertDone(handle, { worldSetEconomyDepth($0, 1) }) {
+            $0.setEconomyDepth(true, seed: world.economyDepthSeed, regionMultiplier: world.economyDepthRegionMultiplier)
+        }
+        let told = try told(handle)
+        XCTAssertTrue(told.economyDepth)
+        XCTAssertEqual(told.contracts?.seed, world.economyDepthSeed)
+        XCTAssertEqual(told.contracts?.offers, [])
+        // Asked again, its contracts stay.
+        try assertRefused(handle, rgStatusOk) { worldSetEconomyDepth($0, 1) }
+        try assertDone(handle, { worldSetEconomyDepth($0, 0) }) { $0.setEconomyDepth(false) }
+        try assertRefused(handle, rgStatusOk) { worldSetEconomyDepth($0, 0) }
+    }
+
+    /// Each place the seed is read from, in iOS's order.
+    func testTheContractsSeedIsTheGamesOwn() throws {
+        let base = try fixture(Self.materials)
+        for (requests, events) in [(41 as UInt32?, 42 as UInt32?), (nil, 42), (nil, nil)] {
+            var world = base
+            world.setCityRequests(seed: requests)
+            world.setDemandEvents(seed: events)
+            let handle = try load(world)
+            XCTAssertEqual(worldSetEconomyDepth(handle, 1), rgStatusOk)
+            XCTAssertEqual(try told(handle).contracts?.seed, requests ?? events ?? 1)
+            XCTAssertEqual(try told(handle).contracts?.seed, world.economyDepthSeed)
+        }
+    }
+
+    /// Japan's lines cost several times the others', on every map the game
+    /// has, on one of the player's own, and on a blank one.
+    func testTheRegionsMultiplierIsIosOwn() throws {
+        func multiplier(_ world: GameWorld) throws -> Int64? {
+            let handle = try load(world)
+            XCTAssertEqual(worldSetEconomyDepth(handle, 1), rgStatusOk)
+            return try told(handle).contracts?.regionMultiplier
+        }
+        var seen: [Int64] = []
+        for region in NewWorldRegion.all {
+            let world = try XCTUnwrap(region.newWorld(management: true))
+            seen.append(world.economyDepthRegionMultiplier)
+            XCTAssertEqual(try multiplier(world), world.economyDepthRegionMultiplier, region.region.rawValue)
+        }
+        XCTAssertEqual(seen, [1, 1, 2, 2, 1])
+        let tokyo = try XCTUnwrap(GeoAnchor(latitude: 356_800_000, longitude: 1_397_600_000))
+        let seoul = try XCTUnwrap(GeoAnchor(latitude: 375_600_000, longitude: 1_269_900_000))
+        for (anchor, country) in [(tokyo, "JP"), (seoul, "KR"), (nil, "JP")] as [(GeoAnchor?, String)] {
+            var world = try fixture(Self.materials)
+            world.setGeoAnchor(anchor)
+            world.setDisruptions(Disruptions(level: .light, country: country, seed: 1))
+            XCTAssertEqual(try multiplier(world), world.economyDepthRegionMultiplier, country)
+        }
+    }
+
+    func testTurningTheDeeperEconomyOffEndsWhatItHeld() throws {
+        let handle = try load(fixture(Self.deeper))
+        try assertDone(handle, { worldSetEconomyDepth($0, 0) }) { $0.setEconomyDepth(false) }
+        let told = try told(handle)
+        XCTAssertNil(told.contracts)
+        XCTAssertEqual(told.freight?.facilities.map(\.isExpress), [false, false])
+        XCTAssertTrue(told.stations.allSatisfy { !$0.canSetExpress })
+        try assertRefused(handle, rgStatusNotEnabled) { worldSetStationFreightExpress($0, 1, 1) }
+    }
+
+    /// iOS's two refusals: a scenario's rules are its own, and the contracts
+    /// need a managed company; only turning them on does.
+    func testWhereTheDeeperEconomyCannotBeChanged() throws {
+        var world = try fixture(Self.deeper)
+        world.setEconomyMode(.free)
+        let free = try load(world)
+        try assertDone(free, { worldSetEconomyDepth($0, 0) }) { $0.setEconomyDepth(false) }
+        try assertRefused(free, rgStatusNeedsManagement) { worldSetEconomyDepth($0, 1) }
+
+        for name in [Self.deeper, Self.materials] {
+            var world = try fixture(name)
+            try world.startScenario(Scenario(id: "test", goals: [.dailyRiders(1_000_000)], goldDays: 100, silverDays: 200, deadlineDays: 300))
+            let handle = try load(world)
+            try assertRefused(handle, rgStatusLocked) { worldSetEconomyDepth($0, world.economyDepth ? 0 : 1) }
+        }
+    }
+
+    func testAYardIsBuiltAndTakenAway() throws {
+        var world = try fixture(Self.deeper)
+        let id = try world.buildStation(named: "Third", at: PlanPoint(x: 60_000, y: 60_000)).id
+        world.setRuleModifiers(WorldRuleModifiers(constructionCostMultiplierPermille: 1_500))
+        let handle = try load(world), raw = Int64(id.rawValue)
+        let price = try told(handle).yardPrice
+        XCTAssertEqual(price, Money(Freight.facilityCost.amount * 3 / 2), "at this world's rules")
+        try assertDone(handle, { worldBuildFreightFacility($0, raw) }) { try $0.buildFreightFacility(at: id) }
+        XCTAssertEqual(try self.world(handle).economy.balance, Money(world.economy.balance.amount - price.amount), "what was told is what is paid")
+        XCTAssertEqual(try told(handle).stations.map(\.id), [StationID(rawValue: 1), StationID(rawValue: 2), id])
+        // A second tap builds and pays nothing.
+        try assertRefused(handle, rgStatusAlreadyOwned) { worldBuildFreightFacility($0, raw) }
+        try assertDone(handle, { worldRemoveFreightFacility($0, raw) }) { try $0.removeFreightFacility(at: id) }
+        try assertRefused(handle, rgStatusInvalidTarget) { worldRemoveFreightFacility($0, raw) }
+        // What waited at a yard is lost with it.
+        try assertDone(handle, { worldRemoveFreightFacility($0, 1) }) { try $0.removeFreightFacility(at: StationID(rawValue: 1)) }
+        XCTAssertEqual(try told(handle).freight?.lost, 174)
+    }
+
+    func testAYardTheCompanyCannotPayForIsNotBuilt() throws {
+        var world = try fixture(Self.deeper)
+        try world.removeFreightFacility(at: StationID(rawValue: 2))
+        world.setUnlimitedFunds(false)
+        try world.economy.spend(Money(world.economy.balance.amount - Freight.facilityCost.amount + 1))
+        let handle = try load(world)
+        try assertRefused(handle, rgStatusInsufficientFunds) { worldBuildFreightFacility($0, 2) }
+        // Without the price, the same yard is built.
+        XCTAssertEqual(set(.sandbox, handle), rgStatusOk)
+        XCTAssertEqual(try told(handle).yardPrice, .zero)
+        try assertDone(handle, { worldBuildFreightFacility($0, 2) }) { try $0.buildFreightFacility(at: StationID(rawValue: 2)) }
+    }
+
+    /// From nothing, as a player of Android does it: a game with no yard, no
+    /// contracts and no freight line comes to have all three.
+    func testANewGameCanHaveAllOfIt() throws {
+        var world = try fixture(Self.materials)
+        world.setBuildingMaterials(false)
+        for id in world.freight!.facilities.map(\.station) { try world.removeFreightFacility(at: id) }
+        let line = try world.createLine(named: "New", stops: [StationID(rawValue: 1), StationID(rawValue: 2)]).id
+        let handle = try load(world)
+        XCTAssertFalse(try XCTUnwrap(told(handle).lines.last).canSetFreight, "no yard yet")
+        XCTAssertEqual(worldSetEconomyDepth(handle, 1), rgStatusOk)
+        XCTAssertEqual(worldBuildFreightFacility(handle, 1), rgStatusOk)
+        XCTAssertTrue(try XCTUnwrap(told(handle).lines.last).canSetFreight)
+        XCTAssertEqual(try told(handle).stations.map(\.canSetExpress), [true])
+        XCTAssertEqual(worldSetStationFreightExpress(handle, 1, 1), rgStatusOk)
+        XCTAssertEqual(worldSetLineFreight(handle, Int64(line.rawValue), 1), rgStatusOk)
     }
 
     // MARK: - Android

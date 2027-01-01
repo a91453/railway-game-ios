@@ -517,6 +517,9 @@ fun FinancePanelLeaf(
             }
         }
 
+        // Decision 2527: the government's contracts and the freight totals, once the game provides LocalContractsFreight.
+        ContractsAndFreightLeaf()
+
         if (financeWrite != null) {
             if (economyDetail != null) {
                 FinanceStatementsAndLedgerSection(detail = economyDetail)
@@ -1138,6 +1141,9 @@ private fun LineDetailContent(
 
             // Decision 2464: which train its trains look like, once the game provides LocalTrainAppearanceEditing.
             TrainAppearanceLeaf(line = line)
+
+            // Decision 2527: passengers or freight, once the game provides LocalContractsFreight.
+            LineFreightLeaf(line = line)
 
             // Decision 1862: what those controls give now, before anything else on the page.
             val liveLine = liveAdvisorTelemetry()?.lineCapacity
@@ -2075,6 +2081,9 @@ private fun StationDetailContent(
                 ActionFeedbackBanner(feedback = feedback, allowedKinds = COMMERCE_FEEDBACK_KINDS, onDismiss = onDismissFeedback)
             }
         }
+
+        // Decision 2527: the station's freight yard, once the game provides LocalContractsFreight.
+        StationFreightLeaf(stationId = detail.stationId, stationName = detail.name, economy = economy)
 
         // Facilities & Flow Summary
         Text(

@@ -495,6 +495,16 @@ int32_t rg_world_decline_government_contract(void *world, int64_t contract_id);
 int32_t rg_world_set_station_freight_express(void *world, int64_t station_id, int32_t enabled);
 // RG_STATUS_NOT_ENABLED without freight; RG_STATUS_TRAIN_ON_LINE while a train is assigned to it.
 int32_t rg_world_set_line_freight(void *world, int64_t line_id, int32_t is_freight);
+// Decision 2527. The deeper economy, which the contracts and express cargo need.
+// RG_STATUS_LOCKED in a scenario; RG_STATUS_NEEDS_MANAGEMENT to turn it on outside
+// management mode. Turned off, the contracts and what they are owed are gone.
+int32_t rg_world_set_economy_depth(void *world, int32_t enabled);
+// A station's freight yard, at the snapshot's `yardPrice`. RG_STATUS_NOT_ENABLED
+// without freight; RG_STATUS_ALREADY_OWNED where there is one;
+// RG_STATUS_INSUFFICIENT_FUNDS.
+int32_t rg_world_build_freight_facility(void *world, int64_t station_id);
+// What waits in the yard is lost, and nothing is paid back.
+int32_t rg_world_remove_freight_facility(void *world, int64_t station_id);
 
 #ifdef __cplusplus
 }

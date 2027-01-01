@@ -45,6 +45,7 @@ class WorldSwitchWritesTest {
         val looks = InMemoryTrainAppearancePreferenceStore()
         val appearances = TrainAppearanceDesk(Saves(), looks, { it() }, { it() })
         val cars = TrainCarsDesk(Saves(), { it() }, { it() })
+        val contracts = ContractsFreightDesk(Contracts())
 
         init {
             readBooks()
@@ -57,6 +58,7 @@ class WorldSwitchWritesTest {
             carsPerTrain = 4, defaultHeadwayMinutes = 6, worldEpoch = epoch,
         )
         val books: EconomyDetail get() = requireNotNull(economy.detail.value)
+        val contractsState: ContractsFreightState get() = requireNotNull(contracts.state(world, epoch))
         val plan: LineHeadwayPlan get() = requireNotNull(headways.snapshot.value.plan)
 
         private fun readBooks() {
@@ -75,6 +77,13 @@ class WorldSwitchWritesTest {
         fun money(from: Long, execute: (Long) -> FinanceWriteOutcome) = forWorld(from) { game ->
             if (execute(game.world).mutated) marked += game.world
             told += game.world
+        }
+
+        /** `GameSession.changeContractsFreight`. */
+        fun contracts(request: ContractsFreightRequest) = forWorld(request.worldEpoch) { game ->
+            val answer = game.contracts.apply(game.world, game.epoch, request)
+            if (answer == ContractsFreightAnswer.DONE) marked += game.world
+            if (answer != null) told += game.world
         }
 
         /** A command of the lines': GameCore's own function in the session, called on the world that is open. */
@@ -118,6 +127,20 @@ class WorldSwitchWritesTest {
             override fun clearEnd(world: Long, run: ManualDriveTakeOver): Double? = null
             override fun settle(world: Long, run: DrivenRun): ManualDriveSettleAnswer? = null.also { writes += world to "driven run" }
             override fun hud(world: Long, trainId: Long): DriverHudFacts? = null
+        }
+
+        /** Each world holds the same offer, contract, yards and lines, by the same numbers. */
+        private inner class Contracts : ContractsFreightCore {
+            private fun did(on: Long, what: String) = ContractsFreightAnswer.DONE.also { writes += on to what }
+            override fun state(world: Long, worldEpoch: Long) = ContractsFreightState.parse(ContractsFreightBridgeTest.DEEPER.toByteArray(), worldEpoch)
+            override fun setRules(world: Long, rules: WorldRuleModifiers) = did(world, "money rules")
+            override fun setEconomyDepth(world: Long, enabled: Boolean) = did(world, "deeper economy")
+            override fun accept(world: Long, contractId: Long) = did(world, "contract taken on")
+            override fun decline(world: Long, contractId: Long) = did(world, if (contractId == 3L) "contract turned down" else "contract given up")
+            override fun setExpress(world: Long, stationId: Long, enabled: Boolean) = did(world, "express cargo")
+            override fun buildYard(world: Long, stationId: Long) = did(world, "yard built")
+            override fun removeYard(world: Long, stationId: Long) = did(world, "yard removed")
+            override fun setLineFreight(world: Long, lineId: Long, isFreight: Boolean) = did(world, "line freight")
         }
 
         /** Writing the world out is the first thing a change that goes through its save does. */
@@ -168,6 +191,20 @@ class WorldSwitchWritesTest {
         money("term loan repaid") { world, books ->
             repayTermLoan(world, FinanceWritePresenter.presentTermLoans(books, null, null).contracts.first().repaymentSnapshot)
         }
+        fun contracts(name: String, press: ContractsFreightState.() -> ContractsFreightRequest?) = put(name) { game ->
+            val request = requireNotNull(game.contractsState.press())
+            val tap = { game.contracts(request) }
+            tap
+        }
+        contracts("money rules") { rulesRequest(WorldRuleModifiers.SANDBOX) }
+        contracts("deeper economy") { economyDepthRequest(false) }
+        contracts("contract taken on") { acceptRequest(3L) }
+        contracts("contract turned down") { declineRequest(3L) }
+        contracts("contract given up") { declineRequest(2L) }
+        contracts("express cargo") { expressRequest(1L, false) }
+        contracts("yard built") { buildYardRequest(9L) }
+        contracts("yard removed") { removeYardRequest(1L) }
+        contracts("line freight") { copy(lines = lines.map { it.copy(canSetFreight = true) }).lineFreightRequest(1L, false) }
         // These say nothing of their figures' world: the one on the screen as they are pressed is theirs.
         put("driven run") { game -> { game.forWorld { game.driving.settle(it.world, RUN) } } }
         put("train cars") { game -> { game.forWorld { game.cars.open(it.world, 7L) } } }
@@ -305,7 +342,7 @@ class WorldSwitchWritesTest {
         val natives = """GameCoreNative\.(?:set|line(?:Set|Add|Remove)|buy|build|upgrade|demolish|expand|borrow|repay|take|settle)\w*\("""
         val desks = """economyDesk\.(?:set|borrow|repay|take)\w*\(|headwayDesk\.apply\(|trainCarsDesk\.(?:open|press)\(|""" +
             """realLineDesk\.(?:offer|acquire)\(|trainAppearanceDesk\.(?:choose|restoreDefault)\(|manualDriveDesk\.settle\(|""" +
-            """commerceDesk\.apply\(|expansionDesk\.apply\("""
+            """commerceDesk\.apply\(|expansionDesk\.apply\(|contractsFreightDesk\.apply\("""
         val write = Regex("$natives|$desks")
         // How fast it runs is the session's, and which stations a landmark is drawn in place of is told anew for every land.
         val notTheGames = Regex("""GameCoreNative\.(?:setSpeed|setSuppressedStations)\(""")
@@ -318,7 +355,7 @@ class WorldSwitchWritesTest {
                 "offerRealLines", "acquireRealLines", "openTrainCars", "pressTrainCars", "setFares", "setDayPass", "borrowRevolvingLoan",
                 "repayRevolvingLoan", "takeTermLoan", "repayTermLoan", "chooseTrainAppearance", "settleDrivenRun", "buyCatalogLine",
                 "setLineOperating", "addTrainToLine", "removeTrainFromLine", "setLineHeadway", "setLinePeriodHeadway",
-                "changeStationCommerce", "expandStation",
+                "changeStationCommerce", "expandStation", "changeContractsFreight",
             ),
             writers.map { it.first }.toSet(),
         )
@@ -340,6 +377,7 @@ class WorldSwitchWritesTest {
             assertTrue(name, "enqueueForWorld(line.worldEpoch)" in function(name))
         }
         assertTrue("enqueueForWorld(change.worldEpoch)" in function("setLinePeriodHeadway"))
+        assertTrue("enqueueForWorld(request.worldEpoch)" in function("changeContractsFreight"))
         for (name in listOf("requestTermLoanOffers", "setFares", "setDayPass", "borrowRevolvingLoan", "repayRevolvingLoan", "takeTermLoan", "repayTermLoan")) {
             assertTrue(name, "worldEpoch: Long) {" in function(name) && "enqueueForWorld(worldEpoch)" in function(name))
         }

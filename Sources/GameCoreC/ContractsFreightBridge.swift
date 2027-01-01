@@ -10,10 +10,14 @@ import GameCore
 // beside them.
 //
 // The commands are GameCore's, run on a copy of the world that takes its
-// place only when all went well, so a refusal leaves every byte. The one check
-// made here is iOS's `GameWorld.worldRulesAreFixed`: GameCore itself would
-// change a scenario's rules. A tutorial or a lesson is the app's own to know,
-// not the world's, so the app refuses for those before it asks.
+// place only when all went well, so a refusal leaves every byte. The checks
+// made here are iOS's own (`GameWorld.worldRulesAreFixed`, and the deeper
+// economy's management mode): GameCore itself would change a scenario's rules. A
+// tutorial or a lesson is the app's own to know, not the world's, so the app
+// refuses for those before it asks.
+//
+// Decision 2527 adds what a new game is missing to have any of it: the deeper
+// economy's switch, and a station's freight yard built and taken away.
 
 /// Both contracts the company may hold are in hand: `GameError.cityRequestLimitReached`.
 public let rgStatusContractsFull: Int32 = 15
@@ -189,6 +193,8 @@ func contractsFreightJSON(_ world: GameWorld) -> String {
         ("freight", world.freight.map(json) ?? .null),
         ("stations", world.freight.map { stationsJSON(world, $0) } ?? .array([])),
         ("lines", world.freight.map { linesJSON(world, $0) } ?? .array([])),
+        // What a freight yard costs at this world's rules, as GameCore charges it.
+        ("yardPrice", json(world.ruleModifiers.constructionCost(Freight.facilityCost))),
         // Settled each hour, as the day's report is.
         ("freightRevenueToday", json(today.freightRevenue)),
         ("exportRevenueToday", json(today.exportRevenue)),
@@ -217,7 +223,9 @@ private func change(
         return switch error {
         case .cityRequestsNotEnabled, .freightNotEnabled: rgStatusNotEnabled
         case .cityRequestLimitReached: rgStatusContractsFull
-        case .unknownCityRequest, .noFreightFacility, .unknownLine: rgStatusInvalidTarget
+        case .unknownCityRequest, .noFreightFacility, .unknownLine, .unknownStation: rgStatusInvalidTarget
+        case .insufficientFunds: rgStatusInsufficientFunds
+        case .freightFacilityExists: rgStatusAlreadyOwned
         case .trainOnLine: rgStatusTrainOnLine
         default: rgStatusFailed
         }
@@ -250,6 +258,31 @@ public func worldSetRuleModifiers(
     // The lines for sale are quoted at what the world charges to build.
     box.cachedCatalogQuotes.removeAll(keepingCapacity: true)
     return change(box) { world throws(GameError) in world.setRuleModifiers(rules) }
+}
+
+/// iOS's `GameWorld.economyDepthRegionMultiplier`: 2 on a map of Japan, else 1.
+/// A map that is none of the game's regions is where its holidays are, which iOS
+/// gives a new game by the same borders this target does not have.
+private func economyDepthRegionMultiplier(_ world: GameWorld) -> Int64 {
+    let isJapan = RegionLocator.region(of: world)?.isJapanRegion ?? (world.geoAnchor != nil && world.disruptions?.country == "JP")
+    return isJapan ? 2 : 1
+}
+
+/// Turns the deeper economy on or off as iOS does, its contracts drawn from the
+/// game's own seed. `rgStatusLocked` in a scenario; `rgStatusNeedsManagement`
+/// when it would be turned on outside management mode. Turned off, the contracts
+/// and what they are owed are gone, and express yards send ordinary goods.
+@c(rg_world_set_economy_depth)
+public func worldSetEconomyDepth(_ handle: UnsafeMutableRawPointer?, _ enabled: Int32) -> Int32 {
+    guard let box = WorldBox.from(handle) else { return rgStatusInvalidTarget }
+    let world = box.world, enabled = enabled != 0
+    guard enabled != world.economyDepth else { return rgStatusOk }
+    guard world.scenario == nil else { return rgStatusLocked }
+    guard !enabled || world.accounts.mode == .management else { return rgStatusNeedsManagement }
+    box.cachedCatalogQuotes.removeAll(keepingCapacity: true)
+    let seed = world.cityRequests?.seed ?? world.demandEvents?.seed ?? 1
+    let multiplier = economyDepthRegionMultiplier(world)
+    return change(box) { world throws(GameError) in world.setEconomyDepth(enabled, seed: seed, regionMultiplier: multiplier) }
 }
 
 /// Takes on the government's contract `contractID`, on offer.
@@ -285,4 +318,19 @@ public func worldSetLineFreight(_ handle: UnsafeMutableRawPointer?, _ lineID: In
     return change(box) { $0.line(id: id)?.isFreight != $1.line(id: id)?.isFreight } _: { world throws(GameError) in
         try world.setLineFreight(id, to: isFreight != 0)
     }
+}
+
+/// Builds station `stationID` a freight yard at ``Freight/facilityCost`` by the
+/// world's rules. `rgStatusAlreadyOwned` where there is one.
+@c(rg_world_build_freight_facility)
+public func worldBuildFreightFacility(_ handle: UnsafeMutableRawPointer?, _ stationID: Int64) -> Int32 {
+    guard let box = WorldBox.from(handle), let raw = Int(exactly: stationID) else { return rgStatusInvalidTarget }
+    return change(box) { world throws(GameError) in try world.buildFreightFacility(at: StationID(rawValue: raw)) }
+}
+
+/// Takes station `stationID`'s freight yard away, with what waits there.
+@c(rg_world_remove_freight_facility)
+public func worldRemoveFreightFacility(_ handle: UnsafeMutableRawPointer?, _ stationID: Int64) -> Int32 {
+    guard let box = WorldBox.from(handle), let raw = Int(exactly: stationID) else { return rgStatusInvalidTarget }
+    return change(box) { world throws(GameError) in try world.removeFreightFacility(at: StationID(rawValue: raw)) }
 }

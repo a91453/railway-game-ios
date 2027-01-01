@@ -37,6 +37,10 @@ class ContractsFreightBridgeTest {
 
         override fun setRules(world: Long, rules: WorldRuleModifiers) = ask("rules $world $rules") { it.copy(rules = rules) }
 
+        override fun setEconomyDepth(world: Long, enabled: Boolean) = ask("depth $world $enabled") { state ->
+            state.copy(economyDepth = if (enabled) EconomyDepth(seed = 1u, regionMultiplier = 1L, startedDay = 4L) else null)
+        }
+
         override fun accept(world: Long, contractId: Long) = ask("accept $world $contractId") { state ->
             val depth = requireNotNull(state.economyDepth)
             state.copy(economyDepth = depth.copy(offer = null, active = depth.active + requireNotNull(depth.offer).copy(acceptedAt = state.second)))
@@ -50,6 +54,16 @@ class ContractsFreightBridgeTest {
         override fun setExpress(world: Long, stationId: Long, enabled: Boolean) = ask("express $world $stationId $enabled") { state ->
             val freight = requireNotNull(state.freight)
             state.copy(freight = freight.copy(facilities = freight.facilities.map { if (it.station == stationId) it.copy(isExpress = enabled) else it }))
+        }
+
+        override fun buildYard(world: Long, stationId: Long) = ask("build $world $stationId") { state ->
+            val freight = requireNotNull(state.freight)
+            state.copy(freight = freight.copy(facilities = freight.facilities + freight.facilities.first().copy(station = stationId, stock = 0L)))
+        }
+
+        override fun removeYard(world: Long, stationId: Long) = ask("remove $world $stationId") { state ->
+            val freight = requireNotNull(state.freight)
+            state.copy(freight = freight.copy(facilities = freight.facilities.filter { it.station != stationId }))
         }
 
         override fun setLineFreight(world: Long, lineId: Long, isFreight: Boolean) = ask("line $world $lineId $isFreight") { state ->
@@ -193,6 +207,7 @@ class ContractsFreightBridgeTest {
             DEEPER.replace("\"seed\":7", "\"seed\":-1"), DEEPER.replace("\"seed\":7", "\"seed\":4294967296"),
             DEEPER.replace("\"kind\":\"airportLink\"", "\"kind\":\"other\""), DEEPER.replace("\"stock\":174", "\"stock\":175"),
             DEEPER.replace("\"stock\":174", "\"stock\":-174"),
+            DEEPER.replace(",\"yardPrice\":15000000", ""),
         )
         for (json in bad) {
             assertFalse("the sample was changed", json == DEEPER)
@@ -221,15 +236,50 @@ class ContractsFreightBridgeTest {
         assertNull(state.lineFreightRequest(9, true))
         assertEquals(ContractsFreightRequest.SetRules(OPEN, state.rules, WorldRuleModifiers.SANDBOX), state.rulesRequest(WorldRuleModifiers.SANDBOX))
         assertNull("a scenario's", state.copy(rulesAreFixed = true).rulesRequest(WorldRuleModifiers.SANDBOX))
+        assertEquals(ContractsFreightRequest.BuildYard(OPEN, 9, Money(15_000_000)), state.buildYardRequest(9))
+        assertNull("there is one", state.buildYardRequest(1))
+        assertEquals(ContractsFreightRequest.RemoveYard(OPEN, 1), state.removeYardRequest(1))
+        assertNull("there is none", state.removeYardRequest(9))
+        assertNull("no freight", state.copy(freight = null).buildYardRequest(9))
+    }
+
+    /** iOS turns it on for a managed company only, and off anywhere but in a scenario. */
+    @Test
+    fun theDeeperEconomyIsPressedWhereIosLetsIt() {
+        val on = state()
+        val off = state(MATERIALS)
+        assertEquals(ContractsFreightRequest.SetEconomyDepth(OPEN, shown = true, enabled = false), on.economyDepthRequest(false))
+        assertEquals(ContractsFreightRequest.SetEconomyDepth(OPEN, shown = false, enabled = true), off.economyDepthRequest(true))
+        assertNull("it is on", on.economyDepthRequest(true))
+        assertNull("it is off", off.economyDepthRequest(false))
+        assertNull(off.copy(mode = EconomyMode.FREE).economyDepthRequest(true))
+        assertNotNull(on.copy(mode = EconomyMode.FREE).economyDepthRequest(false))
+        for (state in listOf(on, off)) assertNull(state.copy(rulesAreFixed = true).economyDepthRequest(state.economyDepth == null))
+    }
+
+    /** iOS's `economyDepthHoldsSomething`: each of the three things alone is asked about. */
+    @Test
+    fun turningItOffIsAskedAboutWhenSomethingIsLost() {
+        val state = state()
+        val freight = requireNotNull(state.freight)
+        val bare = state.copy(
+            economyDepth = requireNotNull(state.economyDepth).copy(active = emptyList(), owed = Money.ZERO),
+            freight = freight.copy(facilities = freight.facilities.map { it.copy(isExpress = false) }),
+        )
+        assertFalse("an offer alone is not held", bare.economyDepthHoldsSomething)
+        assertTrue(bare.copy(freight = freight).economyDepthHoldsSomething)
+        assertTrue(bare.copy(economyDepth = requireNotNull(bare.economyDepth).copy(owed = Money(1))).economyDepthHoldsSomething)
+        assertTrue(bare.copy(economyDepth = requireNotNull(bare.economyDepth).copy(active = state.economyDepth.active)).economyDepthHoldsSomething)
+        assertFalse(state(MATERIALS).economyDepthHoldsSomething)
     }
 
     /** Every kind of press, on lines with no train. */
     private fun every(state: ContractsFreightState): List<ContractsFreightRequest> {
         val free = state.copy(lines = state.lines.map { it.copy(canSetFreight = true) })
         return listOfNotNull(
-            free.rulesRequest(WorldRuleModifiers.SANDBOX), free.acceptRequest(3), free.declineRequest(3), free.declineRequest(2),
-            free.expressRequest(1, false), free.lineFreightRequest(1, false),
-        ).also { assertEquals(6, it.size) }
+            free.rulesRequest(WorldRuleModifiers.SANDBOX), free.economyDepthRequest(false), free.acceptRequest(3), free.declineRequest(3),
+            free.declineRequest(2), free.expressRequest(1, false), free.buildYardRequest(9), free.removeYardRequest(1), free.lineFreightRequest(1, false),
+        ).also { assertEquals(9 to 8, it.size to it.map { press -> press::class }.toSet().size) }
     }
 
     @Test
@@ -240,7 +290,10 @@ class ContractsFreightBridgeTest {
             core.asked.single()
         }
         assertEquals(
-            listOf("rules 42 ${WorldRuleModifiers.SANDBOX}", "accept 42 3", "decline 42 3", "decline 42 2", "express 42 1 false", "line 42 1 false"),
+            listOf(
+                "rules 42 ${WorldRuleModifiers.SANDBOX}", "depth 42 false", "accept 42 3", "decline 42 3", "decline 42 2",
+                "express 42 1 false", "build 42 9", "remove 42 1", "line 42 1 false",
+            ),
             asked,
         )
     }
@@ -281,6 +334,15 @@ class ContractsFreightBridgeTest {
         assertEquals(ContractsFreightAnswer.DONE, desk.apply(WORLD, OPEN, requireNotNull(fresh.declineRequest(3))))
     }
 
+    /** A yard is not paid for at a price the button did not say. */
+    @Test
+    fun aYardPricedAnewSinceIsNotBuilt() {
+        val request = requireNotNull(state().buildYardRequest(9))
+        val core = FakeCore(state().copy(yardPrice = Money(22_500_000)))
+        assertNull(ContractsFreightDesk(core).apply(WORLD, OPEN, request))
+        assertTrue(core.asked.isEmpty())
+    }
+
     @Test
     fun aRefusalIsToldAsGameCoreGaveIt() {
         for (answer in ContractsFreightAnswer.entries) {
@@ -307,7 +369,7 @@ class ContractsFreightBridgeTest {
         }
     }
 
-    private companion object {
+    internal companion object {
         const val WORLD = 42L
 
         /** The world the app has open: the third it opened. */
@@ -315,10 +377,10 @@ class ContractsFreightBridgeTest {
 
         /** `v131-economy-depth.json` with an airport link on offer. */
         const val DEEPER =
-            """{"contractAirports":[{"englishName":"Airport","id":1,"name":"機場"}],"contractLines":[{"days":[{"day":3,"profit":-15865300}],"id":1,"name":"Hill"},{"days":[{"day":3,"profit":-6128500}],"id":2,"name":"People"}],"contracts":{"active":[{"acceptedAt":172800,"airport":null,"earned":3064300,"id":2,"kind":"ruralBranch","line":2,"offeredDay":2,"progress":1,"reward":1800000000,"runsToday":31,"shortDays":0}],"capacity":2,"nextID":4,"offers":[{"acceptedAt":null,"airport":1,"earned":0,"id":3,"kind":"airportLink","line":null,"offeredDay":4,"progress":0,"reward":1500000000,"runsToday":0,"shortDays":0}],"owed":3064300,"paid":0,"punctualityPaid":500000,"regionMultiplier":2,"results":[{"contract":{"acceptedAt":600,"airport":null,"earned":0,"id":1,"kind":"lowEmission","line":1,"offeredDay":0,"progress":0,"reward":3000000000,"runsToday":0,"shortDays":0},"day":1,"succeeded":false}],"seed":7,"startedDay":3},"economyDepth":true,"exportRevenueToday":0,"freight":{"buildingMaterials":false,"delivered":8666,"exported":0,"exportedToday":0,"facilities":[{"express":true,"product":"goods","station":1,"stock":174},{"express":false,"product":"goods","station":2,"stock":0}],"lastShort":[],"loads":[{"groups":[{"kind":"goods","loadedHour":98,"origin":1,"tons":160}],"train":1}],"lost":0,"materials":[],"materialsLost":0,"materialsReceived":0,"materialsSupplied":0,"materialsUsed":0,"pendingExport":0,"pendingRevenue":0,"produced":9000,"spilled":0},"freightRevenueToday":4345600,"lines":[{"canSetFreight":false,"id":1,"isFreight":true,"name":"Hill","trainCount":1,"trains":[{"cars":4,"id":1}]},{"canSetFreight":false,"id":2,"isFreight":false,"name":"People","trainCount":1,"trains":[]}],"mode":"management","rules":{"constructionCostMultiplierPermille":1000,"maintenanceCostMultiplierPermille":1000,"misbuildRefundPermille":750,"misbuildRefundWindowSeconds":0,"noCosts":false,"noVehicleRetirement":false,"revenueMultiplierPermille":1000},"rulesAreFixed":false,"schema":1,"second":352860,"stations":[{"canSetExpress":true,"id":1,"name":"Low","supplyTonsPerDay":8000,"x":20000,"y":100000},{"canSetExpress":true,"id":2,"name":"High","supplyTonsPerDay":0,"x":100000,"y":100000}]}"""
+            """{"contractAirports":[{"englishName":"Airport","id":1,"name":"機場"}],"contractLines":[{"days":[{"day":3,"profit":-15865300}],"id":1,"name":"Hill"},{"days":[{"day":3,"profit":-6128500}],"id":2,"name":"People"}],"contracts":{"active":[{"acceptedAt":172800,"airport":null,"earned":3064300,"id":2,"kind":"ruralBranch","line":2,"offeredDay":2,"progress":1,"reward":1800000000,"runsToday":31,"shortDays":0}],"capacity":2,"nextID":4,"offers":[{"acceptedAt":null,"airport":1,"earned":0,"id":3,"kind":"airportLink","line":null,"offeredDay":4,"progress":0,"reward":1500000000,"runsToday":0,"shortDays":0}],"owed":3064300,"paid":0,"punctualityPaid":500000,"regionMultiplier":2,"results":[{"contract":{"acceptedAt":600,"airport":null,"earned":0,"id":1,"kind":"lowEmission","line":1,"offeredDay":0,"progress":0,"reward":3000000000,"runsToday":0,"shortDays":0},"day":1,"succeeded":false}],"seed":7,"startedDay":3},"economyDepth":true,"exportRevenueToday":0,"freight":{"buildingMaterials":false,"delivered":8666,"exported":0,"exportedToday":0,"facilities":[{"express":true,"product":"goods","station":1,"stock":174},{"express":false,"product":"goods","station":2,"stock":0}],"lastShort":[],"loads":[{"groups":[{"kind":"goods","loadedHour":98,"origin":1,"tons":160}],"train":1}],"lost":0,"materials":[],"materialsLost":0,"materialsReceived":0,"materialsSupplied":0,"materialsUsed":0,"pendingExport":0,"pendingRevenue":0,"produced":9000,"spilled":0},"freightRevenueToday":4345600,"lines":[{"canSetFreight":false,"id":1,"isFreight":true,"name":"Hill","trainCount":1,"trains":[{"cars":4,"id":1}]},{"canSetFreight":false,"id":2,"isFreight":false,"name":"People","trainCount":1,"trains":[]}],"mode":"management","rules":{"constructionCostMultiplierPermille":1000,"maintenanceCostMultiplierPermille":1000,"misbuildRefundPermille":750,"misbuildRefundWindowSeconds":0,"noCosts":false,"noVehicleRetirement":false,"revenueMultiplierPermille":1000},"rulesAreFixed":false,"schema":1,"second":352860,"stations":[{"canSetExpress":true,"id":1,"name":"Low","supplyTonsPerDay":8000,"x":20000,"y":100000},{"canSetExpress":true,"id":2,"name":"High","supplyTonsPerDay":0,"x":100000,"y":100000}],"yardPrice":15000000}"""
 
         /** `v127-freight-export.json`: building materials, and no deeper economy. */
         const val MATERIALS =
-            """{"contractAirports":[],"contractLines":[],"contracts":null,"economyDepth":false,"exportRevenueToday":9600000,"freight":{"buildingMaterials":true,"delivered":22228,"exported":1600,"exportedToday":800,"facilities":[{"express":false,"product":"materials","station":1,"stock":1680},{"express":false,"product":"materials","station":2,"stock":0}],"lastShort":[],"loads":[],"lost":0,"materials":[{"byTrain":4508,"station":1,"tons":4628},{"byTrain":5000,"station":2,"tons":5000}],"materialsLost":16640,"materialsReceived":24828,"materialsSupplied":1440,"materialsUsed":0,"pendingExport":0,"pendingRevenue":4305000,"produced":31141,"spilled":7233},"freightRevenueToday":105412400,"lines":[{"canSetFreight":false,"id":1,"isFreight":true,"name":"Goods","trainCount":1,"trains":[{"cars":4,"id":1}]}],"mode":"management","rules":{"constructionCostMultiplierPermille":1000,"maintenanceCostMultiplierPermille":1000,"misbuildRefundPermille":750,"misbuildRefundWindowSeconds":0,"noCosts":false,"noVehicleRetirement":false,"revenueMultiplierPermille":1000},"rulesAreFixed":false,"schema":1,"second":131400,"stations":[{"canSetExpress":false,"id":1,"name":"Inland","supplyTonsPerDay":20000,"x":400000,"y":100000},{"canSetExpress":false,"id":2,"name":"Edge","supplyTonsPerDay":200,"x":960000,"y":100000}]}"""
+            """{"contractAirports":[],"contractLines":[],"contracts":null,"economyDepth":false,"exportRevenueToday":9600000,"freight":{"buildingMaterials":true,"delivered":22228,"exported":1600,"exportedToday":800,"facilities":[{"express":false,"product":"materials","station":1,"stock":1680},{"express":false,"product":"materials","station":2,"stock":0}],"lastShort":[],"loads":[],"lost":0,"materials":[{"byTrain":4508,"station":1,"tons":4628},{"byTrain":5000,"station":2,"tons":5000}],"materialsLost":16640,"materialsReceived":24828,"materialsSupplied":1440,"materialsUsed":0,"pendingExport":0,"pendingRevenue":4305000,"produced":31141,"spilled":7233},"freightRevenueToday":105412400,"lines":[{"canSetFreight":false,"id":1,"isFreight":true,"name":"Goods","trainCount":1,"trains":[{"cars":4,"id":1}]}],"mode":"management","rules":{"constructionCostMultiplierPermille":1000,"maintenanceCostMultiplierPermille":1000,"misbuildRefundPermille":750,"misbuildRefundWindowSeconds":0,"noCosts":false,"noVehicleRetirement":false,"revenueMultiplierPermille":1000},"rulesAreFixed":false,"schema":1,"second":131400,"stations":[{"canSetExpress":false,"id":1,"name":"Inland","supplyTonsPerDay":20000,"x":400000,"y":100000},{"canSetExpress":false,"id":2,"name":"Edge","supplyTonsPerDay":200,"x":960000,"y":100000}],"yardPrice":15000000}"""
     }
 }
