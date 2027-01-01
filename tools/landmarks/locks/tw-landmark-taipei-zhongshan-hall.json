@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taipei-zhongshan-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taipei-zhongshan-hall" : {
+      "hash" : "f3187a0dda0c3a5e",
+      "triangles" : 5972
+    },
+    "tw-landmark-taipei-zhongshan-hall-far" : {
+      "hash" : "e1d13feae7685727",
+      "triangles" : 2610
+    }
+  }
+}

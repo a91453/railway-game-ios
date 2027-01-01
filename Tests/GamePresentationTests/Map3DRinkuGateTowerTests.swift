@@ -11,10 +11,117 @@ import XCTest
 /// (`Map3DLandmarkRegistryTests` holds its hashes, size and budgets.)
 final class Map3DRinkuGateTowerTests: XCTestCase {
     private static let landmark = Map3DRinkuGateTower.registration
+    private static let metre = Double(WorldCoordinate.unitsPerMetre)
     /// The studio's origin, from which it measured everything, and its
     /// datum there over the model's foot.
     private static let origin = (latitude: 34.41131, longitude: 135.29986)
     private static let datum: Float = 2
+    private static let jr = ["jrwest:R", "jrwest:S", "jrwest:HRK"]
+    private static let nankai = ["nankai:NK", "nankai:NKA"]
+
+    // MARK: - Shared purchases, parallel 3D checks, and teardown (decision 2542)
+
+    private typealias Crew = Map3DFarViewTests.Crew
+
+    private struct NearModelData: Sendable {
+        let points: [SIMD2<Float>]
+        let bodyHalf: (x: Float, y: Float)
+    }
+
+    private struct BoughtMeasurement: Sendable {
+        let order: [String]
+        let stands: Bool
+        let track: Float
+        let platform: Float
+        let bodyIsClear: Bool
+        let boxIsClear: Bool
+    }
+
+    private final class ShiftCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var shift: (east: Float, north: Float)?
+        private var testsRun = 0
+
+        func recordTestStart() -> Int {
+            lock.withLock {
+                testsRun += 1
+                return testsRun
+            }
+        }
+
+        func getTestsRun() -> Int { lock.withLock { testsRun } }
+
+        func getShift(_ make: () throws -> (east: Float, north: Float)) throws -> (east: Float, north: Float) {
+            if let existing = lock.withLock({ shift }) { return existing }
+            let computed = try make()
+            return lock.withLock {
+                if let existing = shift { return existing }
+                shift = computed
+                return computed
+            }
+        }
+
+        func clear() {
+            lock.withLock {
+                shift = nil
+                testsRun = 0
+            }
+        }
+    }
+
+    private static let shiftCache = ShiftCache()
+    @MainActor private static var boughtGames: KansaiBoughtGames?
+    @MainActor private static var activeCrew: Crew?
+    @MainActor private static var cachedNearData: NearModelData?
+
+    @MainActor
+    private static let opening = KansaiBoughtGames.Opening(balance: KansaiEveryLineTests.everyLine, rules: .realistic)
+    @MainActor
+    private static let jrPlan = KansaiBoughtGames.Plan.lines(jr, opening)
+    @MainActor
+    private static let nankaiPlan = KansaiBoughtGames.Plan.lines(nankai, opening)
+    @MainActor
+    private static let jrNankaiPlan = KansaiBoughtGames.Plan.lines(jr + nankai, opening)
+    @MainActor
+    private static let nankaiJrPlan = KansaiBoughtGames.Plan.lines(nankai + jr, opening)
+
+    @MainActor
+    private static func games() -> KansaiBoughtGames {
+        if let boughtGames { return boughtGames }
+        let made = KansaiBoughtGames([jrPlan, nankaiPlan, jrNankaiPlan, nankaiJrPlan])
+        boughtGames = made
+        return made
+    }
+
+    @MainActor
+    private static func nearData() -> NearModelData {
+        if let cachedNearData { return cachedNearData }
+        let near = landmark.model(full: true)
+        let data = NearModelData(
+            points: Array(Set(near.vertices.map { SIMD2($0.x, $0.y) })),
+            bodyHalf: Map3DHongKongLandmark.body(of: near)
+        )
+        cachedNearData = data
+        return data
+    }
+
+    override func setUp() {
+        super.setUp()
+        _ = Self.shiftCache.recordTestStart()
+    }
+
+    override class func tearDown() {
+        shiftCache.clear()
+        MainActor.assumeIsolated {
+            activeCrew?.end()
+            activeCrew = nil
+            boughtGames?.end()
+            boughtGames = nil
+            cachedNearData = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
 
     /// Every triangle kept, and each model within two centimetres of where
     /// the studio measured it, though it is registered 4.2 m from the
@@ -149,7 +256,10 @@ final class Map3DRinkuGateTowerTests: XCTestCase {
     /// it east and north reaches over them: without `body` it would go.)
     @MainActor
     func testItStandsBesideJRsAirportLines() throws {
-        let m = try Self.bought(["jrwest:R", "jrwest:S", "jrwest:HRK"])
+        let game = try Self.games().game(Self.jrPlan, ahead: Self.shiftCache.getTestsRun() > 1)
+        game.checkBought(Self.jr)
+        let m = try Self.measureBought(order: Self.jr, world: game.session.world, heights: game.session.heights, railways: game.session.railways, near: Self.nearData()) { false }
+        print("DECISION-2044 \(m.order): stands \(m.stands), the nearest track \(m.track) m, the nearest platform's edge \(m.platform) m or more away")
         XCTAssertTrue(m.stands)
         XCTAssertGreaterThan(m.track, 4, "the trains' room")
         XCTAssertLessThan(m.track, 60, "the lines beside it")
@@ -162,13 +272,33 @@ final class Map3DRinkuGateTowerTests: XCTestCase {
     /// tower stands beside them, no train through it.
     @MainActor
     func testItStandsBesideNankaisAirportLine() throws {
-        let jr = ["jrwest:R", "jrwest:S", "jrwest:HRK"], nankai = ["nankai:NK", "nankai:NKA"]
-        for order in [nankai, jr + nankai, nankai + jr] {
-            let m = try Self.bought(order)
-            XCTAssertTrue(m.stands, "\(order)")
-            XCTAssertTrue(m.bodyIsClear, "\(order)")
-            XCTAssertGreaterThan(m.track, 4, "\(order): the trains' room")
-            XCTAssertGreaterThan(m.platform, 1, "\(order)")
+        let entries: [(order: [String], plan: KansaiBoughtGames.Plan)] = [
+            (Self.nankai, Self.nankaiPlan),
+            (Self.jr + Self.nankai, Self.jrNankaiPlan),
+            (Self.nankai + Self.jr, Self.nankaiJrPlan),
+        ]
+        let games = try Self.games().games(entries.map(\.plan))
+        for (entry, game) in zip(entries, games) { game.checkBought(entry.order) }
+        let near = Self.nearData()
+        let crew = Crew()
+        Self.activeCrew = crew
+        defer {
+            crew.end()
+            if Self.activeCrew === crew { Self.activeCrew = nil }
+        }
+        let jobs = zip(entries, games).map { entry, game in
+            let world = game.session.world, heights = game.session.heights, railways = game.session.railways, order = entry.order
+            return crew.job { isCancelled in
+                try Self.measureBought(order: order, world: world, heights: heights, railways: railways, near: near, isCancelled: isCancelled)
+            }
+        }
+        for job in jobs {
+            let m = try job.get()
+            print("DECISION-2044 \(m.order): stands \(m.stands), the nearest track \(m.track) m, the nearest platform's edge \(m.platform) m or more away")
+            XCTAssertTrue(m.stands, "\(m.order)")
+            XCTAssertTrue(m.bodyIsClear, "\(m.order)")
+            XCTAssertGreaterThan(m.track, 4, "\(m.order): the trains' room")
+            XCTAssertGreaterThan(m.platform, 1, "\(m.order)")
         }
     }
 
@@ -193,11 +323,13 @@ final class Map3DRinkuGateTowerTests: XCTestCase {
     /// From the studio's origin to where it is registered, in the game's own
     /// metres.
     private static func shift() throws -> (east: Float, north: Float) {
-        let ground = try XCTUnwrap(Map3DPlacementAuditLandmarksTests.overseas["kansai"]).get()
-        let frame = try XCTUnwrap(RealWorldFrame(world: GameWorld.newOverseasGame(ground))), metre = Double(WorldCoordinate.unitsPerMetre)
-        let from = frame.worldPosition(latitude: origin.latitude, longitude: origin.longitude)
-        let to = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-        return (Float((to.x - from.x) / metre), Float(-(to.y - from.y) / metre))
+        try shiftCache.getShift {
+            let ground = try XCTUnwrap(Map3DPlacementAuditLandmarksTests.overseas["kansai"]).get()
+            let frame = try XCTUnwrap(RealWorldFrame(world: GameWorld.newOverseasGame(ground)))
+            let from = frame.worldPosition(latitude: origin.latitude, longitude: origin.longitude)
+            let to = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            return (Float((to.x - from.x) / metre), Float(-(to.y - from.y) / metre))
+        }
     }
 
     /// How many of `model`'s triangles the straight line from `a` to `b`
@@ -219,15 +351,40 @@ final class Map3DRinkuGateTowerTests: XCTestCase {
     /// The scene round it with `order` bought: whether it stands, how far
     /// its near model is from the nearest track and platform's edge
     /// (metres), and whether its body, and the box round it, are clear.
-    @MainActor
-    private static func bought(_ order: [String]) throws -> (stands: Bool, track: Float, platform: Float, bodyIsClear: Bool, boxIsClear: Bool) {
-        let session = try KansaiRailwaysTests.kansai(balance: KansaiEveryLineTests.everyLine, rules: .realistic)
-        _ = try SharedStationLayoutTests.buy(order, on: session)
-        let world = session.world, near = landmark.model(full: true)
-        let (builder, built) = try Map3DStationLandmarksTests.built(round: landmark, world: world, heights: session.heights, railways: session.railways)
-        let place = try XCTUnwrap(RealWorldFrame(world: world)).worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+    /// Runs ``Map3DStationLandmarksTests/built(round:world:heights:railways:reach:)``
+    /// step for step off the main actor.
+    private static func measureBought(
+        order: [String],
+        world: GameWorld,
+        heights: HeightGrid?,
+        railways: RealRailways?,
+        near: NearModelData,
+        isCancelled: () -> Bool
+    ) throws -> BoughtMeasurement {
+        func checkCancel() throws { if isCancelled() { throw CancellationError() } }
+        try checkCancel()
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+        let reach = 500 * metre
+        let region = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
+        var builder = Map3DScene.Builder(originX: place.x.rounded(), originY: place.y.rounded(), region: region, world: world, heights: heights)
+        let snapshot = world.railwaySnapshot()
+        builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+        builder.addGround(water: true)
+        try checkCancel()
+        _ = builder.addTrack(snapshot)
+        let realTrains = Map3DScene.realTrains(world: world, railways: railways, snapshot: snapshot, builder: &builder)
+        builder.state.realTrains.realTrackLines = realTrains?.shownLanes ?? []
+        builder.addPlatforms(snapshot, frame: frame)
+        builder.addViaducts()
+        try checkCancel()
+        let built = builder.addHongKongLandmarks(frame: frame, snapshot: snapshot)
+        try checkCancel()
+        _ = builder.addStations(snapshot, frame: frame, shops: false)
+        try checkCancel()
+
         let centre = builder.point(x: place.x, y: place.y, height: 0)
-        let points = Set(near.vertices.map { SIMD2($0.x, $0.y) }).map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) }
+        let points = near.points.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) }
         func nearest(_ line: [Map3DPoint]) -> Float {
             zip(line, line.dropFirst()).map { a, b in
                 points.map { Map3DScene.Builder.distance($0, Map3DPoint(a.x, 0, a.z), Map3DPoint(b.x, 0, b.z)) }.min() ?? .infinity
@@ -237,10 +394,16 @@ final class Map3DRinkuGateTowerTests: XCTestCase {
         let platform = builder.state.platforms.laidPlatforms.filter { $0.structure != .tunnel }
             .map { nearest($0.line) - abs($0.offset) - $0.width / 2 }.min() ?? .infinity
         let body = try XCTUnwrap(landmark.body).map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) }
-        let box = LandmarkMesh.corners(Map3DHongKongLandmark.body(of: near), origin: centre, rotation: 0)
+        let box = LandmarkMesh.corners(near.bodyHalf, origin: centre, rotation: 0)
         let stands = built.contains(landmark.id)
-        print("DECISION-2044 \(order): stands \(stands), the nearest track \(track) m, the nearest platform's edge \(platform) m or more away")
-        return (stands, track, platform, builder.isClearOfTrack(body), builder.isClearOfTrack(box))
+        return BoughtMeasurement(
+            order: order,
+            stands: stands,
+            track: track,
+            platform: platform,
+            bodyIsClear: builder.isClearOfTrack(body),
+            boxIsClear: builder.isClearOfTrack(box)
+        )
     }
 
     private static func triangles(_ builder: Map3DScene.Builder) -> Int {

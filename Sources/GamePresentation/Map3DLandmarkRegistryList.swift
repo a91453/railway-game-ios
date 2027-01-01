@@ -515,6 +515,11 @@ extension Map3DLandmarkRegistry {
         Map3DTaipeiGuestHouse.registration,
         Map3DSongshanCiyouTemple.registration,
         Map3DDalongdongBaoanTemple.registration,
+        Map3DControlYuan.registration,
+        Map3DTaipeiZhongshanHall.registration,
+        Map3DShilinResidence.registration,
+        Map3DTaipeiMOCA.registration,
+        Map3DExecutiveYuan.registration,
         Map3DJiudeMRTStation.registration,
         Map3DToujiacuoTRAStation.registration,
         Map3DNankunshenDaitianTemple.registration,
@@ -522,5 +527,10 @@ extension Map3DLandmarkRegistry {
         Map3DHKHelenaMay.registration,
         Map3DHKKingYinLei.registration,
         Map3DHKStMarysChurch.registration,
+        Map3DHKOldWanChaiPostOffice.registration,
+        Map3DHKHawParMansion.registration,
+        Map3DHKMuseumOfHistory.registration,
+        Map3DHKNorthKowloonMagistracy.registration,
+        Map3DHKOldYauMaTeiPoliceStation.registration,
     ]
 }

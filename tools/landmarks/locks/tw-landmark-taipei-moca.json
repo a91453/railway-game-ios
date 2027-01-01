@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taipei-moca: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taipei-moca" : {
+      "hash" : "94e5b17ef3456e1a",
+      "triangles" : 5996
+    },
+    "tw-landmark-taipei-moca-far" : {
+      "hash" : "fe8e76b922c14beb",
+      "triangles" : 2638
+    }
+  }
+}
