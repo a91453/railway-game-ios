@@ -1093,10 +1093,15 @@ struct RealLineDepotSite: Sendable {
     /// one more waits for another at once (docs/decisions/1985.md).
     /// Decision 2416: and Hineno's, whose line's timetable now starts and
     /// ends its trains at Hineno station: its real lead opens that way only.
+    /// Decision 2548: and the High Speed Rail's three, Wuri, Zuoying and the
+    /// Yanchao Main Workshop, which ``all`` has no place for, so it is laid
+    /// beside the line's own (docs/decisions/2548.md). Zuoying's and Yanchao's
+    /// go together: neither holds the line's southern sets without the other.
     static let boughtOnRealTracks: [RealLineDepotSite] = [
         ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
         neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks, tomiaiOnRealTracks,
         hinenoOnRealTracks,
+        thsrWuriOnRealTracks, thsrZuoyingOnRealTracks, thsrYanchaoOnRealTracks,
     ]
 
     /// Decision 1858: those of ``boughtOnRealTracks`` laid only where the
@@ -1109,9 +1114,9 @@ struct RealLineDepotSite: Sendable {
 
     /// The depots a purchase of the line whose runs are `line` lays: those
     /// of ``boughtOnRealTracks`` (`onRealTracks`, of ``onRealTracks``) in
-    /// place of their own in ``all``, plus any real-only depots declared in
-    /// ``onRealTracks`` when `onRealTracks` is enabled (decision 1798: THSR
-    /// Yanchao Main Workshop). Without the world's `blockSections`, those of
+    /// place of their own in ``all``, and after them those of them ``all`` has
+    /// no place for (decision 2548: the High Speed Rail's Yanchao Main
+    /// Workshop). Without the world's `blockSections`, those of
     /// ``onRealTracksWithBlockSectionsOnly`` stay their own unless
     /// `onRealTracks` asks for them. A depot added to a line bought before it had
     /// one (``RealLineDepotAddition``) is still ``sites(of:onRealTracks:)``'s:
@@ -1123,9 +1128,8 @@ struct RealLineDepotSite: Sendable {
         let base = all.filter { $0.line == line }.map { site in
             laid.first { $0.line == site.line && $0.chinese == site.chinese } ?? site
         }
-        guard onRealTracks else { return base }
         let existing = Set(base.map(\.chinese))
-        return base + Self.onRealTracks.filter { $0.line == line && !existing.contains($0.chinese) }
+        return base + laid.filter { $0.line == line && !existing.contains($0.chinese) }
     }
 
     /// The depots the line whose runs are `line` is bought with;
@@ -1187,6 +1191,14 @@ struct RealLineDepotSite: Sendable {
         // Decision 1601: the South-Link Line's, written out alike.
         case RealBranchLine.southLinkLine: language.text("Fangliao Sidings", "枋寮留置線")
         case RealBranchLine.pingtungLine: language.text("Chaozhou Depot", "潮州基地")
+        // Decision 2548: the High Speed Rail's four, written out alike.
+        case RealBranchLine.taiwanHighSpeedRail:
+            switch english {
+            case "Nangang Sidings": language.text("Nangang Sidings", "南港留置線")
+            case "Wuri Depot": language.text("Wuri Depot", "烏日基地")
+            case "Yanchao Main Workshop": language.text("Yanchao Main Workshop", "燕巢總機廠")
+            default: language.text("Zuoying Depot", "左營機廠")
+            }
         default: language.text(english, chinese)
         }
     }

@@ -182,10 +182,8 @@ extension RealLineDepotSite {
     ///
     /// Decision 1985: without ``thsrYanchaoOnRealTracks`` its 21 tracks and
     /// the station's do not hold the thirty, and the purchase falls back,
-    /// with no word of it, to the line's own yards: the two go into
-    /// ``boughtOnRealTracks`` together or not at all. Yanchao has no place
-    /// in ``all`` to take, so ``bought(with:onRealTracks:blockSections:)``
-    /// must then add it, as it does with the switch on.
+    /// with no word of it, to the line's own yards: the two are in
+    /// ``boughtOnRealTracks`` together (decision 2548) or not at all.
     static let thsrZuoyingOnRealTracks = RealLineDepotSite(
         line: "thsr_sched:THSR", english: "Zuoying Depot", chinese: "左營機廠",
         junction: (22.691158, 120.311734),

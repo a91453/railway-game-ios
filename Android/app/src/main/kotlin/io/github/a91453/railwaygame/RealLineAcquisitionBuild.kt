@@ -77,6 +77,8 @@ internal object RealLineAcquisitionBuild {
     interface Environment {
         /** Decision 2354: whether the line bought pays no monthly fee (`RealLineLaying.waivesMonthlyFee`): the high-speed demo's. */
         val waivesMonthlyFee: Boolean get() = false
+        /** Decision 1754: whether the depots of `RealLineDepotSite.bought` are laid (`RealLineLaying.laysRealDepots`); off, the line's own yards. */
+        val laysRealDepots: Boolean get() = true
         fun buyTile(world: GameWorld, tile: ZoningTile): GameErrorOutcome<Unit>
         fun readLand(world: GameWorld)
         fun readGround(world: GameWorld, points: List<CatalogPlanPoint>): GameErrorOutcome<Unit>

@@ -64,6 +64,50 @@ final class ThsrSaleTests: XCTestCase {
         XCTAssertTrue(session.buyableRealLines.contains { $0.id == Self.id })
     }
 
+    /// Decision 2548: removed in its panel and bought again beside the
+    /// Pingtung Line, which ends next to Zuoying Depot, the line has its
+    /// depots where the first purchase laid them, and the Pingtung Line's
+    /// track stays.
+    func testItIsBoughtAgainBesideThePingtungLine() throws {
+        try RealLineBoughtAgainTests.boughtAgain([Self.id, RealBranchLine.pingtungLine], removing: [Self.id]) {
+            let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
+            session.perform { (world: inout GameWorld) throws(GameError) -> String in
+                world.setUnlimitedFunds(true)
+                return ""
+            }
+            return session
+        }
+    }
+
+    /// Decision 2548: a line bought before the decision, with the game's
+    /// own thirty tracks at Zuoying, removed and bought again has the three
+    /// real depots, and nothing of its old yards is left.
+    func testTheLineOfBeforeIsBoughtAgainWithItsRealDepots() throws {
+        let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
+        session.perform { (world: inout GameWorld) throws(GameError) -> String in
+            world.setUnlimitedFunds(true)
+            return ""
+        }
+        func yards() -> [String: Int] {
+            Dictionary(uniqueKeysWithValues: session.world.stations.filter(\.isDepot).map { ($0.name, session.world.network.platforms(of: $0.id).count) })
+        }
+        var before = session.realLineLaying
+        before.laysRealDepots = false
+        let first = before.offer(for: try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }))
+        XCTAssertTrue(session.acquireRealLine(first), first.problem ?? session.message?.text ?? "")
+        XCTAssertEqual(yards(), ["南港留置線": 10, "烏日基地": 10, "左營機廠": 30])
+        session.selectLine(try XCTUnwrap(session.world.acquisition(of: Self.id)?.line))
+        session.removeSelectedLine()
+        XCTAssertNil(session.world.acquisition(of: Self.id)?.line.flatMap { session.world.line(id: $0) }, session.message?.text ?? "")
+        let again = session.realLineOffer(for: try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }, "on sale again"))
+        XCTAssertTrue(session.acquireRealLine(again), again.problem ?? session.message?.text ?? "")
+        XCTAssertEqual(yards(), ["南港留置線": 10, "烏日基地": 10, "左營機廠": 21, "燕巢總機廠": 6])
+        XCTAssertEqual(session.world.trackLeft(by: Self.id), [])
+        let line = try XCTUnwrap(session.world.acquisition(of: Self.id)?.line.flatMap { session.world.line(id: $0) })
+        XCTAssertEqual(line.depots.count, 4)
+        XCTAssertEqual(line.assignedTrains.count, 40)
+    }
+
     /// `THSR_SALE_REPORT=1`: from Taipei, the offer's price item by item,
     /// the tiles it buys, then the line bought and its first day played.
     func testReport() throws {

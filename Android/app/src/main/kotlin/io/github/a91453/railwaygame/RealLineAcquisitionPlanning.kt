@@ -638,7 +638,7 @@ internal object RealLineAcquisitionPlanning {
             hasHost = line.after != null, hasPlatformEnds = geo.stations.values.any { it.ends != null },
             hasTrackLeft = RealLineAcquisitionRebuild.left(world, line) != null, sharesIslands = geo.islands.isNotEmpty(),
         )
-        return offer(world, line, environment, inputs, Offers.Options(whereItStood = whereItStood)) { drawing(world, line, geo, it) }
+        return offer(world, line, environment, inputs, Offers.Options(realDepots = environment.laysRealDepots, whereItStood = whereItStood)) { drawing(world, line, geo, it) }
     }
 
     fun offer(

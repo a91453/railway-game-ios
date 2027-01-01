@@ -1816,8 +1816,15 @@ internal object HighSpeedDemoEngine {
         return world
     }
 
-    /** Decision 2354: what [source] sells, bought with no monthly fee to pay (`RealLineLaying.waivesMonthlyFee`). */
-    class FreeOfMonthlyFee(environment: RealLineAcquisitionBuild.Environment) : RealLineAcquisitionBuild.Environment by environment {
+    /**
+     * Decision 2354: what [source] sells, bought with no monthly fee to pay (`RealLineLaying.waivesMonthlyFee`).
+     * Decision 2548: and, as iOS's `bought(…realDepots:)`, with the line's own yards: with traffic control off, as
+     * the demo has it, a train whose nearest depot is full goes to no other, and the last one in at night waits
+     * outside Zuoying till morning.
+     */
+    class FreeOfMonthlyFee(
+        environment: RealLineAcquisitionBuild.Environment, override val laysRealDepots: Boolean = false,
+    ) : RealLineAcquisitionBuild.Environment by environment {
         override val waivesMonthlyFee get() = true
     }
 
