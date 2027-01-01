@@ -19,42 +19,46 @@ extension GameWorld {
     /// siding is decision 60's, so it never borrows a track a service runs
     /// the other way. Trip times are not changed, and a point a decision 59
     /// wait already holds is left to it.
-    func planHeadwayOvertakes(_ plan: inout TrafficPlan, index: TrafficPointIndex? = nil) {
-        // Decision 1199 (TICK-PERF): compute `progress` once per service,
-        // index eligible services by station so only trains sharing `slow`'s
-        // current station are checked, and precompute `followsRealTimetable`.
+    func planHeadwayOvertakes(_ plan: inout TrafficPlan, index known: TrafficPointIndex? = nil) {
+        // Decision 1199 (TICK-PERF): `progress` and `followsRealTimetable`
+        // are worked out once a service.
         var headway: Set<TrainID> = []
         for line in lines {
             for service in 0..<line.serviceCount { headway.formUnion(line.trains(ofService: service)) }
         }
-        var eligible: [Int] = []
-        var progresses: [Int: (point: Int, waiting: Bool, late: Int64)] = [:]
+        // By service (decision 2543: no dictionary); `nil` for one not
+        // paired.
+        var progresses = [HeadwayProgress?](repeating: nil, count: plan.services.count)
+        var eligible = 0
         for s in plan.services.indices {
-            let train = plan.services[s].train
-            guard headway.contains(train.id), train.timetablePeriod == nil, !train.isDeadheading,
-                  let prog = progress(of: plan.services[s]) else { continue }
-            eligible.append(s)
-            progresses[s] = prog
+            guard headway.contains(plan.services[s].train.id), plan.services[s].train.timetablePeriod == nil,
+                  !plan.services[s].train.isDeadheading, let progress = self.progress(of: plan.services[s]) else { continue }
+            progresses[s] = progress
+            eligible += 1
         }
-        guard eligible.count >= 2 else { return }
-        var byStation: [StationID: [Int]] = [:]
-        var realTimetable: [Int: Bool] = [:]
-        realTimetable.reserveCapacity(eligible.count)
-        for s in eligible {
-            realTimetable[s] = followsRealTimetable(plan.services[s].train)
-            var seen: Set<StationID> = []
-            for p in plan.services[s].points where seen.insert(p.station).inserted {
-                byStation[p.station, default: []].append(s)
-            }
-        }
+        guard eligible >= 2 else { return }
+        // Decision 2543: the services with a point at `slow`'s station,
+        // and which point, from the plan's points by station (in service
+        // then point order, the order the services were paired in)
+        // instead of an index of every point built again for each plan.
+        let index = known ?? TrafficPointIndex(plan)
+        let real = plan.services.indices.map { progresses[$0] != nil && followsRealTimetable(plan.services[$0].train) }
         var proposals: [(slow: Int, point: Int, wait: ScheduledTrafficWait, pass: Int64)] = []
-        for slow in eligible {
-            let at = plan.services[slow].points[progresses[slow]!.point].station
-            guard let candidates = byStation[at] else { continue }
-            let slowReal = realTimetable[slow]!
-            for fast in candidates where fast != slow {
-                guard let proposal = headwayOvertake(&plan, slow: slow, fast: fast, progresses: progresses,
-                                                     timetabled: slowReal || realTimetable[fast]!, index: index) else { continue }
+        for slow in plan.services.indices {
+            guard let lp = progresses[slow] else { continue }
+            let found = index.points(at: plan.services[slow].points[lp.point].station)
+            var next = 0
+            while next < found.count {
+                // The fast one's first point there from where it is on.
+                let fast = found[next].service, fp = progresses[fast]
+                var start: Int?
+                while next < found.count, found[next].service == fast {
+                    if start == nil, let fp, found[next].point >= fp.point { start = found[next].point }
+                    next += 1
+                }
+                guard fast != slow, let fp, let start,
+                      let proposal = headwayOvertake(&plan, slow: slow, lp, fast: fast, fp, start: start,
+                                                     timetabled: real[slow] || real[fast], index: index) else { continue }
                 // One wait at a point: for the train that comes first.
                 if let old = proposals.firstIndex(where: { $0.slow == slow && $0.point == proposal.point }) {
                     if proposal.pass < proposals[old].pass { proposals[old] = (slow, proposal.point, proposal.wait, proposal.pass) }
@@ -69,6 +73,9 @@ extension GameWorld {
             plan.waits.append(wait)
         }
     }
+
+    /// Where a service is along its points (see ``progress(of:)``).
+    typealias HeadwayProgress = (point: Int, waiting: Bool, late: Int64)
 
     /// The services of `plan` ``planHeadwayOvertakes(_:)`` pairs: trips
     /// of a line, not deadheading, placed at a call.
@@ -104,39 +111,32 @@ extension GameWorld {
         }
     }
 
-    /// Decision 366: the wait of `slow` for `fast` behind it (see
-    /// ``planHeadwayOvertakes(_:)``), the point it is at, and when `fast`
-    /// is expected to pass there; `nil` when there is none.
-    func headwayOvertake(_ plan: inout TrafficPlan, slow s: Int, fast f: Int,
-                         progresses: [Int: (point: Int, waiting: Bool, late: Int64)] = [:],
-                         timetabled precomputedTimetabled: Bool? = nil,
-                         index: TrafficPointIndex? = nil) -> (point: Int, wait: ScheduledTrafficWait, pass: Int64)? {
-        let l = plan.services[s], x = plan.services[f]
-        guard let lp = progresses[s] ?? progress(of: l), let fp = progresses[f] ?? progress(of: x), let arrived = l.train.times?.arrival else { return nil }
-        let at = l.points[lp.point]
-        // The fast one's point at the slow one's call, on the same track (or
-        // the straight through track beside the slow one's loop), not yet passed.
-        guard let start = x.points.indices.first(where: { $0 >= fp.point && x.points[$0].station == at.station }),
-              sameTrafficCorridor(&plan, s, lp.point, f, start),
-              !x.train.trafficVisits.contains(where: { $0.station == at.station && $0.stop == x.points[start].stop && $0.cycle == x.points[start].cycle && $0.departure != nil })
-        else { return nil }
+    /// Decision 366: the wait of `slow` (at `lp`) for `fast` (at `fp`)
+    /// behind it (see ``planHeadwayOvertakes(_:)``), the point it is at,
+    /// and when `fast` is expected to pass there; `nil` when there is none.
+    /// `start` is the fast one's first point, from where it is on, at the
+    /// slow one's station.
+    ///
+    /// Decision 2543: every test below reads the plan and changes nothing
+    /// of it but what it keeps, so their order does not change the answer.
+    /// The times come first: nearly every pair is two trains of which one
+    /// never catches the other, and whole numbers tell.
+    func headwayOvertake(_ plan: inout TrafficPlan, slow s: Int, _ lp: HeadwayProgress, fast f: Int, _ fp: HeadwayProgress, start: Int,
+                         timetabled: Bool, index: TrafficPointIndex? = nil) -> (point: Int, wait: ScheduledTrafficWait, pass: Int64)? {
+        guard let arrived = plan.services[s].train.times?.arrival else { return nil }
+        // The headway overtakes never move a point, so these stay as they
+        // are in the plan.
+        let l = plan.services[s].points, x = plan.services[f].points
+        let at = l[lp.point]
         // Behind: it cannot come past the call while the slow one stands
         // on the track there, so it comes after the slow one arrived. Two
         // waiting at one call leave in their trips' order; of two that have
         // left it, the later is behind.
         if start == fp.point, fp.waiting {
-            guard !lp.waiting || at.departure + lp.late < x.points[start].departure + fp.late else { return nil }
+            guard !lp.waiting || at.departure + lp.late < x[start].departure + fp.late else { return nil }
         } else if start == fp.point {
-            guard !lp.waiting, let left = l.train.times?.departure, let followed = x.train.times?.departure, left < followed else { return nil }
-        } else {
-            guard start > fp.point, x.points[start].arrival + fp.late >= arrived.seconds || keptBehind(s, lp, f, fp, start, plan: &plan) else { return nil }
-        }
-        // The points both run through next, along the same corridor.
-        var common: [(l: Int, x: Int)] = [(lp.point, start)]
-        while let last = common.last, last.l + 1 < l.points.count, last.x + 1 < x.points.count,
-              l.points[last.l + 1].station == x.points[last.x + 1].station,
-              sameTrafficCorridor(&plan, s, last.l + 1, f, last.x + 1) {
-            common.append((last.l + 1, last.x + 1))
+            guard !lp.waiting, let left = plan.services[s].train.times?.departure, let followed = plan.services[f].train.times?.departure,
+                  left < followed else { return nil }
         }
         // The first point the fast one would reach before the slow one has
         // left it, within 25 km. Decision 542: of a line with runs, a point
@@ -146,17 +146,31 @@ extension GameWorld {
         // ahead leaves, but leaves after it), nor is a run that ends there.
         // L6-5: either of the two, as a line of the player's at a headway
         // can share track with one of runs.
-        let timetabled = precomputedTimetabled ?? (followsRealTimetable(l.train) || followsRealTimetable(x.train))
+        // The points both run through next are the same number of points
+        // on from `lp.point` and from `start`.
         var caught: Int?
         var look: Int64 = 0
-        for (n, c) in common.enumerated() {
-            if n > 0 { look += l.points[c.l].distance }
-            if look > 25 * 64_000 { break }
-            if n == 0, !lp.waiting { continue }
-            let leaves = l.points[c.l].departure + lp.late
-            if x.points[c.x].arrival + fp.late < leaves, !timetabled || (x.points[c.x].departure + fp.late < leaves && c.x + 1 < x.points.count) { caught = n; break }
+        for n in 0..<min(l.count - lp.point, x.count - start) {
+            let i = lp.point + n, j = start + n
+            if n > 0 {
+                guard l[i].station == x[j].station else { break }
+                look += l[i].distance
+                if look > 25 * 64_000 { break }
+            } else if !lp.waiting { continue }
+            let leaves = l[i].departure + lp.late
+            if x[j].arrival + fp.late < leaves, !timetabled || (x[j].departure + fp.late < leaves && j + 1 < x.count) { caught = n; break }
         }
         guard let caught else { return nil }
+        // The fast one's point at the slow one's call is on the same track
+        // (or the straight through track beside the slow one's loop), not
+        // yet passed, and so are the points from there to the catch.
+        guard sameTrafficCorridor(&plan, s, lp.point, f, start),
+              !plan.services[f].train.trafficVisits.contains(where: { $0.station == at.station && $0.stop == x[start].stop && $0.cycle == x[start].cycle && $0.departure != nil }),
+              start == fp.point || x[start].arrival + fp.late >= arrived.seconds || keptBehind(s, lp, f, fp, start, plan: &plan)
+        else { return nil }
+        for n in 0..<caught {
+            guard sameTrafficCorridor(&plan, s, lp.point + n + 1, f, start + n + 1) else { return nil }
+        }
         // The slow one's route is chosen as it leaves a call, so it can
         // stand aside only beyond the call it waits at or left, or at that
         // call if it already stands on a siding there. Decision 542: or on
@@ -164,35 +178,38 @@ extension GameWorld {
         // already go to a siding there (the wait was planned before it
         // left), or it turns aside while it still can (see
         // ``standingAsideOnTheWay(_:plan:memo:)``).
+        let slow = plan.services[s].train
         func choosable(_ n: Int) -> Bool {
-            let p = l.points[common[n].l]
-            guard n == 0 else { return p.stop > at.stop }
-            guard lp.waiting, case .onEdge(let standing, _)? = l.train.position else { return false }
+            guard n == 0 else { return l[lp.point + n].stop > at.stop }
+            guard lp.waiting, case .onEdge(let standing, _)? = slow.position else { return false }
             // Decision 542: off the straight track and off the passing
             // train's track, so the fast train passes unobstructed.
-            return standing.edge != x.points[start].berth.traversal.edge && standing.edge != keptStraightBerth(&plan, service: s, at: lp.point).traversal.edge
+            return standing.edge != x[start].berth.traversal.edge && standing.edge != keptStraightBerth(&plan, service: s, at: lp.point).traversal.edge
         }
         func usable(_ n: Int) -> Bool {
-            let c = common[n]
-            return choosable(n) && trafficHasSiding(at: l.points[c.l], train: l.train, known: &plan.hasSiding)
-                && overtakeTrackFree(&plan, service: s, at: c.l, departure: max(l.points[c.l].departure, x.points[c.x].departure + fp.late - lp.late + 30), index: index)
+            let i = lp.point + n
+            return choosable(n) && trafficHasSiding(at: l[i], train: slow, known: &plan.hasSiding)
+                && overtakeTrackFree(&plan, service: s, at: i, departure: max(l[i].departure, x[start + n].departure + fp.late - lp.late + 30), index: index)
         }
         var chosen = stride(from: caught, through: 0, by: -1).first(where: usable)
         if chosen == nil {
             var ahead: Int64 = 0
-            for n in common.indices where n > caught {
-                ahead += l.points[common[n].l].distance
+            var n = caught + 1
+            while lp.point + n < l.count, start + n < x.count, l[lp.point + n].station == x[start + n].station {
+                ahead += l[lp.point + n].distance
                 if ahead > 25 * 64_000 { break }
+                guard sameTrafficCorridor(&plan, s, lp.point + n, f, start + n) else { break }
                 if usable(n) { chosen = n; break }
+                n += 1
             }
         }
         guard let chosen else { return nil }
-        let c = common[chosen], p = l.points[c.l], q = x.points[c.x]
-        let wait = ScheduledTrafficWait(train: l.train.id, station: p.station, stop: p.stop, cycle: p.cycle,
-                                        other: x.train.id, otherStop: q.stop, otherCycle: q.cycle,
+        let p = l[lp.point + chosen], q = x[start + chosen]
+        let wait = ScheduledTrafficWait(train: slow.id, station: p.station, stop: p.stop, cycle: p.cycle,
+                                        other: plan.services[f].train.id, otherStop: q.stop, otherCycle: q.cycle,
                                         kind: .overtake, departure: GameTime(seconds: p.departure), clearance: 30,
                                         hold: Self.timetabledOvertakeHold)
-        return (c.l, wait, q.arrival + fp.late)
+        return (lp.point + chosen, wait, q.arrival + fp.late)
     }
 
     /// Whether point `i` of service `a` and point `j` of service `b` (at the

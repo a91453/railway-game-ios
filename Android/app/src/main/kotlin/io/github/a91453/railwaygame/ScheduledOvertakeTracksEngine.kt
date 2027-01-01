@@ -153,14 +153,69 @@ internal object ScheduledOvertakeTracksEngine {
         val kept = plan.kept[train.id] ?: return trafficTrack(world, service, j, berth)
         val standing = j == 0 && train.position == EmptyRunPlatPosition(berth.traversal, berth.offset)
         val query = ScheduledTrafficEngine.KeptQuery(j, berth, if (standing) train.train.trailEdges else null)
-        return kept.tracks.getOrPut(query) { DepotEngine.Kept(trafficTrack(world, service, j, berth)) }.value
+        return kept.tracks.getOrPut(query) {
+            if (standing) {
+                DepotEngine.Kept(trafficTrack(world, service, j, berth))
+            } else {
+                val answers = plan.trackSpecs.getOrPut(trackSpec(world, service, j, berth)) { TrackAnswers() }
+                answers.track ?: DepotEngine.Kept(trafficTrack(world, service, j, berth)).also { answers.track = it }
+            }
+        }.value
+    }
+
+    /**
+     * Decision 2543: what [trafficTrack] and [trafficTrackDirections] read of a
+     * service at a point besides the network and the lines, but for a train
+     * standing at its first: where it comes from and goes on to, and the line's
+     * chosen ways there, never whose train it is (`TrafficTrackSpec`).
+     */
+    data class TrackSpec(val station: Long, val berth: EmptyRunPlatBerth, val length: Long, val before: Way?, val after: Way?) {
+        /** The way from the point before, or on to the point after. */
+        data class Way(
+            val station: Long,
+            val berth: EmptyRunPlatBerth,
+            val reverses: Boolean,
+            val distance: Long,
+            val preference: LineRoutePreferenceEngine.LineRoutePreference?,
+        )
+    }
+
+    /** What is kept for a [TrackSpec], each once asked for (`TrafficTrackAnswers`). */
+    class TrackAnswers {
+        internal var track: DepotEngine.Kept<TrafficTrack>? = null
+        internal var directions: Set<InterlockingTraversal>? = null
+    }
+
+    /** `trafficTrackSpec(_:at:berth:)`. */
+    private fun trackSpec(world: World, service: TrafficService, j: Int, berth: EmptyRunPlatBerth): TrackSpec {
+        val points = service.points
+        fun turns(k: Int): Boolean = points[k].calls && service.train.timetable[points[k].stop].reverses
+        fun chosen(k: Int): LineRoutePreferenceEngine.LineRoutePreference? =
+            if (points[k].stop > 0) ScheduledTrafficEngine.routePreference(world, service.train, points[k].stop - 1, points[k].stop) else null
+        return TrackSpec(
+            points[j].station,
+            berth,
+            service.train.length,
+            before = if (j > 0) TrackSpec.Way(points[j - 1].station, points[j - 1].berth, turns(j - 1), points[j].distance, chosen(j)) else null,
+            after = if (j + 1 < points.size) {
+                TrackSpec.Way(points[j + 1].station, points[j + 1].berth, turns(j), points[j + 1].distance, chosen(j + 1))
+            } else {
+                null
+            },
+        )
+    }
+
+    /** [trafficTrackDirections], kept in [plan] by what it reads (`specDirections(_:service:at:berth:)`). */
+    private fun specDirections(world: World, plan: TrafficPlan, service: TrafficService, j: Int, berth: EmptyRunPlatBerth): Set<InterlockingTraversal> {
+        val answers = plan.trackSpecs.getOrPut(trackSpec(world, service, j, berth)) { TrackAnswers() }
+        return answers.directions ?: trafficTrackDirections(world, service, j, berth).also { answers.directions = it }
     }
 
     /** [trafficTrackDirections], kept (`keptTrackDirections(_:service:at:berth:)`). */
     fun keptTrackDirections(world: World, plan: TrafficPlan, s: Int, j: Int, berth: EmptyRunPlatBerth): Set<InterlockingTraversal> {
         val service = plan.services[s]
         val kept = plan.kept[service.train.id] ?: return trafficTrackDirections(world, service, j, berth)
-        return kept.directions.getOrPut(ScheduledTrafficEngine.KeptQuery(j, berth, null)) { trafficTrackDirections(world, service, j, berth) }
+        return kept.directions.getOrPut(ScheduledTrafficEngine.KeptQuery(j, berth, null)) { specDirections(world, plan, service, j, berth) }
     }
 
     /** [trafficStraightBerth], kept (`keptStraightBerth(_:service:at:)`). */
@@ -181,7 +236,9 @@ internal object ScheduledOvertakeTracksEngine {
             timetable = service.train.timetable,
             points = service.points.map { ScheduledTrafficEngine.Nominal.Point(it.station, it.stop, it.calls, it.berth) },
         )
-        val directions = plan.nominal.getOrPut(key) { trafficNominalDirections(world, service) }
+        val directions = plan.nominal.getOrPut(key) {
+            service.points.indices.flatMapTo(LinkedHashSet()) { specDirections(world, plan, service, it, service.points[it].berth) }
+        }
         kept?.nominal = directions
         return directions
     }

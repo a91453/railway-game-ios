@@ -51,7 +51,7 @@ class SingleTrackHeadwayBerthTest {
     fun swiftSourceLocksMatchPortedFiles() {
         val expected = mapOf(
             "FairSingleTrack.swift" to "4f34270b8e43a53d8796c840285bfbf91aeaa2e5acf4e70b2c854fb0d308768b",
-            "HeadwayOvertake.swift" to "648567e7b6d3d93a8087b5b4d31eb31aceda981520a33fe72fb0877b9d937e37",
+            "HeadwayOvertake.swift" to "d5606a0f84c548b2b46e219d1eb611ffdd3b1de19ce8c69d77d721a21c2b453a",
             "HeldDeparture.swift" to "5323cbd33666a3e7beff9127a9923f717a13bd4188e4087876b9d3eb2c665f59",
             "FollowingToAnotherBerth.swift" to "b8639fb8ffd79579fcf94b03697a1271c678b6868b167a0cdf4bbde72575ed68",
             "FullSingleEnd.swift" to "29cb2d762b0503a23c38431c764418db5a67a62586f5ff8e26fa17e040fb1901",

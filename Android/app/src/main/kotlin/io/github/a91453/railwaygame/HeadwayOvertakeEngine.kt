@@ -267,15 +267,29 @@ internal object HeadwayOvertakeEngine {
             ),
         )
 
+    /** Every point of [plan] by its station, in service then point order (`TrafficPointIndex`). */
+    private fun pointsByStation(plan: HeadwayOvPlan): Map<Long, List<ScheduledTrafficEngine.Found>> {
+        val byStation = HashMap<Long, MutableList<ScheduledTrafficEngine.Found>>()
+        for ((n, service) in plan.services.withIndex()) {
+            for ((k, point) in service.points.withIndex()) {
+                byStation.getOrPut(point.station) { ArrayList() }.add(ScheduledTrafficEngine.Found(n, k))
+            }
+        }
+        return byStation
+    }
+
     /**
-     * Decision 366 & 1199: plans headway overtakes across eligible services in
-     * [plan], returning the updated plan with any new waits appended
-     * (`GameWorld.planHeadwayOvertakes(_:index:)`).
+     * Decision 366, 1199 & 2543: plans headway overtakes across eligible
+     * services in [plan], returning the updated plan with any new waits
+     * appended (`GameWorld.planHeadwayOvertakes(_:index:)`). [pointsAt] gives
+     * the plan's points at a station, in service then point order; without it
+     * they are gathered here.
      */
     fun planHeadwayOvertakes(
         world: HeadwayOvWorld,
         plan: HeadwayOvPlan,
         ops: HeadwayOvOps,
+        pointsAt: ((Long) -> List<ScheduledTrafficEngine.Found>)? = null,
     ): HeadwayOvPlan {
         val headway = HashSet<Long>()
         for (line in world.lines) {
@@ -283,43 +297,35 @@ internal object HeadwayOvertakeEngine {
                 headway.addAll(line.trainsOfService(service))
             }
         }
-        val eligible = ArrayList<Int>()
-        val progresses = HashMap<Int, HeadwayOvProgress>()
+        // By service; `null` for one not paired.
+        val progresses = arrayOfNulls<HeadwayOvProgress>(plan.services.size)
+        var eligible = 0
         for (s in plan.services.indices) {
             val train = plan.services[s].train
             if (train.id !in headway || train.timetablePeriod != null || train.isDeadheading) continue
-            val prog = progress(plan.services[s]) ?: continue
-            eligible.add(s)
-            progresses[s] = prog
+            progresses[s] = progress(plan.services[s]) ?: continue
+            eligible += 1
         }
-        if (eligible.size < 2) return plan
-        val byStation = HashMap<Long, MutableList<Int>>()
-        val realTimetable = HashMap<Int, Boolean>(eligible.size)
-        for (s in eligible) {
-            realTimetable[s] = followsRealTimetable(world, plan.services[s].train)
-            val seen = HashSet<Long>()
-            for (p in plan.services[s].points) {
-                if (seen.add(p.station)) {
-                    byStation.getOrPut(p.station) { ArrayList() }.add(s)
-                }
-            }
-        }
+        if (eligible < 2) return plan
+        val at = pointsAt ?: pointsByStation(plan).let { known -> { station -> known[station].orEmpty() } }
+        val real = BooleanArray(plan.services.size) { progresses[it] != null && followsRealTimetable(world, plan.services[it].train) }
         val proposals = ArrayList<PendingProposal>()
-        for (slow in eligible) {
-            val at = plan.services[slow].points[progresses.getValue(slow).point].station
-            val candidates = byStation[at] ?: continue
-            val slowReal = realTimetable.getValue(slow)
-            for (fast in candidates) {
-                if (fast == slow) continue
-                val proposal = headwayOvertake(
-                    world = world,
-                    plan = plan,
-                    slow = slow,
-                    fast = fast,
-                    ops = ops,
-                    progresses = progresses,
-                    timetabled = slowReal || realTimetable.getValue(fast),
-                ) ?: continue
+        for (slow in plan.services.indices) {
+            val lp = progresses[slow] ?: continue
+            val found = at(plan.services[slow].points[lp.point].station)
+            var next = 0
+            while (next < found.size) {
+                // The fast one's first point there from where it is on.
+                val fast = found[next].service
+                val fp = progresses[fast]
+                var start = -1
+                while (next < found.size && found[next].service == fast) {
+                    if (start < 0 && fp != null && found[next].point >= fp.point) start = found[next].point
+                    next += 1
+                }
+                if (fast == slow || fp == null || start < 0) continue
+                val proposal = headwayOvertake(world, plan, slow, lp, fast, fp, start, ops, timetabled = real[slow] || real[fast])
+                    ?: continue
                 // One wait at a point: for the train that comes first.
                 val old = proposals.indexOfFirst { it.slow == slow && it.point == proposal.point }
                 if (old >= 0) {
@@ -380,120 +386,124 @@ internal object HeadwayOvertakeEngine {
     }
 
     /**
-     * Decision 366: the wait of service [slow] for [fast] behind it, the point
-     * it is at, and when [fast] is expected to pass there
-     * (`GameWorld.headwayOvertake(_:slow:fast:progresses:timetabled:index:)`).
+     * Decision 366: the wait of service [slow] (at [lp]) for [fast] (at [fp])
+     * behind it, the point it is at, and when [fast] is expected to pass there
+     * (`GameWorld.headwayOvertake(_:slow:_:fast:_:start:timetabled:index:)`).
+     * [start] is the fast one's first point, from where it is on, at the slow
+     * one's station. Decision 2543: the times are compared before the tracks;
+     * every test only reads, so their order does not change the answer.
      */
-    fun headwayOvertake(
+    private fun headwayOvertake(
         world: HeadwayOvWorld,
         plan: HeadwayOvPlan,
         slow: Int,
+        lp: HeadwayOvProgress,
         fast: Int,
+        fp: HeadwayOvProgress,
+        start: Int,
         ops: HeadwayOvOps,
-        progresses: Map<Int, HeadwayOvProgress> = emptyMap(),
-        timetabled: Boolean? = null,
+        timetabled: Boolean,
     ): HeadwayOvProposal? {
-        val l = plan.services[slow]
-        val x = plan.services[fast]
-        val lp = progresses[slow] ?: progress(l) ?: return null
-        val fp = progresses[fast] ?: progress(x) ?: return null
-        val arrived = l.train.times?.arrival ?: return null
-        val at = l.points[lp.point]
-        val start = x.points.indices.firstOrNull { it >= fp.point && x.points[it].station == at.station } ?: return null
-        if (!sameTrafficCorridor(world, plan, slow, lp.point, fast, start, ops)) return null
-        val startPoint = x.points[start]
-        if (x.train.trafficVisits.any {
-                it.station == at.station && it.stop == startPoint.stop && it.cycle == startPoint.cycle && it.departure != null
-            }
-        ) {
-            return null
-        }
+        val slowTrain = plan.services[slow].train
+        val fastTrain = plan.services[fast].train
+        val arrived = slowTrain.times?.arrival ?: return null
+        val l = plan.services[slow].points
+        val x = plan.services[fast].points
+        val at = l[lp.point]
+        val startPoint = x[start]
         if (start == fp.point && fp.waiting) {
-            if (lp.waiting && Math.addExact(at.departure, lp.late) >= Math.addExact(startPoint.departure, fp.late)) {
-                return null
-            }
+            if (lp.waiting && Math.addExact(at.departure, lp.late) >= Math.addExact(startPoint.departure, fp.late)) return null
         } else if (start == fp.point) {
             if (lp.waiting) return null
-            val left = l.train.times.departure ?: return null
-            val followed = x.train.times?.departure ?: return null
+            val left = slowTrain.times.departure ?: return null
+            val followed = fastTrain.times?.departure ?: return null
             if (left >= followed) return null
-        } else {
-            if (start <= fp.point) return null
-            val arrivesAtOrAfter = Math.addExact(startPoint.arrival, fp.late) >= arrived.seconds
-            if (!arrivesAtOrAfter && !keptBehind(world, plan, slow, lp, fast, fp, start, ops)) return null
         }
-        val common = ArrayList<Pair<Int, Int>>()
-        common.add(lp.point to start)
-        while (true) {
-            val (lastL, lastX) = common.last()
-            if (lastL + 1 >= l.points.size || lastX + 1 >= x.points.size) break
-            if (l.points[lastL + 1].station != x.points[lastX + 1].station) break
-            if (!sameTrafficCorridor(world, plan, slow, lastL + 1, fast, lastX + 1, ops)) break
-            common.add((lastL + 1) to (lastX + 1))
-        }
-        val isTimetabled = timetabled ?: (followsRealTimetable(world, l.train) || followsRealTimetable(world, x.train))
-        var caught: Int? = null
+        // The points both run through next are the same number of points on
+        // from `lp.point` and from `start`.
+        var caught = -1
         var look = 0L
-        for (n in common.indices) {
-            val (cl, cx) = common[n]
-            if (n > 0) look = Math.addExact(look, l.points[cl].distance)
-            if (look > OVERTAKE_LOOKAHEAD) break
-            if (n == 0 && !lp.waiting) continue
-            val leaves = Math.addExact(l.points[cl].departure, lp.late)
-            if (Math.addExact(x.points[cx].arrival, fp.late) < leaves &&
-                (!isTimetabled || (Math.addExact(x.points[cx].departure, fp.late) < leaves && cx + 1 < x.points.size))
+        for (n in 0 until minOf(l.size - lp.point, x.size - start)) {
+            val p = l[lp.point + n]
+            val q = x[start + n]
+            if (n > 0) {
+                if (p.station != q.station) break
+                look = Math.addExact(look, p.distance)
+                if (look > OVERTAKE_LOOKAHEAD) break
+            } else if (!lp.waiting) {
+                continue
+            }
+            val leaves = Math.addExact(p.departure, lp.late)
+            if (Math.addExact(q.arrival, fp.late) < leaves &&
+                (!timetabled || (Math.addExact(q.departure, fp.late) < leaves && start + n + 1 < x.size))
             ) {
                 caught = n
                 break
             }
         }
-        if (caught == null) return null
+        if (caught < 0) return null
+        if (!sameTrafficCorridor(world, plan, slow, lp.point, fast, start, ops)) return null
+        if (fastTrain.trafficVisits.any {
+                it.station == at.station && it.stop == startPoint.stop && it.cycle == startPoint.cycle && it.departure != null
+            }
+        ) {
+            return null
+        }
+        if (start != fp.point && Math.addExact(startPoint.arrival, fp.late) < arrived.seconds &&
+            !keptBehind(world, plan, slow, lp, fast, fp, start, ops)
+        ) {
+            return null
+        }
+        for (n in 1..caught) {
+            if (!sameTrafficCorridor(world, plan, slow, lp.point + n, fast, start + n, ops)) return null
+        }
 
         fun choosable(n: Int): Boolean {
-            val p = l.points[common[n].first]
-            if (n != 0) return p.stop > at.stop
+            if (n != 0) return l[lp.point + n].stop > at.stop
             if (!lp.waiting) return false
-            val standing = l.train.position?.traversal ?: return false
+            val standing = slowTrain.position?.traversal ?: return false
             return standing.edge != startPoint.berth.traversal.edge &&
                 standing.edge != ops.keptStraightBerth(plan, slow, lp.point).traversal.edge
         }
 
         fun usable(n: Int): Boolean {
-            val (cl, cx) = common[n]
+            val i = lp.point + n
             if (!choosable(n)) return false
-            if (!ops.trafficHasSiding(l.points[cl], l.train)) return false
+            if (!ops.trafficHasSiding(l[i], slowTrain)) return false
             val neededDeparture = maxOf(
-                l.points[cl].departure,
+                l[i].departure,
                 Math.addExact(
-                    Math.subtractExact(Math.addExact(x.points[cx].departure, fp.late), lp.late),
+                    Math.subtractExact(Math.addExact(x[start + n].departure, fp.late), lp.late),
                     OVERTAKE_CLEARANCE,
                 ),
             )
-            return ops.overtakeTrackFree(plan, slow, cl, neededDeparture)
+            return ops.overtakeTrackFree(plan, slow, i, neededDeparture)
         }
 
         var chosen: Int? = (caught downTo 0).firstOrNull { usable(it) }
         if (chosen == null) {
             var ahead = 0L
-            for (n in (caught + 1)..common.lastIndex) {
-                ahead = Math.addExact(ahead, l.points[common[n].first].distance)
+            var n = caught + 1
+            while (lp.point + n < l.size && start + n < x.size && l[lp.point + n].station == x[start + n].station) {
+                ahead = Math.addExact(ahead, l[lp.point + n].distance)
                 if (ahead > OVERTAKE_LOOKAHEAD) break
+                if (!sameTrafficCorridor(world, plan, slow, lp.point + n, fast, start + n, ops)) break
                 if (usable(n)) {
                     chosen = n
                     break
                 }
+                n += 1
             }
         }
         if (chosen == null) return null
-        val (cl, cx) = common[chosen]
-        val p = l.points[cl]
-        val q = x.points[cx]
+        val p = l[lp.point + chosen]
+        val q = x[start + chosen]
         val wait = HeadwayOvScheduledWait(
-            train = l.train.id,
+            train = slowTrain.id,
             station = p.station,
             stop = p.stop,
             cycle = p.cycle,
-            other = x.train.id,
+            other = fastTrain.id,
             otherStop = q.stop,
             otherCycle = q.cycle,
             kind = HeadwayOvWaitKind.OVERTAKE,
@@ -501,7 +511,7 @@ internal object HeadwayOvertakeEngine {
             clearance = OVERTAKE_CLEARANCE,
             hold = TIMETABLED_OVERTAKE_HOLD,
         )
-        return HeadwayOvProposal(cl, wait, Math.addExact(q.arrival, fp.late))
+        return HeadwayOvProposal(lp.point + chosen, wait, Math.addExact(q.arrival, fp.late))
     }
 
     /**
