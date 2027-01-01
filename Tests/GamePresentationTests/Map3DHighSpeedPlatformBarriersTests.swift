@@ -56,6 +56,7 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
             let report = byIndex[index]!
             assertReport(report)
             XCTAssertEqual(report.runs.count, station.name == "雲林" ? 1 : 2, station.name)
+            assertReachesThePlatformsEnds(report)
         }
     }
 
@@ -79,6 +80,7 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
             assertReport(report)
             // Chiayi's model has a wall of its own, 100 m long, either side.
             XCTAssertEqual(report.runs.count, station.name == "嘉義" ? 0 : 2, station.name)
+            assertReachesThePlatformsEnds(report)
         }
     }
 
@@ -184,11 +186,93 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
         XCTAssertEqual(try laid { box(&$0, $1, Map3DPoint(0, 0, 4.7), 100, 0.2, 2.4) }.count, 1, "a shorter one, elsewhere between them")
         let columned = try laid { box(&$0, $1, Map3DPoint(1, 0, 5.5), 0.6, 0.6, 9) }.map(\.line.count)
         XCTAssertEqual(columned.count, 3, "a column")
-        XCTAssertEqual(columned.reduce(0, +), 150)
+        XCTAssertEqual(columned.reduce(0, +), 4 * Barrier.bays + 2)
         XCTAssertEqual(try laid { box(&$0, $1, Map3DPoint(0, -0.2, 5.5), 300, 2, 0.4) }.count, 2, "a low kerb")
         XCTAssertEqual(try laid { box(&$0, $1, Map3DPoint(0, 5, 0), 300, 30, 0.4) }.count, 2, "a roof")
         XCTAssertEqual(try laid { box(&$0, $1, Map3DPoint(0, 0, 12.5), 300, 5, 1.5) }.count, 2, "a platform")
         XCTAssertEqual(try laid { box(&$0, $1, Map3DPoint(0, 0, 8.5), 300, 5, 1.5) }.count, 2, "a platform of its model's, a little nearer")
+    }
+
+    /// Decision 2554: as long as the platforms that stand there, to the bay,
+    /// wherever they are along the tracks; 424 m where there is none.
+    func testTheyAreAsLongAsThePlatforms() throws {
+        func ends(_ platform: (middle: Float, length: Float)?) throws -> [ClosedRange<Float>] {
+            var (builder, place) = try Self.empty()
+            for z in [Float(-8.5), -2.5, 2.5, 8.5] { builder.addTrackPiece(Self.line(z), kind: .viaduct, viaduct: .highSpeed) }
+            builder.target = .near
+            if let platform {
+                builder.mesh(at: place) {
+                    $0.addBox(base: place + Map3DPoint(platform.middle, Self.rails - Builder.bedDrop, 12.5), forward: Map3DPoint(1, 0, 0), length: platform.length,
+                              width: 5, height: 1.5, top: Barrier.concrete, side: Barrier.concrete)
+                }
+            }
+            return builder.highSpeedPlatformBarriers(along: builder.state.elevated.viaducts).map { run in
+                let along = run.line.map { $0.x - place.x }
+                return along.min()!...along.max()!
+            }
+        }
+        for (platform, low, high) in [((middle: Float(0), length: Float(340)), Float(-170), Float(170)), ((20, 300), -130, 170)] {
+            let found = try ends(platform)
+            XCTAssertEqual(found.count, 2)
+            for range in found {
+                XCTAssertEqual(range.lowerBound, low, accuracy: Barrier.bay / 2 + 0.01)
+                XCTAssertEqual(range.upperBound, high, accuracy: Barrier.bay / 2 + 0.01)
+            }
+        }
+        for range in try ends(nil) { XCTAssertEqual(range.upperBound - range.lowerBound, 424, accuracy: 0.01) }
+    }
+
+    /// Decision 2554: in the simplified city one closed plain wall, as long,
+    /// as high and no wider, of a few dozen triangles; in the near detail
+    /// what it was. A chunk is drawn from one or the other, never both.
+    func testFromAfarEachIsAPlainWall() throws {
+        for style in Barrier.Style.allCases {
+            // Across two chunks' edge, on a slight curve.
+            let points = (0...100).map { Map3DPoint(Float($0) * Barrier.bay + 300, 10, pow(Float($0) * Barrier.bay, 2) / 12_000 + 100) }
+            let run = Barrier.Run(station: "", style: style, line: points, out: Map3DMesh.acrossDirections(points))
+            var builder = try Self.empty().0
+            builder.layHighSpeedPlatformBarriers([run])
+            XCTAssertEqual(builder.target, .base, "left as it was")
+            XCTAssertTrue(builder.meshes.isEmpty, "nothing drawn both near and afar")
+            XCTAssertEqual(Set(builder.nearMeshes.keys), Set(builder.farMeshes.keys))
+            XCTAssertEqual(builder.farMeshes.count, 2)
+            XCTAssertTrue(builder.farParts.isEmpty, "never left out")
+            for far in builder.farMeshes.values {
+                Self.assertClosed(far, "\(style)")
+                XCTAssertEqual(Set(far.vertices.map(\.layer)), [Map3DVertex.plain])
+            }
+            XCTAssertLessThan(builder.farMeshes.values.reduce(0) { $0 + $1.triangleCount }, 100, "\(style)")
+            let far = builder.farMeshes.values.flatMap(\.vertices).map(\.position), near = builder.nearMeshes.values.flatMap(\.vertices).map(\.position)
+            XCTAssertEqual(try XCTUnwrap(far.map(\.y).max()), 10 + style.top, accuracy: 0.001)
+            XCTAssertEqual(try XCTUnwrap(far.map(\.y).min()), 10 - Barrier.sink, accuracy: 0.001)
+            XCTAssertEqual(try XCTUnwrap(far.map(\.x).min()), try XCTUnwrap(near.map(\.x).min()), accuracy: 0.2)
+            XCTAssertEqual(try XCTUnwrap(far.map(\.x).max()), try XCTUnwrap(near.map(\.x).max()), accuracy: 0.2)
+            for p in far {
+                let nearest = zip(points, points.dropFirst()).map { Builder.distance(Map3DPoint(p.x, 0, p.z), Map3DPoint($0.x, 0, $0.z), Map3DPoint($1.x, 0, $1.z)) }.min()!
+                XCTAssertLessThanOrEqual(nearest, Barrier.halfWidth)
+            }
+            // A chunk built without its near detail has it from afar too.
+            var coarse = try Self.empty().0
+            coarse.detail = Map3DPoint(50_000, 0, 50_000)
+            coarse.layHighSpeedPlatformBarriers([run])
+            XCTAssertTrue(coarse.nearMeshes.isEmpty)
+            XCTAssertEqual(coarse.farMeshes.mapValues(\.triangleCount), builder.farMeshes.mapValues(\.triangleCount))
+        }
+    }
+
+    /// Every face wound the way it looks, every edge shared by two.
+    private static func assertClosed(_ mesh: Map3DMesh, _ name: String) {
+        func rounded(_ p: Map3DPoint) -> SIMD3<Int32> { SIMD3(Int32((p.x * 1000).rounded()), Int32((p.y * 1000).rounded()), Int32((p.z * 1000).rounded())) }
+        var edges: [[SIMD3<Int32>]: Int] = [:]
+        for index in stride(from: 0, to: mesh.indices.count, by: 3) {
+            let corners = (0..<3).map { mesh.vertices[Int(mesh.indices[index + $0])] }, p = corners.map(\.position)
+            XCTAssertGreaterThan((p[1] - p[0]).cross(p[2] - p[0]).dot(Map3DPoint(corners[0].nx, corners[0].ny, corners[0].nz)), 0, "\(name): wound the way it looks")
+            for (a, b) in [(0, 1), (1, 2), (2, 0)] { edges[[rounded(p[a]), rounded(p[b])], default: 0] += 1 }
+        }
+        for (edge, count) in edges {
+            XCTAssertEqual(count, 1, "\(name): a face twice")
+            XCTAssertEqual(edges[[edge[1], edge[0]]], 1, "\(name): open at \(edge)")
+        }
     }
 
     /// Hsinchu's and Taichung's are concrete, the other stations' light
@@ -267,6 +351,11 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
         let length: Float
         let least: Float
         let sides: Set<Int>
+        /// Decision 2554: how far past the platforms' ends its own two are
+        /// (less than none: short of them), and how far on from each the
+        /// tracks still run side by side.
+        let past: [Float]
+        let room: [Float]
     }
 
     private struct StationReport: Sendable {
@@ -278,6 +367,9 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
         let hits: Int
         let found: [String]
         let drawnAgain: Int
+        /// Decision 2554: the plain walls from afar: as planned, and found.
+        let farTriangles: Int
+        let farAgain: Int
     }
 
     private struct BayFrame: Sendable {
@@ -291,17 +383,33 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
     private func assertReport(_ report: StationReport) {
         let name = report.name
         XCTAssertTrue(report.wallsBesideWallsEmpty, "\(name): walls beside walls")
-        XCTAssertLessThan(report.drawnTriangles, 2_000, name)
+        XCTAssertLessThan(report.drawnTriangles, 2_300, name)
+        XCTAssertLessThan(report.farTriangles, 200, name)
+        XCTAssertEqual(report.farTriangles > 0, !report.runs.isEmpty, name)
+        XCTAssertEqual(report.farAgain, report.farTriangles, "\(name): drawn from afar")
         for run in report.runs {
             XCTAssertEqual(run.style, report.expectedStyle, name)
-            print("DECISION-2444 \(name), \(run.style): \(run.length) m of wall, \(run.least) m from the nearest track, \(report.drawnTriangles) triangles in all")
+            print("DECISION-2444 \(name), \(run.style): \(run.length) m of wall, \(run.least) m from the nearest track, \(run.past) m past the platforms' ends, \(report.drawnTriangles) triangles in all, \(report.farTriangles) from afar")
             XCTAssertGreaterThanOrEqual(run.least, 1.9 - 0.01, name)
             XCTAssertGreaterThanOrEqual(run.length, 100, name)
-            XCTAssertLessThanOrEqual(run.length, 296, name)
+            XCTAssertLessThanOrEqual(run.length, 424, name)
             XCTAssertEqual(run.sides, [0, 1], "\(name): a track either side")
         }
         XCTAssertEqual(report.hits, 0, "\(name): in a wall's place: \(report.found)")
         XCTAssertEqual(report.drawnAgain, report.drawnTriangles, "\(name): drawn")
+    }
+
+    /// Decision 2554: each wall runs from one end of the platforms to the
+    /// other, never past them, and ends short of one only for a turnout.
+    private func assertReachesThePlatformsEnds(_ report: StationReport) {
+        for run in report.runs {
+            for (past, room) in zip(run.past, run.room) {
+                XCTAssertLessThanOrEqual(past, Barrier.bay / 2 + 0.1, "\(report.name): past the platforms")
+                if past < -Barrier.bay / 2 - 0.1 {
+                    XCTAssertLessThan(room, Float(Barrier.throat + 1) * Barrier.bay + 0.1, "\(report.name): short of the platforms with room for more")
+                }
+            }
+        }
     }
 
     /// The walls of `station`: long enough, between their tracks and clear of
@@ -314,14 +422,20 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
         let name = "\(station.name), \(label)"
         var builder = try Self.built(station, world: world, heights: heights, railways: railways, snapshot: snapshot, frame: frame, shared: shared)
         let laid = builder.state.elevated.viaducts, runs = builder.highSpeedPlatformBarriers(along: laid)
+        // Before the walls are laid: their own tops are no platform.
+        let middle = try (frame ?? XCTUnwrap(RealWorldFrame(world: world))).worldPosition(latitude: station.latitude, longitude: station.longitude)
+        let tracks = Barrier.Tracks(round: builder.point(x: middle.x, y: middle.y, height: 0), within: 400, of: laid.pieces)
+        let platforms = tracks.flatMap { Self.platforms(of: builder, along: $0) }
         builder.addViaducts()
         let wallsBesideWallsEmpty = builder.highSpeedPlatformBarriers(along: laid).isEmpty
         builder.addOverheadLine()
-        var alone = builder, drawn = Map3DMesh()
+        var alone = builder, drawn = Map3DMesh(), far = Map3DMesh()
         alone.nearMeshes = [:]
+        alone.farMeshes = [:]
         alone.layHighSpeedPlatformBarriers(runs)
         for mesh in alone.nearMeshes.values { drawn.append(mesh) }
-        let own = Set(drawn.vertices.map { Self.place($0.position) })
+        for mesh in alone.farMeshes.values { far.append(mesh) }
+        let own = Set(drawn.vertices.map { Self.place($0.position) }), ownFar = Set(far.vertices.map { Self.place($0.position) })
 
         let segments = laid.pieces.flatMap { piece in zip(piece.line, piece.line.dropFirst()).map { ($0, $1) } }
         var metrics: [RunMetrics] = []
@@ -346,11 +460,21 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
                     return s * e <= 0 && from > 0 && to > 0 && min(from, to) < 7
                 }) { sides.insert(index) }
             }
-            metrics.append(RunMetrics(style: run.style, length: length, least: least, sides: sides))
+            let track = try XCTUnwrap(tracks), platform = try XCTUnwrap(platforms, name)
+            let ends = [track.place(run.line[0]), track.place(run.line[run.line.count - 1])]
+            let side = ends[0].across > track.section(at: ends[0].along).map(\.across).reduce(0, +) / Float(track.section(at: ends[0].along).count) ? 1 : -1
+            let room = zip(ends, [-Barrier.bay, Barrier.bay]).map { end, step -> Float in
+                var at = end.along
+                while abs(at - end.along) < 60, let a = track.wall(at: at, side: side), let b = track.wall(at: at + step, side: side),
+                      abs(a.space - b.space) <= Barrier.spread { at += step }
+                return abs(at - end.along)
+            }
+            metrics.append(RunMetrics(style: run.style, length: length, least: least, sides: sides,
+                                      past: [platform.lowerBound - ends[0].along, ends[1].along - platform.upperBound], room: room))
         }
 
         // Nothing else in the space it takes.
-        var hits = 0, found: Set<String> = [], drawnAgain = 0
+        var hits = 0, found: Set<String> = [], drawnAgain = 0, farAgain = 0
         let points = runs.flatMap(\.line), deckLow = (points.map(\.y).min() ?? .infinity) - 1, deckHigh = (points.map(\.y).max() ?? -.infinity) + 4
         // Along the first of them, as its ends show it: how far across the walls are.
         let way = runs.first.flatMap { ($0.line[$0.line.count - 1] - $0.line[0]).normalized } ?? Map3DPoint(1, 0, 0)
@@ -363,7 +487,8 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
                 return BayFrame(a: a, along: along, out: run.out[index], length: (b - a).length, first: a.dot(along))
             }
         }
-        for (kind, meshes) in [("base", builder.meshes), ("near", builder.nearMeshes), ("close", builder.closeMeshes)] {
+        for (kind, meshes) in [("base", builder.meshes), ("near", builder.nearMeshes), ("close", builder.closeMeshes), ("far", builder.farMeshes)] {
+            let own = kind == "far" ? ownFar : own
             for mesh in meshes.values where mesh.indices.count >= 3 {
                 let vertices = mesh.vertices, indices = mesh.indices
                 for index in stride(from: 0, to: indices.count - 2, by: 3) {
@@ -374,7 +499,7 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
                     let s0 = p0.dot(side), s1 = p1.dot(side), s2 = p2.dot(side)
                     guard max(s0, max(s1, s2)) > left, min(s0, min(s1, s2)) < right else { continue }
                     if own.contains(Self.place(p0)), own.contains(Self.place(p1)), own.contains(Self.place(p2)) {
-                        drawnAgain += 1
+                        if kind == "far" { farAgain += 1 } else { drawnAgain += 1 }
                         continue
                     }
                     let face = [p0, p1, p2]
@@ -387,8 +512,36 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
         }
         return StationReport(
             name: name, expectedStyle: station.platformBarrier, wallsBesideWallsEmpty: wallsBesideWallsEmpty,
-            drawnTriangles: drawn.triangleCount, runs: metrics, hits: hits, found: Array(found.prefix(3)), drawnAgain: drawnAgain
+            drawnTriangles: drawn.triangleCount, runs: metrics, hits: hits, found: Array(found.prefix(3)), drawnAgain: drawnAgain,
+            farTriangles: far.triangleCount, farAgain: farAgain
         )
+    }
+
+    /// Decision 2554: from where to where along `tracks` the station's
+    /// platforms are as built: the level faces of a square metre or more,
+    /// some 1.15 m over the rails, in the longest stretch of them with no
+    /// gap of 60 m (what stands on the line farther on is no platform).
+    nonisolated private static func platforms(of builder: Builder, along tracks: Barrier.Tracks) -> ClosedRange<Float>? {
+        var faces: [ClosedRange<Float>] = []
+        for mesh in Array(builder.meshes.values) + Array(builder.nearMeshes.values) {
+            for index in stride(from: 0, to: mesh.indices.count - 2, by: 3) {
+                let corners = (0..<3).map { mesh.vertices[Int(mesh.indices[index + $0])] }
+                guard corners[0].ny > 0.95, corners.allSatisfy({ abs($0.y - tracks.level - 1.1) < 0.5 }) else { continue }
+                let at = corners.map { tracks.place($0.position) }, along = at.map(\.along)
+                let area = abs((along[1] - along[0]) * (at[2].across - at[0].across) - (along[2] - along[0]) * (at[1].across - at[0].across)) / 2
+                guard area > 1, at.allSatisfy({ abs($0.across - (tracks.left + tracks.right) / 2) < 22 && abs($0.along) < 310 }) else { continue }
+                faces.append(along.min()!...along.max()!)
+            }
+        }
+        var stretches: [ClosedRange<Float>] = []
+        for face in faces.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            if let last = stretches.last, face.lowerBound - last.upperBound < 60 {
+                stretches[stretches.count - 1] = last.lowerBound...max(last.upperBound, face.upperBound)
+            } else {
+                stretches.append(face)
+            }
+        }
+        return stretches.max { $0.upperBound - $0.lowerBound < $1.upperBound - $1.lowerBound }
     }
 
     /// Whether a face reaches into the box round a bay of `run`: from 5 cm
