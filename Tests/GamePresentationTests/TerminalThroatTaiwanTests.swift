@@ -27,19 +27,168 @@ final class TerminalThroatTaiwanTests: XCTestCase {
         var platforms: [RealLineAcquisition.Platform] { acquisition.platforms.filter { $0.stop == stop } }
     }
 
+    // MARK: - Shared immutable data, parallel offers, and teardown (decision 2538)
+
+    private enum OfferKind: Hashable, Sendable {
+        case wholeMap
+        case perLineWithThroats
+        case perLineWithoutThroats
+    }
+
+    private struct OfferKey: Hashable, Sendable {
+        let kind: OfferKind
+        let lineID: String
+    }
+
+    private static var testsRun = 0
+    private static var cachedRailways: RealRailways?
+    private static var cachedHeights: HeightGrid?
+    private static var wholeTaiwanSession: GameSession?
+    private static var perLineSessions: [String: GameSession] = [:]
+    private static var perLineWithThroatsOffers: [String: RealLineOffer] = [:]
+    private static var startedKeys: Set<OfferKey> = []
+    private static let offers = TestBuildPool<OfferKey, RealLineOffer>()
+
+    override func setUp() async throws {
+        Self.testsRun += 1
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            offers.end()
+            startedKeys = []
+            perLineWithThroatsOffers = [:]
+            perLineSessions = [:]
+            wholeTaiwanSession = nil
+            cachedHeights = nil
+            cachedRailways = nil
+            testsRun = 0
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    private static func railways() throws -> RealRailways {
+        if let cachedRailways { return cachedRailways }
+        let loaded = try BundledRealData.railways()
+        cachedRailways = loaded
+        return loaded
+    }
+
+    private static func heights() throws -> HeightGrid {
+        if let cachedHeights { return cachedHeights }
+        let loaded = try HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat"))
+        cachedHeights = loaded
+        return loaded
+    }
+
+    private static func wholeTaiwan() throws -> GameSession {
+        if let wholeTaiwanSession { return wholeTaiwanSession }
+        var world = GameWorld.newWholeTaiwanGame(balance: Money(1_000_000_000_000))
+        var options = NewGameOptions()
+        options.rules = .realistic
+        options.apply(to: &world)
+        try world.mapGround()
+        let session = GameSession(world: world, language: .traditionalChinese)
+        session.railways = try railways()
+        session.heights = try heights()
+        _ = session.realRailwayTraces
+        _ = session.buyableRealLines
+        let kept = session.kept()
+        wholeTaiwanSession = kept
+        return kept
+    }
+
     private static func game(_ id: String) throws -> GameSession {
+        if let existing = perLineSessions[id] { return existing }
         let side: Int64 = id == ThsrSaleTests.id ? 1 << 25 : id.hasPrefix("tra:") ? 1 << 23 : id == "tymc:A" ? 1 << 22 : 1 << 21
         let round = id.hasPrefix("tra:") ? String(id.dropFirst(4)) : id
-        return try RealLineAcquisitionTests.game(round: round, balance: Money(1_000_000_000_000), side: side, heights: true, rules: .realistic)
+        let railways = try Self.railways()
+        let runs = try XCTUnwrap(railways.branchRuns[round] ?? railways.metroRuns[round], round)
+        let prefix = String(round.prefix { $0 != ":" })
+        let system = railways.branchRuns[round] != nil ? "tra_sched" : prefix == "trtc" ? "mrt" : prefix == "afr" ? RealBranchLine.afr : prefix
+        let stations = try runs.stops.map { try BundledRealData.station($0, in: system) }
+        let latitude = stations.map(\.coordinate.latitude).reduce(0, +) / Double(stations.count)
+        let longitude = stations.map(\.coordinate.longitude).reduce(0, +) / Double(stations.count)
+        let anchor = try XCTUnwrap(GeoAnchor(latitude: Int64((latitude * 10_000_000).rounded()), longitude: Int64((longitude * 10_000_000).rounded())))
+        var world = GameWorld.newGame(anchor: anchor, bounds: try WorldBounds(width: side, height: side), balance: Money(1_000_000_000_000), rules: .realistic)
+        try world.mapGround()
+        let session = GameSession(world: world, language: .traditionalChinese)
+        session.railways = railways
+        session.heights = try heights()
+        _ = session.realRailwayTraces
+        _ = session.buyableRealLines
+        let kept = session.kept()
+        perLineSessions[id] = kept
+        return kept
+    }
+
+    private static func linePriority(_ id: String) -> Int {
+        if id == ThsrSaleTests.id { return 0 }
+        if id.hasPrefix("tra:") { return 1 }
+        if id == "krtc:KR" { return 2 }
+        return 3
+    }
+
+    private static func prioritizedLineIDs() -> [String] {
+        Set(RealLineTerminalThroatsTaiwan.throats.map(\.line)).sorted {
+            (linePriority($0), $0) < (linePriority($1), $1)
+        }
+    }
+
+    private static func startOffer(
+        kind: OfferKind,
+        lineID: String,
+        ahead: Bool
+    ) throws {
+        let key = OfferKey(kind: kind, lineID: lineID)
+        if kind == .perLineWithThroats, perLineWithThroatsOffers[lineID] != nil { return }
+        if startedKeys.contains(key) {
+            if !ahead {
+                // Promote an already-queued look-ahead offer to foreground priority.
+                offers.start(key, ahead: false) { _ in throw CancellationError() }
+            }
+            return
+        }
+        let session: GameSession
+        switch kind {
+        case .wholeMap:
+            session = try wholeTaiwan()
+        case .perLineWithThroats, .perLineWithoutThroats:
+            session = try game(lineID)
+        }
+        let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == lineID }, "\(lineID) on sale")
+        var laying = session.realLineLaying
+        if kind == .perLineWithoutThroats { laying.terminalThroats = [] }
+        let prepared = laying
+        startedKeys.insert(key)
+        offers.start(key, ahead: ahead) { isCancelled in
+            if isCancelled() { throw CancellationError() }
+            return prepared.offer(for: line)
+        }
+    }
+
+    private static func withThroatsOffer(for lineID: String) throws -> RealLineOffer {
+        if let cached = perLineWithThroatsOffers[lineID] { return cached }
+        try startOffer(kind: .perLineWithThroats, lineID: lineID, ahead: false)
+        let offer = try offers.take(OfferKey(kind: .perLineWithThroats, lineID: lineID))
+        perLineWithThroatsOffers[lineID] = offer
+        return offer
     }
 
     /// Each line with an entry laid once, and `check` for each of its ends.
-    private func everyThroat(_ check: (GameSession, RealLineOffer, [Laid]) throws -> Void) throws {
+    private func everyThroat(
+        mutatesSession: Bool = false,
+        _ check: (GameSession, RealLineOffer, [Laid]) throws -> Void
+    ) throws {
         let byLine = Dictionary(grouping: RealLineTerminalThroatsTaiwan.throats, by: \.line)
+        for id in Self.prioritizedLineIDs() {
+            try Self.startOffer(kind: .perLineWithThroats, lineID: id, ahead: false)
+        }
         for (id, throats) in byLine.sorted(by: { $0.key < $1.key }) {
-            let session = try Self.game(id)
-            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "\(id) on sale")
-            let offer = session.realLineOffer(for: line)
+            let base = try Self.game(id)
+            let session = mutatesSession ? base.copy().kept() : base
+            let offer = try Self.withThroatsOffer(for: id)
             let acquisition = try XCTUnwrap(offer.acquisition, "\(id): \(offer.problem ?? "")")
             let length = acquisition.pieces[0].distances.last ?? 0
             let laid = try throats.map { throat -> Laid in
@@ -90,17 +239,28 @@ final class TerminalThroatTaiwanTests: XCTestCase {
     /// millimetres otherwise: a throat that only just clears its depot's
     /// lead in a game round its own line is refused there.
     func testEveryEntryIsLaidOnTheWholeMap() throws {
-        let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
         let throats = RealLineTerminalThroatsTaiwan.throats
+        let prioritized = Self.prioritizedLineIDs()
+        for id in prioritized {
+            try Self.startOffer(kind: .wholeMap, lineID: id, ahead: false)
+        }
+        // In a full-class run, fill idle worker slots during the long whole-map
+        // THSR tail with the upcoming per-line offers.
+        if Self.testsRun > 1 {
+            for id in prioritized {
+                try Self.startOffer(kind: .perLineWithThroats, lineID: id, ahead: true)
+                try Self.startOffer(kind: .perLineWithoutThroats, lineID: id, ahead: true)
+            }
+        }
         for id in Set(throats.map(\.line)).sorted() {
-            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "\(id) on sale")
-            let offer = session.realLineOffer(for: line)
+            let offer = try Self.offers.take(OfferKey(kind: .wholeMap, lineID: id))
             let acquisition = try XCTUnwrap(offer.acquisition, "\(id): \(offer.problem ?? "")")
             for throat in throats where throat.line == id {
                 let stop = try XCTUnwrap(acquisition.stops.firstIndex { $0.name == throat.stop }, "\(id) \(throat.stop)")
                 XCTAssertEqual(acquisition.platforms.count { $0.stop == stop }, throat.tracks.count, "\(id) \(throat.stop)")
             }
         }
+        Self.wholeTaiwanSession = nil
     }
 
     /// Cut across every 5 m from beyond the scissors to the platforms' far
@@ -112,7 +272,7 @@ final class TerminalThroatTaiwanTests: XCTestCase {
     /// own platform's alone; where the real way bends there, the node its
     /// plan has stays, as it did before the entry.)
     func testTwoTracksAllTheWayIn() throws {
-        try everyThroat { session, offer, laid in
+        try everyThroat(mutatesSession: true) { session, offer, laid in
             for one in laid {
                 let acquisition = one.acquisition, name = one.name, platforms = one.platforms
                 XCTAssertEqual(platforms.count, one.throat.tracks.count, name)
@@ -139,6 +299,7 @@ final class TerminalThroatTaiwanTests: XCTestCase {
 
             let id = laid[0].throat.line
             XCTAssertTrue(session.acquireRealLine(offer), "\(id): \(session.message?.text ?? "")")
+            _ = session.kept()
             let network = session.world.network
             var ends: [TrackNodeID: Int] = [:], ids: [WorldCoordinate: TrackNodeID] = [:]
             for edge in network.edges {
@@ -175,12 +336,14 @@ final class TerminalThroatTaiwanTests: XCTestCase {
     /// the station, does not lift the station off its height or carry it
     /// along the line (Hongshulin's did by 5 m, so it is not listed).
     func testTheStationsStandWhereTheyStood() throws {
-        try everyThroat { session, _, laid in
+        for id in Self.prioritizedLineIDs() {
+            try Self.startOffer(kind: .perLineWithThroats, lineID: id, ahead: false)
+            try Self.startOffer(kind: .perLineWithoutThroats, lineID: id, ahead: false)
+        }
+        try everyThroat { _, _, laid in
             let id = laid[0].throat.line
-            var laying = session.realLineLaying
-            laying.terminalThroats = []
-            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id })
-            let old = try XCTUnwrap(laying.offer(for: line).acquisition, "\(id) without its entries")
+            let oldOffer = try Self.offers.take(OfferKey(kind: .perLineWithoutThroats, lineID: id))
+            let old = try XCTUnwrap(oldOffer.acquisition, "\(id) without its entries")
             for one in laid {
                 @MainActor func place(_ acquisition: RealLineAcquisition) throws -> (at: WorldVector, height: Double) {
                     let platform = try XCTUnwrap(acquisition.platforms.first { $0.stop == one.stop && $0.at.piece == 0 }, one.name)
@@ -212,13 +375,14 @@ final class TerminalThroatTaiwanTests: XCTestCase {
             throw XCTSkip("TAIWAN_THROAT_PLAY=<line>[+<line>] plays two days and counts the minutes with a deadlock (decision 1845).")
         }
         let ids = wanted.split(separator: "+").map(String.init), isBefore = environment["TAIWAN_THROAT_BEFORE"] != nil
-        let session = try Self.game(XCTUnwrap(ids.first))
+        let session = try Self.game(XCTUnwrap(ids.first)).copy().kept()
         for id in ids {
             let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "\(id) on sale")
             var laying = session.realLineLaying
             if isBefore { laying.terminalThroats = [] }
             let offer = laying.offer(for: line)
             XCTAssertTrue(session.acquireRealLine(offer), "\(id): \(offer.problem ?? session.message?.text ?? "")")
+            _ = session.kept()
         }
         var world = session.world
         world.setSpeed(.normal)
