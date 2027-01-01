@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-kowloon-union-church: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-kowloon-union-church" : {
+      "hash" : "ea21b42af61dbaab",
+      "triangles" : 5248
+    },
+    "hk-landmark-kowloon-union-church-far" : {
+      "hash" : "226c108e2e7504ef",
+      "triangles" : 2304
+    }
+  }
+}

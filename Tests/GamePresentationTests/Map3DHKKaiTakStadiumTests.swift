@@ -152,8 +152,10 @@ final class Map3DHKKaiTakStadiumTests: XCTestCase {
             let dist = hypot(at.x - otherAt.x, at.y - otherAt.y) / Self.metre
             // Decision 2519: the Walled City's Yamen is 1.3 km off, so the
             // two circles round them, as over the legacy ones.
+            // Decision 2550: and the Kwun Yum Temple in Hung Hom 1,975 m.
             let clearance = Double(hypot(halfSelf.x, halfSelf.y) + hypot(other.size.x, other.size.y) / 2)
-            XCTAssertGreaterThan(dist, other.id == Map3DHKWalledCityYamen.registration.id ? clearance : 2_000, "hk-kai-tak-stadium clear of \(other.id) (dist=\(dist) m)")
+            let closer = [Map3DHKWalledCityYamen.registration.id, Map3DHKHungHomKwunYumTemple.registration.id]
+            XCTAssertGreaterThan(dist, closer.contains(other.id) ? clearance : 2_000, "hk-kai-tak-stadium clear of \(other.id) (dist=\(dist) m)")
         }
 
         // Verify no ground-level road centreline enters the stadium footprint.
