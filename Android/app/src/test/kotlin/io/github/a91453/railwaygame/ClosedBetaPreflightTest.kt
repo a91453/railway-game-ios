@@ -119,6 +119,123 @@ class ClosedBetaPreflightTest {
         assertTrue(releaseWorkflow.contains("secrets.GAME_BRAND_JSON"))
     }
 
+    // MARK: - Decision 2551: the released application ID, put in at build time
+
+    private val brandedFiles = listOf(
+        "RailwayGameApp/Info.plist",
+        "RailwayGameApp/Resources/GameBrand.json",
+        "RailwayGameApp/Resources/en.lproj/InfoPlist.strings",
+        "RailwayGameApp/Resources/zh-Hant.lproj/InfoPlist.strings",
+        "RailwayGameApp/Resources/ja.lproj/InfoPlist.strings",
+        "Android/app/src/main/res/values/strings.xml",
+        "Android/app/src/main/res/values-zh-rTW/strings.xml",
+        "Android/app/src/main/res/values-ja/strings.xml",
+        "Android/app/build.gradle.kts",
+    )
+    private val gradlePath = "Android/app/build.gradle.kts"
+    private val neutralId = "applicationId = \"io.github.a91453.railwaygame\""
+
+    /** A copy of the script and of every file it writes: the script works on the tree it stands in. */
+    private fun brandTree(): File {
+        val tree = temp.newFolder()
+        for (path in brandedFiles + "tools/brand/apply_brand.py") {
+            StringsAndWiringTestSources.repositoryFile(path).copyTo(File(tree, path))
+        }
+        return tree
+    }
+
+    private fun contents(tree: File): Map<String, String> = brandedFiles.associateWith { File(tree, it).readText() }
+
+    /** Runs the script in [tree] with a made-up brand; [applicationId] is the field's JSON, or null to leave it out. */
+    private fun applyBrand(tree: File, applicationId: String?): Pair<Int, String> {
+        val field = applicationId?.let { ", \"androidApplicationId\": $it" }.orEmpty()
+        val brand = File(tree, "brand.json")
+        brand.writeText("""{"english": "Rail Test", "chinese": "測試鐵道", "saveExtension": "railtest"$field}""")
+        val process = ProcessBuilder("python3", "-I", File(tree, "tools/brand/apply_brand.py").path, brand.path, "--github-mask")
+            .redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        return process.waitFor() to output
+    }
+
+    @Test
+    fun brandScript_putsTheApplicationIdIntoGradleOnly_andMasksIt() {
+        val tree = brandTree()
+        val before = contents(tree)
+        assertEquals(2, before.getValue(gradlePath).split(neutralId).size)
+
+        val (status, output) = applyBrand(tree, "\"com.example.railtest\"")
+        assertEquals(output, 0, status)
+        assertTrue(output, "::add-mask::com.example.railtest" in output.lines())
+        val after = contents(tree)
+        // Nothing else in the build file changes: the namespace, which the classes are in, stays.
+        assertEquals(
+            before.getValue(gradlePath).replace(neutralId, "applicationId = \"com.example.railtest\""),
+            after.getValue(gradlePath),
+        )
+        assertTrue(after.getValue(gradlePath).contains("namespace = \"io.github.a91453.railwaygame\""))
+        assertEquals(listOf(gradlePath), after.filterValues { "com.example.railtest" in it }.keys.toList())
+        assertFalse(after.getValue("RailwayGameApp/Resources/GameBrand.json").contains("androidApplicationId"))
+        assertTrue(after.getValue("RailwayGameApp/Resources/GameBrand.json").contains("Rail Test"))
+
+        // Applied twice, it stops; with the files it names put back, it applies again.
+        assertTrue(applyBrand(tree, "\"com.example.railtest\"").first != 0)
+        for ((path, text) in before) File(tree, path).writeText(text)
+        assertEquals(0, applyBrand(tree, "\"com.example.railtest\"").first)
+        assertEquals(after, contents(tree))
+        // The undo command in the script's own text and in the README names every file it writes.
+        for (guide in listOf("tools/brand/apply_brand.py", "tools/brand/README.md")) {
+            val undo = StringsAndWiringTestSources.repositoryFile(guide).readText().substringAfter("git checkout -- ")
+                .lineSequence().map { it.trim() }.takeWhile { it.startsWith("RailwayGameApp/") || it.startsWith("Android/") }.joinToString(" ")
+            for (path in brandedFiles) assertTrue("$guide does not put back $path", path in undo)
+        }
+    }
+
+    @Test
+    fun brandScript_withoutAnApplicationId_leavesTheBuildFileAlone() {
+        for (absent in listOf(null, "null")) {
+            val tree = brandTree()
+            val before = contents(tree).getValue(gradlePath)
+            val (status, output) = applyBrand(tree, absent)
+            assertEquals(output, 0, status)
+            assertEquals(before, contents(tree).getValue(gradlePath))
+            assertFalse(contents(tree).getValue("RailwayGameApp/Resources/GameBrand.json").contains("androidApplicationId"))
+        }
+        // A checkout with no Android app in it still takes the rest of the brand.
+        val tree = brandTree()
+        assertTrue(File(tree, "Android").deleteRecursively())
+        val (status, output) = applyBrand(tree, "\"com.example.railtest\"")
+        assertEquals(output, 0, status)
+        assertFalse(File(tree, gradlePath).exists())
+    }
+
+    @Test
+    fun brandScript_refusesAMalformedApplicationId_beforeItWritesAnything() {
+        val tree = brandTree()
+        val before = contents(tree)
+        for (bad in listOf(
+            "", "railtest", "com.", ".com.example", "com..example", "com.example.", "Com.example.railtest", "com.example.railTest",
+            "com.1example", "com._example", "com.example.rail-test", "com.example rail", " com.example", "com.example ",
+            "com.example\\n", "com.example\\\"", "com.example\$", "com.example/railtest", "com.鐵道.railtest",
+        )) {
+            val (status, output) = applyBrand(tree, "\"$bad\"")
+            assertEquals("'$bad': $output", 1, status)
+            assertTrue("'$bad': $output", output.startsWith("apply_brand: androidApplicationId must be"))
+            assertEquals("'$bad'", before, contents(tree))
+        }
+        assertEquals("a number", 1, applyBrand(tree, "7").first)
+        for (good in listOf("com.example", "com.example.rail_test2", "a.b")) {
+            assertEquals(good, 0, applyBrand(brandTree(), "\"$good\"").first)
+        }
+    }
+
+    /** Pull requests can read what main's runs save in the Actions cache, and Gradle's build cache holds the merged manifest. */
+    @Test
+    fun theReleaseWorkflowNeverSavesTheBrandInTheActionsCache() {
+        val workflow = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-release-aab.yml").readText()
+        val caches = Regex("""uses: (actions/cache\S*)""").findAll(workflow).map { it.groupValues[1].substringBefore('@') }.toList()
+        assertEquals(listOf("actions/cache/restore"), caches)
+    }
+
     // MARK: - A4 / Decision 1876: GLES 3.0 + Vulkan 1.3 Hardware Floor & Audio Settings Wiring
 
     @Test

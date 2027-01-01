@@ -711,6 +711,10 @@ tasks.withType<Test>().configureEach {
         repository.resolve(".github/workflows/android-release-aab.yml"),
         // Decision 1811: ClosedBetaPreflightTest checks brand patching and iOS product name parity.
         repository.resolve("tools/brand/apply_brand.py"),
+        // Decision 2551: and runs it on a copy of the files it writes.
+        repository.resolve("RailwayGameApp/Info.plist"),
+        repository.resolve("RailwayGameApp/Resources/GameBrand.json"),
+        fileTree(repository.resolve("RailwayGameApp/Resources")) { include("*.lproj/InfoPlist.strings") },
         // Decision 1762: DataSourceCreditsCatalogTest reads the licence texts.
         fileTree("src/main/assets/licenses"),
         repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"),

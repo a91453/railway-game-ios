@@ -192,8 +192,10 @@ jobs:
             exit 1
           fi
           echo "versionCode $VERSION_CODE, versionName $VERSION_NAME"
-      - name: Cache Gradle packages
-        uses: actions/cache@v6
+      # Decision 2551: restored, never saved. Gradle's build cache would hold the
+      # brand applied below, and pull requests can read what main saves.
+      - name: Restore Gradle packages
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches

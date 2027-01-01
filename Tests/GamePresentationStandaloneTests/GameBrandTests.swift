@@ -32,6 +32,17 @@ final class GameBrandTests: XCTestCase {
         XCTAssertTrue(try text("Resources/ja.lproj/InfoPlist.strings").contains(#""Railway Game Save" = "鉄道ゲームのセーブデータ";"#))
     }
 
+    /// Decision 2551: the released Android application ID is put in by
+    /// apply_brand.py too, and never into what the iOS app carries.
+    func testTheCommittedAndroidApplicationIDIsNeutral() throws {
+        let gradle = try String(contentsOf: Self.app.deletingLastPathComponent()
+            .appendingPathComponent("Android/app/build.gradle.kts"), encoding: .utf8)
+        XCTAssertEqual(gradle.components(separatedBy: "applicationId = \"").count - 1, 1)
+        XCTAssertEqual(gradle.components(separatedBy: #"applicationId = "io.github.a91453.railwaygame""#).count - 1, 1,
+                       "build.gradle.kts holds an applied brand: restore it (tools/brand/README.md)")
+        XCTAssertFalse(try text("Resources/GameBrand.json").contains("androidApplicationId"))
+    }
+
     func testATestBuildIsNeutral() {
         XCTAssertEqual(GameBrand.current, .neutral)
         XCTAssertEqual(SharedNetwork.fileExtension, GameBrand.neutral.saveExtension)

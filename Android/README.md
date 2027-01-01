@@ -135,4 +135,4 @@ adb shell am force-stop io.github.a91453.railwaygame && adb shell am start -n io
 | Google Filament | 1.82.0（`com.google.android.filament:filament-android`，Apache-2.0） | 單一 API 支援 Vulkan 與 GLES 3.0，原生 16 KB 分頁對齊 |
 | minSdk／targetSdk／compileSdk | 33／37／37.1 | 決策 1103 |
 
-套件名暫用 `io.github.a91453.railwaygame`（iOS 的 bundle ID 小寫）；上架用的名字與簽章是作者之後的決定，現在只用 debug 金鑰。
+套件名暫用 `io.github.a91453.railwaygame`（iOS 的 bundle ID 小寫）；正式的 applicationId 可在打包時由品牌檔的選填欄位 `androidApplicationId` 換上（決策 2551，`tools/brand/README.md`），不提交進這裡。
