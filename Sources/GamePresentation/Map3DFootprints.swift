@@ -354,7 +354,8 @@ extension Map3DScene.Builder {
         // Decision 2523: from afar, a wall against another house is drawn
         // as far out as what shows of it. Not on a Finnish map, whose
         // houses stand apart and are not as high as their floors say.
-        let walls = isFar && sizesFar && look.buildings != .nordic ? Map3DPartyWalls(houses.map(\.house)) : nil
+        // Decision 2526: and their ground shadows, laid with them near.
+        let walls = (sizesFar || !isFar) && look.buildings != .nordic ? Map3DPartyWalls(houses.map(\.house)) : nil
         for (index, house) in houses.enumerated() {
             addRealBuilding([house.rings], ground: house.ground, height: house.height, storeys: house.storeys, kind: house.kind,
                             oceanPark: house.oceanPark, among: walls.map { ($0, index) })

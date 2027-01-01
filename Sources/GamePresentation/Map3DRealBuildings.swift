@@ -461,10 +461,10 @@ extension Map3DScene.Builder {
         }
         let far = isFar
         // Decision 2523: what is ever seen of the ground shadow right under
-        // it: where its outline leaves its box, and as far as its walls
-        // lean once they are left out from afar.
+        // it: where its outline leaves its box.
+        // Decision 2526: not as far as its walls lean: those hide it, and
+        // are drawn farther out than half as large a thing.
         let outsideBox = max(0, box.length * box.width - area).squareRoot()
-        let shownUnder = max((eaves - wallBottom) * Map3DFarDetail.heightSeen, outsideBox)
         let roomWalls = Self.rooftopRoomHeight(r) * Map3DFarDetail.heightSeen
         // Decision 1108: near, the restaurant, its front to the street one
         // of its long sides looks onto (the other side's if only that one
@@ -493,7 +493,7 @@ extension Map3DScene.Builder {
                 }
             }
             addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: 2.5, darkness: 0.32,
-                      shownUnder: shownUnder)
+                      shownUnder: outsideBox)
             return
         }
         // NORDIC-HOUSES: near, a Finnish house or block of flats one of the
@@ -518,7 +518,7 @@ extension Map3DScene.Builder {
                 }
             }
             addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: min(6, 2 + height * 0.08), darkness: 0.32,
-                      shownUnder: shownUnder)
+                      shownUnder: outsideBox)
             return
         }
         // Decision 455: afar, an outline of four corners each within
@@ -808,7 +808,7 @@ extension Map3DScene.Builder {
         // one (none under a canopy, whose box is mostly open ground).
         guard !canopy else { return }
         addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: min(6, 2 + height * 0.08), darkness: 0.32,
-                  shownUnder: shownUnder)
+                  shownUnder: outsideBox, among: neighbours?.walls)
     }
 
     /// Decision 2316: a real building's walls in two: its ground floor's
@@ -969,10 +969,10 @@ extension Map3DScene.Builder {
         let ring = (signedArea(ring) > 0) != outline ? ring.reversed() : ring
         return ring.indices.map { at in
             let whole = farWallRank(ring, at, lean: lean)
-            guard whole > 0, let neighbours, let roof = neighbours.walls.roof(
-                against: ring[at], ring[(at + 1) % ring.count], of: neighbours.own, atLeast: Map3DFarDetail.sizes[whole])
+            guard whole > 0, let neighbours, let shown = neighbours.walls.shown(
+                of: ring[at], ring[(at + 1) % ring.count], top: top, lean: lean, own: neighbours.own, atLeast: Map3DFarDetail.sizes[whole])
             else { return whole }
-            return min(whole, Map3DFarDetail.rank(size: max(0, top - roof) * Map3DFarDetail.heightSeen))
+            return min(whole, Map3DFarDetail.rank(size: shown))
         }
     }
 
