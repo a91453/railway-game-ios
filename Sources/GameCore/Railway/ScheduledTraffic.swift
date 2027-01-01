@@ -161,9 +161,44 @@ extension GameWorld {
                 (length, performance) = (source.length, source.performance)
             }
         }
+        /// Decision 2543: immutable reference box keeping the plan-level
+        /// cross-call caches (`tracks`, `hasSiding`, `nominal`, `opposite`,
+        /// `corridorSpecs`, `trackSpecs`, `core`, `pairs`) off
+        /// ``TrafficParts``'s inline layout so ``RouteMemo`` on ``GameWorld``
+        /// stays within decision 590 / 1818's stack budget. Replaced wholesale
+        /// on write to preserve value semantics and strict ``Sendable`` safety
+        /// without shared mutable state.
+        private final class PlanCacheBox: Sendable {
+            let tracks: [TrafficSection: Int]
+            let hasSiding: [TrafficSidingQuery: Bool]
+            let nominal: [Nominal: Set<TrackTraversal>]
+            let opposite: (runs: [Run], counts: [TrackTraversal: Int])?
+            let corridorSpecs: [TrafficCorridorSpec: [TrackStretch]]
+            let trackSpecs: [TrafficTrackSpec: TrafficTrackAnswers]
+            let core: TrafficCore?
+            let pairs: TrafficPairTable
+
+            init(
+                tracks: [TrafficSection: Int] = [:],
+                hasSiding: [TrafficSidingQuery: Bool] = [:],
+                nominal: [Nominal: Set<TrackTraversal>] = [:],
+                opposite: (runs: [Run], counts: [TrackTraversal: Int])? = nil,
+                corridorSpecs: [TrafficCorridorSpec: [TrackStretch]] = [:],
+                trackSpecs: [TrafficTrackSpec: TrafficTrackAnswers] = [:],
+                core: TrafficCore? = nil,
+                pairs: TrafficPairTable = TrafficPairTable()
+            ) {
+                self.tracks = tracks
+                self.hasSiding = hasSiding
+                self.nominal = nominal
+                self.opposite = opposite
+                self.corridorSpecs = corridorSpecs
+                self.trackSpecs = trackSpecs
+                self.core = core
+                self.pairs = pairs
+            }
+        }
         var points: [Run: [TrafficPoint]?] = [:]
-        var tracks: [TrafficSection: Int] = [:]
-        var hasSiding: [TrafficSidingQuery: Bool] = [:]
         /// What ``trafficNominalDirections(_:)`` reads of a service: its
         /// train, length and timetable (what its route preferences are
         /// found from, and where it reverses), and where each point is.
@@ -179,8 +214,6 @@ extension GameWorld {
             var timetable: [ScheduledStop]
             var points: [Point]
         }
-        /// Each service's ``trafficNominalDirections(_:)``, by what it reads.
-        var nominal: [Nominal: Set<TrackTraversal>] = [:]
         /// Decision 637: a point of a service and a berth of its station,
         /// and at the first point, for a train standing at that berth, the
         /// edges its body trails over.
@@ -234,40 +267,89 @@ extension GameWorld {
         /// a train going back and forth along a line runs two.
         var kept: [TrainID: [Kept]] = [:]
         static let keptShapes = 2
+        /// Decision 1039: the edges with a platform of each station asked
+        /// about (see ``GameWorld/trafficPlatformEdges(of:parts:)``).
+        var platformEdges: [StationID: Set<TrackEdgeID>] = [:]
+        private var planCache: PlanCacheBox?
+
+        var tracks: [TrafficSection: Int] { planCache?.tracks ?? [:] }
+        var hasSiding: [TrafficSidingQuery: Bool] { planCache?.hasSiding ?? [:] }
+        /// Each service's ``trafficNominalDirections(_:)``, by what it reads.
+        var nominal: [Nominal: Set<TrackTraversal>] { planCache?.nominal ?? [:] }
         /// Decision 878, later (TICK-TAIWAN): the last plan's
         /// ``trafficOppositeCounts(_:)`` and the runs of its services, in
         /// order. The counts read only each service's nominal directions,
         /// which its run decides (its points are the run's, kept in
         /// ``points``), so a plan of the same runs counts the same.
-        var opposite: (runs: [Run], counts: [TrackTraversal: Int])?
-        /// Decision 1039: the edges with a platform of each station asked
-        /// about (see ``GameWorld/trafficPlatformEdges(of:parts:)``).
-        var platformEdges: [StationID: Set<TrackEdgeID>] = [:]
+        var opposite: (runs: [Run], counts: [TrackTraversal: Int])? { planCache?.opposite }
         /// Decision 1199 (TICK-PERF): physical corridor stretches persisted
         /// across plan rebuilds (reads only network, `keepLeft`, and route
         /// preferences, all covered by `RouteMemo.ServiceKey`).
-        var corridorSpecs: [TrafficCorridorSpec: [TrackStretch]] = [:]
+        var corridorSpecs: [TrafficCorridorSpec: [TrackStretch]] { planCache?.corridorSpecs ?? [:] }
         /// Decision 2543: see ``TrafficPlan/trackSpecs``.
-        var trackSpecs: [TrafficTrackSpec: TrafficTrackAnswers] = [:]
+        var trackSpecs: [TrafficTrackSpec: TrafficTrackAnswers] { planCache?.trackSpecs ?? [:] }
         /// Decision 2543: the last plan's meets and overtakes, kept with
         /// the parts from one call of ``advance(ticks:)`` to the next: a
         /// call of one minute worked them out again each time, though no
         /// train had gone on to another run.
-        var core: TrafficCore?
+        var core: TrafficCore? {
+            get { planCache?.core }
+            set {
+                if planCache == nil && newValue == nil { return }
+                let box = planCache
+                planCache = PlanCacheBox(
+                    tracks: box?.tracks ?? [:],
+                    hasSiding: box?.hasSiding ?? [:],
+                    nominal: box?.nominal ?? [:],
+                    opposite: box?.opposite,
+                    corridorSpecs: box?.corridorSpecs ?? [:],
+                    trackSpecs: box?.trackSpecs ?? [:],
+                    core: newValue,
+                    pairs: box?.pairs ?? TrafficPairTable()
+                )
+            }
+        }
         /// Decision 2543: the last plan's pairs of services an overtake
         /// may be planned for (see ``TrafficPairTable``).
-        var pairs = TrafficPairTable()
+        var pairs: TrafficPairTable {
+            get { planCache?.pairs ?? TrafficPairTable() }
+            set {
+                if planCache == nil && newValue.services.isEmpty && newValue.pairs.isEmpty { return }
+                let box = planCache
+                planCache = PlanCacheBox(
+                    tracks: box?.tracks ?? [:],
+                    hasSiding: box?.hasSiding ?? [:],
+                    nominal: box?.nominal ?? [:],
+                    opposite: box?.opposite,
+                    corridorSpecs: box?.corridorSpecs ?? [:],
+                    trackSpecs: box?.trackSpecs ?? [:],
+                    core: box?.core,
+                    pairs: newValue
+                )
+            }
+        }
 
         /// Keeps what `plan`, of services of `runs` (when known), worked
         /// out that a later plan reads.
         mutating func keep(_ plan: TrafficPlan, runs: [Run]? = nil) {
-            tracks = plan.tracks
-            hasSiding = plan.hasSiding
-            nominal = plan.nominal
-            corridorSpecs = plan.corridorSpecs
-            trackSpecs = plan.trackSpecs.count > RouteMemo.limit ? [:] : plan.trackSpecs
+            let box = planCache
+            let nextOpposite: (runs: [Run], counts: [TrackTraversal: Int])?
+            if let runs, let counts = plan.opposite {
+                nextOpposite = (runs, counts)
+            } else {
+                nextOpposite = box?.opposite
+            }
+            planCache = PlanCacheBox(
+                tracks: plan.tracks,
+                hasSiding: plan.hasSiding,
+                nominal: plan.nominal,
+                opposite: nextOpposite,
+                corridorSpecs: plan.corridorSpecs,
+                trackSpecs: plan.trackSpecs.count > RouteMemo.limit ? [:] : plan.trackSpecs,
+                core: box?.core,
+                pairs: box?.pairs ?? TrafficPairTable()
+            )
             for (id, entry) in plan.kept { kept[id]?[0] = entry }
-            if let runs, let counts = plan.opposite { opposite = (runs, counts) }
         }
 
         /// Puts what is kept for `service`, of `run`, first among its
