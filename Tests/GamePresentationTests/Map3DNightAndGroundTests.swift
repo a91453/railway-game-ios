@@ -9,6 +9,70 @@ import XCTest
 /// of a real-world map, whose blocks the world has not read no longer
 /// fall to 0 m beside those it has (decision 234 續).
 final class Map3DNightAndGroundTests: XCTestCase {
+    // MARK: - Read-only class cache, released in tearDown (decision 2542)
+
+    private final class Cache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var taipeiScene: Map3DScene?
+        private var heights: HeightGrid?
+        private var puli: (world: GameWorld, centre: (x: Double, y: Double))?
+
+        func getTaipeiScene(_ make: () throws -> Map3DScene) throws -> Map3DScene {
+            if let existing = lock.withLock({ taipeiScene }) { return existing }
+            let built = try make()
+            return lock.withLock {
+                if let existing = taipeiScene { return existing }
+                taipeiScene = built
+                return built
+            }
+        }
+
+        func getHeights(_ make: () throws -> HeightGrid) throws -> HeightGrid {
+            if let existing = lock.withLock({ heights }) { return existing }
+            let loaded = try make()
+            return lock.withLock {
+                if let existing = heights { return existing }
+                heights = loaded
+                return loaded
+            }
+        }
+
+        func getPuli(_ make: () throws -> (world: GameWorld, centre: (x: Double, y: Double))) throws -> (world: GameWorld, centre: (x: Double, y: Double)) {
+            if let existing = lock.withLock({ puli }) { return existing }
+            let built = try make()
+            return lock.withLock {
+                if let existing = puli { return existing }
+                puli = built
+                return built
+            }
+        }
+
+        func clear() {
+            lock.withLock {
+                taipeiScene = nil
+                heights = nil
+                puli = nil
+            }
+        }
+    }
+
+    private static let cache = Cache()
+
+    override class func tearDown() {
+        cache.clear()
+        MainActor.assumeIsolated { GameSession.letWaitingRunsAheadEnd() }
+        super.tearDown()
+    }
+
+    private static func taipeiScene() throws -> Map3DScene {
+        try cache.getTaipeiScene {
+            let tiles = try BaseMapTiles(data: Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .deletingLastPathComponent().appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
+            let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
+            return Map3DScene(world: world, baseMap: tiles)
+        }
+    }
+
     // MARK: - Night
 
     /// How bright a lit colour looks (Rec. 709 weights on the values the
@@ -87,10 +151,7 @@ final class Map3DNightAndGroundTests: XCTestCase {
     }
 
     func testEveryStreetLightCastsAPoolUnderItsHead() throws {
-        let tiles = try BaseMapTiles(data: Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
-        let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
-        let scene = Map3DScene(world: world, baseMap: tiles)
+        let scene = try Self.taipeiScene()
         let lamp = try XCTUnwrap(Map3DModelPack.standard.index(of: Map3DProp.lamp.modelName))
         let lamps = scene.chunks.flatMap(\.props).filter { $0.model == lamp }
         // A pool's middle: a coloured shadow vertex that is not clear.
@@ -142,10 +203,7 @@ final class Map3DNightAndGroundTests: XCTestCase {
     /// the ground and buildings alone cut off a 10 m pole's top while it
     /// was still in view.
     func testAChunksBoxHoldsItsProps() throws {
-        let tiles = try BaseMapTiles(data: Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
-        let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
-        let scene = Map3DScene(world: world, baseMap: tiles)
+        let scene = try Self.taipeiScene()
         let pack = Map3DModelPack.standard
         var checked = 0, outside: [String] = []
         for chunk in scene.chunks {
@@ -189,19 +247,17 @@ final class Map3DNightAndGroundTests: XCTestCase {
 
     // MARK: - Ground
 
-    private static let heights: HeightGrid = {
-        do {
-            return try HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat"))
-        } catch {
-            preconditionFailure("\(error)")
+    private static func heights() throws -> HeightGrid {
+        try cache.getHeights {
+            try HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat"))
         }
-    }()
+    }
 
     /// The corner of the 64 m grid over `region` whose ground as
     /// `builder` lays it is furthest from the heights file's there, and how
     /// far, in metres.
     private static func furthestFromTheFile(_ builder: Map3DScene.Builder, in region: WorldRegion,
-                                            frame: RealWorldFrame) -> (gap: Float, at: (x: Double, y: Double)) {
+                                            frame: RealWorldFrame, heights: HeightGrid) -> (gap: Float, at: (x: Double, y: Double)) {
         let cell = Double(Land.cellLength)
         let firstColumn = Int((region.minX / cell).rounded(.down)), lastColumn = Int((region.maxX / cell).rounded(.up))
         let firstRow = Int((region.minY / cell).rounded(.down)), lastRow = Int((region.maxY / cell).rounded(.up))
@@ -220,20 +276,24 @@ final class Map3DNightAndGroundTests: XCTestCase {
     /// The Puli basin, some 450 m up and nearly level: a game there has
     /// read the ground of the one block its first track came to.
     private static func puliWithOneBlockRead() throws -> (world: GameWorld, centre: (x: Double, y: Double)) {
-        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 23.966, longitudeDegrees: 120.968))
-        var world = GameWorld.newGame(anchor: anchor)
-        try world.mapGround()
-        let frame = try XCTUnwrap(RealWorldFrame(world: world))
-        let block = LandBlock(row: 6, column: 6)
-        try world.setGround(heights.ground(of: [block], frame: frame))
-        let length = Double(Land.blockLength)
-        return (world, ((Double(block.column) + 0.5) * length, (Double(block.row) + 0.5) * length))
+        try cache.getPuli {
+            let heights = try Self.heights()
+            let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 23.966, longitudeDegrees: 120.968))
+            var world = GameWorld.newGame(anchor: anchor)
+            try world.mapGround()
+            let frame = try XCTUnwrap(RealWorldFrame(world: world))
+            let block = LandBlock(row: 6, column: 6)
+            try world.setGround(heights.ground(of: [block], frame: frame))
+            let length = Double(Land.blockLength)
+            return (world, ((Double(block.column) + 0.5) * length, (Double(block.row) + 0.5) * length))
+        }
     }
 
     func testTheBlocksNotYetReadMeetTheReadOnesWithoutACliff() throws {
+        let heights = try Self.heights()
         let (world, centre) = try Self.puliWithOneBlockRead()
-        let scene = Map3DScene(world: world, focus: centre, heights: Self.heights)
-        let read = Map3DScene.Builder(originX: scene.originX, originY: scene.originY, region: scene.region, world: world, heights: Self.heights)
+        let scene = Map3DScene(world: world, focus: centre, heights: heights)
+        let read = Map3DScene.Builder(originX: scene.originX, originY: scene.originY, region: scene.region, world: world, heights: heights)
         XCTAssertGreaterThan(read.ground(x: centre.x, y: centre.y), 300, "the read block lies high in the basin")
         // Every corner, read or not, at the heights file's ground there:
         // a block not read standing on 0 m would be some 450 m off.
@@ -241,7 +301,7 @@ final class Map3DNightAndGroundTests: XCTestCase {
         // Round the read block's edges, where the cliffs stood.
         let half = Double(Land.blockLength) / 2 + 2 * Double(Land.cellLength)
         let round = WorldRegion(minX: centre.x - half, minY: centre.y - half, maxX: centre.x + half, maxY: centre.y + half)
-        let furthest = Self.furthestFromTheFile(read, in: round, frame: frame)
+        let furthest = Self.furthestFromTheFile(read, in: round, frame: frame, heights: heights)
         XCTAssertLessThanOrEqual(furthest.gap, 0.5, "no cliff, at \(furthest.at)")
         // The same ground the scene lays its squares and shadows on.
         var drawn = read
@@ -252,10 +312,11 @@ final class Map3DNightAndGroundTests: XCTestCase {
     }
 
     func testWithoutTheHeightsFileOrOnAFlatMapTheGroundIsAsBefore() throws {
+        let heights = try Self.heights()
         // A blank map's ground is 0 m everywhere, past its edge too.
         let blank = GameWorld.newGame()
         let builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(minX: -2_000, minY: -2_000, maxX: 2_000, maxY: 2_000),
-                                         world: blank, heights: Self.heights)
+                                         world: blank, heights: heights)
         XCTAssertEqual(builder.ground(x: 500, y: 500), 0)
         XCTAssertEqual(builder.ground(x: -500, y: -500), 0)
         // A real-world map with no heights file: what it has read.
