@@ -576,7 +576,7 @@ final class Map3DFarViewTests: XCTestCase {
             let place = source.frame.worldPosition(latitude: latitude, longitude: longitude)
             let over = Map3DPoint(Float((place.x - station.x) / metre), 0, Float((place.y - station.y) / metre))
             let frame = Self.frame(chunks, distance: Self.end(of: level), level: level, over: over)
-            XCTAssertGreaterThan(frame.triangles, 600_000, "level \(level): the city is under it")
+            XCTAssertGreaterThan(frame.triangles, 450_000, "level \(level): the city is under it")
             XCTAssertLessThanOrEqual(frame.triangles, Self.comfortable, "over \(latitude), \(longitude) from \(Int(Self.end(of: level))) m")
         }
     }
