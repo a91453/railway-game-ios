@@ -222,9 +222,13 @@ class PlayEntitlementStateMachineTest {
         fun failed(failure: PlayPurchaseFailure) = PlayStorePhase.Failed(failure)
         assertEquals(PlayStorePhase.Idle, answer(PlayPurchaseAnswer.UserCancelled).state.phase)
         assertEquals(failed(PlayPurchaseFailure.STORE_UNREACHABLE), answer(PlayPurchaseAnswer.Unreachable).state.phase)
+        // Decision 2556: read again as a restore of its own, which ends with a word to the player.
         val owned = answer(PlayPurchaseAnswer.AlreadyOwned)
-        assertEquals(PlayStorePhase.Idle, owned.state.phase)
-        assertEquals(listOf(PlayEntitlementEffect.QueryPurchases(null)), owned.effects)
+        assertEquals(PlayStorePhase.Restoring, owned.state.phase)
+        assertEquals(listOf(PlayEntitlementEffect.QueryPurchases(2)), owned.effects)
+        // Said twice (Play's own callback and the launch's result): the second only reads.
+        val twice = machine.purchaseAnswered(owned.state, 1, PlayPurchaseAnswer.AlreadyOwned, 111)
+        assertEquals(PlayEntitlementStep(owned.state, listOf(PlayEntitlementEffect.QueryPurchases(null))), twice)
         val forged = answer(PlayPurchaseAnswer.Delivered(listOf(purchase(valid = false, acknowledged = false))))
         assertEquals(failed(PlayPurchaseFailure.VERIFICATION_FAILED), forged.state.phase)
         assertTrue("never acknowledged", forged.effects.isEmpty())
@@ -250,6 +254,12 @@ class PlayEntitlementStateMachineTest {
         val late = machine.purchaseAnswered(timedOut, 1, PlayPurchaseAnswer.Delivered(listOf(purchase(acknowledged = false))), 900)
         assertEquals(PlayStorePhase.PurchaseCompleted, late.state.phase)
         assertTrue(machine.snapshot(late.state).bundleActive)
+        // Decision 2556: whatever comes late replaces "still working on it" while that is on screen.
+        assertEquals(PlayStorePhase.Idle, machine.purchaseAnswered(timedOut, 1, PlayPurchaseAnswer.UserCancelled, 900).state.phase)
+        val latePending = PlayPurchaseAnswer.Delivered(listOf(purchase(state = PlayPurchaseState.PENDING, acknowledged = false)))
+        assertEquals(PlayStorePhase.AwaitingApproval, machine.purchaseAnswered(timedOut, 1, latePending, 900).state.phase)
+        val read = machine.dismissPhase(timedOut)
+        assertEquals("already read: nothing to replace", read, machine.purchaseAnswered(read, 1, PlayPurchaseAnswer.Unreachable, 900).state)
         // A late answer to the first does not end the second.
         val second = machine.beginPurchase(timedOut, 300).step.state
         assertEquals(second, machine.purchaseAnswered(second, 1, PlayPurchaseAnswer.UserCancelled, 310).state)
@@ -284,6 +294,23 @@ class PlayEntitlementStateMachineTest {
         assertNull("nothing was lost", declined.state.lossNotice)
     }
 
+    /** Decision 2556: iOS says "no purchases" only when the answer could prove it. */
+    @Test
+    fun restore_saysNoPurchases_onlyWhenTheListProvesIt() {
+        fun restored(vararg listed: PlayPurchaseSummary): PlayStorePhase {
+            val begun = machine.beginRestore(PlayEntitlementState(), 100).state
+            return machine.queryAnswered(begun, PlayQueryAnswer.Listed(listed.toList()), 110, 1).state.phase
+        }
+        fun completed(outcome: IapRestoreOutcome) = PlayStorePhase.RestoreCompleted(outcome)
+        assertEquals(completed(IapRestoreOutcome.NoPurchasesFound), restored())
+        assertEquals(completed(IapRestoreOutcome.NoPurchasesFound), restored(purchase(product = "another_product")))
+        assertEquals(completed(IapRestoreOutcome.RestoredCount(1)), restored(purchase()))
+        assertEquals(completed(IapRestoreOutcome.RestoredCount(1)), restored(purchase("token-b", valid = false), purchase()))
+        assertEquals(completed(IapRestoreOutcome.NetworkUnavailableKeptLocalCache), restored(purchase(valid = false)))
+        assertEquals(completed(IapRestoreOutcome.NetworkUnavailableKeptLocalCache), restored(purchase(token = "")))
+        assertEquals(PlayStorePhase.AwaitingApproval, restored(purchase(state = PlayPurchaseState.PENDING, acknowledged = false)))
+    }
+
     // Refunds
 
     @Test
@@ -296,7 +323,10 @@ class PlayEntitlementStateMachineTest {
         val refunded = machine.list(tooSoon, 10_000 + day)
         assertEquals(listOf(PlayEntitlementEffect.Persist), refunded.effects)
         assertEquals(PlayEntitlementLossCause.REFUNDED, refunded.state.lossNotice)
-        assertNull(machine.dismissLossNotice(refunded.state).lossNotice)
+        val read = machine.dismissLossNotice(refunded.state)
+        assertNull(read.state.lossNotice)
+        assertEquals(listOf(PlayEntitlementEffect.Persist), read.effects)
+        assertTrue(machine.dismissLossNotice(read.state).effects.isEmpty())
         assertEquals(List(4) { PlayRegionAccessOrigin.REVOKED_EXISTING_SAVES_ONLY }, origins(refunded.state))
         // No free region instead, but it can be bought again.
         for (region in all) assertEquals(IapPurchaseVerdict.REFUNDED_REGION_NOT_ELIGIBLE, machine.claimStarter(refunded.state, region).verdict)
@@ -477,6 +507,8 @@ class PlayEntitlementStateMachineTest {
             assertEquals(state.ledger, back.ledger)
             assertEquals(state.purchases, back.purchases)
             assertEquals(state.pendingSinceUnixSec, back.pendingSinceUnixSec)
+            // Decision 2556: a refund found as the game closes is still told of at the next start.
+            assertEquals(state.lossNotice, back.lossNotice)
             assertEquals(text, PlayEntitlementCodec.encode(back))
         }
         assertFalse(purchase(token = secret).toString().contains(secret))

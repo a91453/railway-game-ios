@@ -31,6 +31,9 @@ class PlayComplianceGuardTest {
         "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
         "android.permission.WAKE_LOCK",
         "android.permission.RECEIVE_BOOT_COMPLETED",
+        // Decision 2556: Google Play's own purchase permission, merged by billing-ktx:8.3.0. It is a
+        // normal permission: it asks the player nothing and reads nothing about them.
+        "com.android.vending.BILLING",
         "io.github.a91453.railwaygame.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
     )
 
@@ -96,10 +99,15 @@ class PlayComplianceGuardTest {
         assertTrue(gradle.contains("dependsOn(verifyManifestPermissionGuard)"))
         val release = gradle.substringAfter("getByName(\"release\") {").substringBefore("\n        }\n")
         assertTrue(Regex("""ndk\s*\{\s*debugSymbolLevel\s*=\s*"SYMBOL_TABLE"\s*}""").containsMatchIn(release))
-        // Decision 2232: official Play Asset Delivery is allowlisted; Play Billing (1.0 paywall off)
-        // and Play Services Ads remain strictly forbidden.
-        assertTrue("Play Asset Delivery KTX dependency missing", gradle.contains("\"com.google.android.play:asset-delivery-ktx:"))
-        for (library in listOf("com.android.billingclient", "play-services-ads")) {
+        // Decision 2232 & 2556: official Play Asset Delivery and Play Billing are allowlisted, each once;
+        // Play Services Ads and anything that reads an advertising id remain strictly forbidden.
+        val dependencies = Regex("""implementation\("([^"$]+)"\)""").findAll(gradle).map { it.groupValues[1] }.toList()
+        for (library in listOf("com.google.android.play:asset-delivery-ktx:", "com.android.billingclient:billing-ktx:")) {
+            assertEquals(library, 1, dependencies.count { it.startsWith(library) })
+        }
+        assertEquals(1, dependencies.count { it.startsWith("com.android.billingclient") })
+        assertEquals("only Play's purchase permission is added", 1, Regex("com\\.android\\.vending\\.[A-Z_]+").findAll(gradle).count())
+        for (library in listOf("play-services-ads", "play-services-appset", "user-messaging-platform")) {
             assertFalse(library, gradle.contains(library))
         }
     }

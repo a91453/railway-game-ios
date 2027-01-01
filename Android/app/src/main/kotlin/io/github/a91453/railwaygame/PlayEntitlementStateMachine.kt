@@ -6,11 +6,11 @@ package io.github.a91453.railwaygame
 // the ledger that [IapEntitlementEngine] judges, and holds no entitlement rule
 // of its own.
 //
-// There is still no billing library here and nothing in the app calls this yet:
-// the paywall is off ([PlayStoreConfiguration.current]), and with it off every
-// operation returns the state it was given and asks for nothing. The adapter
-// that will talk to Play maps its answers into [PlayPurchaseSummary] values and
-// carries out the returned [PlayEntitlementEffect]s in order.
+// There is no billing library here. Since decision 2556 [PlayBillingCoordinator]
+// drives it: it maps Play's answers into [PlayPurchaseSummary] values and carries
+// out the returned [PlayEntitlementEffect]s in order. While the paywall is off
+// ([PlayStoreConfiguration.current]) every operation returns the state it was
+// given and asks for nothing.
 //
 // Play has no client call that lists refunds: a refunded purchase just stops
 // being listed. So a refund is inferred, and only on evidence:
@@ -92,12 +92,17 @@ sealed interface PlayStorePhase {
 }
 
 /** Why paid access was lost, for one notice (iOS `IAPEntitlementLossCause`). */
-enum class PlayEntitlementLossCause {
-    REFUNDED,
-    FAMILY_SHARING_EXITED,
+enum class PlayEntitlementLossCause(val rawValue: String) {
+    REFUNDED("refunded"),
+    FAMILY_SHARING_EXITED("familySharingExited"),
 
     /** The store no longer lists a purchase that was never acknowledged: not counted as a refund. */
-    NOT_OWNED_CONFIRMED,
+    NOT_OWNED_CONFIRMED("notOwnedConfirmed"),
+    ;
+
+    companion object {
+        fun fromRaw(raw: String): PlayEntitlementLossCause? = entries.firstOrNull { it.rawValue == raw }
+    }
 }
 
 /** Why a region is open or closed (iOS `IAPRegionAccessOrigin`). */
@@ -136,7 +141,7 @@ data class PlayStoreOperation(val id: Int, val kind: Kind, val startedAtUnixSec:
     enum class Kind { PURCHASE, RESTORE }
 }
 
-/** Everything the machine remembers. The first four fields are stored; the rest live with the process. */
+/** Everything the machine remembers. The first four fields and [lossNotice] are stored; the rest live with the process. */
 data class PlayEntitlementState(
     val purchases: List<PlayTrackedPurchase> = emptyList(),
     val starterFallback: IapStarterFallbackInput = IapStarterFallbackInput(),
@@ -149,6 +154,7 @@ data class PlayEntitlementState(
     val phase: PlayStorePhase = PlayStorePhase.Idle,
     val operation: PlayStoreOperation? = null,
     val lastOperationId: Int = 0,
+    /** Decision 2556: kept until the player has read it, as on iOS, though the game is closed in between. */
     val lossNotice: PlayEntitlementLossCause? = null,
     val rejectedSignatureCount: Int = 0,
 ) {
@@ -308,7 +314,10 @@ class PlayEntitlementStateMachine(val configuration: PlayStoreConfiguration = Pl
     fun dismissPhase(state: PlayEntitlementState): PlayEntitlementState =
         if (state.isBusy) state else state.copy(phase = PlayStorePhase.Idle)
 
-    fun dismissLossNotice(state: PlayEntitlementState): PlayEntitlementState = state.copy(lossNotice = null)
+    fun dismissLossNotice(state: PlayEntitlementState): PlayEntitlementStep {
+        val read = state.copy(lossNotice = null)
+        return PlayEntitlementStep(read, persistIfChanged(state, read))
+    }
 
     // The store's answers
 
@@ -324,18 +333,27 @@ class PlayEntitlementStateMachine(val configuration: PlayStoreConfiguration = Pl
     ): PlayEntitlementStep {
         if (!isActive) return PlayEntitlementStep(state)
         val isCurrent = state.operation?.let { it.id == operationId && it.kind == PlayStoreOperation.Kind.PURCHASE } == true
-        fun ended(phase: PlayStorePhase) = if (isCurrent) state.copy(operation = null, phase = phase) else state
+        // Decision 2556: its time was up, but the screen still tells of it: the answer replaces that (iOS
+        // `handleLatePurchaseResult`), or a player who then closed the sheet would be told Play is still at work.
+        val isLateOnScreen = state.operation == null && operationId == state.lastOperationId &&
+            state.phase == PlayStorePhase.Failed(PlayPurchaseFailure.TIMED_OUT)
+        val ownsScreen = isCurrent || isLateOnScreen
+        fun ended(phase: PlayStorePhase) = if (ownsScreen) state.copy(operation = null, phase = phase) else state
         return when (answer) {
             PlayPurchaseAnswer.UserCancelled -> PlayEntitlementStep(ended(PlayStorePhase.Idle))
             PlayPurchaseAnswer.Unreachable ->
                 PlayEntitlementStep(ended(PlayStorePhase.Failed(PlayPurchaseFailure.STORE_UNREACHABLE)))
-            PlayPurchaseAnswer.AlreadyOwned ->
-                PlayEntitlementStep(ended(PlayStorePhase.Idle), listOf(PlayEntitlementEffect.QueryPurchases(null)))
+            // Decision 2556: read again as a restore, so the player is told what came of it, found or not.
+            PlayPurchaseAnswer.AlreadyOwned -> if (ownsScreen) {
+                beginRestore(state.copy(operation = null), nowSec)
+            } else {
+                PlayEntitlementStep(state, listOf(PlayEntitlementEffect.QueryPurchases(null)))
+            }
             is PlayPurchaseAnswer.Delivered -> {
                 val before = if (isCurrent) state.copy(operation = null) else state
                 val reading = read(before, answer.purchases, nowSec, isCompleteList = false)
                 val phase = when {
-                    !isCurrent -> reading.step.state.phase
+                    !ownsScreen -> reading.step.state.phase
                     hasPaidAccess(reading.step.state) -> PlayStorePhase.PurchaseCompleted
                     reading.foundPending -> PlayStorePhase.AwaitingApproval
                     reading.foundBadSignature -> PlayStorePhase.Failed(PlayPurchaseFailure.VERIFICATION_FAILED)
@@ -371,12 +389,15 @@ class PlayEntitlementStateMachine(val configuration: PlayStoreConfiguration = Pl
             is PlayQueryAnswer.Listed -> {
                 val reading = read(before, answer.purchases, nowSec, isCompleteList = true)
                 if (!isCurrentRestore) return reading.step
-                val outcome = if (reading.grantedCount > 0) {
-                    IapRestoreOutcome.RestoredCount(reading.grantedCount)
-                } else {
-                    IapRestoreOutcome.NoPurchasesFound
+                val phase = when {
+                    reading.grantedCount > 0 -> PlayStorePhase.RestoreCompleted(IapRestoreOutcome.RestoredCount(reading.grantedCount))
+                    // Decision 2556: there is a purchase, still waiting to be paid or approved.
+                    reading.foundPending -> PlayStorePhase.AwaitingApproval
+                    // "No purchases" is only said when the answer could prove it (iOS `applySyncResult`).
+                    !reading.provesAbsence -> PlayStorePhase.RestoreCompleted(IapRestoreOutcome.NetworkUnavailableKeptLocalCache)
+                    else -> PlayStorePhase.RestoreCompleted(IapRestoreOutcome.NoPurchasesFound)
                 }
-                reading.step.copy(state = reading.step.state.copy(phase = PlayStorePhase.RestoreCompleted(outcome)))
+                reading.step.copy(state = reading.step.state.copy(phase = phase))
             }
         }
     }
@@ -412,6 +433,8 @@ class PlayEntitlementStateMachine(val configuration: PlayStoreConfiguration = Pl
         val grantedCount: Int,
         val foundPending: Boolean,
         val foundBadSignature: Boolean,
+        /** The whole list, and every entry in it could be trusted. */
+        val provesAbsence: Boolean,
     )
 
     private fun read(
@@ -511,7 +534,7 @@ class PlayEntitlementStateMachine(val configuration: PlayStoreConfiguration = Pl
             rejectedSignatureCount = state.rejectedSignatureCount + rejected,
         )
         val effects = persistIfChanged(state, updated) + toAcknowledge.map { PlayEntitlementEffect.Acknowledge(it) }
-        return Reading(PlayEntitlementStep(updated, effects), granted.size, foundPending, rejected > 0)
+        return Reading(PlayEntitlementStep(updated, effects), granted.size, foundPending, rejected > 0, provesAbsence)
     }
 
     private fun grant(purchases: MutableList<PlayTrackedPurchase>, hash: Long, purchase: PlayPurchaseSummary) {
@@ -604,7 +627,7 @@ object PlayEntitlementCodec {
             append(",\"missingSince\":").append(purchase.missingSinceUnixSec)
             append(",\"ownership\":").append(text(purchase.ownership.rawValue)).append('}')
         }
-        append("]}")
+        append("],\"lossNotice\":").append(text(state.lossNotice?.rawValue)).append('}')
     }
 
     /** Nothing stored, or nothing readable, is a fresh state: the store's next answer fills it again. */
@@ -621,6 +644,7 @@ object PlayEntitlementCodec {
             pendingSinceUnixSec = root.time("pendingSince"),
             lastVerifiedAtUnixSec = root.time("lastVerifiedAt") ?: 0,
             isStorageReadOnly = (root.long("schema") ?: SCHEMA) > SCHEMA,
+            lossNotice = root.string("lossNotice")?.let(PlayEntitlementLossCause::fromRaw),
         )
     }
 

@@ -557,6 +557,9 @@ val allowedBasePermissions = setOf(
     "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
     "android.permission.WAKE_LOCK",
     "android.permission.RECEIVE_BOOT_COMPLETED",
+    // Decision 2556: Google Play's own purchase permission (normal, asks the player
+    // nothing), merged by com.android.billingclient:billing-ktx.
+    "com.android.vending.BILLING",
 )
 val verifyManifestTasks = mutableListOf<TaskProvider<VerifyMergedManifestPermissions>>()
 val verifyFeatureTasks = mutableListOf<TaskProvider<VerifyMergedManifestFeatures>>()
@@ -819,4 +822,7 @@ dependencies {
     // Decision 2232: Google Play Asset Delivery for on-demand overseas regional packs
     // (zero public CDN URLs; Play-signed delivery).
     implementation("com.google.android.play:asset-delivery-ktx:2.3.0")
+    // Decision 2556: Google Play Billing for the one all-maps unlock. Never connected
+    // while the paywall is off (PlayBillingCoordinator).
+    implementation("com.android.billingclient:billing-ktx:8.3.0")
 }

@@ -806,6 +806,18 @@ object DataSourceCreditsCatalog {
                     link("Android SDK licence", "Android SDK 授權條款", "Android SDK のライセンス", ANDROID_SDK_TERMS_URL),
                 ),
             ),
+            // Decision 2556: the same, its POM naming only the Android SDK's terms.
+            DataSourceCreditEntry(
+                "playBilling",
+                CreditText("Google Play Billing"),
+                CreditText("Handles purchases.", "處理購買。", "購入の手続きを行います。"),
+                CreditText(
+                    "© Google LLC, under the Android Software Development Kit License.",
+                    "© Google LLC，依 Android Software Development Kit License 使用。",
+                    "© Google LLC、Android Software Development Kit License に基づき利用。",
+                ),
+                listOf(link("Android SDK licence", "Android SDK 授權條款", "Android SDK のライセンス", ANDROID_SDK_TERMS_URL)),
+            ),
             DataSourceCreditEntry(
                 "swiftRuntime",
                 CreditText("Swift Runtime & FoundationEssentials"),

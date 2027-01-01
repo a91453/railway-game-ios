@@ -1422,6 +1422,8 @@ fun SettingsSavesPanelContent(
                     managementMode = newGameManaged,
                     onStart = onStartRegionNewGame,
                 )
+                // Decision 2556: nothing while the paywall is off.
+                LocalMapUnlock.current?.let { MapUnlockSettingsSection(it) }
             }
         } else if (selectedTab == SETTINGS_TAB_SOURCES) {
             SourcesPrivacyTabContent(activeRegionId = activeRegionId)
@@ -2589,6 +2591,7 @@ private fun RegionPickerSection(
             subtitle = subtitle,
             actionLabel = actionLabel,
             enabled = row.canStart,
+            onShowUnlock = LocalMapUnlock.current?.onOpen,
             onStart = {
                 if (row.status == RegionPickStatus.FREE_PICK_AVAILABLE && !confirming) {
                     confirmingFreePick = row.regionId
@@ -2620,6 +2623,8 @@ private fun NewGameLauncherRow(
     onStart: () -> Unit,
     /** Decision 1741: a map not yet owned shows why instead of a start button. */
     enabled: Boolean = true,
+    /** Decision 2556: and the way to its purchase page, where there is a store to buy it from. */
+    onShowUnlock: (() -> Unit)? = null,
 ) {
     val c = AlongTheme.colors
     val policy = rememberPanelLayoutPolicy()
@@ -2663,6 +2668,14 @@ private fun NewGameLauncherRow(
                     accent = c.accentTealOnTint,
                     bg = c.accentTeal.copy(alpha = 0.14f),
                     onClick = onStart,
+                    modifier = if (policy.stackTrailingContent) Modifier.fillMaxWidth() else Modifier,
+                )
+            } else if (onShowUnlock != null) {
+                CompactActionPill(
+                    label = stringResource(R.string.unlock_see_details),
+                    accent = c.textPrimary,
+                    bg = c.surfaceCard,
+                    onClick = onShowUnlock,
                     modifier = if (policy.stackTrailingContent) Modifier.fillMaxWidth() else Modifier,
                 )
             } else {
