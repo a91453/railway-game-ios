@@ -563,6 +563,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // Decision 2528: the Lo Pan Temple on surveyed ground too, a level
         // terrace on a hillside (`Map3DDecision2528LandmarksTests`).
         "hk-landmark-lo-pan-temple",
+        // Decision 2536: this measure takes the ground at the middle for its
+        // floor. Nankunshen's middle is its open forecourt, its gateway and
+        // its last hall 130 m either way, among ponds. As the map draws it
+        // the ground is over none of its paving
+        // (`Map3DDecision2536LandmarksTests`).
+        "tw-landmark-nankunshen-daitian-temple",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
