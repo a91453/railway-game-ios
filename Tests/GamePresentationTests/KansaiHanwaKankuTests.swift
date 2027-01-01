@@ -10,6 +10,28 @@ import XCTest
 final class KansaiHanwaKankuTests: XCTestCase {
     static let bundle = ["jrwest:R", "jrwest:S", "jrwest:HRK"]
 
+    // Decision 2531: what the tests below begin with, each bought once.
+    private static let asSold = KansaiBoughtGames.Plan.sold(bundle)
+    private static let flatOneByOne = KansaiBoughtGames.Plan.lines(bundle, .init(flat: true)), oneByOne = KansaiBoughtGames.Plan.lines(bundle)
+    private static let withoutHaruka = KansaiBoughtGames.Plan.lines(Array(bundle.prefix(2)))
+    private static let simpleAsSold = KansaiBoughtGames.Plan.sold(Array(bundle.prefix(2)), .init(rules: .simple))
+    private static var games: KansaiBoughtGames?
+
+    private static func shared() -> KansaiBoughtGames {
+        let shared = games ?? KansaiBoughtGames([withoutHaruka, asSold, asSold, simpleAsSold, oneByOne, flatOneByOne])
+        games = shared
+        return shared
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            games?.end()
+            games = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
     /// Hineno Depot metadata matches the surveyed OSM yard (way 360576809)
     /// and fans away south-east of the Hanwa Line onto dry yard ground.
     func testHinenoDepotSiteMetadata() {
@@ -30,7 +52,7 @@ final class KansaiHanwaKankuTests: XCTestCase {
     /// sale (Haruka requires block sections); under realistic rules all
     /// three lines sell together on both real and flat ground.
     func testSimpleVsRealisticBundlesAndAcquireOnRealAndFlatGround() throws {
-        let simple = try KansaiRailwaysTests.kansai(flat: false, rules: .simple)
+        let simple = try Self.shared().opened(.init(rules: .simple))
         let simpleIds = simple.buyableRealLines.map(\.id)
         XCTAssertTrue(simpleIds.contains("jrwest:R"))
         XCTAssertTrue(simpleIds.contains("jrwest:S"))
@@ -38,19 +60,20 @@ final class KansaiHanwaKankuTests: XCTestCase {
         let simpleOffer = try XCTUnwrap(simple.realLineBundles.first { $0.lines.contains { $0.id == "jrwest:R" } })
         XCTAssertEqual(simpleOffer.lines.map(\.id), ["jrwest:R", "jrwest:S"])
 
-        for flat in [false, true] {
-            let session = try KansaiRailwaysTests.kansai(flat: flat, rules: .realistic)
+        let games = try Self.shared().games([Self.oneByOne, Self.flatOneByOne])
+        for (flat, bought) in zip([false, true], games) {
+            let session = try Self.shared().opened(.init(flat: flat))
             let realisticBundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == "jrwest:R" } })
             XCTAssertEqual(realisticBundle.lines.map(\.id), Self.bundle)
 
-            let offers = Self.bundle.map { id -> RealLineOffer in
-                let line = session.buyableRealLines.first { $0.id == id }!
-                let offer = session.realLineOffer(for: line)
+            XCTAssertEqual(bought.purchases.map(\.offer.bundle.first.id), Self.bundle)
+            let offers = bought.purchases.map { purchase -> RealLineOffer in
+                let offer = purchase.offer.offers[0], id = offer.line.id
                 XCTAssertNil(offer.problem, "flat=\(flat) \(id)")
-                XCTAssertTrue(session.acquireRealLine(offer), "flat=\(flat) \(id): \(session.message?.text ?? "")")
+                XCTAssertTrue(purchase.isBought, "flat=\(flat) \(id): \(purchase.message)")
                 return offer
             }
-            let world = session.world
+            let world = bought.session.world
 
             // Hineno Depot on its real nineteen tracks (decision 2416), a
             // Hanwa 223/225 set on each overnight (28 in all).
@@ -88,18 +111,23 @@ final class KansaiHanwaKankuTests: XCTestCase {
     /// track at Hineno, nor that line while Haruka does over the bridge; the
     /// last on the track goes first, and the three are bought again.
     func testBundleBoughtAgain() throws {
-        try RealLineBoughtAgainTests.boughtAgain(Self.bundle, removing: ["jrwest:HRK"]) {
-            try KansaiRailwaysTests.kansai(rules: .realistic)
+        let games = Self.shared()
+        func bought() throws -> GameSession {
+            let game = try games.game(Self.asSold)
+            game.checkBought(Self.bundle)
+            return game.session
         }
-        try Self.allBoughtAgain(Self.bundle)
+        let all = try Self.removedAndLaidOutAgain(Self.bundle, in: bought(), by: games)
+        try RealLineBoughtAgainTests.boughtAgain(Self.bundle, removing: ["jrwest:HRK"], bought)
+        try all()
     }
 
     /// `bundle`, each line but the last under the next one's trains, taken
     /// up from the last to the first and bought again together: every
-    /// platform stands where it stood.
-    static func allBoughtAgain(_ bundle: [String]) throws {
-        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
-        try TimetableCheckupAllBoughtTests.buyAsSold(bundle, in: session)
+    /// platform stands where it stood. `session` has them bought; what it
+    /// returns is to be called, and buys them again once `games`' threads
+    /// have laid them out (decision 2531).
+    static func removedAndLaidOutAgain(_ bundle: [String], in session: GameSession, by games: KansaiBoughtGames) throws -> () throws -> Void {
         let stood = RealLineBoughtAgainTests.standing(in: session.world)
         let ids = try bundle.map { try XCTUnwrap(session.world.acquisition(of: $0)?.line, $0) }
         for (host, on) in zip(ids, ids.dropFirst()) {
@@ -117,24 +145,36 @@ final class KansaiHanwaKankuTests: XCTestCase {
         }
         let listed = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == bundle[0] } })
         XCTAssertEqual(listed.lines.map(\.id), bundle)
-        let offer = session.realLineBundleOffer(for: listed)
-        XCTAssertNil(offer.problemText(in: .traditionalChinese), offer.problemText(in: .traditionalChinese) ?? "")
-        XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
-        XCTAssertEqual(session.world.network.platforms.count, stood.count)
-        XCTAssertEqual(RealLineBoughtAgainTests.moved(RealLineBoughtAgainTests.standing(in: session.world), from: stood), [])
+        let laying = session.kept().realLineLaying
+        let again = games.begin { laying.offer(for: listed) }
+        return {
+            let offer = try games.finish(again)
+            XCTAssertNil(offer.problemText(in: .traditionalChinese), offer.problemText(in: .traditionalChinese) ?? "")
+            XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
+            XCTAssertEqual(session.kept().world.network.platforms.count, stood.count)
+            XCTAssertEqual(RealLineBoughtAgainTests.moved(RealLineBoughtAgainTests.standing(in: session.world), from: stood), [])
+        }
     }
 
     /// Decision 2416: the Hanwa Line and the Kansai Airport Line both taken
     /// up and bought again under the simple rules too, Hineno Depot is laid
     /// again on its real tracks.
     func testHinenoDepotIsLaidAgainWithBothLines() throws {
-        let session = try KansaiRailwaysTests.kansai(rules: .simple)
         let lines = Array(Self.bundle.prefix(2))
+        let games = Self.shared(), game = try games.game(Self.simpleAsSold), session = game.session
+        game.checkBought(lines)
         func sidings() -> Int {
             session.world.stations.filter { $0.isDepot && $0.name == "日根野支所" }.reduce(0) { $0 + session.world.network.platforms(of: $1.id).count }
         }
         for time in ["first", "again"] {
-            try TimetableCheckupAllBoughtTests.buyAsSold(lines, in: session)
+            // The first time they are bought already.
+            if time == "again" {
+                let listed = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == lines[0] } }, "\(lines[0]) on sale")
+                XCTAssertEqual(listed.lines.map(\.id), lines)
+                let laying = session.kept().realLineLaying
+                let offer = try games.finish(games.begin { laying.offer(for: listed) })
+                XCTAssertTrue(session.acquireRealLines(offer), "\(offer.problemText(in: .traditionalChinese) ?? session.message?.text ?? "")")
+            }
             XCTAssertEqual(sidings(), 19, time)
             guard time == "first" else { break }
             for id in lines.reversed() {
@@ -150,8 +190,8 @@ final class KansaiHanwaKankuTests: XCTestCase {
     /// that has its trains wait there, and no Haruka is laid on its track;
     /// one with them is offered it.
     func testAHanwaLineWithoutLoopsKeepsItsTimetable() throws {
-        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
-        _ = try SharedStationLayoutTests.buy(Array(Self.bundle.prefix(2)), on: session)
+        let game = try Self.shared().game(Self.withoutHaruka), session = game.session
+        game.checkBought(Array(Self.bundle.prefix(2)))
         let id = try XCTUnwrap(session.world.acquisition(of: "jrwest:R")?.line)
         XCTAssertFalse(session.refreshesRealTimetable(id), "as bought")
         var world = session.world
@@ -174,12 +214,30 @@ final class KansaiHanwaKankuTests: XCTestCase {
 /// CI shards stay balanced well below the 35-minute limit.
 @MainActor
 final class KansaiHanwaKankuClearanceTests: XCTestCase {
+    // Decision 2531: the two games' lines laid out side by side.
+    private static var games: KansaiBoughtGames?
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            games?.end()
+            games = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
     /// Tennoji sits 5.0 m above the cutting for Hanwa while Loop and Haruka
     /// stay in the cutting, and Kansai Airport stands cleanly with zero
     /// platform intrusion; Oyamazaki keeps Haruka clear of Hankyu.
     func testTennojiLevelsKansaiAirportAndOyamazakiClearance() throws {
-        let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
-        _ = try SharedStationLayoutTests.buy(["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK"] + KansaiHanwaKankuTests.bundle, on: session)
+        // Begun round `southAirportStart` under the game's own rules, as
+        // `Map3DKansaiStationsTests.session(start:buying:)` has it.
+        let order = ["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK"] + KansaiHanwaKankuTests.bundle
+        let kixPlan = KansaiBoughtGames.Plan.lines(KansaiHanwaKankuTests.bundle, .init(start: Map3DKansaiStationsTests.southAirportStart, rules: nil))
+        let games = KansaiBoughtGames([.lines(order), kixPlan])
+        Self.games = games
+        let game = try games.game(.lines(order), ahead: true), session = game.session
+        game.checkBought(order)
         let world = session.world
 
         // Tennoji: Hanwa deck sits ~5 m above cutting Loop & Haruka platforms.
@@ -227,7 +285,8 @@ final class KansaiHanwaKankuClearanceTests: XCTestCase {
         // Landmark geometry checks: Tennoji and Kansai Airport both stand without post-cut intrusion.
         // Reuse `session` (start 0, M + A + O + HK + R + S + HRK already bought) for Tennoji,
         // and buy only the Hanwa/Kanku/Haruka bundle around southAirportStart for Kansai Airport.
-        let kixSession = try Map3DKansaiStationsTests.session(start: Map3DKansaiStationsTests.southAirportStart, buying: KansaiHanwaKankuTests.bundle)
+        let kix = try games.game(kixPlan), kixSession = kix.session
+        kix.checkBought(KansaiHanwaKankuTests.bundle)
         for (landmark, targetSession) in [
             (Map3DTennojiStation.registration, session),
             (Map3DKansaiAirportStation.registration, kixSession),
@@ -286,5 +345,253 @@ final class KansaiHanwaKankuDayTests: XCTestCase {
         XCTAssertTrue(late.allSatisfy { $0.scheduledDeparture.seconds % GameTime.secondsPerDay >= 22 * 3600 }, "only the day's last")
         summary.append("jrwest:HRK in service \(trips.count), over 2 min late in \(late.count), worst \(trips.compactMap(\.delay).max() ?? 0) s")
         FileHandle.standardError.write(Data("KANSAI_HANWA_KANKU_DAY: stuck=\(stuck); \(summary.joined(separator: ", "))\n".utf8))
+    }
+}
+
+// MARK: - Each purchase made once (decision 2531)
+
+/// Decision 2531: the Kansai games a class's tests ask for, each purchase
+/// made once however many of them begin with it. A game is an opening and
+/// what is bought on it in order; the next purchase is made on a copy of
+/// the game that has the ones before it, as a player's next purchase would
+/// be. The offers are laid out on ``TestBuildPool``'s threads, the
+/// purchases made here. Used by `KansaiHanwaKankuTests`,
+/// `KansaiWave2BKeihanNankaiTests` and `KansaiEveryLineDualGroundTests`'
+/// classes, each with games of its own that its `tearDown()` ends.
+@MainActor
+final class KansaiBoughtGames {
+    struct Opening: Hashable, Sendable {
+        var start = 0, balance = Money(400_000_000_000), flat = false, rules: NewGameRules? = .realistic
+    }
+
+    enum Purchase: Hashable, Sendable {
+        /// The line by itself (`SharedStationLayoutTests.buy(_:on:)`).
+        case line(String)
+        /// The bundle that holds the line, as it is sold; nothing where a
+        /// purchase before brought it
+        /// (`TimetableCheckupAllBoughtTests.buyAsSold(_:in:)`).
+        case sold(String)
+    }
+
+    struct Plan: Hashable, Sendable {
+        var opening = Opening()
+        var order: [Purchase]
+
+        static func lines(_ ids: [String], _ opening: Opening = Opening()) -> Plan { Plan(opening: opening, order: ids.map(Purchase.line)) }
+        static func sold(_ ids: [String], _ opening: Opening = Opening()) -> Plan { Plan(opening: opening, order: ids.map(Purchase.sold)) }
+
+        var before: Plan { Plan(opening: opening, order: Array(order.dropLast())) }
+        func begins(_ later: Plan) -> Bool { opening == later.opening && later.order.starts(with: order) }
+    }
+
+    /// A purchase as it was made, for the tests to judge.
+    struct Made {
+        /// The offer, without the worlds built to price it.
+        let offer: RealLineBundleOffer
+        let isBought: Bool
+        let message: String
+        /// The world with it bought.
+        let world: GameWorld
+    }
+
+    /// A game of the test's own and the purchases made in it.
+    struct Game {
+        let session: GameSession
+        let purchases: [Made]
+        /// Which purchase laid each platform, by its first line's id.
+        let laidBy: [TrackPlatform: String]
+    }
+
+    struct NotOnSale: Error { let purchase: Purchase, plan: Plan }
+
+    private enum Work: Hashable, Sendable { case purchase(Plan), other(Int) }
+
+    private var left: [Plan]
+    private var blanks: [Opening: GameSession] = [:]
+    private var made: [Plan: Result<Game, any Error>] = [:]
+    private var wanted: [Plan: Bool] = [:]
+    private var underWay: Set<Plan> = []
+    private var first: [Plan]?
+    private var others = 0
+    private let pool = TestBuildPool<Work, RealLineBundleOffer>()
+
+    /// Games for a class whose tests ask for `plans`, each as often as it
+    /// is asked for: what none of them still needs is let go of.
+    init(_ plans: [Plan]) { left = plans }
+
+    /// The game of `plan` (``games(_:ahead:)``).
+    func game(_ plan: Plan, ahead: Bool = false) throws -> Game { try games([plan], ahead: ahead)[0] }
+
+    /// The games of `plans`, laid out side by side, each a copy the caller
+    /// may change. The class's other games are begun meanwhile with
+    /// `ahead`, or once a second test asks for some: a test run by itself
+    /// has only its own bought.
+    func games(_ plans: [Plan], ahead: Bool = false) throws -> [Game] {
+        begin(plans)
+        if ahead || (first.map { !plans.contains(where: $0.contains) } ?? false) { beginTheRest() }
+        first = first ?? plans
+        while plans.contains(where: { made[$0] == nil }) { buyNext() }
+        let games = try plans.map { plan in
+            let game = try made[plan]!.get()
+            return Game(session: try copy(game.session, plan.opening), purchases: game.purchases, laidBy: game.laidBy)
+        }
+        for plan in plans {
+            if let asked = left.firstIndex(of: plan) { left.remove(at: asked) }
+        }
+        made = made.filter { kept, _ in left.contains { kept.begins($0) } || underWay.contains { kept.begins($0) } }
+        return games
+    }
+
+    /// Has the games of `plans` laid out, side by side.
+    func begin(_ plans: [Plan]) {
+        for plan in plans { want(plan, ahead: false) }
+    }
+
+    /// A game of the opening with nothing bought.
+    func opened(_ opening: Opening) throws -> GameSession { try blank(opening).copy().kept() }
+
+    /// Whether the game of `plan` is there to be had without waiting.
+    func hasMade(_ plan: Plan) -> Bool { made[plan] != nil }
+
+    /// Waits for the next offer laid out and buys it.
+    func buyNext() {
+        pool.wait(forAnyOf: underWay.map(Work.purchase))
+        buyWhatIsLaidOut()
+    }
+
+    /// Has the games the class's tests have yet to ask for laid out.
+    func beginTheRest() {
+        for plan in left { want(plan, ahead: true) }
+    }
+
+    /// `SharedStationLayoutTests.buy(_:on:)` on a game of the test's own,
+    /// the purchases ahead made meanwhile.
+    func buy(
+        _ ids: [String], on session: GameSession, laying change: (inout RealLineLaying) -> Void = { _ in },
+        file: StaticString = #filePath, line: UInt = #line
+    ) throws -> [TrackPlatform: String] {
+        var laidBy: [TrackPlatform: String] = [:]
+        for id in ids {
+            let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "\(ids): \(id) on sale", file: file, line: line)
+            var laying = session.realLineLaying
+            change(&laying)
+            let offer = try finish(begin { [laying] in RealLineBundleOffer(bundle: RealLineBundle([real]), offers: [laying.offer(for: real)]) }).offers[0]
+            XCTAssertNil(offer.problem, "\(ids): \(id)", file: file, line: line)
+            XCTAssertTrue(session.acquireRealLine(offer), "\(ids): \(id): \(session.message?.text ?? "")", file: file, line: line)
+            for platform in session.kept().world.network.platforms where laidBy[platform] == nil { laidBy[platform] = id }
+        }
+        return laidBy
+    }
+
+    /// Begins laying out an offer of the test's own.
+    func begin(_ layOut: @escaping @Sendable () -> RealLineBundleOffer) -> Int {
+        others += 1
+        pool.start(.other(others)) { _ in layOut() }
+        return others
+    }
+
+    /// The offer begun as `number`, the purchases ahead made meanwhile.
+    func finish(_ number: Int) throws -> RealLineBundleOffer {
+        while !pool.isMade(.other(number)) {
+            pool.wait(forAnyOf: [.other(number)] + underWay.map(Work.purchase))
+            buyWhatIsLaidOut()
+        }
+        return try pool.take(.other(number))
+    }
+
+    /// Ends every thread and lets go of every game: for `tearDown()`.
+    func end() {
+        pool.end()
+        (made, blanks, wanted, underWay, left) = ([:], [:], [:], [], [])
+    }
+
+    /// A copy of `session`, by way of the blank game: handing a game with
+    /// lines its heights reads the ground under every track again.
+    private func copy(_ session: GameSession, _ opening: Opening) throws -> GameSession {
+        let copy = try blank(opening).copy()
+        copy.world = session.world
+        copy.buyableRealLinesMemo = session.buyableRealLinesMemo
+        return copy.kept()
+    }
+
+    private func blank(_ opening: Opening) throws -> GameSession {
+        if let blank = blanks[opening] { return blank }
+        let blank = try KansaiRailwaysTests.kansai(start: opening.start, balance: opening.balance, flat: opening.flat, rules: opening.rules).kept()
+        // Every opening reads the same railways; the key tells the map.
+        blank.realRailwayTracesMemo = blanks.values.first?.realRailwayTracesMemo
+        _ = blank.realRailwayTraces
+        blanks[opening] = blank
+        return blank
+    }
+
+    private func want(_ plan: Plan, ahead: Bool) {
+        guard made[plan] == nil else { return }
+        guard !plan.order.isEmpty else {
+            made[plan] = Result { Game(session: try blank(plan.opening), purchases: [], laidBy: [:]) }
+            return
+        }
+        want(plan.before, ahead: ahead)
+        wanted[plan] = ahead && wanted[plan] != false
+        layOut(plan)
+    }
+
+    private func layOut(_ plan: Plan) {
+        guard let ahead = wanted[plan], let before = made[plan.before], let purchase = plan.order.last else { return }
+        do {
+            let session = try before.get().session
+            let laying = session.realLineLaying
+            switch purchase {
+            case .line(let id):
+                guard let line = session.buyableRealLines.first(where: { $0.id == id }) else { throw NotOnSale(purchase: purchase, plan: plan) }
+                pool.start(.purchase(plan), ahead: ahead) { _ in RealLineBundleOffer(bundle: RealLineBundle([line]), offers: [laying.offer(for: line)]) }
+            case .sold(let id) where session.world.acquisition(of: id) != nil:
+                // Sold with one before it.
+                made[plan] = .success(try before.get())
+                wanted[plan] = nil
+                return
+            case .sold(let id):
+                guard let bundle = session.realLineBundles.first(where: { $0.lines.contains { $0.id == id } }) else {
+                    throw NotOnSale(purchase: purchase, plan: plan)
+                }
+                pool.start(.purchase(plan), ahead: ahead) { _ in laying.offer(for: bundle) }
+            }
+            underWay.insert(plan)
+        } catch {
+            made[plan] = .failure(error)
+            wanted[plan] = nil
+        }
+    }
+
+    private func buyWhatIsLaidOut() {
+        for plan in underWay where pool.isMade(.purchase(plan)) {
+            underWay.remove(plan)
+            wanted[plan] = nil
+            made[plan] = Result {
+                let offer = try pool.take(.purchase(plan)), before = try made[plan.before]!.get()
+                let session = try copy(before.session, plan.opening)
+                let isBought = session.acquireRealLines(offer)
+                var laidBy = before.laidBy
+                for platform in session.world.network.platforms where laidBy[platform] == nil { laidBy[platform] = offer.bundle.first.id }
+                let bought = Made(offer: offer.withoutTrials, isBought: isBought, message: session.message?.text ?? "", world: session.world)
+                return Game(session: session.kept(), purchases: before.purchases + [bought], laidBy: laidBy)
+            }
+        }
+        while let next = wanted.keys.first(where: { !underWay.contains($0) && made[$0.before] != nil }) { layOut(next) }
+    }
+}
+
+extension KansaiBoughtGames.Game {
+    /// Every purchase went through and brought `ids` and no other line, as
+    /// `SharedStationLayoutTests.buy(_:on:)` and
+    /// `TimetableCheckupAllBoughtTests.buyAsSold(_:in:)` have it.
+    @MainActor
+    func checkBought(_ ids: [String], file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(purchases.flatMap { $0.offer.bundle.lines.map(\.id) }.sorted(), ids.sorted(), "the lines bought", file: file, line: line)
+        for purchase in purchases {
+            let ids = purchase.offer.bundle.lines.map(\.id)
+            let problem = purchase.offer.problemText(in: .traditionalChinese)
+            XCTAssertNil(problem, "\(ids)", file: file, line: line)
+            XCTAssertTrue(purchase.isBought, "\(ids) not bought: \(problem ?? purchase.message)", file: file, line: line)
+        }
     }
 }
