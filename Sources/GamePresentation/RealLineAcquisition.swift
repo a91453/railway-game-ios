@@ -5091,7 +5091,10 @@ extension RealLineLaying {
         if quad != nil, express == nil {
             return refused("The line is too short for its second track here.", "這條線太短，放不下第二條正線。")
         }
-        forced += express?.forced ?? []
+        // (A node the line has there already, but for the rounding, is that one.)
+        forced = (express?.forced ?? []).reduce(into: forced) { nodes, at in
+            if !nodes.contains(where: { abs($0 - at) < QuadExpressPair.sameNode }) { nodes.append(at) }
+        }
         @inline(never) func spreadRoundTheOthersTrack() -> RealLineTried? {
             // Decision 2305: its second track on the far side of the other's two
             // either end of the stretch they share (``RealLineLane/Shared``).

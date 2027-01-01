@@ -122,6 +122,11 @@ struct QuadExpressPair: Sendable {
         self.platformStops = platformStops
     }
 
+    /// How near a node of the line another is the same one: two worked out
+    /// by different sums, or two stations' ramps, that come to one point.
+    /// Laid as two they round to one place, which no track joins.
+    static let sameNode = RealLineAcquisition.metre / 2
+
     /// Where the line has a node for them.
     var forced: [Double] {
         [down.low, down.high - ramp, down.high, up.low, up.low + ramp, up.high]
@@ -144,7 +149,7 @@ struct QuadExpressPair: Sendable {
     /// station it runs into; in the way's order.
     func beside(_ distances: [Double], up: Bool) -> [Int]? {
         let track = up ? self.up : down
-        func node(_ at: Double) -> Int? { distances.firstIndex { abs($0 - at) < 1 } }
+        func node(_ at: Double) -> Int? { distances.firstIndex { abs($0 - at) < Self.sameNode } }
         guard let low = node(track.low), let high = node(track.high), let inner = node(up ? track.low + ramp : track.high - ramp), low < inner, inner < high else { return nil }
         return up ? [low] + Array(inner...high) : Array(low...inner) + [high]
     }
