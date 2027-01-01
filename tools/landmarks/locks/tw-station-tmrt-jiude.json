@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tmrt-jiude: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tmrt-jiude" : {
+      "hash" : "89cfac1714c09fd5",
+      "triangles" : 5480
+    },
+    "tw-station-tmrt-jiude-far" : {
+      "hash" : "ce17838074c1710c",
+      "triangles" : 2400
+    }
+  }
+}
