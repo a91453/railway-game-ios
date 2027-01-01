@@ -134,6 +134,8 @@ enum Map3DSurveyedGrounds {
         Map3DTaipeiMOCA.ground,
         Map3DExecutiveYuan.ground,
         Map3DHKHawParMansion.ground,
+        Map3DHKHungHomKwunYumTemple.ground,
+        Map3DHKKowloonUnionChurch.ground,
     ]
 }
 

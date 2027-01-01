@@ -532,5 +532,10 @@ extension Map3DLandmarkRegistry {
         Map3DHKMuseumOfHistory.registration,
         Map3DHKNorthKowloonMagistracy.registration,
         Map3DHKOldYauMaTeiPoliceStation.registration,
+        Map3DHKTungLinKokYuen.registration,
+        Map3DHKHungHomKwunYumTemple.registration,
+        Map3DHKLinFaKung.registration,
+        Map3DHKKowloonUnionChurch.registration,
+        Map3DHKStTeresasChurch.registration,
     ]
 }

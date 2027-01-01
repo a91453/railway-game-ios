@@ -591,6 +591,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (`Map3DDecision2545LandmarksTests`).
         "hk-landmark-old-wanchai-post-office", "hk-landmark-haw-par-mansion", "hk-landmark-museum-of-history",
         "hk-landmark-north-kowloon-magistracy", "hk-landmark-old-yau-ma-tei-police-station",
+        // Decision 2550: Tung Lin Kok Yuen, whose rear stands up Shan Kwong
+        // Road and whose porch is 7 m lower; Lin Fa Kung, cut into its hillside
+        // by its terraces; and St Teresa's, whose ground rises 2 m from its
+        // porch to its apse. With the ground as the scene draws it only their
+        // outermost steps and ledges are under it
+        // (`Map3DDecision2550LandmarksTests`).
+        "hk-landmark-tung-lin-kok-yuen", "hk-landmark-lin-fa-kung", "hk-landmark-st-teresas-church",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
