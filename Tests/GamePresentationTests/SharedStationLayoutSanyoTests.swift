@@ -13,6 +13,24 @@ import XCTest
 final class SharedStationLayoutSanyoTests: XCTestCase {
     private typealias Layout = SharedStationLayoutTests
 
+    private static let offers = TestBuildPool<Int, RealLineOffer>()
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            offers.end()
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    private struct Chain {
+        let order: [String]
+        let session: GameSession
+        var step = 0
+        var laidBy: [TrackPlatform: String] = [:]
+        var purchases: [(id: String, problem: String?, bought: Bool, message: String)] = []
+    }
+
     /// Decision 1029: the Sanyo Shinkansen, JR West's, bought after every
     /// other line of Japan's map, and SANYO-HAKATA-SHARED (decision 1032)
     /// right after the Kyushu Shinkansen, before the rest. It shares
@@ -24,12 +42,57 @@ final class SharedStationLayoutSanyoTests: XCTestCase {
     /// another's.
     func testTheSanyoShinkansenStandsAtTheKyushuShinkansensPlatforms() throws {
         let sanyo = SanyoShinkansenTests.id, kamome = RelayKamomeTests.id, nishi = NishiKyushuShinkansenTests.id, shinkansen = KyushuShinkansenTests.id
-        for order in [["fksubway:K", "fksubway:H", "fksubway:N", shinkansen, kamome, nishi, sanyo], [shinkansen, sanyo, kamome, nishi, "fksubway:N", "fksubway:H", "fksubway:K"]] {
-            // Decision 1120: twice every line's, the Sanyo Shinkansen to
-            // Shin-Iwakuni bought last.
-            let session = try FukuokaRailwaysTests.fukuoka(balance: Money(2 * RelayKamomeTests.everyLine.amount))
-            let laidBy = try Layout.buy(order, on: session)
-            let world = session.world
+        let orders = [
+            ["fksubway:K", "fksubway:H", "fksubway:N", shinkansen, kamome, nishi, sanyo],
+            [shinkansen, sanyo, kamome, nishi, "fksubway:N", "fksubway:H", "fksubway:K"],
+        ]
+        // Decision 1120: twice every line's, the Sanyo Shinkansen to
+        // Shin-Iwakuni bought last.
+        var chains: [Chain] = try {
+            let blank = try FukuokaRailwaysTests.fukuoka(balance: Money(2 * RelayKamomeTests.everyLine.amount)).kept()
+            _ = blank.realRailwayTraces
+            return orders.map { Chain(order: $0, session: blank.copy().kept()) }
+        }()
+        var underWay = Set<Int>()
+
+        func startNext(of index: Int) throws {
+            let chain = chains[index]
+            guard chain.step < chain.order.count else { return }
+            let id = chain.order[chain.step]
+            let real = try XCTUnwrap(chain.session.buyableRealLines.first { $0.id == id }, "\(chain.order): \(id) on sale")
+            let laying = chain.session.realLineLaying
+            underWay.insert(index)
+            Self.offers.start(index, ahead: false) { _ in laying.offer(for: real) }
+        }
+
+        defer { Self.offers.end() }
+        for index in chains.indices { try startNext(of: index) }
+        while !underWay.isEmpty {
+            Self.offers.wait(forAnyOf: underWay)
+            for index in Array(underWay) where Self.offers.isMade(index) {
+                underWay.remove(index)
+                let offer = try Self.offers.take(index)
+                let id = chains[index].order[chains[index].step]
+                let bought = chains[index].session.acquireRealLine(offer)
+                _ = chains[index].session.kept()
+                chains[index].purchases.append((id, offer.problem, bought, chains[index].session.message?.text ?? ""))
+                for platform in chains[index].session.world.network.platforms where chains[index].laidBy[platform] == nil {
+                    chains[index].laidBy[platform] = id
+                }
+                chains[index].step += 1
+                try startNext(of: index)
+            }
+        }
+
+        while !chains.isEmpty {
+            let chain = chains.removeFirst()
+            let order = chain.order
+            for purchase in chain.purchases {
+                XCTAssertNil(purchase.problem, "\(order): \(purchase.id)")
+                XCTAssertTrue(purchase.bought, "\(order): \(purchase.id): \(purchase.message)")
+            }
+            let world = chain.session.world
+            let laidBy = chain.laidBy
             let laid = Layout.platforms(of: world, laidBy: laidBy)
             let stacked = Layout.stacked(laid, in: world)
             XCTAssertTrue(stacked.allSatisfy { $0.hasPrefix("新鳥栖: ") && $0.contains(kamome) && $0.contains(shinkansen) }, "\(order): only where the Relay Kamome crosses the Kyushu Shinkansen, \(stacked)")
