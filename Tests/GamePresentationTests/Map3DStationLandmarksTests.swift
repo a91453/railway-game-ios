@@ -333,6 +333,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             // Decision 2502: the Taichung MRT's Wenhua Senior High School, Wenxin Yinghua, Shui-an Temple and Wenxin Forest Park and TRA's Wuquan (Map3DDecision2502StationsTests).
             "tw-station-tmrt-wenhua-senior-high", "tw-station-tmrt-wenxin-yinghua", "tw-station-tmrt-shuian-temple",
             "tw-station-tmrt-wenxin-forest-park", "tw-station-tra-wuquan",
+            // Decision 2536: the Taichung MRT's Jiude and TRA's Toujiacuo (Map3DDecision2536LandmarksTests).
+            "tw-station-tmrt-jiude", "tw-station-tra-toujiacuo",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
@@ -383,7 +385,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
                         "tw-station-tmrt-nantun", "tw-station-tmrt-jiushe", "tw-station-tmrt-wenxin-chongde",
                         "tw-station-tmrt-jiuzhangli", "tw-station-tra-fengyuan",
                         "tw-station-tmrt-wenhua-senior-high", "tw-station-tmrt-wenxin-yinghua", "tw-station-tmrt-shuian-temple",
-                        "tw-station-tmrt-wenxin-forest-park", "tw-station-tra-wuquan"])
+                        "tw-station-tmrt-wenxin-forest-park", "tw-station-tra-wuquan",
+                        "tw-station-tmrt-jiude", "tw-station-tra-toujiacuo"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DAsoStation.registration.station?.maxShift, 0)
@@ -556,6 +559,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-tmrt-jiushe", "tw-station-tmrt-wenxin-chongde", "tw-station-tmrt-jiuzhangli", "tw-station-tra-fengyuan",
             "tw-station-tmrt-wenhua-senior-high", "tw-station-tmrt-wenxin-yinghua", "tw-station-tmrt-shuian-temple",
             "tw-station-tmrt-wenxin-forest-park", "tw-station-tra-wuquan",
+            "tw-station-tmrt-jiude", "tw-station-tra-toujiacuo",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
             XCTAssertEqual(landmark.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none, landmark.id)
