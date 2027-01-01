@@ -54,6 +54,36 @@ struct Map3DUndergroundStations: Sendable {
         /// Decision 1753: whether another tunnel track or station is
         /// stacked over or under it.
         var stacked = Stacking()
+        /// Decision 2525: `path` seen from above, and whether it runs one
+        /// way without a sharp bend (``Bounds/runsOneWay(_:)``), which
+        /// ``reach(past:)`` rests on. Both follow from `path`.
+        let bounds: Bounds
+        let runsOneWay: Bool
+
+        init(station: StationID, path: [Map3DPoint], left: Float, right: Float, platforms: [Int]) {
+            (self.station, self.path, self.left, self.right, self.platforms) = (station, path, left, right, platforms)
+            bounds = Bounds(path)
+            runsOneWay = Bounds.runsOneWay(path)
+        }
+
+        /// Decision 2525: how far from ``bounds`` a point can lie, along
+        /// either axis, and ``Map3DUndergroundStations/locate(_:along:beyond:)``
+        /// still place it no more than `margin` past the box's ends and
+        /// sides; `.infinity` (nothing left out) where the path bends too
+        /// sharply to say.
+        ///
+        /// Why: `locate` measures from the nearest point of the path run
+        /// on straight past both ends. A place within `margin` of the ends
+        /// is at most `margin` plus its distance from that line away from
+        /// the path. That distance is its `across`, or, where the nearest
+        /// point is a corner, `across / cos φ`, φ no more than the
+        /// corner's turn: 44° at most here, so with 16° over for rounding
+        /// at most twice `across`. The last terms are for rounding: some
+        /// 128 of a `Float`'s steps at the path's coordinates, and a metre.
+        func reach(past margin: Float) -> Float {
+            guard runsOneWay else { return .infinity }
+            return margin + 2 * (max(abs(left), abs(right)) + margin) + bounds.rounding
+        }
 
         static func == (a: Box, b: Box) -> Bool {
             a.station == b.station && a.path == b.path && a.left == b.left && a.right == b.right && a.platforms == b.platforms
@@ -68,6 +98,79 @@ struct Map3DUndergroundStations: Sendable {
     struct Stacking: Equatable, Sendable {
         var above = false
         var below = false
+    }
+
+    /// Decision 2525: a rectangle along the axes seen from above, to pass
+    /// over what is nowhere near a box before ``locate(_:along:beyond:)``
+    /// walks its path. Every test answers "misses" only when sure: with a
+    /// number that is none, or an endless reach, nothing is passed over.
+    struct Bounds: Equatable, Sendable {
+        private(set) var minX = Float.infinity, minZ = Float.infinity
+        private(set) var maxX = -Float.infinity, maxZ = -Float.infinity
+
+        init(_ points: [Map3DPoint]) {
+            for point in points {
+                minX = min(minX, point.x); maxX = max(maxX, point.x)
+                minZ = min(minZ, point.z); maxZ = max(maxZ, point.z)
+            }
+        }
+
+        /// Of the whole of the straight piece from `a` to `b`, not only
+        /// its two ends: one that crosses a box with both ends outside it
+        /// still meets the box's.
+        init(from a: Map3DPoint, to b: Map3DPoint) {
+            if a.x < b.x { (minX, maxX) = (a.x, b.x) } else { (minX, maxX) = (b.x, a.x) }
+            if a.z < b.z { (minZ, maxZ) = (a.z, b.z) } else { (minZ, maxZ) = (b.z, a.z) }
+        }
+
+        /// How far rounding can put a place off, metres, with room to spare.
+        var rounding: Float { 1 + max(abs(minX), abs(maxX), abs(minZ), abs(maxZ)) / 65_536 }
+
+        /// Whether `other` lies wholly more than `reach` away along an axis.
+        func misses(_ other: Bounds, by reach: Float) -> Bool {
+            other.maxX < minX - reach || other.minX > maxX + reach || other.maxZ < minZ - reach || other.minZ > maxZ + reach
+        }
+
+        func misses(_ point: Map3DPoint, by reach: Float) -> Bool {
+            point.x < minX - reach || point.x > maxX + reach || point.z < minZ - reach || point.z > maxZ + reach
+        }
+
+        /// Whether every piece of `path` runs within 60° of the way from
+        /// its first point to its last and turns 44° at most from the one
+        /// before. Such a path, run on straight past both ends, has a left
+        /// and a right and never doubles back.
+        static func runsOneWay(_ path: [Map3DPoint]) -> Bool {
+            guard let first = path.first, let last = path.last,
+                  let whole = Map3DPoint(last.x - first.x, 0, last.z - first.z).normalized else { return false }
+            var previous: Map3DPoint?
+            for index in 1..<path.count {
+                let a = path[index - 1], b = path[index]
+                guard a.x != b.x || a.z != b.z else { continue }
+                guard let way = Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized, way.dot(whole) >= 0.5,
+                      (previous ?? way).dot(way) >= 0.72 else { return false }
+                previous = way
+            }
+            return true
+        }
+    }
+
+    /// Decision 2525: a piece of tunnel track of a ``Map3DTrackCover``,
+    /// picked out once for all the boxes, with its ``Bounds``.
+    struct Tunnel: Sendable {
+        let a: Map3DPoint
+        let b: Map3DPoint
+        let bounds: Bounds
+
+        init(from a: Map3DPoint, to b: Map3DPoint) {
+            (self.a, self.b) = (a, b)
+            bounds = Bounds(from: a, to: b)
+        }
+
+        static func all(in cover: Map3DTrackCover) -> [Tunnel] {
+            var tunnels: [Tunnel] = []
+            for piece in cover.pieces where piece.isTunnel { tunnels.append(Tunnel(from: piece.a, to: piece.b)) }
+            return tunnels
+        }
     }
 
     let platforms: [Platform]
@@ -112,9 +215,10 @@ struct Map3DUndergroundStations: Sendable {
     init(_ snapshot: RailwaySnapshot, point: (WorldCoordinate) -> Map3DPoint, cover: Map3DTrackCover, stopping: Map3DStoppingTracks = Map3DStoppingTracks()) {
         let platforms = Self.lay(snapshot, point: point, stopping: stopping)
         var boxes = Self.boxes(platforms)
-        for index in boxes.indices { boxes[index].openings = Self.openings(of: boxes[index], cover: cover) }
+        let tunnels = boxes.isEmpty ? [] : Tunnel.all(in: cover)
+        for index in boxes.indices { boxes[index].openings = Self.openings(of: boxes[index], tunnels: tunnels) }
         let laid = boxes
-        for index in boxes.indices { boxes[index].stacked = Self.stacking(of: index, among: laid, cover: cover) }
+        for index in boxes.indices { boxes[index].stacked = Self.stacking(of: index, among: laid, tunnels: tunnels) }
         self.platforms = platforms
         self.boxes = boxes
     }
@@ -142,14 +246,15 @@ struct Map3DUndergroundStations: Sendable {
         let lines = buried.map { $0.points.map { point($0) + Map3DScene.Builder.lifted } }
         // Each one's others of its station beside it at its level, the
         // same way, within 15 m: which, and how far across.
+        var ofStation: [StationID: [Int]] = [:]
+        for index in buried.indices { ofStation[buried[index].platform.station, default: []].append(index) }
+        let ways = lines.map { Map3DXRay.way(of: $0) }
         let besides: [[(index: Int, lateral: Float)]] = buried.indices.map { index in
             let line = lines[index], middle = line[line.count / 2]
             let across = Map3DMesh.acrossDirections(line)[line.count / 2]
-            let way = Map3DXRay.way(of: line)
-            return buried.indices
-                .filter { $0 != index && buried[$0].platform.station == buried[index].platform.station }
-                .filter { abs(lines[$0][lines[$0].count / 2].y - middle.y) <= Map3DXRay.sameLevel
-                    && abs(Map3DXRay.way(of: lines[$0]).dot(way)) >= Map3DXRay.alongside }
+            return (ofStation[buried[index].platform.station] ?? [])
+                .filter { $0 != index && abs(lines[$0][lines[$0].count / 2].y - middle.y) <= Map3DXRay.sameLevel
+                    && abs(ways[$0].dot(ways[index])) >= Map3DXRay.alongside }
                 .map { (index: $0, lateral: (lines[$0][lines[$0].count / 2] - middle).dot(across)) }
                 .filter { abs($0.lateral) < 15 }
         }
@@ -237,19 +342,40 @@ struct Map3DUndergroundStations: Sendable {
         }
     }
 
+    /// How far past a box's ends the ends of a track's piece through one
+    /// may lie, metres.
+    static let openingReach: Float = 60
+
     /// How far across the box's path each tunnel track at its level leaves
     /// it at its start and at its end.
-    static func openings(of box: Box, cover: Map3DTrackCover) -> (start: [Float], end: [Float]) {
+    ///
+    /// Decision 2525: a piece whose ``Bounds`` miss the box's by more than
+    /// ``Box/reach(past:)`` and its own length makes no opening. One does
+    /// only with an end (`e`) before the box's start or past its end, by
+    /// 60 m at most, and where it crosses there between the box's sides.
+    /// So either one of its ends is no further across than a side, thus
+    /// within the reach; or its ends lie on the two sides of the path run
+    /// on straight, which it then crosses, so `e` is no further from that
+    /// line than the piece is long, thus within 60 m and that length of
+    /// the path.
+    static func openings(of box: Box, tunnels: [Tunnel]) -> (start: [Float], end: [Float]) {
         let total = length(box.path), level = box.path[box.path.count / 2].y
+        let reach = box.reach(past: openingReach), bounds = box.bounds
         var start: [Float] = [], end: [Float] = []
-        for piece in cover.pieces where piece.isTunnel && abs(piece.a.y - level) <= sameLevel && abs(piece.b.y - level) <= sameLevel {
-            guard let a = locate(piece.a, along: box.path, beyond: 60), let b = locate(piece.b, along: box.path, beyond: 60) else { continue }
-            for (plane, list) in [(Float(0), 0), (total, 1)] where (a.along - plane) * (b.along - plane) <= 0 && a.along != b.along {
+        for index in tunnels.indices {
+            let piece = tunnels[index]
+            guard abs(piece.a.y - level) <= sameLevel, abs(piece.b.y - level) <= sameLevel,
+                  !bounds.misses(piece.bounds, by: reach + abs(piece.b.x - piece.a.x) + abs(piece.b.z - piece.a.z)),
+                  let a = locate(piece.a, along: box.path, beyond: openingReach),
+                  let b = locate(piece.b, along: box.path, beyond: openingReach), a.along != b.along else { continue }
+            func crossing(_ plane: Float) -> Float? {
+                guard (a.along - plane) * (b.along - plane) <= 0 else { return nil }
                 let share = (plane - a.along) / (b.along - a.along)
                 let across = a.across + (b.across - a.across) * share
-                guard across > box.left, across < box.right else { continue }
-                if list == 0 { start.append(across) } else { end.append(across) }
+                return across > box.left && across < box.right ? across : nil
             }
+            if let across = crossing(0) { start.append(across) }
+            if let across = crossing(total) { end.append(across) }
         }
         func merged(_ list: [Float]) -> [Float] {
             list.sorted().reduce(into: [Float]()) { kept, across in
@@ -265,6 +391,7 @@ struct Map3DUndergroundStations: Sendable {
     /// Whether `point` lies over or under `box` seen from above, within
     /// `margin` metres past its sides and ends.
     static func footprint(of box: Box, contains point: Map3DPoint, margin: Float) -> Bool {
+        guard !box.bounds.misses(point, by: box.reach(past: margin)) else { return false }
         guard let at = locate(point, along: box.path, beyond: margin) else { return false }
         return at.across >= box.left - margin && at.across <= box.right + margin
     }
@@ -274,7 +401,8 @@ struct Map3DUndergroundStations: Sendable {
     static func floorPoints(of box: Box) -> [Map3DPoint] {
         var points: [Map3DPoint] = []
         let width = box.right - box.left, columns = max(1, Int((width / 3).rounded(.up)))
-        for (a, b) in zip(box.path, box.path.dropFirst()) {
+        for index in 1..<box.path.count {
+            let a = box.path[index - 1], b = box.path[index]
             let ab = Map3DPoint(b.x - a.x, 0, b.z - a.z), length = ab.length
             guard length > 0 else { continue }
             let right = Map3DPoint(-ab.z / length, 0, ab.x / length)
@@ -289,35 +417,42 @@ struct Map3DUndergroundStations: Sendable {
         return points
     }
 
-    /// Whether another tunnel track (`cover`'s) or another box of `boxes`
+    /// Whether another tunnel track (`tunnels`) or another box of `boxes`
     /// is stacked over or under the box `index`: a track that runs within
     /// a bore's half width of its sides or ends, or a box whose floor and
     /// this one's overlap seen from above.
-    static func stacking(of index: Int, among boxes: [Box], cover: Map3DTrackCover) -> Stacking {
+    ///
+    /// Decision 2525: two boxes further apart than both their reaches
+    /// (``Box/reach(past:)``) are not asked point by point: each one's
+    /// floor lies within its own, and so does whatever its footprint holds.
+    static func stacking(of index: Int, among boxes: [Box], tunnels: [Tunnel]) -> Stacking {
         let box = boxes[index], level = box.path[box.path.count / 2].y
         let margin = Map3DScene.Builder.boreHalfWidth
         let pad = max(-box.left, box.right) + margin
-        let xs = box.path.map(\.x), zs = box.path.map(\.z)
-        let minX = xs.min()! - pad, maxX = xs.max()! + pad, minZ = zs.min()! - pad, maxZ = zs.max()! + pad
+        let bounds = box.bounds
         var stacking = Stacking()
         func note(_ rise: Float) {
             guard Map3DScene.Builder.isStacked(rise: rise) else { return }
             if rise > 0 { stacking.above = true } else { stacking.below = true }
         }
-        for piece in cover.pieces where piece.isTunnel {
-            guard max(piece.a.x, piece.b.x) >= minX, min(piece.a.x, piece.b.x) <= maxX,
-                  max(piece.a.z, piece.b.z) >= minZ, min(piece.a.z, piece.b.z) <= maxZ,
-                  Map3DScene.Builder.isStacked(rise: piece.a.y - level) || Map3DScene.Builder.isStacked(rise: piece.b.y - level) else { continue }
+        for number in tunnels.indices {
+            let piece = tunnels[number]
+            guard Map3DScene.Builder.isStacked(rise: piece.a.y - level) || Map3DScene.Builder.isStacked(rise: piece.b.y - level),
+                  !bounds.misses(piece.bounds, by: pad) else { continue }
             let steps = max(1, Int((Map3DPoint(piece.b.x - piece.a.x, 0, piece.b.z - piece.a.z).length / 2).rounded(.up)))
             for step in 0...steps {
                 let point = piece.a + (piece.b - piece.a) * (Float(step) / Float(steps))
                 if footprint(of: box, contains: point, margin: margin) { note(point.y - level) }
             }
         }
-        let own = floorPoints(of: box)
-        for (number, other) in boxes.enumerated() where number != index {
+        let reach = box.reach(past: 0)
+        var floor: [Map3DPoint]?
+        for number in boxes.indices where number != index {
+            let other = boxes[number]
             let rise = other.path[other.path.count / 2].y - level
-            guard Map3DScene.Builder.isStacked(rise: rise) else { continue }
+            guard Map3DScene.Builder.isStacked(rise: rise), !bounds.misses(other.bounds, by: reach + other.reach(past: 0)) else { continue }
+            let own = floor ?? floorPoints(of: box)
+            floor = own
             if own.contains(where: { footprint(of: other, contains: $0, margin: 0) })
                 || floorPoints(of: other).contains(where: { footprint(of: box, contains: $0, margin: 0) }) {
                 note(rise)
@@ -354,7 +489,11 @@ struct Map3DUndergroundStations: Sendable {
     /// run outside every box: a bore along them; inside a box, none.
     func outside(_ original: [Map3DPoint]) -> [[Map3DPoint]] {
         guard !boxes.isEmpty, original.count > 1 else { return [original] }
+        // Decision 2525: a box the whole line misses by more than its
+        // reach neither cuts it nor adds points to it.
+        let whole = Bounds(original)
         let near = boxes.filter { box in
+            guard !box.bounds.misses(whole, by: box.reach(past: Self.endRoom)) else { return false }
             let level = box.path[box.path.count / 2].y
             return original.contains { abs($0.y - level) <= Self.sameLevel }
         }
@@ -362,6 +501,7 @@ struct Map3DUndergroundStations: Sendable {
         func inside(_ point: Map3DPoint) -> Bool {
             near.contains { box in
                 guard abs(point.y - box.path[box.path.count / 2].y) <= Self.sameLevel,
+                      !box.bounds.misses(point, by: box.reach(past: 0)),
                       let at = Self.locate(point, along: box.path) else { return false }
                 return at.across > box.left && at.across < box.right
             }
@@ -369,15 +509,12 @@ struct Map3DUndergroundStations: Sendable {
         // Near a box, at most 2 m between points, so a straight piece
         // crossing it with both its ends outside is cut too.
         func nearBox(_ a: Map3DPoint, _ b: Map3DPoint) -> Bool {
-            near.contains { box in
-                let pad = max(-box.left, box.right) + Self.endRoom
-                let xs = box.path.map(\.x), zs = box.path.map(\.z)
-                return max(a.x, b.x) >= xs.min()! - pad && min(a.x, b.x) <= xs.max()! + pad
-                    && max(a.z, b.z) >= zs.min()! - pad && min(a.z, b.z) <= zs.max()! + pad
-            }
+            let piece = Bounds(from: a, to: b)
+            return near.contains { !$0.bounds.misses(piece, by: max(-$0.left, $0.right) + Self.endRoom) }
         }
         var line = [original[0]]
-        for (a, b) in zip(original, original.dropFirst()) {
+        for index in 1..<original.count {
+            let a = original[index - 1], b = original[index]
             let steps = nearBox(a, b) ? max(1, Int((Map3DPoint(b.x - a.x, 0, b.z - a.z).length / 2).rounded(.up))) : 1
             for step in 1...steps { line.append(step == steps ? b : a + (b - a) * (Float(step) / Float(steps))) }
         }
@@ -414,43 +551,82 @@ struct Map3DUndergroundStations: Sendable {
     // MARK: Geometry
 
     static func length(_ line: [Map3DPoint]) -> Float {
-        zip(line, line.dropFirst()).reduce(0) { $0 + Map3DPoint($1.1.x - $1.0.x, 0, $1.1.z - $1.0.z).length }
+        var total: Float = 0, index = 1
+        while index < line.count {
+            total += level(from: line[index - 1], to: line[index])
+            index += 1
+        }
+        return total
+    }
+
+    /// How far `b` is from `a` seen from above.
+    private static func level(from a: Map3DPoint, to b: Map3DPoint) -> Float {
+        let x = b.x - a.x, z = b.z - a.z
+        return (x * x + z * z).squareRoot()
     }
 
     /// Where `point` lies by `line`, seen from above: how far along it
     /// (from its first point) and how far across it (to its right); `nil`
     /// past its ends by more than `beyond` metres.
+    ///
+    /// Decision 2525: the hottest loop of a scene's build in a debug one,
+    /// so by index and in plain numbers rather than through `zip`,
+    /// `enumerated` and ``Map3DPoint``'s operators; each sum is theirs,
+    /// term by term in their order (`+ 0` is the heights' term, which
+    /// turns a -0 into 0), so every bit of the answer is.
     static func locate(_ point: Map3DPoint, along line: [Map3DPoint], beyond: Float = 0) -> (along: Float, across: Float)? {
-        var best: (along: Float, across: Float, distance: Float)?
+        // The last piece with a length: past it, straight on. (Decision
+        // 2525: before, the last piece whatever its length, and the first:
+        // with its first or last point twice, a line had every point
+        // behind it, however far, at its very end.)
+        var last = line.count - 2
+        while last >= 0, !(level(from: line[last], to: line[last + 1]) > 0) { last -= 1 }
+        guard last >= 0 else { return nil }
+        var along: Float = 0, across: Float = 0, nearest = Float.infinity, found = false
         var travelled: Float = 0
-        for (number, (a, b)) in zip(line, line.dropFirst()).enumerated() {
-            let ab = Map3DPoint(b.x - a.x, 0, b.z - a.z), length = ab.length
-            guard length > 0 else { continue }
-            let way = ab * (1 / length), right = Map3DPoint(-way.z, 0, way.x)
-            let ap = Map3DPoint(point.x - a.x, 0, point.z - a.z)
-            var t = ap.dot(way)
-            // Past the first and last points, straight on.
-            if number > 0 { t = max(t, 0) }
-            if number < line.count - 2 { t = min(t, length) }
-            let foot = a + way * t
-            let distance = Map3DPoint(point.x - foot.x, 0, point.z - foot.z).length
-            if best == nil || distance < best!.distance { best = (travelled + t, ap.dot(right), distance) }
-            travelled += length
+        var a = line[0], index = 0
+        while index <= last {
+            let b = line[index + 1]
+            let abX = b.x - a.x, abZ = b.z - a.z, length = (abX * abX + abZ * abZ).squareRoot()
+            if length > 0 {
+                let share = 1 / length, wayX = abX * share, wayZ = abZ * share
+                let apX = point.x - a.x, apZ = point.z - a.z
+                var t = apX * wayX + 0 + apZ * wayZ
+                // Past the first and last points, straight on.
+                if found, t <= 0 { t = 0 }
+                if index < last, t > length { t = length }
+                let awayX = point.x - (a.x + wayX * t), awayZ = point.z - (a.z + wayZ * t)
+                let distance = (awayX * awayX + awayZ * awayZ).squareRoot()
+                if !found || distance < nearest {
+                    (along, across, nearest) = (travelled + t, apX * -wayZ + 0 + apZ * wayX, distance)
+                    found = true
+                }
+                travelled += length
+            }
+            a = b
+            index += 1
         }
-        guard let best, best.along >= -beyond, best.along <= travelled + beyond else { return nil }
-        return (best.along, best.across)
+        guard along >= -beyond, along <= travelled + beyond else { return nil }
+        return (along, across)
     }
 
     /// `line` run on straight `before` metres past its first point and
-    /// `after` past its last (cut back where either is negative).
+    /// `after` past its last (cut back where either is negative), the way
+    /// its first and last pieces with a length run (decision 2525: before,
+    /// north where its first or last point came twice).
     static func extend(_ line: [Map3DPoint], before: Float, after: Float) -> [Map3DPoint] {
         guard line.count > 1 else { return line }
-        var out = line
-        func way(_ a: Map3DPoint, _ b: Map3DPoint) -> Map3DPoint {
-            Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized ?? Map3DPoint(0, 0, -1)
+        func way(_ pieces: some Sequence<Int>) -> Map3DPoint {
+            for index in pieces {
+                let a = line[index], b = line[index + 1]
+                if let way = Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized { return way }
+            }
+            return Map3DPoint(0, 0, -1)
         }
-        out[0] = line[0] - way(line[0], line[1]) * before
-        out[out.count - 1] = line[line.count - 1] + way(line[line.count - 2], line[line.count - 1]) * after
+        let pieces = 0..<(line.count - 1)
+        var out = line
+        out[0] = line[0] - way(pieces) * before
+        out[out.count - 1] = line[line.count - 1] + way(pieces.reversed()) * after
         return out
     }
 }
@@ -603,28 +779,17 @@ extension Map3DScene.Builder {
     private func isClearForAnnex(centerXZ: Map3DPoint, forward: Map3DPoint, left: Map3DPoint,
                                  halfX: Float, yRange: ClosedRange<Float>, zRange: ClosedRange<Float>,
                                  excluding station: StationID) -> Bool {
+        func isIn(_ point: Map3DPoint) -> Bool {
+            guard point.y >= zRange.lowerBound, point.y <= zRange.upperBound else { return false }
+            let d = point - centerXZ
+            let dx = abs(d.dot(forward)), dy = d.dot(left)
+            return dx <= halfX + 4.0 && dy >= yRange.lowerBound - 4.0 && dy <= yRange.upperBound + 4.0
+        }
         for other in state.underground.undergroundStations.platforms where other.station != station {
-            for pt in other.line {
-                guard zRange.contains(pt.y) else { continue }
-                let d = pt - centerXZ
-                let dx = abs(d.dot(forward))
-                let dy = d.dot(left)
-                if dx <= halfX + 4.0 && dy >= yRange.lowerBound - 4.0 && dy <= yRange.upperBound + 4.0 {
-                    return false
-                }
-            }
+            if other.line.contains(where: isIn) { return false }
         }
-        for piece in trackCover.pieces {
-            for pt in [piece.a, piece.b] {
-                guard zRange.contains(pt.y) else { continue }
-                let d = pt - centerXZ
-                let dx = abs(d.dot(forward))
-                let dy = d.dot(left)
-                if dx <= halfX + 4.0 && dy >= yRange.lowerBound - 4.0 && dy <= yRange.upperBound + 4.0 {
-                    return false
-                }
-            }
-        }
+        let pieces = trackCover.pieces
+        for index in pieces.indices where isIn(pieces[index].a) || isIn(pieces[index].b) { return false }
         return true
     }
 
