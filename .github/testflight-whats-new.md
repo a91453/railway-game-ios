@@ -1,68 +1,74 @@
-0.9.0 (189) 測試重點
+0.9.0 (190) 測試重點
 
 這版新增：
-- 阿里山林鐵：新列車森里號（Evi）與經典 DL-38 交錯行駛，也能全線換成其中一款；還沒買下時，地圖上就有照時刻表行駛的真實班次，車站會列出下一班。
-- iPad 3D 地圖支援巧控鍵盤、觸控式軌跡板與 Apple Pencil：鍵盤能移動鏡頭、換工具、開車，長按 Command 鍵看快捷鍵；Pencil 點兩下換工具，Pencil Pro 可擠壓開環形選單、轉動筆桿控制電門。
-- 手動駕駛進站與停站時，顯示左側、右側或雙側開門；Android 版先在部分有月台門的車站顯示。
-- 37 座新地標與車站：
-  臺灣：高鐵新竹與臺鐵六家、臺鐵栗林與豐原、中捷四維國小／南屯／舊社／文心崇德／九張犁；國立公共資訊圖書館、帝國製糖廠營業所、臺中綠美圖、洲際棒球場旁購物廣場、復興路商場、臺北市孔廟、宜蘭設治紀念館、臺灣文學館、延平郡王祠、高雄市立美術館、東港東隆宮。
-  香港：廖萬石堂、舊北區理民府、三棟屋、西港城、前九龍英童學校、雷生春、美荷樓、九龍清真寺、大會堂、聖安德烈堂、沙田馬場、香港大學本部大樓。
-  日本與芬蘭：仁和寺、興福寺、島原城；羅瓦涅米洛迪廣場與農莊博物館。
-- Android 版：跟車時有車內廣播（站名語音尚未收入）；看得到還沒買下的真實列車；列車久候號誌、互相卡住或無法發車時會提醒，點一下就到現場。
+- 新買的高鐵有三座照真實位置與股道鋪設的機廠：烏日基地、燕巢總機廠、左營機廠。
+- 高鐵高架車站中間的隔音牆跟著月台加長，鏡頭拉遠也看得到。
+- 京阪神：先新買阪和線，再買特急「遙」，遙就會走阪和線，普通車在八站靠邊讓它先過；日根野支所照真實位置鋪 19 股。
+- 臺北民權西路站可以拆開來看：在車站面板打開「車站立體剖視圖」，能只看一層、展開樓層、剖切，也能跟著轉乘動線走。
+- iPad 雙手並用：一手按 H、G、U 換高架、地面、地下，一手用 Apple Pencil 直接畫軌道。開車時轉 Pencil Pro 筆桿一段一段推電門，按住空白鍵長鳴。
+- 41 座新地標與車站：
+  臺中：中捷文華高中、文心櫻花、水安宮、文心森林公園、九德；臺鐵五權、頭家厝；水湳國際會展中心、轉運中心與立體通廊、舊臺中酒廠、七期鑽石雙塔。
+  臺北、基隆、臺南：臺北郵局、臺北賓館、松山慈祐宮、大龍峒保安宮、監察院、行政院、中山堂、當代藝術館、士林官邸；基隆塔；南鯤鯓代天府。
+  香港：美利樓、醫學博物館、九龍寨城衙門、魯班先師廟、前法國外方傳道會大樓、梅夫人婦女會、景賢里、聖馬利亞堂、舊灣仔郵政局、虎豹別墅、歷史博物館、前北九龍裁判法院、舊油麻地警署、東蓮覺苑、紅磡觀音廟、蓮花宮、九龍佑寧堂、聖德肋撒堂。
+- Android 版：鐵道護照多了車站紀念章與探索任務；可以擴建車站、承接政府合約、蓋貨運場；開新局前能選收支規則；日照長短跟著當地季節變化。
 
 修好了：
-- 臺中與高雄的舊街區建物和招牌不再穿進新地標。
-- 香港機場快綫與東涌綫不再互相穿插；京阪神的「遙」與阪急京都線照真實上下交叉；新北環狀線中和到中原段改為上下雙層高架。
-- 香港新收購的東涌綫，奧運站月台改在兩條軌道之間，列車開對邊的車門。
-- 在高低起伏的地方鋪設或拆除軌道後，附近的車輛和行人不再浮空或陷進地裡。
-- Android 版多款列車夜裡車窗會亮。
+- 沿真實路線鋪高雄環狀輕軌時，籬仔內到凱旋瑞田不再反方向繞一整圈。
+- 單獨收購籬仔內或天王寺，軌道會沿著環狀線鋪好；彰化、南勢角、紅樹林、香港、調景嶺、大分、關西機場等 11 站，現在也能單獨收購。
+- 載入實景地圖時按取消，不會再用掉免費起始區的選擇，進入遊戲才算數。
+- 3D 地圖更省記憶體，從高空俯瞰大城市時負擔更輕；很多路線同時營運時，遊戲算得更快。
+- Android 版讀取存檔或開新局時，按到舊面板不會再改到新的一局。
 
 請幫忙看：
-- 阿里山林鐵買下前後的列車與班次，以及兩款列車的切換。
-- iPad 接上鍵盤、軌跡板或 Pencil 時的手感：按住移動、擠壓、轉筆桿、手掌誤觸，以及注音輸入法下的快捷鍵。
-- 手動駕駛時，開門側提示是否與月台一致，折返後也請看一次。
-- 臺中、高雄車站周邊的新地標，是否還有舊建物或招牌穿出來。
+- 高鐵三座機廠的位置，以及清晨出庫、收班入庫是否順利。已經買下的高鐵不會自動更換，請開新局或拆掉重買。
+- 遙經過時，普通車是否在站內讓車；清晨與深夜有沒有列車卡住。請開新局，先買阪和線再買遙。
+- 民權西路站剖視圖的旋轉、平移、縮放手感，以及 iPad 一手按鍵、一手畫軌道是否順手。
+- 在臺中、香港、大阪拉高鏡頭或玩久一點，是否順暢，有沒有發熱或閃退。
 
-0.9.0 (189) テストのポイント
+0.9.0 (190) テストのポイント
 
 新しく追加：
-- 阿里山森林鉄道：新しい列車「森里号（Evi）」が DL-38 と交互に走り、全列車をどちらかにそろえることもできます。買う前から時刻表どおりの列車が走り、駅で次の発車を確かめられます。
-- iPad の 3D 地図が Magic Keyboard、トラックパッド、Apple Pencil に対応：キーボードで視点移動・道具の切り替え・運転ができ、Command キーの長押しでショートカット一覧を表示。Pencil はダブルタップで道具を持ち替え、Pencil Pro はスクイーズで円形メニュー、軸の回転でノッチ操作ができます。
-- 手動運転で駅に近づくときと停車中に、ドアが開く側を表示。Android 版はホームドアのある一部の駅で表示します。
-- 新しいランドマークと駅が 37 か所：高鉄新竹駅・台鉄六家駅・栗林駅・豊原駅、台中 MRT 5 駅、台中緑美図、国立台湾文学館、延平郡王祠、東隆宮、香港の雷生春・美荷楼・沙田競馬場・香港大学本館、仁和寺、興福寺、島原城、ロヴァニエミのロルディ広場など。
-- Android 版：車内放送（駅名の音声は未収録）、買収前の実在列車の表示、信号待ち・デッドロック・発車できない列車のお知らせに対応。
+- 新しく買収する台湾高鉄に、実際の位置と線路どおりの車両基地が 3 か所：烏日、燕巣、左営。
+- 高鉄の高架駅にある防音壁がホームに合わせて長くなり、遠くからも見えます。
+- 京阪神：阪和線、続いて特急「はるか」を新しく買収すると、はるかが阪和線を走り、各駅停車は 8 駅で待避します。日根野支所は実際の位置の 19 線に。
+- 台北の民権西路駅を分解して見られます。駅パネルの「駅立体断面図」で、階ごとの表示、断面、乗り換えの動線を確かめられます。
+- iPad の両手操作：片手で H・G・U を押して高架・地上・地下を切り替え、もう片方の Apple Pencil で線路を引けます。運転中は Pencil Pro の軸でハンドルを 1 段ずつ操作、スペースキーの長押しで警笛が続きます。
+- 新しいランドマークと駅が 41 か所：台中 MRT 5 駅、台鉄の五権駅・頭家厝駅、台北賓館、行政院、基隆タワー、南鯤鯓代天府、香港のマレー・ハウス、景賢里、虎豹別墅など。
+- Android 版：駅スタンプと探索ミッション、駅の拡張、政府契約、貨物ヤード、新しいゲームの収支ルール、季節で変わる日照に対応。
 
 修正：
-- 台中と高雄で、古い建物や看板が新しいランドマークに重なる問題を修正。
-- 香港のエアポート・エクスプレスと東涌線、京阪神の「はるか」と阪急京都線の立体交差、台北 MRT 環状線の 2 層高架を実際どおりに修正。
-- 新しく買収した東涌線のオリンピック駅で、ドアが正しい側に開くよう修正。
-- 起伏のある土地で線路を敷設・撤去した後、近くの車や歩行者が浮いたり沈んだりする問題を修正。
-- Android 版で、多くの列車の窓が夜に明るくなるよう修正。
+- 実際の路線に沿って高雄の環状ライトレールを敷くと、籬仔内〜凱旋瑞田が逆回りで一周してしまう問題を修正。
+- 籬仔内駅と天王寺駅を単独で買収すると、線路が環状線に沿って敷かれるように。彰化、香港、大分、関西空港など 11 駅も単独で買収できます。
+- 実在の地図の読み込みを取り消しても、無料で始める地域の選択が使われないよう修正。
+- 3D 地図のメモリ使用量と、上空から大都市を見るときの負荷を軽減。路線が多いときの計算も高速化。
+- Android 版で、ロード中に前の画面を操作しても、次のゲームに影響しないよう修正。
 
 確認をお願いしたいこと：
-- 阿里山森林鉄道の買収前後の列車と時刻、2 種類の列車の切り替え。
-- iPad のキーボード、トラックパッド、Pencil の操作感と、手のひらの誤反応。
-- 手動運転のドア側表示がホームと合っているか（折り返し後も）。
-- 台中駅・高雄駅周辺の新しいランドマークに、古い建物や看板が残っていないか。
+- 高鉄の車両基地 3 か所の位置と、早朝の出庫・終電後の入庫。買収済みの路線は変わらないので、新しいゲームか買い直しでお試しください。
+- はるかの通過時に各駅停車が待避するか、早朝・深夜に列車が止まらないか。新しいゲームで、阪和線を先に買収してください。
+- 駅立体断面図の回転・移動・拡大と、iPad の両手操作の使い心地。
+- 台中・香港・大阪を上空から見たときや長時間遊んだときの動作、発熱、強制終了。
 
-What to Test in 0.9.0 (189)
+What to Test in 0.9.0 (190)
 
 New:
-- Alishan Forest Railway: the new Evi (Senli) runs beside the classic DL-38, or pick one for every train. Its real timetabled trains run on the map before you buy it.
-- iPad 3D map: Magic Keyboard, trackpad and Apple Pencil. Hold the Command key to see the shortcuts; double-tap the Pencil to switch tools; on Pencil Pro, squeeze for the tool ring and roll to move the throttle.
-- Manual driving shows which side the doors open on (on Android, at some stations with platform screen doors).
-- 37 new landmarks and stations across Taiwan, Hong Kong, Japan and Rovaniemi, including HSR Hsinchu, Fengyuan, five Taichung Metro stations, Sha Tin Racecourse, Ninnaji, Shimabara Castle and Lordi's Square.
-- Android: cab announcements (station names not yet included), real trains on lines you have not bought, and alerts for trains that are waiting, deadlocked or unable to leave.
+- A newly bought Taiwan HSR has three depots at their real sites with their real tracks: Wuri, Yanchao and Zuoying.
+- Sound barriers at elevated HSR stations are longer, to match the platforms, and show from afar.
+- Kansai: newly buy the Hanwa Line, then Haruka, and Haruka runs on its tracks while stopping trains pull aside at eight stations.
+- Look inside Minquan West Road Station in Taipei: open Station Cutaway in the station panel.
+- iPad, two-handed: press H, G or U to change level while the Pencil draws track. When driving, hold Space for a long horn.
+- 41 new landmarks and stations in Taiwan and Hong Kong, including five Taichung Metro stations, Taipei Guest House, Keelung Tower, Murray House and Haw Par Mansion.
+- Android: station stamps and missions, station expansion, government contracts, freight yards, money rules for new games, and seasonal daylight.
 
 Fixed:
-- Old buildings and signs no longer cut through new landmarks in Taichung and Kaohsiung.
-- Hong Kong's Airport Express and Tung Chung Line, the Haruka and Hankyu Kyoto Line crossings in Kansai, and the Taipei Circular Line's double-deck viaduct now follow the real layout.
-- Doors open on the correct side at Olympic on a newly bought Tung Chung Line.
-- Cars and people no longer float or sink after you lay or remove track on uneven ground.
-- More Android trains have lit windows at night.
+- Kaohsiung's circular light rail, laid along the real route, no longer goes the long way round from Lizihnei to Kaisyuan Rueitian.
+- Lizihnei and Tennoji, bought on their own, get track along their loop. Eleven more stations, such as Changhua and Oita, can now be bought on their own.
+- Cancelling while a real-world map loads no longer uses up your free starting region.
+- The 3D map uses less memory, and games with many lines compute faster.
+- Android: tapping an old panel while a game loads no longer changes the new game.
 
 Please check:
-- Alishan trains and departures before and after buying the line.
-- How the iPad keyboard, trackpad and Pencil feel, including palm touches.
-- Whether the door-side prompt matches the platform, also after turning back.
-- Any old buildings or signs still showing through landmarks near Taichung and Kaohsiung stations.
+- HSR trains leaving the depots at dawn and returning at night. A line you already own does not change: start a new game or rebuy it.
+- Whether stopping trains let Haruka pass, and any stuck trains. Use a new game and buy the Hanwa Line first.
+- How the cutaway view and two-handed iPad controls feel.
+- Smoothness, heat or crashes high above big cities or in long sessions.
