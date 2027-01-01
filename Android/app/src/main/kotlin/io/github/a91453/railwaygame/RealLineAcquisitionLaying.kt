@@ -594,7 +594,11 @@ internal object RealLineAcquisitionLaying {
             val high = b + GAP
             if (junctions.seconds.none { it.contains(low, high) }) continue
             fun busy(start: Double, end: Double) = start <= high && end >= low
-            if (positions.any { busy(it.station.start, it.station.endInclusive) } ||
+            // Decision 2548: clear of an end station's own scissors and loops too, as on iOS (Zuoying's).
+            if (positions.any { p ->
+                    busy(p.station.start, p.station.endInclusive) || p.loops.any { busy(it.range.start, it.range.endInclusive) } ||
+                        p.scissors?.span?.let { busy(it.start - GAP, it.endInclusive + GAP) } == true
+                } ||
                 junctions.turnouts.any { it !== turn && busy(it.marks.first(), it.marks.last()) } ||
                 crosses.any { busy(it.low - GAP, it.high + GAP) } ||
                 junctions.islands.any { busy(it.a, it.b) }) continue

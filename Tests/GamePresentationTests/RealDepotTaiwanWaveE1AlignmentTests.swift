@@ -446,29 +446,57 @@ final class RealDepotTaiwanWaveE1AlignmentTests: XCTestCase {
     }
 
     func testTaiwanWaveE1DepotsStayBehindSwitchByDefault() throws {
-        for (line, chinese, inAll) in [
-            ("krtc:C", "輕軌機廠", true),
-            ("trtc:Y", "十四張機廠", true),
-            ("thsr_sched:THSR", "烏日基地", true),
-            ("thsr_sched:THSR", "燕巢總機廠", false),
-            (RealBranchLine.yilanLine, "宜蘭機務分段", true),
-            (RealBranchLine.yilanLine, "蘇澳新調車場", true),
+        for (line, chinese) in [
+            ("krtc:C", "輕軌機廠"),
+            ("trtc:Y", "十四張機廠"),
+            (RealBranchLine.yilanLine, "宜蘭機務分段"),
+            (RealBranchLine.yilanLine, "蘇澳新調車場"),
         ] {
             XCTAssertTrue(RealLineDepotSite.onRealTracks.contains { $0.line == line && $0.chinese == chinese }, chinese)
             XCTAssertFalse(RealLineDepotSite.boughtOnRealTracks.contains { $0.line == line && $0.chinese == chinese }, chinese)
             // Decision 1858: with block sections and without.
             for blockSections in [true, false] {
                 let defaultMatch = RealLineDepotSite.bought(with: line, onRealTracks: false, blockSections: blockSections).first { $0.chinese == chinese }
-                if inAll {
-                    XCTAssertNotNil(defaultMatch, "\(chinese) exists in default sites")
-                    XCTAssertNil(defaultMatch?.traced, "\(chinese) stays off by default")
-                } else {
-                    XCTAssertNil(defaultMatch, "\(chinese) is only added when depotsOnRealTracks is on")
-                }
+                XCTAssertNotNil(defaultMatch, "\(chinese) exists in default sites")
+                XCTAssertNil(defaultMatch?.traced, "\(chinese) stays off by default")
                 let switchedMatch = RealLineDepotSite.bought(with: line, onRealTracks: true, blockSections: blockSections).first { $0.chinese == chinese }
                 XCTAssertNotNil(switchedMatch?.traced, "\(chinese) is traced with switch on")
             }
         }
+    }
+
+    /// Decision 2548: the High Speed Rail is bought with its three depots on
+    /// their real tracks, the laying's switch on or off, each once: Yanchao's,
+    /// which the line's own yards have no place for, too. Where the purchase
+    /// falls back to the line's own yards they are the three of before.
+    func testTheHighSpeedRailIsBoughtWithItsThreeRealDepotsOnce() {
+        let line = ThsrSaleTests.id
+        for onRealTracks in [false, true] {
+            for blockSections in [true, false] {
+                let sites = RealLineDepotSite.bought(with: line, onRealTracks: onRealTracks, blockSections: blockSections)
+                XCTAssertEqual(sites.map(\.chinese), ["南港留置線", "烏日基地", "左營機廠", "燕巢總機廠"])
+                XCTAssertEqual(sites.map(\.sidings), [10, 10, 21, 6])
+                // Nangang's, past the line's end, is still the game's own.
+                XCTAssertEqual(sites.map { $0.traced?.root }, [nil, 13619922440, 4920208447, 1209083585])
+            }
+        }
+        XCTAssertEqual(RealLineDepotSite.sites(of: line).map(\.chinese), ["南港留置線", "烏日基地", "左營機廠"])
+        // No other line is bought with a depot its own yards do not have.
+        for other in Set(RealLineDepotSite.all.map(\.line)) where other != line {
+            XCTAssertEqual(
+                RealLineDepotSite.bought(with: other, onRealTracks: false).map(\.chinese), RealLineDepotSite.sites(of: other).map(\.chinese), other
+            )
+        }
+    }
+
+    /// Decision 2548: the line's four depots named in the game's three
+    /// languages, as the stations they are laid as.
+    func testTheHighSpeedRailsDepotsAreNamedInThreeLanguages() {
+        let sites = RealLineDepotSite.bought(with: ThsrSaleTests.id, onRealTracks: false)
+        XCTAssertEqual(sites.map { $0.name(in: .english) }, ["Nangang Sidings", "Wuri Depot", "Zuoying Depot", "Yanchao Main Workshop"])
+        XCTAssertEqual(sites.map { $0.name(in: .traditionalChinese) }, ["南港留置線", "烏日基地", "左營機廠", "燕巢總機廠"])
+        XCTAssertEqual(sites.map { $0.name(in: .japanese) }, ["南港留置線", "烏日車両基地", "左営車両基地", "燕巣総合工場"])
+        XCTAssertTrue(sites.allSatisfy { $0.name(in: .english) == $0.english && $0.name(in: .traditionalChinese) == $0.chinese })
     }
 
     private static func assertPlatformsInsideBoxAndSpaced(

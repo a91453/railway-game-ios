@@ -75,7 +75,11 @@ extension TimetableCheckupBudgets {
         // of a depot worst 5.7 min, peak gap +10.7 min at 南港 07:55).
         // Decision 1845: with Zuoying's double-track throat 33 late → 32,
         // the rest as it was.
-        "thsr_sched:THSR realistic": .init(notSent: 0, late: 32, lateOutOfDepot: 2, peakGapMinutes: 11),
+        // Decision 2548, 2027-01-01: bought with its three real depots; on
+        // `main` `f348edc30` 23 late, 1 late out of a depot and +3.7 min with
+        // the line's own yards, 21 (the worst 11.7 min), 0 (of 48, the worst
+        // 4.7 min) and +3.7 min (18.7 against 15.0 at 南港 19:11) with them.
+        "thsr_sched:THSR realistic": .init(notSent: 0, late: 21, lateOutOfDepot: 0, peakGapMinutes: 4),
         // Decision 1149: the Alishan Forest Railway, its trains turning
         // back at its three zigzags; one run late under a new game's rules
         // until its later note (laid within its 66 in 1000, 屏遮那 out of

@@ -166,7 +166,8 @@ final class RealLineDepotCensusTests: XCTestCase {
         let ids = cards.flatMap { $0 }
         let expected: (lines: Int, yards: Int, sets: Int)
         switch map {
-        case .taiwan: expected = (26, 24, 354)
+        // 25 depots since decision 2548: the High Speed Rail's Yanchao.
+        case .taiwan: expected = (26, 25, 354)
         case .hongKong: expected = (6, 2, 36)
         case .fukuoka: expected = (17, 11, 198)
         // 235 since decision 1693: the Osaka Loop Line keeps 18 sets, not 22.

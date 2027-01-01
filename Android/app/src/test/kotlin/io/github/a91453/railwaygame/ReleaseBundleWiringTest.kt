@@ -133,6 +133,16 @@ class ReleaseBundleWiringTest {
         assertTrue(text.contains("(( VERSION_CODE < 2 || VERSION_CODE > 2100000000 ))"))
     }
 
+    /** Decision 2551: artifacts here are public, so with `parts_only` on no job that runs sees a secret or the brand. */
+    @Test
+    fun partsOnlyRunsOnlyTheNeutralJobs() {
+        val text = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-release-aab.yml").readText()
+        assertTrue(text.substringAfter("\n      parts_only:\n").substringBefore("\npermissions:").contains("default: false"))
+        assertTrue(text.substringAfter("\n  bundle-release:\n").substringBefore("\n    steps:\n").contains("\n    if: \${{ !inputs.parts_only }}\n"))
+        val neutralJobs = text.substringAfter("\njobs:\n").substringBefore("\n  bundle-release:\n")
+        for (word in listOf("secrets.", "apply-brand", "GAME_BRAND_JSON")) assertFalse(word, neutralJobs.contains(word))
+    }
+
     @Test
     fun theReleaseWorkflowBuildsAndSummarizesRegional3DPacks() {
         val text = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-release-aab.yml").readText()

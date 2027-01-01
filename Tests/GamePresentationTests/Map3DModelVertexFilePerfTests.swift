@@ -182,10 +182,10 @@ final class Map3DModelVertexFilePerfTests: XCTestCase {
     /// Runs `body` with no file of this process allowed past `limit` bytes:
     /// a write past it fails as on a full disk.
     private func withFilesLimited(to limit: Int, _ body: () throws -> Void) throws {
-        #if canImport(Darwin)
-        let resource = RLIMIT_FSIZE
-        #else
+        #if canImport(Glibc)
         let resource = __rlimit_resource_t(RLIMIT_FSIZE.rawValue)
+        #else
+        let resource = RLIMIT_FSIZE
         #endif
         var before = rlimit()
         XCTAssertEqual(getrlimit(resource, &before), 0)

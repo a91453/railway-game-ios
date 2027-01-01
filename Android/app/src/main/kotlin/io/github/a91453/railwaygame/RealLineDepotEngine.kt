@@ -48,6 +48,12 @@ internal object RealLineDepotEngine {
             "tra:臺東線" -> if (english == "Yuli Sidings") text(english, "玉里留置線") else text("Taitung Depot", "臺東機務分段")
             "tra:南迴線" -> text("Fangliao Sidings", "枋寮留置線")
             "tra:屏東線" -> text("Chaozhou Depot", "潮州基地")
+            "thsr_sched:THSR" -> when (english) {
+                "Nangang Sidings" -> text(english, "南港留置線")
+                "Wuri Depot" -> text(english, "烏日基地")
+                "Yanchao Main Workshop" -> text(english, "燕巢總機廠")
+                else -> text("Zuoying Depot", "左營機廠")
+            }
             else -> text(english, chinese)
         }
         val ladder get() = if (compact) lightRail else depotTool
@@ -375,19 +381,20 @@ internal object RealLineDepotEngine {
     val boughtOnRealTracks = listOf(
         "ankengOnRealTracks", "daliaoOnRealTracks", "beitunOnRealTracks", "hakataGeneralOnRealTracks",
         "neihuOnRealTracks", "muzhaOnRealTracks", "danhaiOnRealTracks", "tomiaiOnRealTracks", "hinenoOnRealTracks",
+        "thsrWuriOnRealTracks", "thsrZuoyingOnRealTracks", "thsrYanchaoOnRealTracks",
     )
     val onRealTracksWithBlockSectionsOnly = setOf("內湖機廠", "木柵機廠", "淡海機廠")
 
     // Survey records live in separate Swift extensions. Keep the ordering here.
     class Catalog(private val survey: (String) -> Site) {
-        private fun select(line: String, real: Boolean, laid: List<Site>): List<Site> {
+        private fun select(line: String, laid: List<Site>): List<Site> {
             val base = all.filter { it.line == line }.map { s ->
                 laid.find { it.line == s.line && it.chinese == s.chinese } ?: s
             }
-            return if (!real) base else base + laid.filter { s -> s.line == line && base.none { it.chinese == s.chinese } }
+            return base + laid.filter { s -> s.line == line && base.none { it.chinese == s.chinese } }
         }
-        fun sites(line: String, real: Boolean = false) = select(line, real, if (real) onRealTracks.map(survey) else emptyList())
-        fun bought(line: String, real: Boolean, blockSections: Boolean = true) = select(line, real,
+        fun sites(line: String, real: Boolean = false) = select(line, if (real) onRealTracks.map(survey) else emptyList())
+        fun bought(line: String, real: Boolean, blockSections: Boolean = true) = select(line,
             if (real) onRealTracks.map(survey) else boughtOnRealTracks.map(survey).filter {
                 blockSections || it.chinese !in onRealTracksWithBlockSectionsOnly
             })

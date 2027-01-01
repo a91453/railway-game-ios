@@ -135,4 +135,18 @@ adb shell am force-stop io.github.a91453.railwaygame && adb shell am start -n io
 | Google Filament | 1.82.0（`com.google.android.filament:filament-android`，Apache-2.0） | 單一 API 支援 Vulkan 與 GLES 3.0，原生 16 KB 分頁對齊 |
 | minSdk／targetSdk／compileSdk | 33／37／37.1 | 決策 1103 |
 
-套件名暫用 `io.github.a91453.railwaygame`（iOS 的 bundle ID 小寫）；上架用的名字與簽章是作者之後的決定，現在只用 debug 金鑰。
+套件名暫用 `io.github.a91453.railwaygame`（iOS 的 bundle ID 小寫）；正式的 applicationId 可在打包時由品牌檔的選填欄位 `androidApplicationId` 換上（決策 2551，`tools/brand/README.md`），不提交進這裡。
+
+## 發版的 AAB（決策 2551）
+
+帶正式名稱或已簽章的 AAB 只在作者的 Mac 上做，不上傳到這個公開庫。
+
+1. 手動執行 `android-release-aab.yml`，打開 `parts_only`：只做中性的原生函式庫與 3D 包（函式庫保留 3 天）。
+2. 在同一個 commit 的乾淨工作目錄執行（金鑰放在 repo 以外，密碼會另外詢問）：
+
+   ```sh
+   tools/release/android-aab-local.sh --run-id <run 編號> \
+     --version-name 0.9.0 --version-code 190 --keystore <upload.jks>
+   ```
+
+`app-release.aab` 與 `native-debug-symbols-unstripped.zip` 輸出到 `$HOME/RailwayAndroidRelease/<versionCode>/`。其他參數寫在腳本開頭。

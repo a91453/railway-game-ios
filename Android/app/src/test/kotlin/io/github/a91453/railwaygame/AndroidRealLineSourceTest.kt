@@ -153,13 +153,17 @@ class AndroidRealLineSourceTest {
         assertEquals(island, RealStationPlatformTypes.island)
     }
 
-    @Test fun theFiveDepotsAreLaidOnIOSsTracks() {
+    @Test fun theEightDepotsAreLaidOnIOSsTracks() {
+        val waveE1 = swift("RealLineDepotTracesTaiwanWaveE1")
         val tandem = swift("RealLineDepotTracesTandem")
         for ((name, file, site) in listOf(
             Triple("danhai", tandem, RealLineDepotTracesTandemEngine.danhaiOnRealTracks), Triple("muzha", tandem, RealLineDepotTracesTandemEngine.muzhaOnRealTracks),
             Triple("neihu", tandem, RealLineDepotTracesTandemEngine.neihuOnRealTracks),
             Triple("tomiai", swift("RealLineDepotTracesPhase2g2i"), RealLineDepotTracesTandemEngine.tomiaiOnRealTracks),
             Triple("hineno", swift("RealLineDepotTracesKansaiPhase2h"), RealLineDepotTracesTandemEngine.hinenoOnRealTracks),
+            Triple("thsrWuri", waveE1, RealLineDepotTracesTHSREngine.thsrWuriOnRealTracks),
+            Triple("thsrYanchao", waveE1, RealLineDepotTracesTHSREngine.thsrYanchaoOnRealTracks),
+            Triple("thsrZuoying", swift("RealLineDepotTracesTHSRZuoying"), RealLineDepotTracesTHSREngine.thsrZuoyingOnRealTracks),
         )) {
             val text = file.substringAfter("static let $name = RealLineDepotTrace(").substringBefore("static let ")
             val nodes = Regex("Node\\(([0-9.]+), ([0-9.]+), \\.([a-z]+)\\)").findAll(text).map { it.groupValues.drop(1) }.toList()
@@ -220,6 +224,15 @@ class AndroidRealLineSourceTest {
         assertEquals(12, bought.lines.single().stops.size)
         assertTrue(bought.trains.all { bought.lines.single().assignedTrains.contains(it.id) })
 
+        // Decision 2548: with its three depots on their real tracks, as iOS lays them, Yanchao's once.
+        val yards = bought.stations.filter { it.isDepot }
+        assertEquals(
+            mapOf("南港留置線" to 10, "烏日基地" to 10, "左營機廠" to 21, "燕巢總機廠" to 6),
+            yards.associate { yard -> yard.name to bought.network.platforms.count { it.station == yard.id.rawValue } },
+        )
+        assertEquals(4, yards.size)
+        assertEquals(4, bought.lines.single().depots.size)
+
         // Decisions 2290 and 2377: over the real tracks at Miaoli and Changhua, and beside Chiayi's
         // platforms, metres to the south-east of the station's middle, as iOS's `HighSpeedStationTracks`.
         val frame = CatalogWorldFrame(CatalogGeoAnchor(236_500_000, 1_209_500_000), CatalogWorldBounds(26_000_000, 26_000_000))
@@ -268,19 +281,32 @@ class AndroidRealLineSourceTest {
         }
     }
 
-    private fun demoSource(files: RealRailwayFiles = AndroidRealLineSourceTest.files) =
-        AndroidRealLineSource(files, chinese, { it() }, {}, HighSpeedDemoEngine.FreeOfMonthlyFee(AndroidRealLineEnvironment))
+    private fun demoSource(realDepots: Boolean = false, files: RealRailwayFiles = AndroidRealLineSourceTest.files) =
+        AndroidRealLineSource(files, chinese, { it() }, {}, HighSpeedDemoEngine.FreeOfMonthlyFee(AndroidRealLineEnvironment, realDepots))
 
-    /** iOS's `HighSpeedDemoIsTheBoughtLineTests`: the demo is the line as the player buys it, to the last node. */
-    @Test fun theHighSpeedDemoIsTheLineAsBought() {
+    /** Decision 2548: the demo itself keeps the line's own yards, as iOS's `testTheDemoKeepsTheLinesOwnYards`. */
+    @Test fun theHighSpeedDemoKeepsTheLinesOwnYards() {
         val host = DemoHost()
         val source = demoSource().also { assertTrue(it.prepare(host.newGame(Money(0), 7u)) {}) }
+        val demo = (HighSpeedDemoEngine.bought(host, source, 7u) as HighSpeedDemoEngine.Outcome.Done).value
+        assertEquals(
+            mapOf("南港留置線" to 10, "烏日基地" to 10, "左營機廠" to 30),
+            demo.stations.filter { it.isDepot }.associate { yard -> yard.name to demo.network.platforms.count { it.station == yard.id.rawValue } },
+        )
+        assertEquals(3, demo.lines.single().depots.size)
+        assertEquals(40, demo.trains.size)
+    }
+
+    /** iOS's `HighSpeedDemoIsTheBoughtLineTests`: but for its depots, the demo is the line as the player buys it, to the last node. */
+    @Test fun theHighSpeedDemoIsTheLineAsBought() {
+        val host = DemoHost()
+        val source = demoSource(realDepots = true).also { assertTrue(it.prepare(host.newGame(Money(0), 7u)) {}) }
         val demo = (HighSpeedDemoEngine.make(host, source, 7u) as HighSpeedDemoEngine.Outcome.Done).value
         val game = host.newGame(Money(900_000_000_000_000), 7u)
         val bought = buy(game, "thsr_sched:THSR")
 
         assertEquals(bought.stations, demo.stations)
-        assertEquals(listOf("南港留置線", "烏日基地", "左營機廠").sorted(), demo.stations.filter { it.isDepot }.map { it.name }.sorted())
+        assertEquals(listOf("南港留置線", "烏日基地", "左營機廠", "燕巢總機廠").sorted(), demo.stations.filter { it.isDepot }.map { it.name }.sorted())
         assertEquals(bought.network.nodes, demo.network.nodes)
         assertEquals(bought.network.edges, demo.network.edges)
         assertEquals(bought.network.platforms, demo.network.platforms)

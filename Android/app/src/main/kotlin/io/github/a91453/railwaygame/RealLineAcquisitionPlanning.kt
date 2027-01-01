@@ -670,7 +670,7 @@ internal object RealLineAcquisitionPlanning {
             hasHost = line.after != null, hasPlatformEnds = geo.stations.values.any { it.ends != null },
             hasTrackLeft = RealLineAcquisitionRebuild.left(world, line) != null, sharesIslands = geo.islands.isNotEmpty(),
         )
-        val options = Offers.Options(whereItStood = whereItStood)
+        val options = Offers.Options(realDepots = environment.laysRealDepots, whereItStood = whereItStood)
         val laid = offer(world, line, environment, inputs, options) { drawing(world, line, geo, it) }
         // Decision 2549: a line whose fast trains' own tracks do not fit here is laid on two, its stopping trains only.
         if (laid.acquisition != null || QuadTrackSpec.declared(line.id)?.laysExpressPair(line.stops) != true) return laid

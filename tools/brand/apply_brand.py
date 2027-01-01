@@ -13,6 +13,8 @@ This script writes them into the files the app is built from:
   RailwayGameApp/Resources/ja.lproj/InfoPlist.strings  (decision 1034)
   RailwayGameApp/Info.plist                       the save type's name and extension
   Android/app/src/main/res/values*/strings.xml    Android launcher app_name (decision 1811)
+  Android/app/build.gradle.kts                    the applicationId, only when the brand
+                                                  has androidApplicationId (decision 2551)
 
 It changes the working copy only: never commit what it writes
 (GameBrandTests and Android ClosedBetaPreflightTest fail when the committed
@@ -24,7 +26,8 @@ files are not neutral). Undo it with
     RailwayGameApp/Resources/ja.lproj/InfoPlist.strings RailwayGameApp/Info.plist \\
     Android/app/src/main/res/values/strings.xml \\
     Android/app/src/main/res/values-zh-rTW/strings.xml \\
-    Android/app/src/main/res/values-ja/strings.xml
+    Android/app/src/main/res/values-ja/strings.xml \\
+    Android/app/build.gradle.kts
 
 Usage:
   python3 -I tools/brand/apply_brand.py <brand.json> [--github-mask]
@@ -41,9 +44,13 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP = ROOT / "RailwayGameApp"
 ANDROID_RES = ROOT / "Android/app/src/main/res"
+ANDROID_GRADLE = ROOT / "Android/app/build.gradle.kts"
 NEUTRAL = {"english": "Railway Game", "chinese": "鐵道遊戲", "japanese": "鉄道ゲーム", "saveExtension": "railwaygame"}
 # "japanese" is optional (decision 1034): without it a Japanese game shows the English name.
-FIELDS = {"english", "chinese", "japanese", "saveExtension", "website", "contactEmail"}
+# "androidApplicationId" is optional (decision 2551): without it the Android app keeps the neutral one.
+# It goes into build.gradle.kts only, never into GameBrand.json, which the iOS app carries.
+FIELDS = {"english", "chinese", "japanese", "saveExtension", "website", "contactEmail", "androidApplicationId"}
+NEUTRAL_APPLICATION_ID = "io.github.a91453.railwaygame"
 
 
 def fail(message):
@@ -72,6 +79,10 @@ def read_brand(path):
     email = brand.get("contactEmail")
     if email is not None and "@" not in email:
         fail("contactEmail must be a mail address")
+    application_id = brand.get("androidApplicationId")
+    if application_id is not None and not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", application_id):
+        fail("androidApplicationId must be two or more parts joined by dots, each a lowercase letter "
+             "then lowercase letters, digits or underscores, such as com.example.game")
     return brand
 
 
@@ -131,6 +142,11 @@ def main(argv):
         ])
         replace(ANDROID_RES / "values-ja/strings.xml", [
             ('<string name="app_name">鉄道ゲーム</string>', f'<string name="app_name">{android_xml_escape(japanese)}</string>', 1),
+        ])
+    application_id = brand.get("androidApplicationId")
+    if application_id is not None and ANDROID_GRADLE.is_file():
+        replace(ANDROID_GRADLE, [
+            (f'applicationId = "{NEUTRAL_APPLICATION_ID}"', f'applicationId = "{application_id}"', 1),
         ])
     print("apply_brand: the brand is in the working copy (do not commit it).")
 
