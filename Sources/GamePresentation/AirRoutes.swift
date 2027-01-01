@@ -568,36 +568,54 @@ extension GameLauncher {
         for city in earned.compactMap({ OverseasMap(rawValue: $0.id) }) { MapPackDownloads.ask(city) }
     }
 
-    /// Before a new game on the real map `id`: `false`, with the way to
-    /// open it, while it is closed; and the player's first real map is
-    /// remembered as open. Under the 0.8.0 paywall (decision 1791), consults
-    /// ``mapUnlock`` and claims the free starter region or sets ``pendingUnlock``.
-    func takeMap(_ id: String) -> Bool {
+    /// Decision 2552: whether a new game on the real map `id` may begin:
+    /// `false`, with the way to open it, while it is closed (under the
+    /// paywall, decision 1791, ``pendingUnlock``). It only asks: no region is
+    /// claimed, remembered or written, so a map that takes time to build asks
+    /// this first and ``takeMap(_:)`` once the game begins.
+    func canTakeMap(_ id: String) -> Bool {
         guard isPaywallActive, let coordinator = mapUnlock else {
             let routes = airRoutes
             guard routes.canStart(id) else {
                 message = StatusMessage(kind: .failure, text: routes.howToOpen(id, in: language))
                 return false
             }
-            if !isDemoMode, routes.firstMap(id) != nil { rememberAirRoutes([id]) }
             return true
         }
-        switch newGameAccess(forMapID: id) {
-        case .open:
-            return true
-        case .needsFreePick(let region):
-            switch coordinator.claimStarterRegion(region) {
-            case .claimed(_, let mapID):
-                rememberFreeMap(mapID)
-                return true
-            case .storageUnavailable:
+        var access = newGameAccess(forMapID: id)
+        if case .needsFreePick = access {
+            guard coordinator.canReadStarterRegion() else {
                 message = StatusMessage(kind: .failure, text: MapUnlockCopy.resultStorage(in: language))
                 return false
-            case .blocked, .paywallDisabled:
-                pendingUnlock = region
-                return false
             }
-        case .locked(let region):
+            // A pick read only now counts.
+            access = newGameAccess(forMapID: id)
+        }
+        guard case .locked(let region) = access else { return true }
+        pendingUnlock = region
+        return false
+    }
+
+    /// As a new game on the real map `id` begins: ``canTakeMap(_:)``, and the
+    /// player's first real map is remembered as open. Under the 0.8.0 paywall
+    /// (decision 1791) it claims the free starter region. Only
+    /// ``GameLauncher``'s `begin` calls it, with nothing left that can fail
+    /// (decision 2552).
+    func takeMap(_ id: String) -> Bool {
+        guard canTakeMap(id) else { return false }
+        guard isPaywallActive, let coordinator = mapUnlock else {
+            if !isDemoMode, airRoutes.firstMap(id) != nil { rememberAirRoutes([id]) }
+            return true
+        }
+        guard case .needsFreePick(let region) = newGameAccess(forMapID: id) else { return true }
+        switch coordinator.claimStarterRegion(region) {
+        case .claimed(_, let mapID):
+            rememberFreeMap(mapID)
+            return true
+        case .storageUnavailable:
+            message = StatusMessage(kind: .failure, text: MapUnlockCopy.resultStorage(in: language))
+            return false
+        case .blocked, .paywallDisabled:
             pendingUnlock = region
             return false
         }

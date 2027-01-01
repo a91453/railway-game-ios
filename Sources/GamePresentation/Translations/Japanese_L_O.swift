@@ -996,6 +996,7 @@ On the 3D map, buses and cars keep to the road on hills and flyovers instead of 
 On the 3D map, roads and their markings hug the ground, distant crossings and centre lines no longer shimmer, and street lights stay under low bridges at night.	3D地図の道路と路面標示が地面にしっかり沿うようになり、遠くの横断歩道や中央線がちらつかず、夜の高架下の街灯の光も橋の上に漏れなくなりました。
 On the 3D map, roads up close no longer dip and jump over uneven ground, and hillside roads climb more smoothly.	3D地図で近くの道路が上下に跳ねる現象を抑え、坂道も滑らかになりました。
 On the 3D map, roads up close no longer dip and jump over uneven ground, and roads in the hills climb more evenly.	3D地図を近くで見たとき、起伏のある場所で道路が急に沈んだり跳ね上がったりしなくなり、山あいの道路の坂もなめらかになりました。
+On the 3D map, the sound barriers at Taiwan High Speed Rail's elevated stations now run the length of the platforms and stay in view from afar.	3D地図で、台湾高速鉄道の高架駅にある防音壁がホームと同じ長さになり、遠くからも見えるようになりました。
 On the 3D map, the sea and rivers now turn pale green near the shore with foam along the water's edge, and the horizon glows toward the sun at dawn and dusk.	3D地図の海と川が岸の近くで淡い緑色になり、水際に白い泡が立つようになりました。朝夕は、太陽のある側の地平線が明るく染まります。
 On the 3D maps of Taichung and Kaohsiung, old buildings and shop signs no longer cut through the new landmarks.	台中と高雄の3D地図で、古い建物や看板が新しいランドマークに重なって表示されなくなりました。
 On the Alishan Forest Railway, the locomotive now stays at the same end of the train through each zigzag, pushing uphill and pulling downhill as the real one does, instead of the whole train flipping round.	阿里山森林鉄道のスイッチバックで、機関車は列車の同じ端に付いたまま、実物どおり上りは押し、下りは引きます。列車全体が向きを変えなくなりました。

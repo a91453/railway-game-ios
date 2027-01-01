@@ -119,6 +119,24 @@ class ClosedBetaPreflightTest {
         assertTrue(releaseWorkflow.contains("secrets.GAME_BRAND_JSON"))
     }
 
+    /** Decision 2553: player-facing 2D view labels use natural language with no internal engineering jargon. */
+    @Test
+    fun twoDimensionalViewStrings_containNoEngineeringJargon() {
+        val keys = listOf("setting_legacy_2d_title", "setting_legacy_2d_sub", "legacy_2d_banner")
+        val forbidden = listOf("spike", "fallback", "transitional", "maplibre", "過渡", "備援", "視圖", "移行")
+        for (folder in listOf("values", "values-zh-rTW", "values-ja")) {
+            val table = strings(folder)
+            for (key in keys) {
+                val value = requireNotNull(table[key]) { "$folder/$key missing" }
+                assertTrue("$folder/$key must not be blank", value.isNotBlank())
+                for (term in forbidden) {
+                    assertFalse("$folder/$key must not contain '$term': $value", value.contains(term, ignoreCase = true))
+                }
+            }
+        }
+        assertEquals("Standard 2D map view", strings("values")["setting_legacy_2d_sub"])
+    }
+
     // MARK: - Decision 2551: the released application ID, put in at build time
 
     private val brandedFiles = listOf(

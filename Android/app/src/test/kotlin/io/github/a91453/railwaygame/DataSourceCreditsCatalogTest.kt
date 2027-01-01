@@ -49,9 +49,9 @@ class DataSourceCreditsCatalogTest {
         val global = catalog.section(CreditSectionId.GLOBAL).credits.map { it.id }
         assertEquals(listOf("openStreetMap", "openMapTiles", "overture", "worldPop", "copernicusDem", "esaWorldCover", "meshy", "kenney", "platformNameBoards"), global)
         val libraries = catalog.section(CreditSectionId.OPEN_SOURCE).credits.map { it.id }
-        assertEquals(listOf("maplibre", "filament", "notoSans", "androidx", "playAssetDelivery", "swiftRuntime", "libcxx", "mitNotices", "earcut"), libraries)
-        // Google's own library is under Google's terms, which are its pages; every open-source one opens its text offline.
-        assertEquals(listOf("playAssetDelivery"), catalog.section(CreditSectionId.OPEN_SOURCE).credits.filter { it.licenses.isEmpty() }.map { it.id })
+        assertEquals(listOf("maplibre", "filament", "notoSans", "androidx", "playAssetDelivery", "playBilling", "swiftRuntime", "libcxx", "mitNotices", "earcut"), libraries)
+        // Google's own libraries are under Google's terms, which are its pages; every open-source one opens its text offline.
+        assertEquals(listOf("playAssetDelivery", "playBilling"), catalog.section(CreditSectionId.OPEN_SOURCE).credits.filter { it.licenses.isEmpty() }.map { it.id })
     }
 
     /** Decision 1973: how many credits each section has; a source dropped by accident turns this red. */
@@ -65,7 +65,7 @@ class DataSourceCreditsCatalogTest {
             CreditSectionId.KANSAI to 12,
             CreditSectionId.ROVANIEMI to 8,
             CreditSectionId.SOUNDS to 2,
-            CreditSectionId.OPEN_SOURCE to 9,
+            CreditSectionId.OPEN_SOURCE to 10,
         )
         assertEquals(counts, catalog.sections.associate { it.id to it.credits.size })
         for (credit in catalog.sections.flatMap { it.credits }) {
@@ -323,7 +323,7 @@ class DataSourceCreditsCatalogTest {
         val properNames = setOf(
             "openMapTiles", "worldPop", "copernicusDem", "esaWorldCover", "meshy", "hongKongMTR",
             "maplibre", "filament", "notoSans", "swiftRuntime", "libcxx", "mitNotices", "earcut",
-            "kenney", "platformNameBoards", "playAssetDelivery",
+            "kenney", "platformNameBoards", "playAssetDelivery", "playBilling",
         )
         val english = catalog.sections.flatMap { it.credits }.filter { it.title.ja == it.title.en || it.title.zh == it.title.en }
         assertEquals(properNames, english.map { it.id }.toSet())

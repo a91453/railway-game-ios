@@ -23,8 +23,9 @@ package io.github.a91453.railwaygame
 // - A family share that ended is no refund (iOS decision 1856, ported by
 //   decision 1862): saves go on and the free pick stays available.
 //
-// No Play Billing here (no dependency is added): [PlayUnlockStoreProviding] is
-// the seam a later Play Billing adapter fills. No clock, no randomness: every
+// No Play Billing here: the game talks to Play through [PlayBillingGateway]
+// (decision 2556), and [PlayUnlockStoreProviding] stays the contract's own small
+// seam for tests. No clock, no randomness: every
 // timestamp is passed in. Integer arithmetic only (seconds, minor units).
 
 /** One paid-launch real-world region (iOS `IAPRegion`); [rawValue] is the shared wire name. */
@@ -312,8 +313,8 @@ data class IapStandardCase(val id: String, val title: String, val script: String
 class IapScriptException(message: String) : IllegalArgumentException(message)
 
 /**
- * Decision 1672's Android seam for Google Play Billing, filled by a later
- * adapter (no billing library is added now). Each call answers in the
+ * Decision 1672's Android seam for a store; the game itself uses decision 2556's
+ * [PlayBillingGateway]. Each call answers in the
  * contract's own values; a `null` from [queryTransactions] means the store
  * could not be reached.
  */

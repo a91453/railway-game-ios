@@ -412,7 +412,7 @@ class WorldSwitchWritesTest {
         assertTrue("enqueueForWorld { ctx ->" in function("saveCurrentGame"))
         for (name in listOf("loadSaveSlot", "startNewWorld")) {
             val text = function(name)
-            assertTrue(name, text.indexOf("val leaving = shownWorldEpoch") in 0 until text.indexOf("enqueueCommand {"))
+            assertTrue(name, text.indexOf("val leaving = shownWorldEpoch") in 0 until text.indexOf("enqueueWorldLoad("))
             assertTrue(name, "saveFirstAs?.takeIf { worldEpoch == leaving }?.let" in text)
         }
         // Leaving the app saves the game there is, whichever it is.

@@ -1,2 +1,0 @@
-en: The Taichung Metro's Wenhua Senior High School, Wenxin Yinghua, Shui-an Temple and Wenxin Forest Park stations and Taiwan Railway's Wuquan Station have their own 3D models.
-zh: 臺中捷運文華高中、文心櫻花、水安宮、文心森林公園四站，還有臺鐵五權站，都有專屬 3D 模型了。

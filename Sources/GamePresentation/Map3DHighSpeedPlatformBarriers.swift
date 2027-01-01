@@ -23,10 +23,11 @@ import GameCore
 
 /// Decision 2444: the walls' measures, metres.
 enum Map3DHighSpeedPlatformBarrier {
-    /// A post at every bay's end, and how many bays there are either way of
-    /// the platforms' middle: 296 m, a twelve-car train's platform.
+    /// A post at every bay's end, and the most bays either way of the
+    /// platforms' middle: 424 m, longer than any platform. Decision 2554: a
+    /// wall is as long as the platforms, where the tracks leave it room.
     static let bay: Float = 4
-    static let bays = 37
+    static let bays = 53
     /// This many bays past a wall's end the tracks still run side by side,
     /// so it ends clear of the turnouts.
     static let throat = 3
@@ -69,6 +70,13 @@ enum Map3DHighSpeedPlatformBarrier {
     /// So many bays on end taken by something that high are a wall of the
     /// model's own, and that side is left to it.
     static let ownWall = 12
+
+    /// Decision 2554: a platform that stands there is told by its top: level,
+    /// this high over the deck, this near the station's own track across, and
+    /// of at least this many square metres a face.
+    static let platformTops: ClosedRange<Float> = 0.95...1.95
+    static let platformReach: Float = 22
+    static let platformFace: Float = 1
 
     /// Heights over the deck: the low wall's top, the beam's foot and top.
     static let wallTop: Float = 1
@@ -127,6 +135,12 @@ enum Map3DHighSpeedPlatformBarrier {
             }
         }
 
+        /// Decision 2554: the one plain wall it is from afar, as high and in
+        /// the colour of most of it.
+        var farWall: (section: Section, colour: UInt32) {
+            ([(-0.1, -sink), (0.1, -sink), (0.1, top), (-0.1, top)], self == .concrete ? Map3DHighSpeedPlatformBarrier.concrete : Map3DPalette.paneSky)
+        }
+
         var endPosts: (along: Float, across: Float, colour: UInt32) {
             switch self {
             case .concrete: (endPost.along, endPost.across, Map3DHighSpeedPlatformBarrier.concrete)
@@ -158,6 +172,22 @@ enum Map3DHighSpeedPlatformBarrier {
         return (high || reaches(face, into: [along, left...right, deck + beside...highest]), high)
     }
 
+    /// Decision 2554: from where to where along the tracks the platforms among
+    /// the faces `standing` there are, `middle` across and over the deck at
+    /// `deck`; `nil` where none stands.
+    static func platforms(among standing: [Face], middle: Float, deck: Float) -> ClosedRange<Float>? {
+        var found: ClosedRange<Float>?
+        for face in standing where face.allSatisfy({ platformTops.contains($0[2] - deck) && abs($0[1] - middle) < platformReach }) {
+            let a = face[0], b = face[1], c = face[2]
+            let level = max(a[2], b[2], c[2]) - min(a[2], b[2], c[2]) < 0.1
+            let area = abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2
+            guard level, area >= platformFace else { continue }
+            let from = min(a[0], b[0], c[0]), to = max(a[0], b[0], c[0])
+            found = min(found?.lowerBound ?? from, from)...max(found?.upperBound ?? to, to)
+        }
+        return found
+    }
+
     /// Whether `face` has a part of it in `box`.
     private static func reaches(_ face: Face, into box: [ClosedRange<Float>]) -> Bool {
         var part = face
@@ -185,6 +215,20 @@ enum Map3DHighSpeedPlatformBarrier {
         /// the through track.
         let line: [Map3DPoint]
         let out: [Map3DPoint]
+
+        /// The points of `bays` it turns at, its two ends with them: straight
+        /// on past every one within `stray` metres of the way.
+        func turns(in bays: ClosedRange<Int>, within stray: Float) -> [Int] {
+            var points = [bays.lowerBound]
+            for index in bays.dropFirst().dropLast() {
+                let from = points[points.count - 1], a = line[from], b = line[index + 1]
+                let strays = (from + 1...index).contains { at in
+                    (a + (b - a) * (Float(at - from) / Float(index + 1 - from)) - line[at]).length > stray
+                }
+                if strays { points.append(index) }
+            }
+            return points + [bays.upperBound]
+        }
     }
 
     /// Where a wall may stand at one place along the tracks: how far along
@@ -300,6 +344,7 @@ extension Map3DScene.Builder {
                   let tracks = Barrier.Tracks(round: point(x: place.x, y: place.y, height: 0), within: reach, of: laid.pieces) else { return [] }
             let start = modelMiddle(along: tracks, frame: frame) ?? platformsMiddle(along: tracks) ?? 0
             lazy var standing = standingFaces(along: tracks, from: start - length, to: start + length)
+            lazy var platforms = Barrier.platforms(among: standing, middle: (tracks.left + tracks.right) / 2, deck: tracks.level - Self.bedDrop)
             return [-1, 1].flatMap { side -> [Barrier.Run] in
                 let walls = (-ends...ends).map { tracks.wall(at: start + Float($0) * Barrier.bay, side: side) }
                 let steady = zip(walls, walls.dropFirst()).map { a, b in
@@ -309,7 +354,7 @@ extension Map3DScene.Builder {
                 var high = 0, isOwn = false
                 let kept = (0..<2 * Barrier.bays).map { bay in
                     guard steady[bay...bay + 2 * Barrier.throat].allSatisfy({ $0 }), let a = walls[bay + Barrier.throat],
-                          let b = walls[bay + Barrier.throat + 1] else { return false }
+                          let b = walls[bay + Barrier.throat + 1], platforms?.contains((a.along + b.along) / 2) ?? true else { return false }
                     let taken = standing.lazy.map { Barrier.takes($0, from: a, to: b) }.reduce((place: false, high: false)) { ($0.place || $1.place, $0.high || $1.high) }
                     high = taken.high ? high + 1 : 0
                     isOwn = isOwn || high >= Barrier.ownWall
@@ -385,14 +430,15 @@ extension Map3DScene.Builder {
     }
 
     /// Decision 2444: lays them, in the near detail as the stations' models
-    /// are, each chunk its own bays.
+    /// are, each chunk its own bays. Decision 2554: and a plain wall in their
+    /// place in the chunk's simplified city, which is drawn instead of the
+    /// near detail, never with it.
     mutating func addHighSpeedPlatformBarriers(along laid: Map3DViaducts) {
         layHighSpeedPlatformBarriers(highSpeedPlatformBarriers(along: laid))
     }
 
     mutating func layHighSpeedPlatformBarriers(_ runs: [Map3DHighSpeedPlatformBarrier.Run]) {
         let saved = target
-        target = .near
         defer { target = saved }
         for run in runs {
             let bays = run.line.count - 1
@@ -402,10 +448,11 @@ extension Map3DScene.Builder {
                 var end = first + 1
                 while end < bays, key(of: (run.line[end] + run.line[end + 1]) * 0.5) == chunk { end += 1 }
                 defer { first = end }
-                let range = first...end
-                mesh(at: (run.line[first] + run.line[first + 1]) * 0.5) {
-                    $0.addHighSpeedPlatformBarrier(run, bays: range)
-                }
+                let range = first...end, at = (run.line[first] + run.line[first + 1]) * 0.5
+                target = .near
+                mesh(at: at) { $0.addHighSpeedPlatformBarrier(run, bays: range) }
+                target = .far
+                mesh(at: at) { $0.addFarHighSpeedPlatformBarrier(run, bays: range) }
             }
         }
     }
@@ -416,16 +463,7 @@ extension Map3DMesh {
     /// posts at each of them but the last, and at the run's own two ends.
     mutating func addHighSpeedPlatformBarrier(_ run: Map3DHighSpeedPlatformBarrier.Run, bays: ClosedRange<Int>) {
         typealias Barrier = Map3DHighSpeedPlatformBarrier
-        // Straight on past every point within a centimetre or so of the way.
-        var points = [bays.lowerBound]
-        for index in bays.dropFirst().dropLast() {
-            let from = points[points.count - 1], a = run.line[from], b = run.line[index + 1]
-            let strays = (from + 1...index).contains { at in
-                (a + (b - a) * (Float(at - from) / Float(index + 1 - from)) - run.line[at]).length > 0.015
-            }
-            if strays { points.append(index) }
-        }
-        points.append(bays.upperBound)
+        let points = run.turns(in: bays, within: 0.015)
         for part in run.style.parts { addSweep(part.section, along: run, at: points, color: part.colour) }
         let posts = run.style.posts, ends = run.style.endPosts
         func forward(_ index: Int) -> Map3DPoint { Map3DPoint(run.out[index].z, 0, -run.out[index].x) }
@@ -437,6 +475,20 @@ extension Map3DMesh {
                 addBox(base: run.line[index] + Map3DPoint(0, posts.foot, 0), forward: forward(index), length: posts.along, width: posts.across,
                        height: posts.head - posts.foot, top: posts.colour, side: posts.colour, capped: false)
             }
+        }
+    }
+
+    /// Decision 2554: the part of `run` between its points `bays` from afar:
+    /// one plain wall, closed at both its ends, as the chunk beside may be
+    /// drawn near.
+    mutating func addFarHighSpeedPlatformBarrier(_ run: Map3DHighSpeedPlatformBarrier.Run, bays: ClosedRange<Int>) {
+        let wall = run.style.farWall
+        addSweep(wall.section, along: run, at: run.turns(in: bays, within: 0.05), color: wall.colour)
+        for (index, way) in [(bays.lowerBound, Float(-1)), (bays.upperBound, 1)] {
+            let end = wall.section.map { run.line[index] + run.out[index] * $0.out + Map3DPoint(0, $0.up, 0) }
+            let normal = Map3DPoint(run.out[index].z, 0, -run.out[index].x) * way
+            let turns = (end[1] - end[0]).cross(end[3] - end[0]).dot(normal) < 0
+            addFan(turns ? end.reversed() : end, normal: normal, color: Map3DColor.shaded(wall.colour, 0.86))
         }
     }
 

@@ -12,6 +12,15 @@
     <string name="load_failed_engine_message">這台裝置目前無法啟動遊戲。請再試一次，或關閉遊戲後重新開啟。</string>
     <string name="action_retry">再試一次</string>
     <string name="action_close_game">關閉遊戲</string>
+    <!-- Decision 2559: a game, a save or a map being loaded, and a cold start the player cancelled. -->
+    <string name="loading_game">正在載入遊戲…</string>
+    <string name="loading_save">正在載入存檔…</string>
+    <string name="loading_map">正在載入地圖…</string>
+    <string name="loading_saving_first">正在儲存目前的遊戲…</string>
+    <string name="loading_almost_ready">快好了…</string>
+    <string name="loading_stopped_title">已取消載入</string>
+    <string name="loading_stopped_message">你的存檔都沒有變動。</string>
+    <string name="loading_again_action">重新載入</string>
     <string name="action_dismiss">知道了</string>
     <string name="notice_earlier_save_opened">最新的存檔讀不到，已改開較早的存檔。</string>
     <string name="notice_saves_unreadable">存檔都讀不到，已改開示範局。</string>
@@ -113,13 +122,13 @@
     <string name="traffic_density_sparse">稀疏</string>
     <string name="traffic_density_normal">標準</string>
     <string name="traffic_density_busy">繁忙</string>
-    <string name="setting_legacy_2d_title">2D 平面地圖（過渡備援）</string>
-    <string name="setting_legacy_2d_sub">過渡期相容檢視，可隨時切回 3D 實景</string>
+    <string name="setting_legacy_2d_title">2D 平面地圖</string>
+    <string name="setting_legacy_2d_sub">標準 2D 平面地圖，可隨時切回 3D 實景</string>
     <string name="toggle_on">開啟</string>
     <string name="toggle_off">關閉</string>
     <string name="mode_standard_3d">標準 3D</string>
     <string name="mode_eco_3d">省電 3D</string>
-    <string name="legacy_2d_banner">2D 過渡視圖</string>
+    <string name="legacy_2d_banner">2D 平面地圖</string>
     <string name="action_back_to_3d">回到 3D</string>
 
     <string name="tool_lines">路線</string>
@@ -929,4 +938,40 @@
     <string name="photo_exposure_zero">把曝光調回 0 EV</string>
     <string name="photo_saved">已存到相簿</string>
     <string name="photo_not_saved">照片沒有存起來，請確認裝置還有空間。</string>
+
+    <!-- Decision 2556: the all-maps unlock, its purchase page and its settings (iOS MapUnlockCopy). -->
+    <string name="unlock_title">全地圖解鎖</string>
+    <string name="unlock_lead">一次購買，開放所有地區，之後新增的地區也包含在內。</string>
+    <string name="unlock_list_fmt">目前包含：%1$s、%2$s、%3$s、%4$s。羅瓦涅米隨時免費。</string>
+    <string name="unlock_one_time">只需付款一次，之後不會再收費。</string>
+    <string name="unlock_saves">不購買也能繼續讀取、遊玩與儲存已存的遊戲。</string>
+    <string name="unlock_download">海外地區的地圖資料需另外下載，建議使用 Wi-Fi。</string>
+    <string name="unlock_buy_fmt">購買 %1$s</string>
+    <string name="unlock_price_loading">正在取得價格…</string>
+    <string name="unlock_price_reload">重新取得價格</string>
+    <string name="unlock_restore">恢復購買</string>
+    <string name="unlock_close">先不用</string>
+    <string name="unlock_play">開始遊玩</string>
+    <string name="unlock_see_details">查看</string>
+    <string name="unlock_waiting">正在等候 Google Play…</string>
+    <string name="unlock_result_bought">所有地區已開放，祝旅途愉快！</string>
+    <string name="unlock_result_pending">已送出購買請求。核准後地區會自動開放，在那之前可以照常遊玩。</string>
+    <string name="unlock_result_timeout">Google Play 還在處理。完成後地區會自動開放，不需要再買一次。</string>
+    <string name="unlock_result_offline">目前連不上 Google Play，請稍後再試。</string>
+    <string name="unlock_result_failed">購買沒有完成，地區沒有開放。請稍後再試，或按「恢復購買」。</string>
+    <string name="unlock_result_unverified">暫時無法確認這筆購買。請連上網路後按「恢復購買」。</string>
+    <string name="unlock_result_unavailable">目前無法購買「全地圖解鎖」，請稍後再試。</string>
+    <string name="unlock_result_restored">已恢復購買，所有地區已開放。</string>
+    <string name="unlock_result_none">這個 Google 帳號沒有可恢復的購買。</string>
+    <string name="unlock_result_offline_restore">目前連不上 Google Play。這台裝置上已開放的地區照常可玩。</string>
+    <string name="unlock_lost_refunded">「全地圖解鎖」已退款。已存的遊戲照常能讀、能玩、能存；在其他地區開新局需要再次購買。</string>
+    <string name="unlock_lost_family">家人共享的「全地圖解鎖」已結束。已存的遊戲照常能讀、能玩、能存；在其他地區開新局需要購買。</string>
+    <string name="unlock_lost_not_owned">這個 Google 帳號查不到「全地圖解鎖」的購買。已存的遊戲照常能讀、能玩、能存。</string>
+    <string name="unlock_lost_ok">知道了</string>
+    <string name="unlock_settings_heading">購買</string>
+    <string name="unlock_status_owned">已購買「全地圖解鎖」，所有地區已開放。謝謝支持！</string>
+    <string name="unlock_status_family">透過家人共享開放了「全地圖解鎖」，所有地區已開放。</string>
+    <string name="unlock_status_locked_fmt">免費地區：%1$s。其他地區需要「全地圖解鎖」。</string>
+    <string name="unlock_status_unselected">還沒選免費地區。其他地區需要「全地圖解鎖」。</string>
+    <string name="unlock_status_refunded">因為「全地圖解鎖」已退款，目前沒有可選的免費地區。羅瓦涅米仍可免費玩，已存的遊戲照常能讀、能玩、能存。</string>
 </resources>

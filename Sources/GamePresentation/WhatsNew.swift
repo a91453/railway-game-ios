@@ -39,6 +39,69 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 190 (0.9.0 THSR Three Real Depots & Full-Length Platform Barriers, Haruka on the Hanwa Line, iPad Two-Handed Pencil Pro, 41 Taiwan & Hong Kong Landmarks and Stations): decisions 2416, 2502, 2506, 2517, 2519, 2524, 2528, 2533, 2536, 2539, 2545, 2548, 2550, 2554.
+        Entry(
+            id: "2027-01-01-190",
+            items: [
+                Line(
+                    english: "The Taiwan High Speed Rail you buy now comes with its three real depots, where they stand and with their real tracks: Wuri Depot, Yanchao Main Workshop and Zuoying Depot.",
+                    chinese: "新買的台灣高鐵有三座照真實位置與股道鋪的機廠：烏日基地、燕巢總機廠、左營機廠。"
+                ),
+                Line(
+                    english: "On the 3D map, the sound barriers at Taiwan High Speed Rail's elevated stations now run the length of the platforms and stay in view from afar.",
+                    chinese: "台灣高鐵高架車站中間的隔音牆加長到和月台一樣長，鏡頭拉遠也看得到。"
+                ),
+                Line(
+                    english: "On the Kansai map, when you newly buy the Hanwa Line and then the Haruka limited express, Haruka runs on the Hanwa Line's tracks, and the stopping trains pull aside at eight stations to let it by. Hineno Depot now has its 19 sidings where the real ones are.",
+                    chinese: "京阪神新買阪和線，再買特急「遙」，遙會走阪和線，普通車在八站靠邊讓它先過。日根野支所照真實位置鋪 19 股。"
+                ),
+                Line(
+                    english: "On iPad, the 3D map now takes both hands: press H, G or U to change the level while the Pencil draws track. Driving by hand, twist an Apple Pencil Pro to work the handle notch by notch, and hold Space to keep the horn sounding.",
+                    chinese: "iPad 3D 地圖可以雙手並用：按 H、G、U 換高架、地面、地下，同時用筆鋪軌。開車時轉筆桿推電門，按住空白鍵長鳴。"
+                ),
+                Line(
+                    english: "The Taichung Metro's Wenhua Senior High School, Wenxin Yinghua, Shui-an Temple and Wenxin Forest Park stations and Taiwan Railway's Wuquan Station have their own 3D models.",
+                    chinese: "臺中捷運文華高中、文心櫻花、水安宮、文心森林公園四站，還有臺鐵五權站，都有專屬 3D 模型了。"
+                ),
+                Line(
+                    english: "The Taichung Metro's Jiude Station and Taiwan Railway's Toujiacuo Station have their own 3D models, and Nankunshen Daitian Temple in Tainan stands on the map with its five-door gateway.",
+                    chinese: "臺中捷運九德站與臺鐵頭家厝站換上專屬 3D 模型，臺南南鯤鯓代天府連同五門牌樓也登上地圖。"
+                ),
+                Line(
+                    english: "Four more landmarks in Taichung on Taiwan's 3D map: the International Convention and Exhibition Center at Shuinan, the Shuinan Transit Hub, the skybridge that joins the two, and the old Taichung Distillery.",
+                    chinese: "臺中再添四座 3D 地標：水湳的國際會展中心、轉運中心和連接兩館的立體通廊，還有舊臺中酒廠。"
+                ),
+                Line(
+                    english: "Four more landmarks stand in 3D: Murray House, the Hong Kong Museum of Medical Sciences and the Kowloon Walled City Yamen in Hong Kong, and the Taichung Seventh District Diamond Tower in Taiwan.",
+                    chinese: "香港的美利樓、香港醫學博物館、九龍寨城衙門，還有臺中七期鑽石雙塔，四座 3D 地標登上地圖。"
+                ),
+                Line(
+                    english: "Five new landmarks on Taiwan's 3D map: Taipei Post Office by the old North Gate, Taipei Guest House, Songshan's Ciyou Temple, Dalongdong's Baoan Temple, and Keelung Tower.",
+                    chinese: "臺北與基隆新增五座 3D 地標：北門旁的臺北郵局、臺北賓館、松山慈祐宮、大龍峒保安宮，還有基隆塔。"
+                ),
+                Line(
+                    english: "Five heritage buildings join Taipei's 3D map: the Control Yuan, the Executive Yuan, Zhongshan Hall, the Museum of Contemporary Art, and the Shilin Official Residence.",
+                    chinese: "臺北新增五座 3D 古蹟：監察院、行政院、臺北中山堂、臺北當代藝術館，還有士林官邸。"
+                ),
+                Line(
+                    english: "Four historic buildings join Hong Kong's 3D map: the Former French Mission Building and The Helena May in Central, King Yin Lei on Stubbs Road, and St Mary's Church in Causeway Bay.",
+                    chinese: "香港 3D 地圖新增四座歷史建築：中環的前法國外方傳道會大樓與梅夫人婦女會主樓、司徒拔道的景賢里、銅鑼灣的聖馬利亞堂。"
+                ),
+                Line(
+                    english: "The Lo Pan Temple in Kennedy Town now stands on Hong Kong's 3D map.",
+                    chinese: "香港堅尼地城的魯班先師廟登上 3D 地圖。"
+                ),
+                Line(
+                    english: "Five more landmarks join Hong Kong's 3D map: the Old Wan Chai Post Office, Haw Par Mansion in Tai Hang, the Museum of History in Tsim Sha Tsui East, the Former North Kowloon Magistracy, and the Old Yau Ma Tei Police Station.",
+                    chinese: "香港 3D 地圖新增五座地標：舊灣仔郵政局、大坑虎豹別墅、香港歷史博物館、前北九龍裁判法院、舊油麻地警署。"
+                ),
+                Line(
+                    english: "Five more heritage landmarks join Hong Kong's 3D map: Tung Lin Kok Yuen in Happy Valley, the Hung Hom Kwun Yum Temple, Lin Fa Kung in Tai Hang, the Kowloon Union Church, and St Teresa's Church.",
+                    chinese: "香港 3D 地圖新增五座古蹟：跑馬地東蓮覺苑、紅磡觀音廟、大坑蓮花宮、九龍佑寧堂、聖德肋撒堂。"
+                ),
+            ],
+            fixes: []
+        ),
         // 189 (0.9.0 Alishan Evi & Real Timetable, iPad Keyboard/Trackpad/Pencil, Manual-Drive Door Side, 37 Five-Region Landmarks & Stations, True Crossings): decisions 2402, 2411, 2414, 2446, 2450, 2459-2460, 2463, 2473, 2477, 2481-2482, 2489, 2492-2493, 2497-2500, 2503.
         Entry(
             id: "2026-12-31-189",

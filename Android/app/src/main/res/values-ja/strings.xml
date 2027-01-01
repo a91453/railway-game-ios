@@ -12,6 +12,15 @@
     <string name="load_failed_engine_message">この端末でゲームを起動できませんでした。もう一度試すか、ゲームを閉じて開き直してください。</string>
     <string name="action_retry">再試行</string>
     <string name="action_close_game">ゲームを閉じる</string>
+    <!-- Decision 2559: a game, a save or a map being loaded, and a cold start the player cancelled. -->
+    <string name="loading_game">ゲームを読み込み中…</string>
+    <string name="loading_save">セーブを読み込み中…</string>
+    <string name="loading_map">地図を読み込み中…</string>
+    <string name="loading_saving_first">今のゲームを保存中…</string>
+    <string name="loading_almost_ready">まもなく始まります…</string>
+    <string name="loading_stopped_title">読み込みをキャンセルしました</string>
+    <string name="loading_stopped_message">セーブはそのまま残っています。</string>
+    <string name="loading_again_action">もう一度読み込む</string>
     <string name="action_dismiss">OK</string>
     <string name="notice_earlier_save_opened">最新のセーブを読み込めなかったため、以前のセーブを開きました。</string>
     <string name="notice_saves_unreadable">セーブを読み込めなかったため、デモを開きました。</string>
@@ -113,13 +122,13 @@
     <string name="traffic_density_sparse">少なめ</string>
     <string name="traffic_density_normal">標準</string>
     <string name="traffic_density_busy">多め</string>
-    <string name="setting_legacy_2d_title">2D地図表示（移行用）</string>
-    <string name="setting_legacy_2d_sub">移行期間の互換表示（設定から3Dへ戻せます）</string>
+    <string name="setting_legacy_2d_title">2D地図表示</string>
+    <string name="setting_legacy_2d_sub">標準の2D地図表示（設定から3Dへ戻せます）</string>
     <string name="toggle_on">オン</string>
     <string name="toggle_off">オフ</string>
     <string name="mode_standard_3d">標準 3D</string>
     <string name="mode_eco_3d">省電力 3D</string>
-    <string name="legacy_2d_banner">2D 移行表示中</string>
+    <string name="legacy_2d_banner">2D地図表示中</string>
     <string name="action_back_to_3d">3D へ戻す</string>
 
     <string name="tool_lines">路線</string>
@@ -929,4 +938,40 @@
     <string name="photo_exposure_zero">露出を0 EVに戻す</string>
     <string name="photo_saved">写真に保存しました</string>
     <string name="photo_not_saved">写真を保存できませんでした。端末の空き容量を確かめてください。</string>
+
+    <!-- Decision 2556: the all-maps unlock, its purchase page and its settings (iOS MapUnlockCopy). -->
+    <string name="unlock_title">全地図解放</string>
+    <string name="unlock_lead">1回の購入ですべての地域が開放されます。今後追加される地域も含まれます。</string>
+    <string name="unlock_list_fmt">現在の対象：%1$s、%2$s、%3$s、%4$s。ロヴァニエミはいつでも無料です。</string>
+    <string name="unlock_one_time">お支払いは1回だけで、その後の請求はありません。</string>
+    <string name="unlock_saves">購入しなくても、保存済みのゲームは引き続き読み込み・プレイ・保存できます。</string>
+    <string name="unlock_download">海外地域の地図データは別にダウンロードします。Wi-Fi をおすすめします。</string>
+    <string name="unlock_buy_fmt">%1$sで購入</string>
+    <string name="unlock_price_loading">価格を取得しています…</string>
+    <string name="unlock_price_reload">価格を再取得</string>
+    <string name="unlock_restore">購入を復元</string>
+    <string name="unlock_close">今はしない</string>
+    <string name="unlock_play">遊びはじめる</string>
+    <string name="unlock_see_details">確認</string>
+    <string name="unlock_waiting">Google Play の応答を待っています…</string>
+    <string name="unlock_result_bought">すべての地域を開放しました。よい旅を！</string>
+    <string name="unlock_result_pending">購入のリクエストを送りました。承認されると自動で開放されます。それまではこれまでどおり遊べます。</string>
+    <string name="unlock_result_timeout">Google Play で処理しています。完了すると自動で開放されるので、もう一度購入する必要はありません。</string>
+    <string name="unlock_result_offline">Google Play に接続できません。しばらくしてからお試しください。</string>
+    <string name="unlock_result_failed">購入は完了せず、地域は開放されていません。しばらくしてからお試しいただくか、「購入を復元」を押してください。</string>
+    <string name="unlock_result_unverified">この購入を確認できませんでした。インターネットに接続してから「購入を復元」を押してください。</string>
+    <string name="unlock_result_unavailable">現在「全地図解放」を購入できません。しばらくしてからお試しください。</string>
+    <string name="unlock_result_restored">購入を復元しました。すべての地域が開放されています。</string>
+    <string name="unlock_result_none">この Google アカウントには復元できる購入がありません。</string>
+    <string name="unlock_result_offline_restore">Google Play に接続できません。この端末で開放済みの地域はそのまま遊べます。</string>
+    <string name="unlock_lost_refunded">「全地図解放」が返金されました。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。ほかの地域で新しいゲームを始めるには、もう一度購入が必要です。</string>
+    <string name="unlock_lost_family">ファミリー共有の「全地図解放」が終了しました。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。ほかの地域で新しいゲームを始めるには購入が必要です。</string>
+    <string name="unlock_lost_not_owned">この Google アカウントで「全地図解放」の購入が見つかりませんでした。保存済みのゲームはこれまでどおり遊べます。</string>
+    <string name="unlock_lost_ok">OK</string>
+    <string name="unlock_settings_heading">購入</string>
+    <string name="unlock_status_owned">「全地図解放」は購入済みで、すべての地域が開放されています。ありがとうございます！</string>
+    <string name="unlock_status_family">ファミリー共有で「全地図解放」が有効になり、すべての地域が開放されています。</string>
+    <string name="unlock_status_locked_fmt">無料地域：%1$s。ほかの地域には「全地図解放」が必要です。</string>
+    <string name="unlock_status_unselected">無料地域はまだ選ばれていません。ほかの地域には「全地図解放」が必要です。</string>
+    <string name="unlock_status_refunded">「全地図解放」が返金されたため、現在選べる無料地域はありません。ロヴァニエミは引き続き無料で遊べます。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。</string>
 </resources>
