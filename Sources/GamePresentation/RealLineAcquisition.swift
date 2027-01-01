@@ -2684,6 +2684,11 @@ struct RealLineLaying: Sendable {
     /// Decision 1850: whether those depots' second real leads are laid; off
     /// where a purchase with them was refused.
     var laysSecondLeads = true
+    /// Decision 2549: whether a line's fast trains get the tracks of their
+    /// own it is declared with (``QuadTrackSpec/declared(of:)``); off where a
+    /// purchase with them was refused, which is then laid without them and
+    /// without their runs.
+    var laysExpressPairs = true
     /// Decision 1835: the terminals whose throats are laid as listed
     /// (``RealLineTerminalThroat``); every other end is laid as before.
     var terminalThroats = RealLineTerminalThroat.declared
@@ -2930,6 +2935,18 @@ extension RealLineLaying {
     /// With `whereItStood`, on its real way, no station moved beside the
     /// company's track (decision 528, later).
     private func laidOffer(for line: RealBranchLine, whereItStood: Bool = false) -> RealLineTried {
+        let laid = laidOfferWithItsDepots(for: line, whereItStood: whereItStood)
+        // Decision 2549: a line whose fast trains' own tracks do not fit here
+        // (another line laid close beside it before) is laid on two, its
+        // stopping trains only, as it was before the decision.
+        guard !laid.isLaid, laysExpressPairs, !landCheckOnly, QuadTrackSpec.declared(of: line.id)?.laysExpressPair(stops: line.stops) == true else { return laid }
+        var plain = self
+        plain.laysExpressPairs = false
+        let again = plain.laidOfferWithItsDepots(for: line, whereItStood: whereItStood)
+        return !again.isLaid ? laid : again
+    }
+
+    private func laidOfferWithItsDepots(for line: RealBranchLine, whereItStood: Bool) -> RealLineTried {
         let laid = laidOfferGrading(for: line, whereItStood: whereItStood)
         // Decision 1754: refused with a depot on its real tracks
         // (``RealLineDepotSite/boughtOnRealTracks``), laid with the line's
@@ -3537,7 +3554,15 @@ extension RealLineLaying {
         guard let railways,
               let runs = line.isUrban ? RealBranchLine.metroRuns(of: line.runsID, after: line.after, in: railways) : railways.branchRuns[line.network]
         else { return nil }
-        return line.joinedTracks(runs, in: railways)
+        let joined = line.joinedTracks(runs, in: railways)
+        return expressPair(of: line, stops: joined.stops) == nil ? joined.withoutExpresses() : joined
+    }
+
+    /// Decision 2549: the four-track stretch of `line` whose fast tracks are
+    /// laid outside its double track; `nil` for every other line.
+    private func expressPair(of line: RealBranchLine, stops: [String]) -> QuadTrackSpec? {
+        guard laysExpressPairs, let spec = QuadTrackSpec.declared(of: line.id), spec.laysExpressPair(stops: stops) else { return nil }
+        return spec
     }
 
     private func offer(
@@ -4156,6 +4181,10 @@ extension RealLineLaying {
         func hasSecond(_ index: Int) -> Bool {
             double && index > 0 && index < runs.stops.count - 1 && (legs.isEmpty || secondRuns.contains { $0.contains(index) }) && !shortOf.contains(index)
         }
+        // Decision 2549: its fast trains' own pair of tracks, and where its
+        // stopping tracks have an island between them then.
+        let quad = double && legs.allSatisfy { $0 == 2 } && joined == nil ? expressPair(of: line, stops: runs.stops) : nil
+        let islandStations = quad?.localIslands ?? line.islandStations
         // THSR-SALE (decision 993): loops long enough for the platform.
         let layout = line.stationLayout.holding(half: half).ends(of: line)
         // SHARED-STATION-LEVEL: a line's end at a station another of the
@@ -4611,8 +4640,8 @@ extension RealLineLaying {
                     let doubleSide = double && (i == 0 || i + 1 == runs.stops.count - 1 || hasSecond(i) != hasSecond(i + 1))
                     let turnbackOrIsland = double && (
                         line.turnsBackBetween && (line.id != "nankai:NK" || !hasNoRoomForAirportLine(line, at: "泉佐野"))
-                            || line.islandStations.contains(runs.stops[i])
-                            || line.islandStations.contains(runs.stops[i + 1])
+                            || islandStations.contains(runs.stops[i])
+                            || islandStations.contains(runs.stops[i + 1])
                     )
                     return 2 * gapClear + (doubleSide || turnbackOrIsland ? rampClear : 0)
                 }
@@ -4883,8 +4912,10 @@ extension RealLineLaying {
                 // tracks run into, onto the first there, or as far as the first
                 // where it ends at the platforms (no ramp).
                 let atFirst = scissorsAt[0], atLast = scissorsAt[runs.stops.count - 1]
-                let a = atFirst.map { $0.join?.at ?? 0 } ?? (!leavesThrough && !fromEnd ? first.upperBound + gap : first.lowerBound)
-                let b = atLast.map { $0.join?.at ?? path.length } ?? (last.lowerBound - gap)
+                // Decision 2549: and past its fast track's turnout.
+                let lead = quad == nil ? 0 : QuadExpressPair.lead(gap: gap)
+                let a = atFirst.map { $0.join?.at ?? 0 } ?? (!leavesThrough && !fromEnd ? first.upperBound + gap + lead : first.lowerBound)
+                let b = atLast.map { $0.join?.at ?? path.length } ?? (last.lowerBound - gap - lead)
                 // Decision 1349: Kitahama is only 352 m from Yodoyabashi.
                 // Its 144 m platform needs 16 m clear at either end. Beyond
                 // the 200 m throat and 30 m gap, one 30 m edge fits before it.
@@ -5007,7 +5038,7 @@ extension RealLineLaying {
         var islands: [(a: Double, low: Double, high: Double, b: Double, out: Double, isSpread: Bool)] = []
         @inline(never) func spreadIslandStations() {
             if !seconds.isEmpty {
-                for stop in Set(line.islandStations.compactMap { runs.stops.firstIndex(of: $0) }).sorted()
+                for stop in Set(islandStations.compactMap { runs.stops.firstIndex(of: $0) }).sorted()
                 where stop > 0 && stop < runs.stops.count - 1 {
                     let span = spans[stop]
                     let reach = (span.lowerBound - ramp - gap)...(span.upperBound + ramp + gap)
@@ -5043,6 +5074,24 @@ extension RealLineLaying {
             }
             return 0
         }
+        // Decision 2549: its fast trains' tracks, outside the two.
+        let expressInto = quad == nil ? nil : loopSpans.filter { $0.stop == 0 && $0.offset > 0 }.max { $0.offset < $1.offset }.flatMap { first in
+            loopSpans.filter { $0.stop == runs.stops.count - 1 && $0.offset < 0 }.min { $0.offset < $1.offset }.map { (first: first, last: $0) }
+        }
+        let express = quad.flatMap { quad in
+            second.flatMap { second in
+                expressInto.flatMap { ends in
+                    QuadExpressPair(
+                        quad, stops: runs.stops, spans: spans, second: (second.a, second.b), first: .init(at: ends.first.b, offset: ends.first.offset),
+                        last: .init(at: ends.last.a, offset: ends.last.offset), gap: gap, ramp: ramp
+                    )
+                }
+            }
+        }
+        if quad != nil, express == nil {
+            return refused("The line is too short for its second track here.", "這條線太短，放不下第二條正線。")
+        }
+        forced += express?.forced ?? []
         @inline(never) func spreadRoundTheOthersTrack() -> RealLineTried? {
             // Decision 2305: its second track on the far side of the other's two
             // either end of the stretch they share (``RealLineLane/Shared``).
@@ -5593,12 +5642,29 @@ extension RealLineLaying {
         // stretch by as much as the edge is shorter (and by a unit for the
         // rounding of its nodes' heights), until none is; where that no
         // longer fits, as it was.
+        /// Decision 2549: the track of its fast trains going up the way, or
+        /// down it, outside the line's second track or `main`, and the
+        /// nodes of `main` it is laid by.
+        func expressPlan(up: Bool, beside main: RealWorldDemo.TrackPlan) -> (plan: RealWorldDemo.TrackPlan, beside: [Int])? {
+            guard let express, let beside = express.beside(main.distances, up: up) else { return nil }
+            let plan = RealWorldDemo.TrackPlan(
+                beside: main, at: beside,
+                offsets: beside.map { node in
+                    guard node != (up ? beside.first : beside.last) else { return 0 }
+                    let distance = main.distances[node], out = express.out(up: up, at: distance)
+                    return up ? -HighSpeedDemo.trackOffset - islandOut(distance) - out : out
+                },
+                following: true
+            )
+            return (plan, beside)
+        }
         var gentler: [(range: ClosedRange<Double>, share: Double)] = []
         var (main, shortBridges) = mainPlan(rise: rise)
         @inline(never) func relayGentler() {
             for _ in 0..<RealLineAcquisition.gradeRelays {
                 let steep = RealLineAcquisition.steeperThan(laidGrade, main, work: work)
                     + (secondPlans(beside: main) ?? []).flatMap { RealLineAcquisition.steeperThan(laidGrade, $0.plan, work: work) }
+                    + [true, false].compactMap { expressPlan(up: $0, beside: main) }.flatMap { RealLineAcquisition.steeperThan(laidGrade, $0.plan, work: work) }
                 guard !steep.isEmpty, let again = laidRise(levels: levels, grades: [laidGrade], gentler: gentler + steep) else { break }
                 gentler += steep
                 rise = again.rise
@@ -5716,6 +5782,7 @@ extension RealLineLaying {
         // Decision 950: the plans laid along their own path (the passing
         // loops), not along the line's.
         var offPath: Set<Int> = []
+        var loopPieces: [(stop: Int, offset: Double, piece: Int, from: Double, zone: ClosedRange<Double>)] = []
         @inline(never) func planLoops() -> RealLineTried? {
             for loop in loopSpans {
                 // Decision 1279 / 1301: a loop on the track beside the first at an
@@ -5776,11 +5843,38 @@ extension RealLineLaying {
                         endJoin.map { RealLineAcquisition.NodeAt(piece: endBase != nil ? 0 : itsPiece, node: $0.at) }, true
                     ))
                     platformsAt.append((loop.stop, plans.count - 1, zone))
+                    loopPieces.append((loop.stop, loop.offset, plans.count - 1, loop.a, zone))
                 }
             }
             return nil
         }
         if let refused = planLoops() { return refused }
+        // Decision 2549: each fast track a piece of its own, off the first
+        // track past one end and into the other's outermost loop, at the end
+        // of its platform.
+        var expressPieces: [Int: Bool] = [:], expressEnds: [Int: Int] = [:]
+        @inline(never) func planExpressPair() -> RealLineTried? {
+            guard let express, let expressInto else { return nil }
+            for up in [false, true] {
+                let into = up ? expressInto.last : expressInto.first
+                guard let (plan, beside) = expressPlan(up: up, beside: main), let leaves = up ? beside.first : beside.last,
+                      let loop = loopPieces.first(where: { $0.stop == into.stop && $0.offset == into.offset }),
+                      let node = up ? plans[loop.piece].plan.distances.lastIndex(where: { $0 < loop.zone.lowerBound + 1 })
+                        : plans[loop.piece].plan.distances.firstIndex(where: { $0 > loop.zone.upperBound - 1 })
+                else {
+                    return refused("The line is too short for its second track here.", "這條線太短，放不下第二條正線。")
+                }
+                let its = plans[loop.piece].plan
+                let whole = RealWorldDemo.TrackPlan(plan, to: its.nodes[node], height: its.heights[node], distance: loop.from + its.distances[node], atEnd: up)
+                let turnout = RealLineAcquisition.NodeAt(piece: 0, node: leaves), platform = RealLineAcquisition.NodeAt(piece: loop.piece, node: node)
+                expressPieces[plans.count] = up
+                expressEnds[into.stop] = loop.piece
+                platformsAt += express.platformStops.map { ($0, plans.count, zones[$0]) }
+                plans.append((whole, up ? turnout : platform, up ? platform : turnout, true))
+            }
+            return nil
+        }
+        if let refused = planExpressPair() { return refused }
         // Decision 479: the crossovers either side of the depot's wye, the
         // first before it to the first track, the second after it from
         // the first track, as the second track's ramps are laid.
@@ -5919,6 +6013,7 @@ extension RealLineLaying {
                 nodes: nodes, start: entry.start, end: entry.end, curves: plan.curves, distances: plan.distances, structure: plan.structure,
                 together: entry.together, ground: ground
             )
+            if let up = expressPieces[number] { (piece.lane, piece.up) = (.express, up) }
             if !offPath.contains(number) {
                 piece.structures = RealLineAcquisition.shortBridgeStructures(
                     nodes: nodes, curves: plan.curves, distances: plan.distances, bridges: shortBridges, structure: plan.structure, in: read.world
@@ -6550,7 +6645,7 @@ extension RealLineLaying {
                     }
                     continue
                 }
-                var tracks = platformsAt.filter { $0.stop == stop }
+                var tracks = platformsAt.filter { $0.stop == stop && expressPieces[$0.piece] == nil && expressEnds[stop] != $0.piece }
                 var forward = stop < lastStop
                 if hasSecond(stop) {
                     forward = 2 * stop > lastStop || line.startsTowardItsLastStop(from: name)
@@ -6570,6 +6665,23 @@ extension RealLineLaying {
             return nil
         }
         if let refused = standTrainsOvernight() { return refused }
+        @inline(never) func standExpressesOvernight() -> RealLineTried? {
+            // Decision 2549: one to a fast track's platform, facing the way
+            // that track's trains run, and, at an end, to the one it runs
+            // into, facing the line.
+            for (name, counts) in runs.expressOvernight.sorted(by: { $0.key < $1.key }) {
+                for (up, count) in zip([true, false], counts) where count > 0 {
+                    guard count == 1, let track = platformsAt.first(where: {
+                        runs.stops[$0.stop] == name && (expressPieces[$0.piece] == up || expressEnds[$0.stop] == $0.piece)
+                    }) else {
+                        return refused("The line's trains have no room to stand overnight.", "這條線的列車晚上沒有地方停。")
+                    }
+                    starts.append(RealLineAcquisition.Start(name: "", at: RealLineAcquisition.PieceAt(piece: track.piece, distance: track.zone.lowerBound), forward: up))
+                }
+            }
+            return nil
+        }
+        if let refused = standExpressesOvernight() { return refused }
         let lineName = line.name(in: language)
         @inline(never) func nameTrains() {
             // Decision 1740: a tandem siding's trains placed from its points
@@ -7594,7 +7706,17 @@ extension RealLineLaying {
             // Decision 1307: a four-track line's (its tracks of a lane), each
             // leg's whole way on its lane's track, for each lane and for runs
             // of none, which take the stopping lane's.
-            if acquisition.pieces.contains(where: { $0.lane != nil }), !ring {
+            // Decision 2549: a line with a pair of fast tracks outside its own
+            // two names the legs of the trains on it beside the others'.
+            if acquisition.pieces.contains(where: { $0.lane == .express }), !acquisition.pieces.contains(where: { $0.lane == .local }) {
+                var tracks: [TrackEdgeID: Bool] = [:]
+                for (piece, laid) in zip(acquisition.pieces, edges) where piece.lane == .express {
+                    for edge in laid { tracks[edge] = piece.up }
+                }
+                let ends = Set(acquisition.pieces.filter { $0.lane == .express }.flatMap { [$0.start, $0.end] }.compactMap { $0?.piece }.filter { $0 != 0 }.flatMap { edges[$0] })
+                preferences = Self.keepingOff(ends, preferences, platformsOf: platformsOf)
+                    + Self.expressLegs(of: world.line(id: line.id)?.runs ?? [], platformsOf: platformsOf, tracks: tracks, ends: ends)
+            } else if acquisition.pieces.contains(where: { $0.lane != nil }), !ring {
                 var tracks: [TrackEdgeID: QuadTrackLaying.Track] = [:]
                 for (piece, laid) in zip(acquisition.pieces, edges) {
                     guard let lane = piece.lane, let up = piece.up else { continue }
