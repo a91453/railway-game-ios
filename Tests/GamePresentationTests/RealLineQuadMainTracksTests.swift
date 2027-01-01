@@ -131,7 +131,14 @@ final class RealLineQuadMainTracksTests: XCTestCase {
         let off = RealLineLaying.quadMainTracks(spec, stops: Self.names, at: Self.at, along: Self.straight, platformLengths: Self.at.map { _ in Self.platform })
         guard case .failure(.disabled) = off else { return XCTFail("\(off)") }
         XCTAssertFalse(QuadMainTracks.enabled)
-        XCTAssertTrue(QuadTrackSpec.declared.isEmpty, "no line sold is declared four-track")
+        // Decision 2549: nor for the line sold four-track, whose purchase lays
+        // its fast tracks itself (``QuadExpressPair``).
+        XCTAssertEqual(QuadTrackSpec.declared, [.kyotoKobe])
+        let kobe = QuadTrackSpec.kyotoKobe, names = kobe.stations.map(\.name)
+        let real = RealLineLaying.quadMainTracks(
+            kobe, stops: names, at: names.indices.map { (400 + 2_000 * Double($0)) * Self.metre }, along: Self.straight, platformLengths: names.map { _ in Self.platform }
+        )
+        guard case .failure(.disabled) = real else { return XCTFail("\(real)") }
     }
 
     func testAStretchThatDoesNotFitIsRefused() {

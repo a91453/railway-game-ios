@@ -128,7 +128,7 @@ class QuadJRWestAContractTests(unittest.TestCase):
             self.assertFalse(f["daytimeEnabled"])
             self.assertEqual(f["maxCars"], 0)
 
-    def test_shipped_kansai_pack_runs_are_untouched(self):
+    def test_shipped_kansai_pack_runs_are_the_stopping_trains_and_the_special_rapids(self):
         metro_runs_path = os.path.join(kc.PACK, "metro_runs.json")
         if not os.path.isfile(metro_runs_path):
             self.skipTest("kansai map pack not present")
@@ -136,11 +136,16 @@ class QuadJRWestAContractTests(unittest.TestCase):
             lines = {line["id"]: line for line in json.load(f)["lines"]}
         a_runs = lines["jrwest:A"]["runs"]
         # Decision 1711: the line's times hold the game's station, so its
-        # 306 trips take 26 sets (24 before) and 36 positioning runs (32).
-        self.assertEqual(len(a_runs), 342)
+        # 306 stopping trips take 26 sets (24 before); decision 2549: with
+        # 40 positioning runs (36 before), and the 150 special rapid trains
+        # beside them on the fast tracks.
+        self.assertEqual(len(a_runs), 496)
+        fast = [r for r in a_runs if r.get("lane") == "express"]
+        self.assertEqual(len(fast), 150)
+        self.assertEqual({r["type"] for r in fast}, {"新快速"})
         positioning = [r for r in a_runs if r.get("positioning")]
-        self.assertEqual(len(positioning), 36)
-        self.assertEqual(len(a_runs) - len(positioning), 306)
+        self.assertEqual(len(positioning), 40)
+        self.assertEqual(len(a_runs) - len(positioning) - len(fast), 306)
         # Decision 1693: twelve laps an hour each way all day, 450 (498 before).
         self.assertEqual(len(lines["jrwest:O"]["runs"]), 450)
 

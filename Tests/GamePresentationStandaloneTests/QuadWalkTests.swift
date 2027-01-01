@@ -160,7 +160,9 @@ final class QuadWalkTests: XCTestCase {
 
     func testDaytimeBothOrdersAndAllThreeKeys() throws {
         var f = try fixture()
-        XCTAssertTrue(QuadTrackSpec.declared.isEmpty)
+        // Decision 2549: the line is declared, with these trains' lanes.
+        XCTAssertEqual(QuadTrackSpec.declared.map(\.line), ["jrwest:A"])
+        XCTAssertEqual(QuadTrackSpec.declared(of: "jrwest:A")?.express, .outer)
         let plan = try f.compile(nominal: true)
         XCTAssertEqual(plan.runs.count, 140)
         XCTAssertEqual(plan.runs.reduce(0) { $0 + $1.times.count - 1 }, 2_100)
