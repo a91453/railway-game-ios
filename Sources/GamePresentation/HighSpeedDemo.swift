@@ -32,6 +32,11 @@ import GameCore
 ///   takes some forty times as long to work out, more than a step at the
 ///   normal speed has. Off, the sets of real runs keep apart by decision
 ///   228's rules, and the day's 202 runs all go.
+/// - Its depots are the line's own yards (decision 2548), not the three on
+///   their real tracks a bought line has: with traffic control off a train
+///   whose nearest depot is full goes to no other, so Zuoying's 21 real
+///   tracks fill, the rest stand on the station's platforms all night with
+///   Yanchao's half empty, and the last train in waits outside till morning.
 ///
 /// A line's demo laid out by ``Layout``:
 ///
@@ -184,7 +189,7 @@ public enum HighSpeedDemo {
     /// rules (``HighSpeedDemo``).
     static func bought(
         in language: DisplayLanguage, railways: RealRailways, population: PopulationGrid? = nil, places: PlaceGrid? = nil,
-        water: WaterGrid? = nil, coverage: CoverageGrid? = nil, heights: HeightGrid? = nil, eventSeed: UInt32 = 1
+        water: WaterGrid? = nil, coverage: CoverageGrid? = nil, heights: HeightGrid? = nil, eventSeed: UInt32 = 1, realDepots: Bool = false
     ) throws(Failure) -> GameWorld {
         let empty = newBuyersWorld(paying: .zero, eventSeed: eventSeed, grounded: heights != nil)
         guard railways.metroRuns[RealBranchLine.taiwanHighSpeedRail] != nil else { throw .noTimetable }
@@ -198,6 +203,8 @@ public enum HighSpeedDemo {
         laying.sharesCorridors = RealLineLaying.gameSharesCorridors
         laying.depotsOnRealTracks = RealLineLaying.gameDepotsOnRealTracks
         laying.waivesMonthlyFee = true
+        // Decision 2548: see ``HighSpeedDemo``.
+        laying.laysRealDepots = realDepots
         let offer = laying.offer(for: line)
         guard let acquisition = offer.acquisition, let price = offer.price else { throw .noHighSpeedRail }
         var world = newBuyersWorld(paying: price.total, eventSeed: eventSeed, grounded: heights != nil)

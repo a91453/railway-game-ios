@@ -504,6 +504,7 @@ The Taichung Metro's Wenhua Senior High School, Wenxin Yinghua, Shui-an Temple a
 The Taiwan High Speed Rail 700T has a new 3D model, with a rounded nose, a black front mask and wind shields beside the pantographs.	台湾高鉄700Tの3Dモデルを一新しました。丸みのある先頭部、黒い前面、パンタグラフ両脇の防風カバーを再現しています。
 The Taiwan High Speed Rail demo is now the same line as the one you can buy, with the same stations, real depots and real day of trains.	台湾高速鉄道のデモが、買収できる路線と同じ路線になりました。駅も、実在の車両基地も、1日のダイヤも同じです。
 The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: buy it from Nangang to Zuoying with its viaducts, depots, land along the way and the real day of trains; it pays a monthly upkeep once bought.	リアルルールの台湾のゲームで台湾高速鉄道を買収できます。南港〜左営の高架橋、車両基地、沿線の土地、実際の1日分のダイヤをまとめて買い、以後は毎月維持費がかかります。
+The Taiwan High Speed Rail you buy now comes with its three real depots, where they stand and with their real tracks: Wuri Depot, Yanchao Main Workshop and Zuoying Depot.	新しく購入する台湾高速鉄道に、実際の位置と線路どおりの車両基地が3か所そろいました。烏日車両基地、燕巣総合工場、左営車両基地です。
 The Taiwan High Speed Rail you buy runs 700T trains, and on high-speed lines you build yourself every other train is an N700ST in Taiwan High Speed Rail colours.	買収した台湾高速鉄道はすべて700Tで走ります。自分で建設した高速線では、1本おきに台湾高速鉄道塗装のN700STが走ります。
 The Taiwan High Speed Rail's Taichung station has its two island platforms and six tracks, and station buildings cut open over the track no longer flicker in the 3D view.	台湾高鉄の台中駅が実際の2面6線（島式ホーム2面）になり、3D表示で線路が貫通する駅舎がちらつかなくなりました。
 The Third Town	3つ目の町
@@ -1535,6 +1536,7 @@ Wulai Cable Car	烏来ロープウェイ
 Wulai Hot Springs	烏来温泉
 Wuling Farm	武陵農場
 Wuqi Fishing Port	梧棲漁港
+Wuri Depot	烏日車両基地
 Wuri's two stations in Taichung have their own 3D models: the Taiwan Railway station's ten waves of white eaves and red-brick platform columns, and the metro station's curved twin roof, chequered windows and covered bridge.	台中・烏日の2つの駅に専用の3Dモデルが登場。台鉄の駅は10連の白い波形の庇と赤れんが色のホーム柱、台中MRTの駅は2枚の曲面屋根、市松模様の窓、線路をまたぐ連絡橋を再現しています。
 Wushantou Reservoir	烏山頭ダム
 Xiangshan Wetland	香山湿地
@@ -1561,6 +1563,7 @@ Yakushiji Temple	薬師寺
 Yamaga Onsen	山鹿温泉
 Yamaguchi Ube Airport	山口宇部空港
 Yanagawa River Cruise	柳川川下り
+Yanchao Main Workshop	燕巣総合工場
 Yard entry speed too high	構内進入時の制限速度を超過
 Yard full (0 t free); assign a scheduled freight train to clear it.	貨物ヤードが満杯です（空き0 t）。定期の貨物列車を割り当ててください。
 Yard full (0 t free); next delivery in about {0}.	貨物ヤードが満杯です（空き0 t）。次便の配達まで約{0}です。
@@ -1687,6 +1690,7 @@ Zoom out	縮小
 Zoom out to see both towns	地図を縮小して2つの町を見渡す
 Zoom out to see the town	地図を縮小して町を見渡す
 Zoomed out in 3D, hillsides, riverbanks and street trees stay green to the horizon instead of going bare 1.6 km away.	3Dで引いて見ても、山の斜面や川岸、街路樹が1.6 km先で急に消えず、地平線まで緑が続きます。
+Zuoying Depot	左営車両基地
 taking up the old track: 	旧線路の撤去：
 target headways	目標運転間隔
 the crossover: 	渡り線：

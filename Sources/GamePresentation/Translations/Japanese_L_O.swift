@@ -515,6 +515,7 @@ Names	駅名
 Names and operators	名称と事業者
 Nanatsugama	七ツ釜
 Nanfang'ao	南方澳
+Nangang Sidings	南港留置線
 Nankai 12000 series	南海 12000系
 Nankai 50000 series Rapi:t	南海 50000系「ラピート」
 Nankai 8300 series	南海 8300系

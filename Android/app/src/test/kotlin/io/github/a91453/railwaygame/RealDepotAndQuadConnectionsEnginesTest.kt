@@ -15,7 +15,7 @@ class RealDepotAndQuadConnectionsEnginesTest {
 
     @Test fun swiftSources() {
         for ((name, digest) in mapOf(
-            "RealLineDepot" to "785f363c1c6655bf9138208e427ec34140c4243a5939eeb764c714124901d471",
+            "RealLineDepot" to "0301c834a99b665029edd88fa7991b95d19dab21bc1dfeb4212a2d26a5739e3d",
             "RealLineDepotTrace" to "c21dfa5b19a18f1709a800798acec591236895c3ba9817c889d83b07ede65fc9",
             "RealLineQuadConnections" to "89fcace85764fa7d8037d2881d2e188d56dfda4731990072272e2a3a2a4efb81"
         )) assertEquals(name, digest, sha(root.resolve("Sources/GamePresentation/$name.swift").readBytes()))
@@ -136,11 +136,30 @@ class RealDepotAndQuadConnectionsEnginesTest {
         val depot = D.Depot("yard", origin, platforms, 1000, listOf(999, 4048, 7096))
         assertEquals(listOf(1 to 0, 2 to 0, 1 to 1, 2 to 1, 2 to 2), depot.berths(1000).map { it.first.piece to it.second })
         assertEquals(platforms.map { it to null }, depot.copy(lengths = null).berths(1000))
+        // Every depot on its real tracks is asked for; only those of the High Speed Rail matter here.
+        fun realSite(id: String) = when (id) {
+            "thsrWuriOnRealTracks" -> D.thsrWuri.copy(sidings = RealLineDepotTracesTHSREngine.thsrWuri.berths.size)
+            "thsrZuoyingOnRealTracks" -> D.thsrZuoying.copy(sidings = RealLineDepotTracesTHSREngine.thsrZuoying.berths.size)
+            "thsrYanchaoOnRealTracks" -> D.thsrZuoying.copy(english = "Yanchao Main Workshop", chinese = "燕巢總機廠", sidings = RealLineDepotTracesTHSREngine.thsrYanchao.berths.size)
+            else -> D.sanxia
+        }
         val catalog = D.Catalog { id -> if (id == "muzhaOnRealTracks") D.muzha.copy(tandem = true) else D.sanxia }
         assertFalse(catalog.bought("trtc:BR", false, false).first().tandem)
         assertTrue(catalog.bought("trtc:BR", false, true).first().tandem)
         assertFalse(catalog.sites("trtc:BR").first().tandem)
         assertTrue(catalog.sites("trtc:BR", true).first().tandem)
+        // Decision 2548: Yanchao has no place in D.all, so it comes after the line's own, once, with the switch or without.
+        val real = D.Catalog(::realSite)
+        for (on in listOf(false, true)) for (blockSections in listOf(false, true)) {
+            val sites = real.bought("thsr_sched:THSR", on, blockSections)
+            assertEquals(listOf("南港留置線" to 10, "烏日基地" to 10, "左營機廠" to 21, "燕巢總機廠" to 6), sites.map { it.chinese to it.sidings })
+        }
+        assertEquals(listOf("南港留置線", "烏日基地", "左營機廠"), real.sites("thsr_sched:THSR").map { it.chinese })
+        assertEquals(
+            listOf("Nangang Sidings", "Wuri Depot", "Zuoying Depot", "Yanchao Main Workshop"),
+            real.bought("thsr_sched:THSR", false).map { site -> site.name { english, _ -> english } },
+        )
+        assertEquals(real.bought("thsr_sched:THSR", false).map { it.chinese }, real.bought("thsr_sched:THSR", false).map { site -> site.name { _, chinese -> chinese } })
         val a = D.coordinate(origin, 0)
         val b = D.coordinate(origin+D.V(2048.0, 0.0), 0)
         assertEquals(listOf(origin+D.V(512.0, 0.0), origin+D.V(1536.0, 0.0)), D.groundCover(a, b, null))

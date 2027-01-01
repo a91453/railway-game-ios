@@ -49,14 +49,19 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         // Decision 1754: the Wenhu Line's two and Danhai's.
         // Decision 1990: Kumamoto General's at Tomiai.
         // Decision 2416: Hineno's.
-        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所", "內湖機廠", "木柵機廠", "淡海機廠", "熊本綜合車輛所", "日根野支所"])
+        // Decision 2548: the High Speed Rail's three, Yanchao's beside
+        // the line's own, having none of them to take the place of.
+        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所", "內湖機廠", "木柵機廠", "淡海機廠", "熊本綜合車輛所", "日根野支所", "烏日基地", "左營機廠", "燕巢總機廠"])
         XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.traced != nil })
         let bought = Set(RealLineDepotSite.boughtOnRealTracks.map(\.english))
         for site in RealLineDepotSite.onRealTracks {
             let laid = RealLineDepotSite.bought(with: site.line, onRealTracks: false, blockSections: true).filter { $0.traced != nil && $0.chinese == site.chinese }
             XCTAssertEqual(laid.count, bought.contains(site.english) ? 1 : 0, site.english)
             XCTAssertEqual(RealLineDepotSite.bought(with: site.line, onRealTracks: true).filter { $0.traced != nil && $0.chinese == site.chinese }.count, 1, site.english)
-            XCTAssertEqual(RealLineDepotSite.bought(with: site.line, onRealTracks: false).count, RealLineDepotSite.sites(of: site.line).count, site.english)
+            XCTAssertEqual(
+                RealLineDepotSite.bought(with: site.line, onRealTracks: false).count,
+                RealLineDepotSite.sites(of: site.line).count + (site.line == ThsrSaleTests.id ? 1 : 0), site.english
+            )
         }
     }
 

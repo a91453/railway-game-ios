@@ -219,25 +219,27 @@ final class XinzuoyingSurfaceGeometryTests: XCTestCase {
             }
         }
 
-        // Endpoint stablesFor unlock + multi-depot + station platform overflow:
-        // Nangang (`beyond`) = 10; Zuoying (`stablesFor`) = 21 + Yanchao (`stablesFor`) = 6 + Zuoying station overflow = 3 => 40 sets total.
         let lineID = try XCTUnwrap(world.acquisition(of: Self.thsr)?.line)
-        let line = try XCTUnwrap(world.line(id: lineID))
-        XCTAssertEqual(line.assignedTrains.count, 40)
+        try assertHighSpeedRailStandsInItsFourDepots(XCTUnwrap(world.line(id: lineID)), in: world, "onRealTracks=true")
+    }
 
+    /// Endpoint stablesFor unlock + multi-depot + station platform overflow:
+    /// Nangang (`beyond`) = 10; Zuoying (`stablesFor`) = 21 + Yanchao (`stablesFor`) = 6 + Zuoying station overflow = 3 => 40 sets total.
+    private func assertHighSpeedRailStandsInItsFourDepots(_ line: ServiceLine, in world: GameWorld, _ tag: String) throws {
+        let depots = try line.depots.map { try XCTUnwrap(world.station(id: $0), tag) }
+        XCTAssertEqual(depots.map(\.name).sorted(), ["南港留置線", "烏日基地", "左營機廠", "燕巢總機廠"].sorted(), tag)
+        let tracks = Dictionary(uniqueKeysWithValues: depots.map { ($0.name, world.network.platforms(of: $0.id).count) })
+        XCTAssertEqual(tracks, ["南港留置線": 10, "烏日基地": 10, "左營機廠": 21, "燕巢總機廠": 6], tag)
+        XCTAssertEqual(line.assignedTrains.count, 40, tag)
         var occupied: [String: Int] = [:]
         for trainID in line.assignedTrains {
             let stops = world.stationsStoppedAt(by: trainID)
-            XCTAssertEqual(stops.count, 1)
+            XCTAssertEqual(stops.count, 1, tag)
             if let stationID = stops.first, let name = world.station(id: stationID)?.name {
                 occupied[name, default: 0] += 1
             }
         }
-        XCTAssertEqual(occupied["南港留置線"], 10)
-        XCTAssertEqual(occupied["左營機廠"], 21)
-        XCTAssertEqual(occupied["燕巢總機廠"], 6)
-        XCTAssertEqual(occupied["左營"], 3)
-        XCTAssertEqual(occupied["烏日基地", default: 0], 0)
+        XCTAssertEqual(occupied, ["南港留置線": 10, "左營機廠": 21, "燕巢總機廠": 6, "左營": 3], tag)
     }
 
     /// `RealDepotOSMAlignmentTests.bought("thsrZuoying")`, its offer laid
@@ -331,7 +333,7 @@ final class XinzuoyingSurfaceGeometryTests: XCTestCase {
     }
 
     /// G2, G3, G4, G7 in default mode (`[THSR, KRT Red, Pingtung]`):
-    /// Also asserts default `thsrZuoying` sits cleanly in the NE footprint (30 sidings, 0 overflow).
+    /// Decision 2548: bought by default with the 21-track depot and Yanchao's, as with the switch on.
     func testG2G3G4G7DefaultModeThreeRailCoexistenceAndNortheastDepot() throws {
         try assertThreeRailCoexistence(.defaultMode, order: [Self.thsr, Self.krtRed, Self.pingtung], onRealTracks: false)
     }
@@ -402,7 +404,7 @@ final class XinzuoyingSurfaceGeometryTests: XCTestCase {
         // Verify Zuoying Depot sits strictly NE of Zuoying Station in both modes.
         let zuoyingDepot = try XCTUnwrap(world.stations.first { $0.isDepot && $0.name == "左營機廠" }, tag)
         let depotPlatforms = world.network.platforms(of: zuoyingDepot.id)
-        XCTAssertEqual(depotPlatforms.count, onRealTracks ? 21 : 30, tag)
+        XCTAssertEqual(depotPlatforms.count, 21, tag)
         for platform in depotPlatforms {
             let geometry = try XCTUnwrap(world.network.geometry(of: platform.edge))
             let mid = geometry.location(at: (platform.start + platform.end) / 2).position
@@ -410,12 +412,9 @@ final class XinzuoyingSurfaceGeometryTests: XCTestCase {
             XCTAssertGreaterThan(geo.latitude, 22.690, "\(tag): Zuoying depot siding must lie NE of station, got \(geo)")
             XCTAssertGreaterThan(geo.longitude, 120.312, "\(tag): Zuoying depot siding must lie east of station, got \(geo)")
         }
-        if !onRealTracks {
-            let thsrLineID = try XCTUnwrap(world.acquisition(of: Self.thsr)?.line, tag)
-            let thsrLine = try XCTUnwrap(world.line(id: thsrLineID), tag)
-            XCTAssertEqual(thsrLine.assignedTrains.count, 40, tag)
-            XCTAssertEqual(thsrLine.assignedTrains.filter { world.stationsStoppedAt(by: $0) == [zuoyingDepot.id] }.count, 30, tag)
-        }
+        // Decision 2548: with the switch off as with it on, the line's three real depots, each once.
+        let thsrLineID = try XCTUnwrap(world.acquisition(of: Self.thsr)?.line, tag)
+        try assertHighSpeedRailStandsInItsFourDepots(XCTUnwrap(world.line(id: thsrLineID), tag), in: world, tag)
 
         let centre = WorldVector(xinzuoying.location)
         let traLocal = try Self.boundedPolylines(of: Self.pingtung, within: 3_000 * units, of: centre, in: world)
@@ -443,6 +442,9 @@ final class XinzuoyingSurfaceGeometryTests: XCTestCase {
         let depotEdges = Self.zuoyingDepotEdges(of: Self.thsr, depot: zuoyingDepot.id, in: world, frame: frame)
         XCTAssertFalse(depotEdges.isEmpty, tag)
         let depotPolylines = thsrLocal.filter { depotEdges.contains($0.id) }
+        // Decision 2548: and the depot's own tracks keep 12 m or more from every TRA track (188 m measured).
+        let depotToTRA = traLocal.flatMap { a in depotPolylines.map { Self.minPlanarDistance(a.points, $0.points) } }.min() ?? .infinity
+        XCTAssertGreaterThanOrEqual(depotToTRA / units, 12.0, "\(tag): TRA–Zuoying Depot horizontal clearance")
         var intersections = 0
         for a in traLocal {
             for b in depotPolylines where a.boxesOverlap(b) {

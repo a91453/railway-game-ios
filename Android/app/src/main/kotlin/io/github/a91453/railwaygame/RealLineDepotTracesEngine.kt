@@ -24,6 +24,8 @@ internal object RealLineDepotTracesEngine {
         val traced: RealLineDepotTrace, val tandem: Boolean = false,
         /** Decision 2416: `RealLineDepotEngine.Site.farCrossoverFurther`. */
         val farCrossoverFurther: Double = 0.0,
+        /** Decision 2548: `RealLineDepotEngine.Site.throatTurnout`. */
+        val throatTurnout: Boolean = false,
     )
 
     val ankeng by lazy { RealLineDepotTrace(
