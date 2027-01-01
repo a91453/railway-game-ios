@@ -99,7 +99,7 @@ final class GameCenterLink {
                 achievement.showsCompletionBanner = false
                 return achievement
             }
-            GKAchievement.report(achievements) { error in
+            GKAchievement.report(achievements) { [weak self] error in
                 let succeeded = error == nil
                 Task { @MainActor [weak self] in
                     self?.completeAchievements(submitted, generation: generation, succeeded: succeeded)
@@ -109,7 +109,7 @@ final class GameCenterLink {
         if let score = changes.score {
             GKLeaderboard.submitScore(
                 score.days, context: score.riders, player: GKLocalPlayer.local, leaderboardIDs: [score.leaderboardID]
-            ) { error in
+            ) { [weak self] error in
                 let succeeded = error == nil
                 Task { @MainActor [weak self] in
                     self?.completeScore(score, generation: generation, succeeded: succeeded)
