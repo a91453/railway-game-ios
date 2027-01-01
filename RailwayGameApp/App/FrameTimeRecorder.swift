@@ -110,7 +110,7 @@ final class FrameTimeRecorder: NSObject {
              Map3DSceneBuildLog.shared.reportText(in: language)]
         }.value
         let text = parts.compactMap { $0 }.joined(separator: "\n\n")
-        return text.isEmpty ? nil : text
+        return text.isEmpty ? nil : AppStoreThermalFrameGuardEngine.sanitizeDiagnosticPayload(text)
     }
 
     /// Decision 421 (V2): a stretch begun now, for a test run; the one

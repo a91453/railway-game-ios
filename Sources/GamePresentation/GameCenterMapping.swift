@@ -123,27 +123,119 @@ public struct GameCenterReport: Hashable, Sendable {
 /// sends only what changed: a percent higher than the last one sent, a
 /// result better than the week's last one. Transient; Game Center itself
 /// keeps the highest percent and the best score.
+///
+/// Decision 2557 (P1-5): supports two-phase submission
+/// (``beginSubmission(for:)`` followed by ``completeAchievements(_:succeeded:)``
+/// and ``completeScore(_:succeeded:)``) so failed or offline GameKit callbacks
+/// leave items unsent and automatically eligible for retry once connectivity
+/// returns.
 public struct GameCenterLedger: Sendable {
     private var sent: [String: Int] = [:]
+    private var inFlightAchievements: [String: Int] = [:]
     private var sentScore: GameCenterScore?
+    private var inFlightScore: GameCenterScore?
 
     public init() {}
 
-    /// The part of `report` not sent yet, and notes it as sent.
-    public mutating func changes(in report: GameCenterReport) -> GameCenterReport {
-        var changes = GameCenterReport()
-        for (id, percent) in report.achievements where percent > (sent[id] ?? 0) {
-            changes.achievements[id] = percent
-            sent[id] = percent
-        }
-        if let score = report.score {
-            let known = sentScore.flatMap { $0.week == score.week && $0.leaderboardID == score.leaderboardID ? $0 : nil }
-            if known.map({ score.days < $0.days || (score.days == $0.days && score.riders > $0.riders) }) ?? true {
-                changes.score = score
-                sentScore = score
+    /// Whether an achievement or score submission is currently awaiting a
+    /// GameKit callback.
+    public var hasInFlightSubmissions: Bool {
+        !inFlightAchievements.isEmpty || inFlightScore != nil
+    }
+
+    /// Confirmed achievement percents that GameKit accepted (`error == nil`).
+    public var confirmedAchievements: [String: Int] { sent }
+
+    /// Confirmed weekly score that GameKit accepted (`error == nil`).
+    public var confirmedScore: GameCenterScore? { sentScore }
+
+    /// Computes what in `report` is newer than both confirmed and currently
+    /// in-flight submissions, marks those entries in-flight, and returns the
+    /// batch to send. Does **not** mark them as confirmed sent until
+    /// ``completeAchievements(_:succeeded:)`` / ``completeScore(_:succeeded:)``
+    /// is called with `succeeded: true`.
+    public mutating func beginSubmission(for report: GameCenterReport) -> GameCenterReport {
+        var batch = GameCenterReport()
+        for (id, percent) in report.achievements {
+            let known = max(sent[id] ?? 0, inFlightAchievements[id] ?? 0)
+            if percent > known {
+                batch.achievements[id] = percent
+                inFlightAchievements[id] = percent
             }
         }
-        return changes
+        if let score = report.score {
+            if Self.shouldSubmit(score, sent: sentScore, inFlight: inFlightScore) {
+                batch.score = score
+                inFlightScore = score
+            }
+        }
+        return batch
+    }
+
+    /// Records the GameKit callback outcome for a previously started
+    /// achievement batch. Only marks entries as sent when `succeeded` is `true`
+    /// (`error == nil`); on failure they remain unsent for automatic retry.
+    public mutating func completeAchievements(_ submitted: [String: Int], succeeded: Bool) {
+        for (id, percent) in submitted {
+            if let inFlight = inFlightAchievements[id], inFlight <= percent {
+                inFlightAchievements.removeValue(forKey: id)
+            }
+            if succeeded, percent > (sent[id] ?? 0) {
+                sent[id] = percent
+            }
+        }
+    }
+
+    /// Records the GameKit callback outcome for a previously started
+    /// leaderboard score submission. Only marks `submitted` as sent when
+    /// `succeeded` is `true` (`error == nil`); on failure it remains unsent
+    /// for automatic retry.
+    public mutating func completeScore(_ submitted: GameCenterScore, succeeded: Bool) {
+        if inFlightScore == submitted {
+            inFlightScore = nil
+        }
+        if succeeded {
+            if let existing = sentScore {
+                if Self.isBetterOrNewer(submitted, than: existing) {
+                    sentScore = submitted
+                }
+            } else {
+                sentScore = submitted
+            }
+        }
+    }
+
+    /// The part of `report` not sent yet, and notes it as sent immediately.
+    /// Prefer ``beginSubmission(for:)`` + ``completeAchievements(_:succeeded:)``
+    /// / ``completeScore(_:succeeded:)`` when reporting asynchronously so
+    /// failed submissions are retried.
+    public mutating func changes(in report: GameCenterReport) -> GameCenterReport {
+        let batch = beginSubmission(for: report)
+        if !batch.achievements.isEmpty {
+            completeAchievements(batch.achievements, succeeded: true)
+        }
+        if let score = batch.score {
+            completeScore(score, succeeded: true)
+        }
+        return batch
+    }
+
+    private static func isBetterOrNewer(_ candidate: GameCenterScore, than existing: GameCenterScore) -> Bool {
+        guard candidate.week == existing.week && candidate.leaderboardID == existing.leaderboardID else {
+            return true
+        }
+        return candidate.days < existing.days
+            || (candidate.days == existing.days && candidate.riders > existing.riders)
+    }
+
+    private static func shouldSubmit(
+        _ candidate: GameCenterScore,
+        sent: GameCenterScore?,
+        inFlight: GameCenterScore?
+    ) -> Bool {
+        if let sent, !isBetterOrNewer(candidate, than: sent) { return false }
+        if let inFlight, !isBetterOrNewer(candidate, than: inFlight) { return false }
+        return true
     }
 }
 

@@ -1,5 +1,6 @@
 import GameKit
 import GamePresentation
+import Network
 import Observation
 import UIKit
 
@@ -9,6 +10,11 @@ import UIKit
 /// when the player taps "Sign in to Game Center", and a player who is not
 /// signed in, or declined, plays on with nothing said. What to send, and
 /// when, is decided in GamePresentation; this only calls GameKit.
+///
+/// Decision 2557 (P1-5): confirms entries in ``GameCenterLedger`` only when
+/// `GKAchievement.report` and `GKLeaderboard.submitScore` complete with
+/// `error == nil`, automatically retrying unsent reports when network
+/// connectivity returns or the app becomes active.
 @MainActor
 @Observable
 final class GameCenterLink {
@@ -19,6 +25,11 @@ final class GameCenterLink {
 
     @ObservationIgnored private var signInScreen: UIViewController?
     @ObservationIgnored private var ledger = GameCenterLedger()
+    @ObservationIgnored private var ledgerGeneration = 0
+    @ObservationIgnored private var latestReport: GameCenterReport?
+    @ObservationIgnored private var needsRetry = false
+    @ObservationIgnored private var pathMonitor: NWPathMonitor?
+    @ObservationIgnored private var activeObserver: NSObjectProtocol?
     @ObservationIgnored private weak var launcher: GameLauncher?
 
     /// Whether the links beside the achievements are shown.
@@ -31,8 +42,30 @@ final class GameCenterLink {
     func start(launcher: GameLauncher) {
         self.launcher = launcher
         launcher.reportToGameCenter = { [weak self] report in self?.send(report) }
+        startRetryObservers()
         GKLocalPlayer.local.authenticateHandler = { @Sendable screen, _ in
             Task { @MainActor in self.authenticated(screen) }
+        }
+    }
+
+    private func startRetryObservers() {
+        if pathMonitor == nil {
+            let monitor = NWPathMonitor()
+            monitor.pathUpdateHandler = { [weak self] path in
+                guard path.status == .satisfied else { return }
+                Task { @MainActor [weak self] in self?.retryIfNeeded() }
+            }
+            monitor.start(queue: DispatchQueue(label: "game-center.network-path", qos: .utility))
+            pathMonitor = monitor
+        }
+        if activeObserver == nil {
+            activeObserver = NotificationCenter.default.addObserver(
+                forName: UIApplication.didBecomeActiveNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.retryIfNeeded() }
+            }
         }
     }
 
@@ -43,28 +76,65 @@ final class GameCenterLink {
         guard signedIn != isSignedIn else { return }
         isSignedIn = signedIn
         // A new player, or the same one again: everything once more.
+        ledgerGeneration += 1
         ledger = GameCenterLedger()
+        needsRetry = false
         if signedIn, let launcher { send(launcher.gameCenterReport()) }
     }
 
     private func send(_ report: GameCenterReport) {
-        guard isSignedIn else { return }
-        let changes = ledger.changes(in: report)
+        latestReport = report
+        guard isSignedIn else {
+            needsRetry = true
+            return
+        }
+        let changes = ledger.beginSubmission(for: report)
+        let generation = ledgerGeneration
         if !changes.achievements.isEmpty {
-            let achievements = changes.achievements.map { id, percent in
+            let submitted = changes.achievements
+            let achievements = submitted.map { id, percent in
                 let achievement = GKAchievement(identifier: id)
                 achievement.percentComplete = Double(percent)
                 // The game says so itself, on its status line.
                 achievement.showsCompletionBanner = false
                 return achievement
             }
-            GKAchievement.report(achievements) { _ in }
+            GKAchievement.report(achievements) { error in
+                let succeeded = error == nil
+                Task { @MainActor [weak self] in
+                    self?.completeAchievements(submitted, generation: generation, succeeded: succeeded)
+                }
+            }
         }
         if let score = changes.score {
             GKLeaderboard.submitScore(
                 score.days, context: score.riders, player: GKLocalPlayer.local, leaderboardIDs: [score.leaderboardID]
-            ) { _ in }
+            ) { error in
+                let succeeded = error == nil
+                Task { @MainActor [weak self] in
+                    self?.completeScore(score, generation: generation, succeeded: succeeded)
+                }
+            }
         }
+    }
+
+    private func completeAchievements(_ submitted: [String: Int], generation: Int, succeeded: Bool) {
+        guard generation == ledgerGeneration else { return }
+        ledger.completeAchievements(submitted, succeeded: succeeded)
+        if !succeeded { needsRetry = true }
+    }
+
+    private func completeScore(_ submitted: GameCenterScore, generation: Int, succeeded: Bool) {
+        guard generation == ledgerGeneration else { return }
+        ledger.completeScore(submitted, succeeded: succeeded)
+        if !succeeded { needsRetry = true }
+    }
+
+    private func retryIfNeeded() {
+        guard isSignedIn, needsRetry else { return }
+        needsRetry = false
+        let report = launcher?.gameCenterReport() ?? latestReport
+        if let report { send(report) }
     }
 
     /// Shows iOS's sign-in screen, kept from the start.
