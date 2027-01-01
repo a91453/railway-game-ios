@@ -110,10 +110,14 @@ object GameCoreNative {
     const val STATUS_STATION_NOT_FULL = 14
     /** Decision 2520: both government contracts the company may hold are in hand. */
     const val STATUS_CONTRACTS_FULL = 15
-    /** Decision 2520: the game has no deeper economy, or no freight. */
+    /** Decision 2520: the game has no deeper economy, freight or building materials. */
     const val STATUS_NOT_ENABLED = 16
     /** Decision 2520: a train is still on the line. */
     const val STATUS_TRAIN_ON_LINE = 17
+
+    /** Decision 2534: what a station's freight yard sends ([setStationFreightProduct]). */
+    const val FREIGHT_GOODS = 0
+    const val FREIGHT_MATERIALS = 1
 
     @JvmStatic external fun sceneMeshCounts(world: Long, centerX: Float, centerZ: Float, radius: Float): IntArray?
 
@@ -470,4 +474,9 @@ object GameCoreNative {
 
     /** What waits there is lost. */
     @JvmStatic external fun removeFreightFacility(world: Long, stationId: Long): Int
+
+    // Decision 2534: what a yard sends.
+
+    /** [FREIGHT_GOODS] or [FREIGHT_MATERIALS]; [STATUS_NOT_ENABLED] for building materials in a game without them. */
+    @JvmStatic external fun setStationFreightProduct(world: Long, stationId: Long, product: Int): Int
 }

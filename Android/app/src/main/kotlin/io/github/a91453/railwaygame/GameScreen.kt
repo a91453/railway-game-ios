@@ -161,6 +161,7 @@ import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.LocalContractsFreight
 import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
+import io.github.a91453.railwaygame.ui.panels.LocalNewGameOptions
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
 import io.github.a91453.railwaygame.ui.panels.LocalRealLineSales
 import io.github.a91453.railwaygame.ui.panels.LocalTrainAppearanceEditing
@@ -217,13 +218,15 @@ enum class ThemePreference { SYSTEM, LIGHT, DARK }
 private sealed interface PendingWorldSwitch {
     class LoadSave(val slot: SaveSlotSummary) : PendingWorldSwitch
     class FreshDemo(val label: String) : PendingWorldSwitch
-    class TaiwanNewGame(val label: String, val managementMode: Boolean) : PendingWorldSwitch
+    /** Decision 2534: [options] are those chosen as it was pressed. */
+    class TaiwanNewGame(val label: String, val managementMode: Boolean, val options: NewGameOptions) : PendingWorldSwitch
     /** Decision 1741: one of the five launch maps; [claimedFreeMap] is recorded once its world opens. */
     class RegionNewGame(
         val label: String,
         val regionId: String,
         val managementMode: Boolean,
         val claimedFreeMap: IapRegion?,
+        val options: NewGameOptions,
     ) : PendingWorldSwitch
 }
 
@@ -625,6 +628,10 @@ fun GameScreen(
         trafficDensity = density
         miniMapPrefs?.saveTrafficDensity(density)
     }
+    // Decision 2534: a new game's money rules and deeper economy, kept across launches.
+    val newGameOptions = remember(miniMapPrefs) {
+        NewGameOptionsEditing(miniMapPrefs?.loadNewGameOptions() ?: NewGameOptions()) { miniMapPrefs?.saveNewGameOptions(it) }
+    }
     // Decision 2223: the opening festival, its badges kept on the device and never in a save.
     val openingFestival = remember(context, inspectionMode) {
         OpeningFestival(miniMapPrefs?.openingEvent ?: InMemoryOpeningEventStore())
@@ -736,12 +743,18 @@ fun GameScreen(
             is PendingWorldSwitch.FreshDemo ->
                 session.startFreshDemo(request.label, saveFirstAs = saveFirstAs)
             is PendingWorldSwitch.TaiwanNewGame ->
-                session.startTaiwanNewGame(request.label, managementMode = request.managementMode, saveFirstAs = saveFirstAs)
+                session.startTaiwanNewGame(
+                    request.label,
+                    managementMode = request.managementMode,
+                    options = request.options,
+                    saveFirstAs = saveFirstAs,
+                )
             is PendingWorldSwitch.RegionNewGame ->
                 session.startRegionNewGame(
                     request.label,
                     request.regionId,
                     managementMode = request.managementMode,
+                    options = request.options,
                     saveFirstAs = saveFirstAs,
                 ) { request.claimedFreeMap?.let(recordFreeMap) }
         }
@@ -758,7 +771,7 @@ fun GameScreen(
         val decision = NewRegionPicker.decide(regionId, regionEntitlement, availableRegionIds)
         if (decision is RegionLaunchDecision.Launch) {
             requestWorldSwitch(
-                PendingWorldSwitch.RegionNewGame(label, decision.regionId, managementMode, decision.claimedFreeMap),
+                PendingWorldSwitch.RegionNewGame(label, decision.regionId, managementMode, decision.claimedFreeMap, newGameOptions.options),
             )
         }
     }
@@ -1459,6 +1472,7 @@ fun GameScreen(
                     LocalRealLineSales provides realLineSales,
                     LocalTrainCarsEditing provides trainCarsEditing,
                     LocalContractsFreight provides contractsFreightEditing,
+                    LocalNewGameOptions provides newGameOptions,
                     LocalTrainAppearanceEditing provides trainAppearanceEditing,
                     LocalOpenStationCutaway provides openStationCutaway,
                     LocalOpenPhotoMode provides openPhotoMode.takeIf { mode == ViewMode.MAP_3D },
@@ -1527,7 +1541,7 @@ fun GameScreen(
                         onDeleteSaveSlot = { slot -> session.deleteSaveSlot(slot) },
                         onStartFreshDemo = { label -> requestWorldSwitch(PendingWorldSwitch.FreshDemo(label)) },
                         onStartTaiwanNewGame = { label, managementMode ->
-                            requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode))
+                            requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode, newGameOptions.options))
                         },
                         onDismissFeedback = { session.clearActionFeedback() },
                         onSpeed = setSpeedTrackingLast,

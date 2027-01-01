@@ -54,7 +54,7 @@ const val FESTIVE_DECORATIONS_DEFAULT = true
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
  * map's clay overview and street traffic, the festive decorations, the first five minutes' coach
  * steps already done, the music's and the trains' sounds' switches and volumes,
- * the name and the map on the postcard, the stopping assist of a train driven by hand, and the opening festival's badges.
+ * the name and the map on the postcard, a new game's money rules and deeper economy, the stopping assist of a train driven by hand, and the opening festival's badges.
  */
 class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     private val prefs: SharedPreferences =
@@ -241,6 +241,13 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.edit { putBoolean(KEY_MANUAL_DRIVE_STOP_ASSIST, enabled) }
     }
 
+    /** Decision 2534: the money rules and deeper economy of the next new game, as iOS keeps them (`GameLauncher.newGameOptions`); never in a save. */
+    internal fun loadNewGameOptions(): NewGameOptions = NewGameOptions.parse(prefs.getString(KEY_NEW_GAME_OPTIONS, null))
+
+    internal fun saveNewGameOptions(options: NewGameOptions) {
+        prefs.edit { putString(KEY_NEW_GAME_OPTIONS, options.toText()) }
+    }
+
     /** Decision 2440: the best result of each manual driving trip, as iOS keeps them (`manualDriveChallenge.best.v1`). */
     internal val manualDriveChallenge: ManualDriveChallengeStore = object : ManualDriveChallengeStore {
         override fun read(): String? = prefs.getString(ManualDriveChallengeRecords.KEY, null)
@@ -286,6 +293,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_POSTCARD_COMPANY_NAME = "postcard_company_name"
         const val KEY_POSTCARD_MAP_STYLE = "postcard_map_style"
         const val KEY_MANUAL_DRIVE_STOP_ASSIST = "manual_drive_stop_assist"
+        const val KEY_NEW_GAME_OPTIONS = "new_game_options"
         const val KEY_OPENING_EVENT = "opening_event"
         const val KEY_OPENING_EVENT_DAMAGED = "opening_event_damaged"
         const val KEY_OPENING_EVENT_TOLD = "opening_event_told"

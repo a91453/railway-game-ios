@@ -181,7 +181,7 @@ class StringsAndWiringTest {
         val screen = source("GameScreen.kt")
         assertFalse(screen.contains("managementMode = true"))
         // Decision 1421: the mode the player chose goes on through the unsaved-changes question.
-        assertTrue(screen.contains("requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode))"))
+        assertTrue(screen.contains("requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode, newGameOptions.options))"))
         assertTrue(screen.contains("managementMode = request.managementMode"))
         val panel = source("ui/panels/InteractivePanels.kt")
         assertTrue(panel.contains("R.string.new_game_mode_management"))
