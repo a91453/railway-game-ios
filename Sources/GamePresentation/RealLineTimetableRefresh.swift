@@ -258,7 +258,9 @@ extension GameSession {
             var lifted: [(TrainID, Int?)] = []
             for id in line.trains where world.train(id: id)?.execution != nil {
                 lifted.append((id, world.assignedPattern(of: id)))
-                try world.unassignTrain(id)
+            }
+            try world.unassignTrains(lifted.map(\.0))
+            for (id, _) in lifted {
                 try world.stopTrainService(id)
             }
             try world.setLineRuns(line.id, to: refresh.runs)

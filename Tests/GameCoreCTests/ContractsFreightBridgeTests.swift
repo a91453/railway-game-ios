@@ -22,7 +22,7 @@ final class ContractsFreightBridgeTests: XCTestCase {
         struct Day: Decodable, Equatable { let day: Int64; let profit: Money }
         struct NamedLine: Decodable { let id: LineID; let name: String; let days: [Day] }
         struct NamedAirport: Decodable { let id: Int; let name, englishName: String }
-        struct Place: Decodable { let id: StationID; let name: String; let x, y, supplyTonsPerDay: Int64; let canSetExpress: Bool }
+        struct Place: Decodable { let id: StationID; let name: String; let x, y, supplyTonsPerDay: Int64; let canSetExpress, sellsOutside: Bool }
         struct Stock: Decodable, Equatable { let id: TrainID; let cars: Int }
         struct Service: Decodable { let id: LineID; let name: String; let isFreight, canSetFreight: Bool; let trainCount: Int; let trains: [Stock] }
 
@@ -34,6 +34,7 @@ final class ContractsFreightBridgeTests: XCTestCase {
         let contractLines: [NamedLine]
         let contractAirports: [NamedAirport]
         let freight: FreightState?
+        let outsideConnections: Bool
         let stations: [Place]
         let lines: [Service]
         let yardPrice, freightRevenueToday, exportRevenueToday: Money
@@ -159,6 +160,7 @@ final class ContractsFreightBridgeTests: XCTestCase {
                 XCTAssertEqual([place.x, place.y], [station.point.x, station.point.y])
                 XCTAssertEqual(place.supplyTonsPerDay, world.freightSupply(at: place.id))
                 XCTAssertEqual(place.canSetExpress, isDeeper, "nor where building materials are sent")
+                XCTAssertEqual(place.sellsOutside, world.sellsCargoOutside(at: place.id))
             }
             XCTAssertGreaterThan(try XCTUnwrap(told.stations.first).supplyTonsPerDay, 0, "the land is not told, so what it makes must be")
             XCTAssertEqual(told.lines.map(\.id), world.lines.map(\.id))
@@ -175,7 +177,16 @@ final class ContractsFreightBridgeTests: XCTestCase {
             XCTAssertEqual(told.freightRevenueToday, today.freightRevenue)
             XCTAssertEqual(told.exportRevenueToday, today.exportRevenue)
             XCTAssertEqual(told.yardPrice, Freight.facilityCost)
+            XCTAssertEqual(told.outsideConnections, world.outsideConnections)
+            XCTAssertEqual(told.outsideConnections, !isDeeper)
+            XCTAssertEqual(told.stations.map(\.sellsOutside), [false, !isDeeper], "the yard at the map's edge only")
         }
+        // Nobody outside buys from a company that is not managed.
+        var free = try fixture(Self.materials)
+        free.setEconomyMode(.free)
+        let told = try told(load(free))
+        XCTAssertTrue(told.outsideConnections)
+        XCTAssertEqual(told.stations.map(\.sellsOutside), [false, false])
     }
 
     /// A rural branch's subsidy is estimated from the last seven whole days.
@@ -352,6 +363,7 @@ final class ContractsFreightBridgeTests: XCTestCase {
             try assertRefused(handle, rgStatusInvalidTarget) { worldSetLineFreight($0, id, 0) }
             try assertRefused(handle, rgStatusInvalidTarget) { worldBuildFreightFacility($0, id) }
             try assertRefused(handle, rgStatusInvalidTarget) { worldRemoveFreightFacility($0, id) }
+            try assertRefused(handle, rgStatusInvalidTarget) { worldSetStationFreightProduct($0, id, 0) }
         }
         // The result's contract is done with.
         try assertRefused(handle, rgStatusInvalidTarget) { worldDeclineGovernmentContract($0, 1) }
@@ -363,6 +375,7 @@ final class ContractsFreightBridgeTests: XCTestCase {
         XCTAssertEqual(worldSetEconomyDepth(nil, 1), rgStatusInvalidTarget)
         XCTAssertEqual(worldBuildFreightFacility(nil, 1), rgStatusInvalidTarget)
         XCTAssertEqual(worldRemoveFreightFacility(nil, 1), rgStatusInvalidTarget)
+        XCTAssertEqual(worldSetStationFreightProduct(nil, 1, 0), rgStatusInvalidTarget)
     }
 
     /// Without the deeper economy, or without freight.
@@ -381,6 +394,9 @@ final class ContractsFreightBridgeTests: XCTestCase {
         XCTAssertEqual(worldSetLineFreight(handle, 1, 0), rgStatusOk, "it is a passenger line already")
         try assertRefused(handle, rgStatusNotEnabled) { worldBuildFreightFacility($0, 1) }
         try assertRefused(handle, rgStatusNotEnabled) { worldRemoveFreightFacility($0, 1) }
+        for product: Int32 in 0...1 { try assertRefused(handle, rgStatusNotEnabled) { worldSetStationFreightProduct($0, 1, product) } }
+        // Freight without building materials: goods are all a yard can send.
+        try assertRefused(load(fixture(Self.deeper)), rgStatusNotEnabled) { worldSetStationFreightProduct($0, 1, 1) }
     }
 
     // MARK: - Freight
@@ -548,6 +564,78 @@ final class ContractsFreightBridgeTests: XCTestCase {
         XCTAssertEqual(try told(handle).stations.map(\.canSetExpress), [true])
         XCTAssertEqual(worldSetStationFreightExpress(handle, 1, 1), rgStatusOk)
         XCTAssertEqual(worldSetLineFreight(handle, Int64(line.rawValue), 1), rgStatusOk)
+    }
+
+    // MARK: - What a yard sends, and a new game's options (decision 2534)
+
+    func testAYardSendsGoodsOrBuildingMaterials() throws {
+        let yard = StationID(rawValue: 1), handle = try load(fixture(Self.materials))
+        let stock = try XCTUnwrap(world(handle).freightFacility(at: yard)).stock
+        XCTAssertGreaterThan(stock, 0)
+        for (product, kind) in [(0, CargoKind.goods), (1, .materials)] as [(Int32, CargoKind)] {
+            try assertDone(handle, { worldSetStationFreightProduct($0, 1, product) }) { try $0.setFreightProduct(at: yard, to: kind) }
+            let told = try XCTUnwrap(told(handle).freight)
+            XCTAssertEqual(told.facilities.map(\.product), [kind, .materials], "the other yard's is its own")
+            XCTAssertEqual(told.facilities[0].stock, stock, "what waits is sent as the new kind")
+            // A second tap.
+            try assertRefused(handle, rgStatusOk) { worldSetStationFreightProduct($0, 1, product) }
+        }
+        for product in [2, -1, .max, .min] as [Int32] {
+            try assertRefused(handle, rgStatusInvalidTarget) { worldSetStationFreightProduct($0, 1, product) }
+        }
+    }
+
+    /// iOS asks GameCore neither for the kind a yard sends already, which
+    /// would end its express, nor for express where materials are sent, which
+    /// would turn it back to goods and lose part of what waits.
+    func testChoosingAProductAndExpressDoNotUndoEachOther() throws {
+        var world = try fixture(Self.deeper)
+        world.setBuildingMaterials(true)
+        let yard = StationID(rawValue: 1), handle = try load(world)
+        XCTAssertEqual(try told(handle).freight?.facilities[0].isExpress, true)
+        try assertRefused(handle, rgStatusOk) { worldSetStationFreightProduct($0, 1, 0) }
+        try assertDone(handle, { worldSetStationFreightProduct($0, 1, 1) }) { try $0.setFreightProduct(at: yard, to: .materials) }
+        let told = try told(handle)
+        XCTAssertEqual(told.freight?.facilities[0].isExpress, false)
+        XCTAssertEqual(told.stations.map(\.canSetExpress), [false, true])
+        try assertRefused(handle, rgStatusNotEnabled) { worldSetStationFreightExpress($0, 1, 1) }
+        try assertRefused(handle, rgStatusOk) { worldSetStationFreightExpress($0, 1, 0) }
+        try assertDone(handle, { worldSetStationFreightProduct($0, 1, 0) }) { try $0.setFreightProduct(at: yard, to: .goods) }
+        try assertDone(handle, { worldSetStationFreightExpress($0, 1, 1) }) { try $0.setFreightExpress(at: yard, to: true) }
+    }
+
+    /// The rules and the deeper economy chosen before a game begins, as
+    /// Android gives them to the world just made: iOS's `NewGameOptions.apply`.
+    func testANewGameBeginsByTheRulesChosen() throws {
+        let custom = WorldRuleModifiers(revenueMultiplierPermille: 1_250, misbuildRefundWindowSeconds: 3_600)
+        for (region, rules) in zip(NewWorldRegion.all, [.sandbox, .forgivingBuilder, custom, .standard, .sandbox] as [WorldRuleModifiers]) {
+            let handle = try XCTUnwrap(region.region.rawValue.withCString { worldCreateRegionNew($0, 1) })
+            defer { worldFree(handle) }
+            var expected = try world(handle)
+            let made = expected
+            var options = NewGameOptions()
+            options.worldRules = rules
+            options.economyDepth = true
+            options.apply(to: &expected)
+            XCTAssertEqual(set(rules, handle), rgStatusOk)
+            XCTAssertEqual(worldSetEconomyDepth(handle, 1), rgStatusOk)
+            let begun = try world(handle)
+            XCTAssertEqual(begun.ruleModifiers, rules, region.region.rawValue)
+            XCTAssertEqual(begun.ruleModifiers, expected.ruleModifiers)
+            XCTAssertNotNil(begun.economyDepthState)
+            XCTAssertEqual(begun.economyDepthState, expected.economyDepthState, region.region.rawValue)
+            // Nothing else of the new game is another than without them.
+            var plain = begun
+            plain.setRuleModifiers(.standard)
+            plain.setEconomyDepth(false)
+            XCTAssertEqual(plain, made)
+        }
+        // Free play has the rules, and no deeper economy.
+        let free = try XCTUnwrap(worldCreateTaiwanNew(0))
+        defer { worldFree(free) }
+        XCTAssertEqual(set(.sandbox, free), rgStatusOk)
+        try assertRefused(free, rgStatusNeedsManagement) { worldSetEconomyDepth($0, 1) }
+        XCTAssertEqual(try world(free).ruleModifiers, .sandbox)
     }
 
     // MARK: - Android

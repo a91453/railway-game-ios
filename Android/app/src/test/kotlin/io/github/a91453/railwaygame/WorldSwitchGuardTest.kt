@@ -240,9 +240,9 @@ class WorldSwitchGuardTest {
         val screen = StringsAndWiringTestSources.source("GameScreen.kt")
         assertTrue(screen.contains("onLoadSaveSlot = { slot -> requestWorldSwitch(PendingWorldSwitch.LoadSave(slot)) }"))
         assertTrue(screen.contains("onStartFreshDemo = { label -> requestWorldSwitch(PendingWorldSwitch.FreshDemo(label)) }"))
-        assertTrue(screen.contains("requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode))"))
+        assertTrue(screen.contains("requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode, newGameOptions.options))"))
         // Decision 1741: the five launch maps go through the same question.
-        assertTrue(screen.contains("PendingWorldSwitch.RegionNewGame(label, decision.regionId, managementMode, decision.claimedFreeMap)"))
+        assertTrue(screen.contains("PendingWorldSwitch.RegionNewGame(label, decision.regionId, managementMode, decision.claimedFreeMap, newGameOptions.options)"))
         // The session's four ways in are called from one place only, after the question.
         val ways = listOf("session.loadSaveSlot(", "session.startFreshDemo(", "session.startTaiwanNewGame(", "session.startRegionNewGame(")
         for (call in ways) {

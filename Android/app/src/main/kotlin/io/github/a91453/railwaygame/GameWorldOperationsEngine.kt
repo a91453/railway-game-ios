@@ -3220,6 +3220,54 @@ internal object GameWorldOperationsEngine {
         return GameErrorOutcome.Done(Unit)
     }
 
+    /**
+     * Takes trains [trainIds] off their lines, checking waiting passengers and
+     * stranded riders once at the end (`GameWorld.unassignTrains(_:)`, decision 2535).
+     * Empty [trainIds] is a no-op. All or nothing on refusal.
+     */
+    fun unassignTrains(
+        world: GameWorldEngine.GameWorld,
+        trainIds: List<TrainID>,
+        ops: GameWorldEngine.ExternalOps = GameWorldEngine.DefaultOps.INSTANCE,
+    ): GameErrorOutcome<Unit> {
+        if (trainIds.isEmpty()) return GameErrorOutcome.Done(Unit)
+        val lineIndexByTrain = HashMap<TrainID, Int>()
+        for (index in world.lines.indices) {
+            val line = world.lines[index]
+            for (train in line.trains) {
+                lineIndexByTrain[train] = index
+            }
+            for (pattern in line.patterns) {
+                for (train in pattern.trains) {
+                    lineIndexByTrain[train] = index
+                }
+            }
+        }
+        val affectedLines = HashMap<Int, HashSet<TrainID>>()
+        val seen = HashSet<TrainID>(trainIds.size)
+        for (id in trainIds) {
+            when (val idx = trainIndex(world, id)) {
+                is GameErrorOutcome.Done -> idx.value
+                is GameErrorOutcome.Refused -> return idx
+            }
+            val lineIndex = lineIndexByTrain[id]
+            if (lineIndex == null || !seen.add(id)) {
+                return GameErrorOutcome.Refused(GameError.TrainNotOnLine(id.rawValue))
+            }
+            affectedLines.getOrPut(lineIndex) { HashSet() }.add(id)
+        }
+        for (lineIndex in world.lines.indices) {
+            val removed = affectedLines[lineIndex] ?: continue
+            val line = world.lines[lineIndex]
+            line.trains = line.trains.filterNot { it in removed }
+            for (p in line.patterns) {
+                p.trains = p.trains.filterNot { it in removed }
+            }
+        }
+        ops.abandonUnservedPassengers(world)
+        return GameErrorOutcome.Done(Unit)
+    }
+
     /** Unassigns non-climbing trains from lines running on mountain track (`GameWorld.releaseTrainsThatCannotClimb()`). */
     fun releaseTrainsThatCannotClimb(
         world: GameWorldEngine.GameWorld,

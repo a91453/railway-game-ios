@@ -520,5 +520,9 @@ extension Map3DLandmarkRegistry {
         Map3DShilinResidence.registration,
         Map3DTaipeiMOCA.registration,
         Map3DExecutiveYuan.registration,
+        Map3DHKFormerFrenchMission.registration,
+        Map3DHKHelenaMay.registration,
+        Map3DHKKingYinLei.registration,
+        Map3DHKStMarysChurch.registration,
     ]
 }

@@ -56,6 +56,9 @@ object AdvisorText {
     /** "NT$ 87,488": iOS `Money.moneyText(in: .twd)`. */
     fun moneyText(cents: Long): String = "NT$ " + grouped(wholeDollars(cents))
 
+    /** "NT$120", inside a sentence: iOS `Money.wholeText(in: .twd)`. */
+    fun wholeText(cents: Long): String = "NT$" + grouped(wholeDollars(cents))
+
     /**
      * iOS `Money.decimalText`: `value` with its last `places` digits after a
      * point, thousands grouped, trailing zeros after the point dropped.

@@ -2081,7 +2081,8 @@ internal object ContractsFreightPresenter {
         )
     }
 
-    private fun cargoKindLabel(kind: ExpressCargoKind, language: AdvisorLanguage): String = when (kind) {
+    /** iOS's `CargoKind.title(in:)`. */
+    fun cargoKindLabel(kind: ExpressCargoKind, language: AdvisorLanguage): String = when (kind) {
         ExpressCargoKind.GOODS -> language.pick("Goods", "一般貨物", "一般貨物")
         ExpressCargoKind.MATERIALS -> language.pick("Building materials", "建材", "建材")
     }

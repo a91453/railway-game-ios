@@ -129,15 +129,18 @@ class WorldSwitchWritesTest {
             override fun hud(world: Long, trainId: Long): DriverHudFacts? = null
         }
 
-        /** Each world holds the same offer, contract, yards and lines, by the same numbers. */
+        /** Each world holds the same offer, contract, yards and lines, by the same numbers, and building materials. */
         private inner class Contracts : ContractsFreightCore {
             private fun did(on: Long, what: String) = ContractsFreightAnswer.DONE.also { writes += on to what }
-            override fun state(world: Long, worldEpoch: Long) = ContractsFreightState.parse(ContractsFreightBridgeTest.DEEPER.toByteArray(), worldEpoch)
+            override fun state(world: Long, worldEpoch: Long) = ContractsFreightState.parse(
+                ContractsFreightBridgeTest.DEEPER.replace("\"buildingMaterials\":false", "\"buildingMaterials\":true").toByteArray(), worldEpoch,
+            )
             override fun setRules(world: Long, rules: WorldRuleModifiers) = did(world, "money rules")
             override fun setEconomyDepth(world: Long, enabled: Boolean) = did(world, "deeper economy")
             override fun accept(world: Long, contractId: Long) = did(world, "contract taken on")
             override fun decline(world: Long, contractId: Long) = did(world, if (contractId == 3L) "contract turned down" else "contract given up")
             override fun setExpress(world: Long, stationId: Long, enabled: Boolean) = did(world, "express cargo")
+            override fun setProduct(world: Long, stationId: Long, product: ExpressCargoKind) = did(world, "yard's cargo")
             override fun buildYard(world: Long, stationId: Long) = did(world, "yard built")
             override fun removeYard(world: Long, stationId: Long) = did(world, "yard removed")
             override fun setLineFreight(world: Long, lineId: Long, isFreight: Boolean) = did(world, "line freight")
@@ -202,6 +205,7 @@ class WorldSwitchWritesTest {
         contracts("contract turned down") { declineRequest(3L) }
         contracts("contract given up") { declineRequest(2L) }
         contracts("express cargo") { expressRequest(1L, false) }
+        contracts("yard's cargo") { productRequest(1L, ExpressCargoKind.MATERIALS) }
         contracts("yard built") { buildYardRequest(9L) }
         contracts("yard removed") { removeYardRequest(1L) }
         contracts("line freight") { copy(lines = lines.map { it.copy(canSetFreight = true) }).lineFreightRequest(1L, false) }

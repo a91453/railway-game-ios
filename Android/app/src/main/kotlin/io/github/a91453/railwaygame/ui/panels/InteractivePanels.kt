@@ -204,6 +204,8 @@ internal val FREIGHT_YARD_FEEDBACK_KINDS = setOf(
     FeedbackKind.FREIGHT_YARD_REMOVED,
     FeedbackKind.FREIGHT_YARD_EXPRESS_ON,
     FeedbackKind.FREIGHT_YARD_EXPRESS_OFF,
+    FeedbackKind.FREIGHT_YARD_SENDS_GOODS,
+    FeedbackKind.FREIGHT_YARD_SENDS_MATERIALS,
     FeedbackKind.FREIGHT_YARD_INSUFFICIENT_FUNDS,
     FeedbackKind.WORLD_CHANGE_FAILED,
 )
@@ -330,6 +332,8 @@ private fun formatFeedbackMessage(feedback: InteractiveActionFeedback, locale: L
     FeedbackKind.FREIGHT_YARD_REMOVED,
     FeedbackKind.FREIGHT_YARD_EXPRESS_ON,
     FeedbackKind.FREIGHT_YARD_EXPRESS_OFF,
+    FeedbackKind.FREIGHT_YARD_SENDS_GOODS,
+    FeedbackKind.FREIGHT_YARD_SENDS_MATERIALS,
     FeedbackKind.LINE_FREIGHT_ON,
     FeedbackKind.LINE_FREIGHT_OFF,
     FeedbackKind.LINE_FREIGHT_HAS_TRAINS,
@@ -1401,6 +1405,8 @@ fun SettingsSavesPanelContent(
                     modifier = tileModifier,
                 )
             }
+            // Decision 2534: the next game's money rules and deeper economy, once the game provides LocalNewGameOptions.
+            NewGameOptionsLeaf(managementMode = newGameManaged)
             if (regionPicker == null) {
                 NewGameLauncherRow(
                     title = taiwanTitle,

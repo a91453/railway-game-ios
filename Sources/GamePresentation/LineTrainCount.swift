@@ -261,13 +261,15 @@ extension GameSession {
         let newestFirst = line.trains.reversed()
         let waiting = newestFirst.filter { world.train(id: $0)?.execution == nil }
         let running = newestFirst.filter { world.train(id: $0)?.execution != nil }
-        for train in (waiting + running).prefix(max(0, count)) {
-            try world.unassignTrain(train)
+        let removed = Array((waiting + running).prefix(max(0, count)))
+        try world.unassignTrains(removed)
+        let waitingSet = Set(waiting)
+        for train in removed {
             // One waiting goes back to the depot, so that it does not keep
             // the line's platform (the author's call, 2026-10-13); one on a
             // trip finishes it first, where it stops.
             // One never placed is already off the track.
-            if waiting.contains(train), world.train(id: train)?.position != nil { try world.unplaceTrain(train) }
+            if waitingSet.contains(train), world.train(id: train)?.position != nil { try world.unplaceTrain(train) }
         }
         try world.setLineTargetHeadways(id, to: targets, pattern: nil)
     }

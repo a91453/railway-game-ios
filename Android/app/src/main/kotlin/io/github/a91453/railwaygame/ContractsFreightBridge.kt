@@ -3,7 +3,8 @@ package io.github.a91453.railwaygame
 /*
  * Decision 2520: the world's rules, the government's contracts and freight
  * through `Sources/GameCoreC/ContractsFreightBridge.swift`. Decision 2527: the
- * deeper economy's switch and a station's freight yard, too.
+ * deeper economy's switch and a station's freight yard, too. Decision 2534:
+ * and what a yard sends, goods or building materials.
  *
  * Pure Kotlin, JVM-testable. GameCore decides everything: this reads its
  * snapshot into what [ContractsFreightPresenter] takes, asks it for one change
@@ -23,6 +24,8 @@ internal data class ContractsFreightStation(
     val supplyTonsPerDay: Long,
     /** Whether iOS would offer express here. */
     val canSetExpress: Boolean,
+    /** Whether the cargo let off at its yard is also sold outside (`GameWorld.sellsCargoOutside(at:)`). */
+    val sellsOutside: Boolean,
 )
 
 /** A line of a world with freight. */
@@ -54,6 +57,8 @@ internal data class ContractsFreightState(
     val airportNames: Map<Long, TrilingualLabel>,
     /** `null` while freight is off. */
     val freight: FreightEngine.State?,
+    /** Whether the stations by the map's edge are outside connections. */
+    val outsideConnections: Boolean,
     val stations: List<ContractsFreightStation>,
     val lines: List<ContractsFreightLine>,
     /** What a freight yard costs at this world's rules. */
@@ -94,6 +99,9 @@ internal data class ContractsFreightState(
     /** Whether [stationId]'s yard sends express; `null` without a yard. */
     fun isExpress(stationId: Long): Boolean? = freight?.facilities?.firstOrNull { it.station == stationId }?.isExpress
 
+    /** What [stationId]'s yard sends; `null` without a yard. */
+    fun product(stationId: Long): ExpressCargoKind? = freight?.facilities?.firstOrNull { it.station == stationId }?.product
+
     fun line(lineId: Long): ContractsFreightLine? = lines.firstOrNull { it.id == lineId }
 
     // region What the player can press: `null` where there is nothing to press
@@ -128,6 +136,12 @@ internal data class ContractsFreightState(
         if (stations.none { it.id == stationId && it.canSetExpress }) return null
         val shown = isExpress(stationId) ?: return null
         return ContractsFreightRequest.SetExpress(worldEpoch, stationId, shown, enabled)
+    }
+
+    /** `null` without a yard or building materials, and for what it sends already, as on iOS. */
+    fun productRequest(stationId: Long, product: ExpressCargoKind): ContractsFreightRequest? {
+        val shown = product(stationId)?.takeIf { it != product && freight?.buildingMaterials == true } ?: return null
+        return ContractsFreightRequest.SetProduct(worldEpoch, stationId, shown, product)
     }
 
     /** `null` without freight, and where there is a yard. */
@@ -182,10 +196,12 @@ internal data class ContractsFreightState(
                     airport.long("id") to TrilingualLabel(english, airport.text("name"), JAPANESE_AIRPORTS[english] ?: english)
                 },
                 freight = world.optional("freight")?.let { FreightEngine.State.fromJson(it) },
+                outsideConnections = world.bool("outsideConnections"),
                 stations = world.list("stations") { member ->
                     MultiRegionJsonObject(member).let {
                         ContractsFreightStation(
                             it.long("id"), it.text("name"), CatalogPlanPoint(it.long("x"), it.long("y")), it.long("supplyTonsPerDay"), it.bool("canSetExpress"),
+                            it.bool("sellsOutside"),
                         )
                     }
                 },
@@ -287,6 +303,13 @@ internal sealed interface ContractsFreightRequest {
 
     data class SetExpress(override val worldEpoch: Long, val stationId: Long, val shown: Boolean, val enabled: Boolean) : ContractsFreightRequest
 
+    data class SetProduct(
+        override val worldEpoch: Long,
+        val stationId: Long,
+        val shown: ExpressCargoKind,
+        val product: ExpressCargoKind,
+    ) : ContractsFreightRequest
+
     /** [shownPrice]: what the button said it costs, so that no more is paid than was read. */
     data class BuildYard(override val worldEpoch: Long, val stationId: Long, val shownPrice: Money) : ContractsFreightRequest
 
@@ -313,7 +336,7 @@ internal enum class ContractsFreightAnswer(val status: Int) {
     NEEDS_MANAGEMENT(GameCoreNative.STATUS_NEEDS_MANAGEMENT),
     CONTRACTS_FULL(GameCoreNative.STATUS_CONTRACTS_FULL),
 
-    /** The game has no deeper economy, or no freight. */
+    /** The game has no deeper economy, freight or building materials. */
     NOT_ENABLED(GameCoreNative.STATUS_NOT_ENABLED),
     TRAIN_ON_LINE(GameCoreNative.STATUS_TRAIN_ON_LINE),
     FAILED(GameCoreNative.STATUS_FAILED),
@@ -337,6 +360,8 @@ internal interface ContractsFreightCore {
     fun decline(world: Long, contractId: Long): ContractsFreightAnswer
 
     fun setExpress(world: Long, stationId: Long, enabled: Boolean): ContractsFreightAnswer
+
+    fun setProduct(world: Long, stationId: Long, product: ExpressCargoKind): ContractsFreightAnswer
 
     fun buildYard(world: Long, stationId: Long): ContractsFreightAnswer
 
@@ -375,6 +400,17 @@ internal object ContractsFreightBridge : ContractsFreightCore {
     override fun setExpress(world: Long, stationId: Long, enabled: Boolean): ContractsFreightAnswer =
         ContractsFreightAnswer.of(GameCoreNative.setStationFreightExpress(world, stationId, enabled))
 
+    override fun setProduct(world: Long, stationId: Long, product: ExpressCargoKind): ContractsFreightAnswer = ContractsFreightAnswer.of(
+        GameCoreNative.setStationFreightProduct(
+            world,
+            stationId,
+            when (product) {
+                ExpressCargoKind.GOODS -> GameCoreNative.FREIGHT_GOODS
+                ExpressCargoKind.MATERIALS -> GameCoreNative.FREIGHT_MATERIALS
+            },
+        ),
+    )
+
     override fun buildYard(world: Long, stationId: Long): ContractsFreightAnswer =
         ContractsFreightAnswer.of(GameCoreNative.buildFreightFacility(world, stationId))
 
@@ -394,7 +430,9 @@ internal class ContractsFreightDesk(private val core: ContractsFreightCore = Con
      * of another world than the open one ([worldEpoch]), whose contract, line
      * or station of that number is not the one shown, or when what it showed
      * has changed since: a second tap must not give up the contract the first
-     * one took, halve a yard's stock again, nor pay for a second yard.
+     * one took, halve a yard's stock again, nor pay for a second yard; and
+     * express pressed just after building materials were chosen must not turn
+     * the yard back to goods.
      */
     fun apply(world: Long, worldEpoch: Long, request: ContractsFreightRequest): ContractsFreightAnswer? {
         if (request.worldEpoch != worldEpoch) return null
@@ -411,7 +449,9 @@ internal class ContractsFreightDesk(private val core: ContractsFreightCore = Con
                 if (stands) core.decline(world, request.contractId) else null
             }
             is ContractsFreightRequest.SetExpress ->
-                if (now.isExpress(request.stationId) == request.shown) core.setExpress(world, request.stationId, request.enabled) else null
+                if (now.expressRequest(request.stationId, request.enabled) == request) core.setExpress(world, request.stationId, request.enabled) else null
+            is ContractsFreightRequest.SetProduct ->
+                if (now.productRequest(request.stationId, request.product) == request) core.setProduct(world, request.stationId, request.product) else null
             is ContractsFreightRequest.BuildYard ->
                 if (now.buildYardRequest(request.stationId) == request) core.buildYard(world, request.stationId) else null
             is ContractsFreightRequest.RemoveYard ->

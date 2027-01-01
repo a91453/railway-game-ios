@@ -2908,9 +2908,11 @@ extension RealLineLaying {
         /// The world without the trains on its track, and the first of them.
         @inline(never) func clearOfTrains() -> (ground: RealLineGround, held: TrainID?) {
             var clear = world.pricingCopy()
+            let placed = world.trains.filter { $0.position != nil }
+            let assigned = Set(clear.lines.flatMap(\.assignedTrains))
+            try? clear.unassignTrains(placed.compactMap { assigned.contains($0.id) ? $0.id : nil })
             var held: TrainID?
-            for train in world.trains where train.position != nil {
-                if world.assignedLine(of: train.id) != nil { try? clear.unassignTrain(train.id) }
+            for train in placed {
                 if clear.train(id: train.id)?.execution != nil { try? clear.stopTrainService(train.id) }
                 if (try? clear.unplaceTrain(train.id)) != nil, held == nil { held = train.id }
             }
@@ -7295,13 +7297,17 @@ extension RealLineLaying {
                     world.network.nodes.first { $0.position == pos }?.id
                 })
                 let joinEdges = Set(world.network.edges.filter { joinNodes.contains($0.from) || joinNodes.contains($0.to) }.map(\.id))
+                var toUnassign: [TrainID] = []
                 for train in world.trains where train.execution == nil && train.reservation.isEmpty {
                     guard case .onEdge(let traversal, _)? = train.position, joinEdges.contains(traversal.edge) else { continue }
                     let assigned = world.lines.first { $0.assignedTrains.contains(train.id) }
                     let pattern = assigned?.patterns.firstIndex { $0.trains.contains(train.id) }
-                    if assigned != nil { try world.unassignTrain(train.id) }
-                    try world.unplaceTrain(train.id)
+                    if assigned != nil { toUnassign.append(train.id) }
                     lifted.append((train.id, train.position!, assigned?.id, pattern))
+                }
+                try world.unassignTrains(toUnassign)
+                for item in lifted {
+                    try world.unplaceTrain(item.id)
                 }
             }
         }

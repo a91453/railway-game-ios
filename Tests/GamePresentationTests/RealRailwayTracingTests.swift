@@ -410,9 +410,14 @@ final class RealRailwayTracingTests: XCTestCase {
             }
         }
         // The real line's stretches along the built track, the way from
-        // the first station to the second.
+        // the first station to the second: its edges in the order they were
+        // laid (decision 2537). Sorted by their distance from the first, the
+        // points of Kaohsiung's circular line went to and fro across the
+        // circle at every metre.
         let frame = try XCTUnwrap(RealWorldFrame(world: built))
-        let path = WorldPath(samples.map(\.point).sorted { ($0 - WorldVector(from)).length < ($1 - WorldVector(from)).length })
+        let path = WorldPath(samples.map(\.point))
+        let laid = built.network.edges.reduce(0) { $0 + Double($1.length) }
+        XCTAssertEqual(path.length, laid, accuracy: laid / 100, "\(first)–\(second): along the track, end to end")
         let stretches = try XCTUnwrap(railways.structures).stretches(along: path, frame: frame, system: system)
             .filter { $0.range.upperBound - $0.range.lowerBound >= TrackRise.shortestCarried }
         func end(_ point: PlanPoint, toward other: PlanPoint) -> MetroEnd {

@@ -1,5 +1,7 @@
 package io.github.a91453.railwaygame
 
+import java.util.Locale
+
 /*
  * Decision 2527: what the player can change on the cards of decision 2490 (the
  * money rules, the deeper economy, a station's freight yard, a line's freight)
@@ -7,38 +9,41 @@ package io.github.a91453.railwaygame
  * of its station panel and the freight switch of its line panel.
  *
  * Pure Kotlin. Every control carries the press it makes, or none where there is
- * nothing to press. Every word is iOS's; `ContractsFreightControlsTest` holds
+ * nothing to press. Decision 2534: what a yard sends, and the same rules chosen
+ * for a new game ([NewGameOptions]). Every word is iOS's; `ContractsFreightControlsTest` holds
  * them to its sources and its Japanese table.
  */
 
 // region The money rules and the deeper economy
 
-/** One choice of a rule, with the press that makes it; none for the one there is. */
-internal data class WorldRuleOption(val text: String, val selected: Boolean, val request: ContractsFreightRequest?)
+/** One choice of a rule, with the rules it makes; none for the one there is. */
+internal data class WorldRuleOption(val text: String, val selected: Boolean, val rules: WorldRuleModifiers?)
 
 /** One rule the player sets, under "Custom". */
 internal sealed interface WorldRuleControl {
     val label: String
 
-    data class Switch(override val label: String, val isOn: Boolean, val request: ContractsFreightRequest?) : WorldRuleControl
+    data class Switch(override val label: String, val isOn: Boolean, val rules: WorldRuleModifiers?) : WorldRuleControl
 
     data class Choices(override val label: String, val options: List<WorldRuleOption>) : WorldRuleControl
 }
 
-/** iOS's `WorldRulesSection`. [picksCustom]: the player opened "Custom", which keeps the rules there are, to change from. */
-internal data class WorldRulesEditor(val state: ContractsFreightState, val picksCustom: Boolean) {
-    private val rules: WorldRuleModifiers get() = state.rules
-
+/**
+ * iOS's `WorldRulesSection`, over the open game's [rules] or a new game's.
+ * [picksCustom]: the player opened "Custom", which keeps the rules there are, to
+ * change from. [rulesAreFixed]: a scenario's, which nothing changes.
+ */
+internal data class WorldRulesEditor(val rules: WorldRuleModifiers, val picksCustom: Boolean, val rulesAreFixed: Boolean = false) {
     val preset: WorldRulePreset get() = if (picksCustom) WorldRulePreset.CUSTOM else WorldRulePreset.of(rules)
 
-    /** The press that gives the world [preset]'s rules; none for "Custom", and where it has them. */
-    fun choose(preset: WorldRulePreset): ContractsFreightRequest? = preset.modifiers?.let(::changeTo)
+    /** [preset]'s rules; none for "Custom", and where they are the rules there are. */
+    fun choose(preset: WorldRulePreset): WorldRuleModifiers? = preset.modifiers?.let(::changeTo)
 
-    private fun changeTo(rules: WorldRuleModifiers): ContractsFreightRequest? = if (rules == this.rules) null else state.rulesRequest(rules)
+    private fun changeTo(rules: WorldRuleModifiers): WorldRuleModifiers? = rules.takeIf { it != this.rules && !rulesAreFixed }
 
     /** The rules one by one, for "Custom" only. */
     fun controls(language: AdvisorLanguage): List<WorldRuleControl> {
-        if (preset != WorldRulePreset.CUSTOM || state.rulesAreFixed) return emptyList()
+        if (preset != WorldRulePreset.CUSTOM || rulesAreFixed) return emptyList()
         fun shares(label: String, steps: List<Long>, current: Long, isCost: Boolean, with: (Long) -> WorldRuleModifiers) = WorldRuleControl.Choices(
             label,
             WorldRuleSteps.offering(steps, current).map { WorldRuleOption(WorldRuleSteps.shareText(it, isCost, language), it == current, changeTo(with(it))) },
@@ -115,12 +120,20 @@ internal data class ContractsFreightQuestion(val title: String, val note: String
 
 // region A station's yard and a line's freight
 
+/** One of the cargoes a yard can send, with the press that chooses it; none for the one it sends. */
+internal data class FreightProductOption(val text: String, val selected: Boolean, val request: ContractsFreightRequest?)
+
 /** The freight part of a station's page. */
 internal data class StationFreightControl(
     val heading: String,
     /** What its yard holds and is made, and the rent of what nobody uses; `null` without a yard. */
     val yard: FreightExpressYardRowModel?,
     val rentLabel: String,
+    /** What an outside connection's yard sells, and how much more today; `null` at any other station. */
+    val sellsOutside: String?,
+    val productTitle: String,
+    /** What it can send, in a game with building materials; empty in any other, and without a yard. */
+    val products: List<FreightProductOption>,
     val buildTitle: String,
     val build: ContractsFreightRequest?,
     val priceCents: Long,
@@ -139,12 +152,14 @@ internal data class StationFreightControl(
             if (state.freight == null) return null
             val card = ContractsFreightPresenter.present(state.input(), language).freight
             val price = AdvisorText.moneyText(state.yardPrice.amount)
-            val radius = FreightEngine.CATCHMENT_RADIUS / WorldCoordinate.UNITS_PER_METRE
             val express = state.isExpress(stationId)?.let { state.expressRequest(stationId, !it) }
             return StationFreightControl(
                 heading = card.sectionTitle,
                 yard = card.yards.firstOrNull { it.stationId == stationId },
                 rentLabel = card.storageRentLabel,
+                sellsOutside = sellsOutside(state, stationId, language),
+                productTitle = language.pick("Sends", "出貨", "発送"),
+                products = products(state, stationId, language),
                 buildTitle = language.pick("Build Freight Yard $price", "蓋貨運場 $price", "貨物ヤードを建設 $price"),
                 build = state.buildYardRequest(stationId),
                 priceCents = state.yardPrice.amount,
@@ -154,11 +169,60 @@ internal data class StationFreightControl(
                 expressHelp = card.expressHelpText,
                 removeTitle = language.pick("Remove Freight Yard", "拆除貨運場", "貨物ヤードを撤去"),
                 remove = state.removeYardRequest(stationId),
-                help = language.pick(
-                    "A freight yard takes the cargo the industrial land within $radius m makes, and holds it until a train of a freight line loads it. Trains let their cargo off at the next yard and are paid by the ton and the kilometre.",
-                    "貨運場收下周圍 $radius 公尺內工業區產出的貨物，存放到貨運路線的列車來裝。列車在下一個貨運場卸貨，依噸數與公里數計運費。",
-                    "貨物ヤードは$radius m以内の工業用地が生む貨物を受け取り、貨物路線の列車が積むまで保管します。列車は次のヤードで貨物を降ろし、トン数と距離に応じて運賃を受け取ります。",
-                ),
+                help = yardHelp(state, language),
+            )
+        }
+
+        /** iOS's `freightExportText(at:in:)`. */
+        private fun sellsOutside(state: ContractsFreightState, stationId: Long, language: AdvisorLanguage): String? {
+            val freight = state.freight ?: return null
+            if (state.stations.none { it.id == stationId && it.sellsOutside }) return null
+            val price = AdvisorText.wholeText(FreightEngine.EXPORT_PRICE_PER_TON.amount)
+            val limit = FreightEngine.EXPORT_TONS_PER_DAY
+            val left = limit - freight.exportedToday
+            val sells = language.pick(
+                "Cargo that trains bring here is sold outside: $price a ton on top of its fare. Cargo from another outside connection is not bought.",
+                "火車運到這站的貨會賣到外地：運費之外，每噸再收 $price。從別的外地連絡站運來的不收。",
+                "列車がこの駅に運んだ貨物は域外に販売されます：運賃とは別に1 tあたり$price。ほかの外部接続駅から運んだ貨物は買い取られません。",
+            )
+            val today = if (left > 0L) {
+                language.pick(
+                    "The outside buys $left t more today ($limit t a day from the whole company).",
+                    "外地今天還收 $left 噸（全公司每天 $limit 噸）。",
+                    "域外は今日あと$left t買い取ります（会社全体で1日$limit t）。",
+                )
+            } else {
+                language.pick(
+                    "The outside has bought its $limit t for today; more earns only its fare until midnight.",
+                    "外地今天的 $limit 噸收滿了；午夜前再運來的只算運費。",
+                    "域外は今日の$limit tを買い終えました。深夜0時までは運賃のみになります。",
+                )
+            }
+            return sells + "\n" + today
+        }
+
+        private fun products(state: ContractsFreightState, stationId: Long, language: AdvisorLanguage): List<FreightProductOption> {
+            val sent = state.product(stationId)
+            if (sent == null || state.freight?.buildingMaterials != true) return emptyList()
+            return ExpressCargoKind.entries.map {
+                FreightProductOption(ContractsFreightPresenter.cargoKindLabel(it, language), it == sent, state.productRequest(stationId, it))
+            }
+        }
+
+        /** iOS's `freightYardHelp(in:)`. */
+        private fun yardHelp(state: ContractsFreightState, language: AdvisorLanguage): String {
+            val radius = FreightEngine.CATCHMENT_RADIUS / WorldCoordinate.UNITS_PER_METRE
+            val help = language.pick(
+                "A freight yard takes the cargo the industrial land within $radius m makes, and holds it until a train of a freight line loads it. Trains let their cargo off at the next yard and are paid by the ton and the kilometre.",
+                "貨運場收下周圍 $radius 公尺內工業區產出的貨物，存放到貨運路線的列車來裝。列車在下一個貨運場卸貨，依噸數與公里數計運費。",
+                "貨物ヤードは$radius m以内の工業用地が生む貨物を受け取り、貨物路線の列車が積むまで保管します。列車は次のヤードで貨物を降ろし、トン数と距離に応じて運賃を受け取ります。",
+            )
+            if (!state.outsideConnections || state.mode != EconomyMode.MANAGEMENT) return help
+            val limit = FreightEngine.EXPORT_TONS_PER_DAY
+            return help + " " + language.pick(
+                "Cargo let off at the yard of an outside connection is also sold outside, up to $limit t a day.",
+                "在外地連絡站的貨運場卸下的貨還會賣到外地，每天最多 $limit 噸。",
+                "外部接続駅の貨物ヤードで降ろした貨物は域外にも販売されます（1日最大$limit t）。",
             )
         }
     }
@@ -238,6 +302,10 @@ internal data class ContractsFreightFeedback(val kind: FeedbackKind, val tone: F
             is ContractsFreightRequest.Accept -> FeedbackKind.CONTRACT_ACCEPTED
             is ContractsFreightRequest.Decline -> if (request.shownInHand) FeedbackKind.CONTRACT_GIVEN_UP else FeedbackKind.CONTRACT_TURNED_DOWN
             is ContractsFreightRequest.SetExpress -> if (request.enabled) FeedbackKind.FREIGHT_YARD_EXPRESS_ON else FeedbackKind.FREIGHT_YARD_EXPRESS_OFF
+            is ContractsFreightRequest.SetProduct -> when (request.product) {
+                ExpressCargoKind.GOODS -> FeedbackKind.FREIGHT_YARD_SENDS_GOODS
+                ExpressCargoKind.MATERIALS -> FeedbackKind.FREIGHT_YARD_SENDS_MATERIALS
+            }
             is ContractsFreightRequest.BuildYard -> FeedbackKind.FREIGHT_YARD_BUILT
             is ContractsFreightRequest.RemoveYard -> FeedbackKind.FREIGHT_YARD_REMOVED
             is ContractsFreightRequest.SetLineFreight -> if (request.isFreight) FeedbackKind.LINE_FREIGHT_ON else FeedbackKind.LINE_FREIGHT_OFF
@@ -281,6 +349,8 @@ internal data class ContractsFreightFeedback(val kind: FeedbackKind, val tone: F
                 FeedbackKind.FREIGHT_YARD_REMOVED -> language.pick("$name's freight yard is gone.", "$name 的貨運場已拆除。", "${name}の貨物ヤードを撤去しました。")
                 FeedbackKind.FREIGHT_YARD_EXPRESS_ON -> language.pick("$name's yard sends express cargo.", "$name 的貨運場改送快遞。", "${name}の貨物ヤードは宅配貨物を送ります。")
                 FeedbackKind.FREIGHT_YARD_EXPRESS_OFF -> language.pick("$name's yard sends ordinary goods again.", "$name 的貨運場改回一般貨物。", "${name}の貨物ヤードは普通の貨物に戻りました。")
+                FeedbackKind.FREIGHT_YARD_SENDS_GOODS -> sendsText(name, ExpressCargoKind.GOODS, language)
+                FeedbackKind.FREIGHT_YARD_SENDS_MATERIALS -> sendsText(name, ExpressCargoKind.MATERIALS, language)
                 FeedbackKind.LINE_FREIGHT_ON -> language.pick("$name now carries freight.", "$name 改為貨運路線。", "${name}は貨物路線になりました。")
                 FeedbackKind.LINE_FREIGHT_OFF -> language.pick("$name carries passengers again.", "$name 改回客運路線。", "${name}は旅客路線に戻りました。")
                 FeedbackKind.LINE_FREIGHT_HAS_TRAINS -> language.pick(
@@ -290,6 +360,15 @@ internal data class ContractsFreightFeedback(val kind: FeedbackKind, val tone: F
                 )
                 else -> null
             }
+        }
+
+        private fun sendsText(station: String, kind: ExpressCargoKind, language: AdvisorLanguage): String {
+            val cargo = ContractsFreightPresenter.cargoKindLabel(kind, language)
+            return language.pick(
+                "$station's yard sends ${cargo.lowercase(Locale.ROOT)}.",
+                "$station 的貨運場改出$cargo。",
+                "${station}のヤードは${cargo}を出荷します。",
+            )
         }
     }
 }
