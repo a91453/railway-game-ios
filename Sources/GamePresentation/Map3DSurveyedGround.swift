@@ -123,6 +123,10 @@ enum Map3DSurveyedGrounds {
         Map3DHKLoPanTemple.ground,
         Map3DKeelungTower.ground,
         Map3DSongshanCiyouTemple.ground,
+        Map3DHKFormerFrenchMission.ground,
+        Map3DHKHelenaMay.ground,
+        Map3DHKKingYinLei.ground,
+        Map3DHKStMarysChurch.ground,
     ]
 }
 

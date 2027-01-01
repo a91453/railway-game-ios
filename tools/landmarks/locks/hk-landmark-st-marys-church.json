@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-st-marys-church: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-st-marys-church" : {
+      "hash" : "aea7e27536a8cd89",
+      "triangles" : 5480
+    },
+    "hk-landmark-st-marys-church-far" : {
+      "hash" : "514e46794bd938a9",
+      "triangles" : 2400
+    }
+  }
+}

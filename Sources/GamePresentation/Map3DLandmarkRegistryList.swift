@@ -515,5 +515,9 @@ extension Map3DLandmarkRegistry {
         Map3DTaipeiGuestHouse.registration,
         Map3DSongshanCiyouTemple.registration,
         Map3DDalongdongBaoanTemple.registration,
+        Map3DHKFormerFrenchMission.registration,
+        Map3DHKHelenaMay.registration,
+        Map3DHKKingYinLei.registration,
+        Map3DHKStMarysChurch.registration,
     ]
 }

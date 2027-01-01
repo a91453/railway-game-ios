@@ -563,6 +563,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // Decision 2528: the Lo Pan Temple on surveyed ground too, a level
         // terrace on a hillside (`Map3DDecision2528LandmarksTests`).
         "hk-landmark-lo-pan-temple",
+        // Decision 2533: the Former French Mission Building, whose terrace
+        // stands in the slope of Battery Path, and The Helena May, King Yin
+        // Lei and St Mary's Church on surveyed ground, which this measure does
+        // not set. As the map draws it the ground is over none of their floors,
+        // the real lines laid or not (`Map3DDecision2533LandmarksTests`).
+        "hk-landmark-former-french-mission", "hk-landmark-helena-may", "hk-landmark-king-yin-lei", "hk-landmark-st-marys-church",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
