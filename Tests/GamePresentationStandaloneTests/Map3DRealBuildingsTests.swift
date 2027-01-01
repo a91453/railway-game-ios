@@ -349,7 +349,7 @@ final class Map3DRealBuildingsTests: XCTestCase {
             let own = Map3DFarDetail.rank(size: floor * Map3DFarDetail.heightSeen)
             let whole = Map3DFarDetail.rank(size: height * Map3DFarDetail.heightSeen)
             XCTAssertLessThan(own, Map3DFarDetail.level(distance: 3_000), name)
-            XCTAssertGreaterThan(whole, Map3DFarDetail.level(distance: 5_500), name)
+            XCTAssertGreaterThan(whole, Map3DFarDetail.level(distance: 5_200), name)
             for level in 0...own {
                 XCTAssertEqual(drawn(at: level).count / 3, band + rest, "\(name), level \(level)")
                 XCTAssertEqual(drawn(at: level).map(\.y).min() ?? .nan, 0, accuracy: 0.001, "\(name), level \(level)")

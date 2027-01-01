@@ -255,7 +255,16 @@ internal object Map3DFarGroundEngine {
     const val FROM: Float = 2_000f
 
     /** Metres of the smallest thing drawn for each metre the camera is past [FROM]. */
-    const val SLOPE: Float = 0.0032f
+    const val SLOPE: Float = 0.0034f
+
+    /** And metres of it just past [FROM]. */
+    const val AT_FROM: Float = 0.35f
+
+    /** The largest thing left out at all, metres (`Map3DFarDetail.most`). */
+    const val MOST: Float = 32f
+
+    /** The first level drawn past [FROM] (`Map3DFarDetail.first`, decision 2526). */
+    const val FIRST: Int = 2
 
     /** How near a level's end the last frame's level is kept, either way. */
     const val MARGIN: Float = 1.03f
@@ -269,19 +278,22 @@ internal object Map3DFarGroundEngine {
 
     /** The level a camera at [distance] draws. */
     fun level(distance: Float): Int {
-        val size = SwiftMath.max(0f, distance - FROM) * SLOPE
-        if (!(size > 1f)) return 0
+        if (!(distance > FROM)) return 0
+        val size = SwiftMath.min(MOST, AT_FROM + (distance - FROM) * SLOPE)
         val found = SIZES.indexOfFirst { it * 1.000_01f >= size }
-        return if (found < 0) RANKS - 1 else found
+        return maxOf(FIRST, if (found < 0) RANKS - 1 else found)
     }
 
-    /** The level at [distance] when the last frame drew [was]: the same within [MARGIN] of where it would change. */
+    /**
+     * The level at [distance] when the last frame drew [was]: the same within [MARGIN] of where it would change;
+     * but up to [FROM] always 0, and past it never under [FIRST].
+     */
     fun level(distance: Float, was: Int): Int =
-        minOf(maxOf(was, level(distance / MARGIN)), level(distance * MARGIN))
+        if (!(distance > FROM)) 0 else maxOf(FIRST, minOf(maxOf(was, level(distance / MARGIN)), level(distance * MARGIN)))
 
     /** The level from which a chunk's ground is drawn simple: the first a camera coming nearer leaves before it can lean. */
     val GROUND_SWAP_LEVEL: Int = (1 until RANKS).firstOrNull {
-        (FROM + SIZES[it - 1] / SLOPE) / MARGIN >= Map3DFollowEngine.Camera.LEAN_GONE_FROM
+        (FROM + (SIZES[it - 1] - AT_FROM) / SLOPE) / MARGIN >= Map3DFollowEngine.Camera.LEAN_GONE_FROM
     } ?: (RANKS - 1)
 
     /**
