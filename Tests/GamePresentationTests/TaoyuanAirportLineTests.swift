@@ -14,21 +14,207 @@ import XCTest
 final class TaoyuanAirportLineTests: XCTestCase {
     static let id = "tymc:A"
 
-    func testTheLineIsBoughtWithItsTwoRealDepots() throws {
-        let session = try RealLineAcquisitionTests.game(round: Self.id, side: 1 << 22, heights: true)
+    // MARK: - Shared read-only bought session, Taiwan opening data, parallel pre-build, and teardown (decision 2547)
+
+    private struct BoughtTaoyuan {
+        let line: RealBranchLine
+        let offer: RealLineOffer
+        let acquired: Bool
+        let message: String?
+        let session: GameSession
+    }
+
+    private struct TaiwanOpeningData: Sendable {
+        let population: PopulationGrid?
+        let places: PlaceGrid?
+        let water: WaterGrid?
+        let heights: HeightGrid?
+        let coverage: CoverageGrid?
+        let railways: RealRailways
+    }
+
+    private struct PreparedOpening: Sendable {
+        let world: GameWorld
+        let data: TaiwanOpeningData
+    }
+
+    private static var testsRun = 0
+    private static var cachedRailways: RealRailways?
+    private static var cachedHeights: HeightGrid?
+    private static var realisticBought: BoughtTaoyuan?
+    private static var startedTaoyuanOpening = false
+    private static let openingPool = TestBuildPool<String, PreparedOpening>()
+
+    override func setUp() async throws {
+        Self.testsRun += 1
+        // Pre-build the Taoyuan opening world on a worker thread only when
+        // running multiple tests in this class (never on a cold single-test run).
+        if Self.testsRun == 2, !Self.startedTaoyuanOpening {
+            Self.startedTaoyuanOpening = true
+            let anchor = try Self.cityAnchor("Taoyuan")
+            let baseHeights = try Self.heights()
+            let railways = try Self.railways()
+            Self.openingPool.start("Taoyuan", ahead: true) { isCancelled in
+                try Self.prepareOpening(anchor: anchor, baseHeights: baseHeights, railways: railways, isCancelled: isCancelled)
+            }
+        }
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            openingPool.end()
+            startedTaoyuanOpening = false
+            realisticBought = nil
+            cachedHeights = nil
+            cachedRailways = nil
+            testsRun = 0
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    private static func railways() throws -> RealRailways {
+        if let cachedRailways { return cachedRailways }
+        let loaded = try BundledRealData.railways()
+        cachedRailways = loaded
+        return loaded
+    }
+
+    private static func heights() throws -> HeightGrid {
+        if let cachedHeights { return cachedHeights }
+        let loaded = try HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat"))
+        cachedHeights = loaded
+        return loaded
+    }
+
+    /// Equivalent to `RealLineAcquisitionTests.game(round: Self.id, side: 1 << 22, heights: true, rules:)`
+    /// reusing the class's cached railways and `taiwan_heights.dat`.
+    private static func taoyuanGame(rules: NewGameRules) throws -> GameSession {
+        let railways = try railways()
+        let runs = try XCTUnwrap(railways.metroRuns[Self.id], Self.id)
+        let stations = try runs.stops.map { try BundledRealData.station($0, in: "tymc") }
+        let latitude = stations.map(\.coordinate.latitude).reduce(0, +) / Double(stations.count)
+        let longitude = stations.map(\.coordinate.longitude).reduce(0, +) / Double(stations.count)
+        let anchor = try XCTUnwrap(GeoAnchor(latitude: Int64((latitude * 10_000_000).rounded()), longitude: Int64((longitude * 10_000_000).rounded())))
+        var world = GameWorld.newGame(anchor: anchor, bounds: try WorldBounds(width: 1 << 22, height: 1 << 22), balance: Money(100_000_000_000), rules: rules)
+        try world.mapGround()
+        let session = GameSession(world: world, language: .traditionalChinese)
+        session.railways = railways
+        session.heights = try heights()
+        return session.kept()
+    }
+
+    /// Realistic-rules Taoyuan Airport MRT purchase shared read-only across the
+    /// four tests that inspect it without mutating `session` afterwards.
+    private static func boughtRealistic() throws -> BoughtTaoyuan {
+        if let realisticBought { return realisticBought }
+        let session = try taoyuanGame(rules: .realistic)
         let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }, "on sale")
-        XCTAssertEqual(line.cars, 4)
         let offer = session.realLineOffer(for: line)
+        let acquired = session.acquireRealLine(offer)
+        let message = session.message?.text
+        let kept = session.kept()
+        let result = BoughtTaoyuan(line: line, offer: offer, acquired: acquired, message: message, session: kept)
+        realisticBought = result
+        return result
+    }
+
+    /// Loads only the six Taiwan grids that ``opening(_:)`` passes into
+    /// ``GameLauncher/newWorld(at:options:data:demo:)`` and `GameSession`,
+    /// decoding the independent files in parallel and reusing cached heights
+    /// and railways instead of loading all overseas map packs and bus libraries.
+    nonisolated private static func loadTaiwanOpeningData(baseHeights: HeightGrid, railways: RealRailways) -> TaiwanOpeningData {
+        final class Box: @unchecked Sendable {
+            var population: PopulationGrid?
+            var places: PlaceGrid?
+            var water: WaterGrid?
+            var coverage: CoverageGrid?
+            var streetLevels: StreetLevelGrid?
+        }
+        let box = Box(), group = DispatchGroup()
+        func run(_ work: @escaping @Sendable () -> Void) {
+            group.enter()
+            let thread = Thread {
+                work()
+                group.leave()
+            }
+            thread.stackSize = 8 << 20
+            thread.start()
+        }
+        run {
+            box.population = try? PopulationGrid(data: RealWorldDataLoadTests.file("taiwan_population", "json"))
+        }
+        run {
+            var places = try? PlaceGrid(data: RealWorldDataLoadTests.file("taiwan_places", "json"))
+            places?.noBuild = try? RealNoBuildLand(data: RealWorldDataLoadTests.file("taiwan_no_build", "json"))
+            places?.noBuild?.registryHouses = try? RegistryHouses(data: RealWorldDataLoadTests.file("taiwan_registry_houses", "dat"))
+            box.places = places
+        }
+        run {
+            box.water = try? WaterGrid(data: RealWorldDataLoadTests.file("taiwan_water", "json"))
+        }
+        run {
+            var coverage = try? CoverageGrid(data: RealWorldDataLoadTests.file("taiwan_coverage", "dat"))
+            coverage?.landPrice = try? LandPriceGrid(data: RealWorldDataLoadTests.file("taiwan_land_price", "dat"))
+            box.coverage = coverage
+            box.streetLevels = (try? RealWorldDataLoadTests.file("taiwan_road_levels", "dat")).flatMap { try? StreetLevelGrid(data: $0) }
+        }
+        group.wait()
+        var heights = baseHeights
+        heights.streetLevels = box.streetLevels
+        return TaiwanOpeningData(
+            population: box.population,
+            places: box.places,
+            water: box.water,
+            heights: heights,
+            coverage: box.coverage,
+            railways: railways
+        )
+    }
+
+    private static func cityAnchor(_ name: String) throws -> GeoAnchor {
+        let city = try XCTUnwrap(AcquisitionReportTests.cities.first { $0.name == name })
+        return try XCTUnwrap(GeoAnchor(latitudeDegrees: city.latitude, longitudeDegrees: city.longitude))
+    }
+
+    nonisolated private static func prepareOpening(
+        anchor: GeoAnchor, baseHeights: HeightGrid, railways: RealRailways, isCancelled: () -> Bool
+    ) throws -> PreparedOpening {
+        if isCancelled() { throw CancellationError() }
+        let data = loadTaiwanOpeningData(baseHeights: baseHeights, railways: railways)
+        if isCancelled() { throw CancellationError() }
+        let world = GameLauncher.newWorld(at: anchor, options: NewGameOptions(), data: GameLauncher.NewWorldData(
+            population: data.population, places: data.places, water: data.water, coverage: data.coverage, heights: data.heights
+        ))
+        return PreparedOpening(world: world, data: data)
+    }
+
+    private static func session(from prepared: PreparedOpening) -> GameSession {
+        let session = GameSession(world: prepared.world, language: .english)
+        session.population = prepared.data.population
+        session.places = prepared.data.places
+        session.water = prepared.data.water
+        session.heights = prepared.data.heights
+        session.coverage = prepared.data.coverage
+        session.railways = prepared.data.railways
+        return session.kept()
+    }
+
+    func testTheLineIsBoughtWithItsTwoRealDepots() throws {
+        let result = try Self.boughtRealistic()
+        let line = result.line
+        XCTAssertEqual(line.cars, 4)
+        let offer = result.offer
         let acquisition = try XCTUnwrap(offer.acquisition, offer.problem ?? "")
         let depots = [acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? [])
         XCTAssertEqual(depots.map(\.name), ["蘆竹機廠", "青埔機廠"])
         XCTAssertEqual(depots.map(\.platforms.count), [RealLineDepotSite.luzhu.sidings, RealLineDepotSite.qingpu.sidings])
-        let runs = try XCTUnwrap(session.railways?.metroRuns[Self.id])
+        let runs = try XCTUnwrap(result.session.railways?.metroRuns[Self.id])
         XCTAssertEqual(acquisition.trains.count, runs.overnight.values.reduce(0, +))
         XCTAssertEqual(acquisition.trainType, .b)
-        XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
+        XCTAssertTrue(result.acquired, result.message ?? "")
 
-        let world = session.world
+        let world = result.session.world
         let bought = try XCTUnwrap(world.lines.first)
         let stations = world.stations.filter(\.isDepot)
         XCTAssertEqual(Set(stations.map(\.name)), ["蘆竹機廠", "青埔機廠"])
@@ -47,10 +233,9 @@ final class TaoyuanAirportLineTests: XCTestCase {
     /// next station its way and none of the other stations between the
     /// ends laid otherwise than before.
     func testExpressesPassAndOvertakeAtChangGung() throws {
-        let session = try RealLineAcquisitionTests.game(round: Self.id, side: 1 << 22, heights: true)
-        let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }, "on sale")
-        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
-        let world = session.world
+        let result = try Self.boughtRealistic()
+        XCTAssertTrue(result.acquired, result.message ?? "")
+        let world = result.session.world
         let bought = try XCTUnwrap(world.lines.first)
         func named(_ stop: Int) -> String { world.station(id: bought.stops[stop])?.name ?? "?" }
         let expresses = bought.runs.filter { !$0.passes.isEmpty }
@@ -90,9 +275,10 @@ final class TaoyuanAirportLineTests: XCTestCase {
     /// four expresses a day from Huanbei were never sent and the train
     /// that brought one there stood at its platform for good.
     func testARunLeavingBetweenTheEndsHasANamedFirstLeg() throws {
-        let session = try RealLineAcquisitionTests.game(round: Self.id, side: 1 << 22, heights: true, rules: .simple)
+        let session = try Self.taoyuanGame(rules: .simple)
         let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }, "on sale")
         XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
+        _ = session.kept()
         let world = session.world
         let bought = try XCTUnwrap(world.lines.first)
         func named(_ stop: Int) -> String { world.station(id: bought.stops[stop])?.name ?? "?" }
@@ -197,11 +383,10 @@ final class TaoyuanAirportLineTests: XCTestCase {
     /// for its first run out had no way back onto its own track and met the
     /// first train in from Taishan head on at 06:04.
     func testATrainTurnedBackReachesItsOwnTrack() throws {
-        let session = try RealLineAcquisitionTests.game(round: Self.id, side: 1 << 22, heights: true)
-        let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }, "on sale")
-        XCTAssertTrue(line.keepsRight)
-        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
-        let world = session.world
+        let result = try Self.boughtRealistic()
+        XCTAssertTrue(result.line.keepsRight)
+        XCTAssertTrue(result.acquired, result.message ?? "")
+        let world = result.session.world
         let bought = try XCTUnwrap(world.lines.first)
         let length = try XCTUnwrap(world.trains.first).length
         let last = bought.stops.count - 1
@@ -237,10 +422,9 @@ final class TaoyuanAirportLineTests: XCTestCase {
     /// track. Laid with only the turn-back crossovers (decision 647), no
     /// way led there.
     func testATrainInFromTerminal2ReachesTerminal1sOtherPlatform() throws {
-        let session = try RealLineAcquisitionTests.game(round: Self.id, side: 1 << 22, heights: true)
-        let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }, "on sale")
-        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
-        let world = session.world
+        let result = try Self.boughtRealistic()
+        XCTAssertTrue(result.acquired, result.message ?? "")
+        let world = result.session.world
         let bought = try XCTUnwrap(world.lines.first)
         let length = try XCTUnwrap(world.trains.first).length
         let names = bought.stops.map { world.station(id: $0)?.name }
@@ -268,52 +452,49 @@ final class TaoyuanAirportLineTests: XCTestCase {
 
     /// The real Taoyuan opening, its water read in: the line is offered.
     func testItIsOfferedOnTheTaoyuanOpening() throws {
-        let session = try Self.opening("Taoyuan")
+        let session: GameSession
+        if Self.startedTaoyuanOpening {
+            session = Self.session(from: try Self.openingPool.take("Taoyuan"))
+        } else {
+            session = try Self.opening("Taoyuan")
+        }
         let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }, "on sale")
-        let laid = session.realLineLaying.offer(for: line, raising: .viaducts)
-        if let problem = laid.offer.problem, let acquisition = laid.laid, ProcessInfo.processInfo.environment["TYMC_DIAG"] != nil {
-            for depot in [acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? []) {
-                print("TYMC_DIAG depot \(depot.name) pieces \(depot.platforms.map(\.piece))")
-            }
-            var probe = session.world.pricingCopy()
-            let before = probe.network.edges.count
-            do { _ = try session.buildStepByStep(acquisition, in: &probe, recording: false) } catch {
-                var built = probe.network.edges.count - before
-                for (index, piece) in acquisition.pieces.enumerated() {
-                    if built < piece.curves.count {
-                        let a = piece.nodes[built], b = piece.nodes[min(built + 1, piece.nodes.count - 1)]
-                        print("TYMC_DIAG \(problem) \(error): piece \(index) of \(acquisition.pieces.count), edge \(built) of \(piece.curves.count), from \(a) to \(b), distances \(piece.distances[built])")
-                        if case .trackConflict(let other) = error {
-                            let mine = session.world.network.edge(other) == nil
-                            let ends = probe.network.edge(other).flatMap { e in [e.from, e.to].compactMap { probe.network.node($0)?.position } }
-                            print("TYMC_DIAG conflicting edge \(other): new with the line \(mine), ends \(ends ?? []), edges before \(before)")
+        let offer = session.realLineOffer(for: line)
+        if offer.problem != nil, ProcessInfo.processInfo.environment["TYMC_DIAG"] != nil {
+            let laid = session.realLineLaying.offer(for: line, raising: .viaducts)
+            if let problem = laid.offer.problem, let acquisition = laid.laid {
+                for depot in [acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? []) {
+                    print("TYMC_DIAG depot \(depot.name) pieces \(depot.platforms.map(\.piece))")
+                }
+                var probe = session.world.pricingCopy()
+                let before = probe.network.edges.count
+                do { _ = try session.buildStepByStep(acquisition, in: &probe, recording: false) } catch {
+                    var built = probe.network.edges.count - before
+                    for (index, piece) in acquisition.pieces.enumerated() {
+                        if built < piece.curves.count {
+                            let a = piece.nodes[built], b = piece.nodes[min(built + 1, piece.nodes.count - 1)]
+                            print("TYMC_DIAG \(problem) \(error): piece \(index) of \(acquisition.pieces.count), edge \(built) of \(piece.curves.count), from \(a) to \(b), distances \(piece.distances[built])")
+                            if case .trackConflict(let other) = error {
+                                let mine = session.world.network.edge(other) == nil
+                                let ends = probe.network.edge(other).flatMap { e in [e.from, e.to].compactMap { probe.network.node($0)?.position } }
+                                print("TYMC_DIAG conflicting edge \(other): new with the line \(mine), ends \(ends ?? []), edges before \(before)")
+                            }
+                            break
                         }
-                        break
+                        built -= piece.curves.count
                     }
-                    built -= piece.curves.count
                 }
             }
         }
-        XCTAssertNil(session.realLineOffer(for: line).problem)
+        XCTAssertNil(offer.problem)
     }
 
     /// A new game on the real opening `name`, with the land, water and
     /// heights it reads, as ``WenhuLineTests`` opens Taipei.
     static func opening(_ name: String) throws -> GameSession {
-        let data = RealWorldData.load(pack: HongKongRailwaysTests.pack, file: RealWorldDataLoadTests.file)
-        let city = try XCTUnwrap(AcquisitionReportTests.cities.first { $0.name == name })
-        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: city.latitude, longitudeDegrees: city.longitude))
-        let world = GameLauncher.newWorld(at: anchor, options: NewGameOptions(), data: GameLauncher.NewWorldData(
-            population: data.population, places: data.places, water: data.water, coverage: data.coverage, heights: data.heights
-        ))
-        let session = GameSession(world: world, language: .english)
-        session.population = data.population
-        session.places = data.places
-        session.water = data.water
-        session.heights = data.heights
-        session.coverage = data.coverage
-        session.railways = data.railways
-        return session
+        let anchor = try cityAnchor(name)
+        let prepared = try prepareOpening(anchor: anchor, baseHeights: try heights(), railways: try railways(), isCancelled: { false })
+        return session(from: prepared)
     }
 
     /// Where each train of a deadlock stands and what it is doing, the
