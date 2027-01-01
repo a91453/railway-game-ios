@@ -7,9 +7,58 @@ import XCTest
 /// those the land does not reach greyed out with how far they are.
 @MainActor
 final class RealLineListingTests: XCTestCase {
-    private func game(at latitude: Double, _ longitude: Double) throws -> GameSession {
-        let data = RealWorldData.load(pack: HongKongRailwaysTests.pack, file: RealWorldDataLoadTests.file)
-        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: latitude, longitudeDegrees: longitude))
+    // MARK: - Shared immutable data, parallel bundle offers, and teardown (decision 2538)
+
+    private enum City: Hashable, Sendable {
+        case kaohsiung
+        case taipei
+
+        var coordinates: (latitude: Double, longitude: Double) {
+            switch self {
+            case .kaohsiung: (22.6273, 120.3014)
+            case .taipei: (25.047882, 121.517219)
+            }
+        }
+    }
+
+    private struct OfferKey: Hashable, Sendable {
+        let city: City
+        let bundleID: String
+    }
+
+    private static var cachedData: RealWorldData?
+    private static var blankSessions: [City: GameSession] = [:]
+    private static var checkedSessions: [City: GameSession] = [:]
+    private static var singleLineProblems: [City: [String: String?]] = [:]
+    private static let offers = TestBuildPool<OfferKey, String?>()
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            offers.end()
+            singleLineProblems = [:]
+            checkedSessions = [:]
+            blankSessions = [:]
+            cachedData = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    private static func realWorldData() -> RealWorldData {
+        if let cachedData { return cachedData }
+        let loaded = RealWorldData.load(pack: HongKongRailwaysTests.pack, file: RealWorldDataLoadTests.file)
+        cachedData = loaded
+        return loaded
+    }
+
+    private func game(for city: City) throws -> GameSession {
+        if let blank = Self.blankSessions[city] {
+            XCTAssertNotNil(blank.world.mapExpansion, "bought tile by tile")
+            return blank.copy().kept()
+        }
+        let coords = city.coordinates
+        let data = Self.realWorldData()
+        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: coords.latitude, longitudeDegrees: coords.longitude))
         let world = GameLauncher.newWorld(at: anchor, options: NewGameOptions(), data: GameLauncher.NewWorldData(
             population: data.population, places: data.places, water: data.water, coverage: data.coverage, heights: data.heights
         ))
@@ -21,11 +70,29 @@ final class RealLineListingTests: XCTestCase {
         session.heights = data.heights
         session.coverage = data.coverage
         session.railways = data.railways
-        return session
+        _ = session.realRailwayTraces
+        _ = session.buyableRealLines
+        let kept = session.kept()
+        Self.blankSessions[city] = kept
+        return kept.copy().kept()
+    }
+
+    private func checkedSession(for city: City) async throws -> GameSession {
+        if let existing = Self.checkedSessions[city] {
+            existing.refreshRealLineAvailability()
+            await existing.realLineAvailabilityChecked()
+            return existing
+        }
+        let session = try game(for: city)
+        session.refreshRealLineAvailability()
+        await session.realLineAvailabilityChecked()
+        let kept = session.kept()
+        Self.checkedSessions[city] = kept
+        return kept
     }
 
     func testKaohsiungListsItsRedLineFirstAndBuyable() async throws {
-        let session = try game(at: 22.6273, 120.3014)
+        let session = try game(for: .kaohsiung)
         let listings = session.realLineListings
         XCTAssertGreaterThan(listings.count, 3)
         XCTAssertEqual(listings.map(\.metres), listings.map(\.metres).sorted(), "nearest first")
@@ -35,6 +102,7 @@ final class RealLineListingTests: XCTestCase {
         XCTAssertTrue(listings.contains { $0.line.system == "tra_sched" })
         session.refreshRealLineAvailability()
         await session.realLineAvailabilityChecked()
+        Self.checkedSessions[.kaohsiung] = session.kept()
         let after = session.realLineListings
         XCTAssertNil(after.first?.note, "buyable from the land owned")
         let far = try XCTUnwrap(after.last)
@@ -44,7 +112,7 @@ final class RealLineListingTests: XCTestCase {
     }
 
     func testTaipeiGreysOutTheLinesItsLandDoesNotReach() async throws {
-        let session = try game(at: 25.047882, 121.517219)
+        let session = try await checkedSession(for: .taipei)
         let sorted = session.realLineListings
         XCTAssertEqual(sorted.map(\.metres), sorted.map(\.metres).sorted())
         session.refreshRealLineAvailability()
@@ -55,7 +123,13 @@ final class RealLineListingTests: XCTestCase {
         // The same answer as the purchase card's.
         XCTAssertEqual(session.realLineOffer(for: jiji.line).problem, GameSession.landProblem(in: .traditionalChinese))
         for listing in listings.filter(\.isBuyable).prefix(1) {
-            XCTAssertNotEqual(session.realLineOffer(for: listing.line).problem, GameSession.landProblem(in: .traditionalChinese), listing.line.id)
+            let problem: String?
+            if let cached = Self.singleLineProblems[.taipei]?[listing.line.id] {
+                problem = cached
+            } else {
+                problem = session.realLineOffer(for: listing.line).problem
+            }
+            XCTAssertNotEqual(problem, GameSession.landProblem(in: .traditionalChinese), listing.line.id)
         }
         XCTAssertLessThan(try XCTUnwrap(listings.firstIndex { $0.isBuyable } ?? 0), try XCTUnwrap(listings.firstIndex { !$0.isBuyable }),
                           "the buyable ones come first here")
@@ -65,7 +139,7 @@ final class RealLineListingTests: XCTestCase {
     /// at once, not only when the panel is opened again; with it closed,
     /// nothing is worked out.
     func testTheListShowingIsCheckedAgainWhenTheLandGrows() async throws {
-        let session = try game(at: 22.6273, 120.3014)
+        let session = try game(for: .kaohsiung)
         session.showRealLineList(true)
         await session.realLineAvailabilityChecked()
         let checked = try XCTUnwrap(session.realLineAvailabilityKey)
@@ -95,6 +169,7 @@ final class RealLineListingTests: XCTestCase {
         session.showRealLineList(true)
         XCTAssertNotEqual(session.realLineAvailabilityKey, closed)
         await session.realLineAvailabilityChecked()
+        _ = session.kept()
     }
 
     /// Review L14-4: the list's land check stops before the tiles the track
@@ -103,18 +178,61 @@ final class RealLineListingTests: XCTestCase {
     /// a line the list offers for its land. Every buyable line in the list
     /// round Kaohsiung and Taipei, bought in full.
     func testNoLineTheListOffersIsRefusedForItsLand() async throws {
-        for (latitude, longitude) in [(22.6273, 120.3014), (25.047882, 121.517219)] {
-            let session = try game(at: latitude, longitude)
-            session.refreshRealLineAvailability()
-            await session.realLineAvailabilityChecked()
+        let cities: [City] = [.kaohsiung, .taipei]
+        var sessions: [(city: City, session: GameSession)] = []
+        for city in cities {
+            if let existing = Self.checkedSessions[city] {
+                existing.refreshRealLineAvailability()
+                sessions.append((city, existing))
+            } else {
+                let session = try game(for: city)
+                session.refreshRealLineAvailability()
+                sessions.append((city, session))
+            }
+        }
+        for entry in sessions {
+            await entry.session.realLineAvailabilityChecked()
+            Self.checkedSessions[entry.city] = entry.session.kept()
+        }
+
+        var cityBuyables: [(city: City, laying: RealLineLaying, buyable: [RealLineListing])] = []
+        var work: [(key: OfferKey, laying: RealLineLaying, bundle: RealLineBundle, weight: Int)] = []
+        for (city, session) in sessions {
             let buyable = session.realLineListings.filter(\.isBuyable)
             XCTAssertFalse(buyable.isEmpty)
-            // Decision 862: lines that share a station are one row, bought
-            // from the land that reaches any of them.
+            let laying = session.realLineLaying
+            cityBuyables.append((city, laying, buyable))
             for listing in buyable {
-                XCTAssertNotEqual(
-                    session.realLineBundleOffer(for: listing.bundle).problem, GameSession.landProblem(in: .traditionalChinese), listing.bundle.id
-                )
+                let bundle = listing.bundle
+                let stopWeight = bundle.lines.reduce(0) { $0 + $1.stops.count }
+                let thsrBoost = bundle.lines.contains { $0.id == RealBranchLine.taiwanHighSpeedRail } ? 1_000 : 0
+                let traBoost = bundle.lines.contains { $0.id.hasPrefix("tra:") } ? 200 : 0
+                let weight = thsrBoost + traBoost + bundle.lines.count * 20 + stopWeight
+                work.append((OfferKey(city: city, bundleID: bundle.id), laying, bundle, weight))
+            }
+        }
+
+        // Longest-processing-time first so heavy national lines run alongside shorter urban bundles.
+        for item in work.sorted(by: { ($0.weight, $0.key.bundleID) > ($1.weight, $1.key.bundleID) }) {
+            let laying = item.laying
+            let bundle = item.bundle
+            Self.offers.start(item.key) { isCancelled in
+                if isCancelled() { throw CancellationError() }
+                return laying.offer(for: bundle).problem
+            }
+        }
+
+        let landProblem = GameSession.landProblem(in: .traditionalChinese)
+        // Decision 862: lines that share a station are one row, bought
+        // from the land that reaches any of them.
+        for entry in cityBuyables {
+            for listing in entry.buyable {
+                let key = OfferKey(city: entry.city, bundleID: listing.bundle.id)
+                let problem = try Self.offers.take(key)
+                if listing.bundle.lines.count == 1 {
+                    Self.singleLineProblems[entry.city, default: [:]][listing.line.id] = problem
+                }
+                XCTAssertNotEqual(problem, landProblem, listing.bundle.id)
             }
         }
     }
