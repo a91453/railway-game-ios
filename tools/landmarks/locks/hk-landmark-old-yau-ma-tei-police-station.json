@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-old-yau-ma-tei-police-station: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-old-yau-ma-tei-police-station" : {
+      "hash" : "a6614f5cd7d9b845",
+      "triangles" : 5970
+    },
+    "hk-landmark-old-yau-ma-tei-police-station-far" : {
+      "hash" : "b34d3796b50917f1",
+      "triangles" : 2606
+    }
+  }
+}

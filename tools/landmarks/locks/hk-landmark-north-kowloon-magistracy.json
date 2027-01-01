@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-north-kowloon-magistracy: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-north-kowloon-magistracy" : {
+      "hash" : "e22c1e86ae0ca575",
+      "triangles" : 5960
+    },
+    "hk-landmark-north-kowloon-magistracy-far" : {
+      "hash" : "5e11944b645c29ce",
+      "triangles" : 2616
+    }
+  }
+}

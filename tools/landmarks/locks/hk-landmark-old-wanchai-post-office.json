@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-old-wanchai-post-office: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-old-wanchai-post-office" : {
+      "hash" : "eb2d23712e685dd1",
+      "triangles" : 4360
+    },
+    "hk-landmark-old-wanchai-post-office-far" : {
+      "hash" : "77f7bf62b21c454e",
+      "triangles" : 1836
+    }
+  }
+}

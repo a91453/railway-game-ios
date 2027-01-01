@@ -569,6 +569,17 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // not set. As the map draws it the ground is over none of their floors,
         // the real lines laid or not (`Map3DDecision2533LandmarksTests`).
         "hk-landmark-former-french-mission", "hk-landmark-helena-may", "hk-landmark-king-yin-lei", "hk-landmark-st-marys-church",
+        // Decision 2545: the Old Wan Chai Post Office and Haw Par Mansion, on
+        // ground levelled as surveyed, which this measure does not set; the
+        // Former North Kowloon Magistracy, cut into its hillside by its
+        // `terraces`, which this measure does not read; and the Museum of
+        // History (`sink` 2 m) and the Old Yau Ma Tei Police Station (`sink`
+        // 0.77 m), whose ground falls 1.4 m and 0.16 m across them, this
+        // measure taking the ground at the middle for their floor. As the map
+        // draws them the ground is over none of their floors
+        // (`Map3DDecision2545LandmarksTests`).
+        "hk-landmark-old-wanchai-post-office", "hk-landmark-haw-par-mansion", "hk-landmark-museum-of-history",
+        "hk-landmark-north-kowloon-magistracy", "hk-landmark-old-yau-ma-tei-police-station",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

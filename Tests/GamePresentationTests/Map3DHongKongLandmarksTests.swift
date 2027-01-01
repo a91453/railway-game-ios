@@ -71,11 +71,11 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
         var central = builder()
         let names = central.addHongKongLandmarks(frame: frame)
         let built = Set(names.compactMap(Map3DHongKongLandmark.init(rawValue:)))
-        // Decision 925 / 895 / 1816 / 2220 / 2231 / 2253 / 2390 / 2404 / 2414 / 2420 / 2492 / 2497 / 2519 / 2533: the
+        // Decision 925 / 895 / 1816 / 2220 / 2231 / 2253 / 2390 / 2404 / 2414 / 2420 / 2492 / 2497 / 2519 / 2533 / 2545: the
         // Observation Wheel, Court of Final Appeal, Peninsula Hotel, Space Museum, Tsim
         // Sha Tsui Clock Tower, Cultural Centre, Two IFC, The Center, Bank
         // of China Tower, Central Plaza, Kom Tong Hall, the Flagstaff House, Western Market, City Hall, the Kowloon Mosque, the Museum of Medical Sciences, the
-        // French Mission and The Helena May (registered) stand within the Central /
+        // French Mission, The Helena May and the Old Wan Chai Post Office (registered) stand within the Central /
         // Victoria Harbour scene too.
         let registered = names.compactMap(Map3DLandmarkRegistry.registration)
         XCTAssertEqual(Set(registered.map(\.id)),
@@ -84,7 +84,7 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
                         "hk-landmark-two-ifc", "hk-landmark-the-center", "hk-landmark-bank-of-china-tower",
                         "hk-landmark-central-plaza", "hk-landmark-kom-tong-hall", "hk-landmark-flagstaff-house", "hk-landmark-western-market",
                         "hk-landmark-hong-kong-city-hall", "hk-landmark-kowloon-mosque", "hk-landmark-medical-museum",
-                        "hk-landmark-former-french-mission", "hk-landmark-helena-may"],
+                        "hk-landmark-former-french-mission", "hk-landmark-helena-may", "hk-landmark-old-wanchai-post-office"],
                        "\(names)")
         XCTAssertEqual(built.count + registered.count, names.count, "\(names)")
         XCTAssertTrue(built.isSuperset(of: [.cheungKongCenter, .hsbcMainBuilding, .conventionCentre]), "\(built)")

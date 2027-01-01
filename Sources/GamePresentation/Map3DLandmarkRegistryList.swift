@@ -519,5 +519,10 @@ extension Map3DLandmarkRegistry {
         Map3DHKHelenaMay.registration,
         Map3DHKKingYinLei.registration,
         Map3DHKStMarysChurch.registration,
+        Map3DHKOldWanChaiPostOffice.registration,
+        Map3DHKHawParMansion.registration,
+        Map3DHKMuseumOfHistory.registration,
+        Map3DHKNorthKowloonMagistracy.registration,
+        Map3DHKOldYauMaTeiPoliceStation.registration,
     ]
 }
