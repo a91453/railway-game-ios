@@ -142,21 +142,41 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         private var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         private var total = 0
 
-        /// The next model's vertices.
+        /// The next model's vertices: how many bytes they are, then the
+        /// bytes eight at a time (and any left over one at a time).
+        ///
+        /// Decision 2544: plain steps through the bytes, with no nested
+        /// function and no range to walk. Optimized it is as fast either
+        /// way; unoptimized (the tests' build) those two were most of the
+        /// time it took to write a pack.
         mutating func add(_ vertices: [Map3DVertex]) {
-            var hash = self.hash
-            func mix(_ word: UInt64) {
-                hash ^= word
-                hash = (hash << 23 | hash >> 41) &* 0x0000_0100_0000_01b3
-            }
             vertices.withUnsafeBytes { bytes in
-                mix(UInt64(bytes.count))
-                let words = bytes.count / 8
-                for word in 0 ..< words { mix(bytes.loadUnaligned(fromByteOffset: word * 8, as: UInt64.self)) }
-                for index in words * 8 ..< bytes.count { mix(UInt64(bytes[index])) }
+                var hash = Self.mixed(self.hash, UInt64(bytes.count))
+                if let base = bytes.baseAddress {
+                    let words = bytes.count & ~7, prime = Self.prime
+                    var at = 0
+                    while at < words {
+                        // ``mixed(_:_:)``, written out: a call a word is
+                        // what made it slow.
+                        hash ^= base.loadUnaligned(fromByteOffset: at, as: UInt64.self)
+                        hash = (hash &<< 23 | hash &>> 41) &* prime
+                        at &+= 8
+                    }
+                    while at < bytes.count {
+                        hash = Self.mixed(hash, UInt64(bytes[at]))
+                        at &+= 1
+                    }
+                }
+                self.hash = hash
             }
-            self.hash = hash
             total += vertices.count * MemoryLayout<Map3DPackedVertex>.stride
+        }
+
+        private static let prime: UInt64 = 0x0000_0100_0000_01b3
+
+        private static func mixed(_ hash: UInt64, _ word: UInt64) -> UInt64 {
+            let hash = hash ^ word
+            return (hash &<< 23 | hash &>> 41) &* prime
         }
 
         /// The name of the file of the models added so far.
@@ -175,23 +195,33 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
     struct PackedPieces {
         /// The most vertices packed at once: 128 KB.
         static let most = 4_096
-        /// Used again for every piece.
-        private var piece: [Map3DPackedVertex] = []
-
-        init() { piece.reserveCapacity(Self.most) }
+        /// Used again for every piece: always ``most`` long, each piece
+        /// written over the last (decision 2544: appending a vertex at a
+        /// time took twice as long in the tests' unoptimized build).
+        private var piece = [Map3DPackedVertex](repeating: Map3DPackedVertex(Map3DVertex(.zero, normal: .up, color: 0)), count: most)
 
         /// Gives `vertices`' packed bytes to `write`, in order; how many
         /// there were. The bytes are only there while `write` runs.
         mutating func write(_ vertices: [Map3DVertex], to write: (UnsafeRawBufferPointer) throws -> Void) rethrows -> Int {
-            var first = 0
-            while first < vertices.count {
-                let end = min(first + Self.most, vertices.count)
-                piece.removeAll(keepingCapacity: true)
-                for index in first ..< end { piece.append(Map3DPackedVertex(vertices[index])) }
-                try piece.withUnsafeBytes(write)
-                first = end
+            let stride = MemoryLayout<Map3DPackedVertex>.stride
+            try piece.withUnsafeMutableBufferPointer { piece in
+                try vertices.withUnsafeBufferPointer { vertices in
+                    // No vertices, nothing to write.
+                    guard let to = piece.baseAddress, let from = vertices.baseAddress else { return }
+                    var first = 0
+                    while first < vertices.count {
+                        let count = min(Self.most, vertices.count - first)
+                        var index = 0
+                        while index < count {
+                            to[index] = Map3DPackedVertex(from[first &+ index])
+                            index &+= 1
+                        }
+                        try write(UnsafeRawBufferPointer(start: to, count: count * stride))
+                        first += count
+                    }
+                }
             }
-            return vertices.count * MemoryLayout<Map3DPackedVertex>.stride
+            return vertices.count * stride
         }
     }
 
