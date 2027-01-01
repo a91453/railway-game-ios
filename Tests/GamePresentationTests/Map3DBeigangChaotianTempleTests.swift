@@ -42,10 +42,12 @@ final class Map3DBeigangChaotianTempleTests: XCTestCase {
         landmark: Map3DLugangFolkArtsMuseum.registration, latitude: 24.054172005, longitude: 120.436194740, near: 5_600, far: 2_194,
         west: -43.71, east: 43.81, south: -41.52, north: 41.51, reach: 0, top: 18.20, floor: 0.25, slope: (0, 0),
         paving: [Map3DPalette.plaza, Map3DPalette.park], street: 8, gone: 6, glass: [Map3DPalette.signBracket])
+    // The second not drawn is Taipei Post Office's old outline over the street,
+    // which its own model stands for (decision 2524).
     private static let northGate = Model(
         landmark: Map3DTaipeiNorthGate.registration, latitude: 25.0477291, longitude: 121.5112235, near: 5_106, far: 2_194,
         west: -9.70, east: 9.70, south: -8.36, north: 8.36, reach: 0, top: 13.80, floor: 0.25, slope: (0, 0),
-        paving: [Map3DPalette.portal], street: 10, gone: 1, glass: [])
+        paving: [Map3DPalette.portal], street: 10, gone: 2, glass: [])
     private static let southGate = Model(
         landmark: Map3DTainanSouthGate.registration, latitude: 22.986739, longitude: 120.20348, near: 5_586, far: 2_114,
         west: -59.5, east: 31.0, south: -46.5, north: 32.0, reach: 0, top: 14.79, floor: 1.78, slope: (0.0064, -0.0072),

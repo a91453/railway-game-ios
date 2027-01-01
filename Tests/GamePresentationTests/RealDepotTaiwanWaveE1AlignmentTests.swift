@@ -178,12 +178,170 @@ final class RealDepotTaiwanWaveE1AlignmentTests: XCTestCase {
         )
     }
 
+    // MARK: - Shared real-depot purchases & parallel offer pool (decision 2529)
+
+    private struct Purchase: Hashable, Sendable {
+        let lines: [String]
+        let onRealTracks: Bool
+    }
+
+    private enum Offer: Sendable {
+        case one(RealLineOffer)
+        case bundle(RealLineBundleOffer)
+    }
+
+    private struct Pending {
+        let session: GameSession
+        let site: RealLineDepotSite
+        let grades: [String: Double]
+    }
+
+    private struct Prepared {
+        let bought: RealDepotOSMAlignmentTests.Bought
+        let problem: String?
+        let ok: Bool
+        let message: String
+    }
+
+    private static let classDepots = ["klrt", "shisizhang", "thsrWuri", "thsrYanchao", "yilanDepot", "yilanSuaoxin"]
+    private static let offers = TestBuildPool<Purchase, Offer>()
+    private static var pending: [Purchase: Pending] = [:]
+    private static var shared: [Purchase: (prepared: Prepared, waiting: Set<String>)] = [:]
+    private static var completed: Set<Purchase> = []
+    private static var firstPurchase: Purchase?
+    private static var isAhead = false
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            offers.end()
+            pending = [:]
+            shared = [:]
+            completed = []
+            firstPurchase = nil
+            isAhead = false
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    private static func depots(for lines: [String]) -> Set<String> {
+        Set(classDepots.filter { RealDepotOSMAlignmentTests.sites[$0]?.lines == lines })
+    }
+
+    private static func startOffer(
+        for name: String, onRealTracks: Bool, ahead: Bool, file: StaticString, line: UInt
+    ) throws -> Purchase {
+        let entry = try XCTUnwrap(
+            RealDepotOSMAlignmentTests.sites[name],
+            "\(name) is not one of \(RealDepotOSMAlignmentTests.sites.keys.sorted())",
+            file: file, line: line
+        )
+        let key = Purchase(lines: entry.lines, onRealTracks: onRealTracks)
+        if ahead, completed.contains(key) { return key }
+        guard shared[key] == nil, pending[key] == nil else {
+            if !ahead, pending[key] != nil, !offers.isMade(key) {
+                offers.start(key, ahead: false) { _ in throw TestBuildPool<Purchase, Offer>.NeverStarted(key: key) }
+            }
+            return key
+        }
+        let session = try entry.game().kept()
+        session.depotsOnRealTracks = onRealTracks
+        session.perform { (world: inout GameWorld) throws(GameError) -> String in
+            world.setUnlimitedFunds(true)
+            return ""
+        }
+        let ids = entry.lines
+        let grades = Dictionary(uniqueKeysWithValues: session.buyableRealLines.filter { ids.contains($0.id) }.map { ($0.id, $0.rulingGrade) })
+        let laying = session.realLineLaying
+        let work: TestBuildPool<Purchase, Offer>.Work
+        if ids.count == 1 {
+            let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == ids[0] }, "\(ids[0]) on sale", file: file, line: line)
+            work = { _ in .one(laying.offer(for: real)) }
+        } else {
+            let bundle = try XCTUnwrap(session.realLineBundles.first { $0.first.id == ids[0] }, "\(ids[0]) on sale", file: file, line: line)
+            work = { _ in .bundle(laying.offer(for: bundle)) }
+        }
+        pending[key] = Pending(session: session, site: entry.site, grades: grades)
+        offers.start(key, ahead: ahead, work)
+        return key
+    }
+
+    private static func boughtOnce(
+        _ name: String, onRealTracks: Bool = true, file: StaticString = #filePath, line: UInt = #line
+    ) throws -> RealDepotOSMAlignmentTests.Bought {
+        let entry = try XCTUnwrap(
+            RealDepotOSMAlignmentTests.sites[name],
+            "\(name) is not one of \(RealDepotOSMAlignmentTests.sites.keys.sorted())",
+            file: file, line: line
+        )
+        let key = try startOffer(for: name, onRealTracks: onRealTracks, ahead: false, file: file, line: line)
+
+        // When a second distinct real-depot purchase starts, the full class is
+        // running: lay out the remaining Wave E1 lines ahead in parallel.
+        if onRealTracks, !isAhead {
+            if let first = firstPurchase {
+                if first != key {
+                    isAhead = true
+                    for later in ["thsrWuri", "yilanDepot", "shisizhang", "klrt"] {
+                        _ = try startOffer(for: later, onRealTracks: true, ahead: true, file: file, line: line)
+                    }
+                }
+            } else {
+                firstPurchase = key
+            }
+        }
+
+        let held: (prepared: Prepared, waiting: Set<String>)
+        if let existing = shared[key] {
+            held = existing
+        } else {
+            let offer = try offers.take(key)
+            let state = try XCTUnwrap(pending.removeValue(forKey: key), file: file, line: line)
+            let session = state.session
+            let problem: String?, ok: Bool
+            switch offer {
+            case .one(let one):
+                problem = one.problem
+                ok = session.acquireRealLine(one)
+            case .bundle(let bundle):
+                problem = bundle.problem
+                ok = session.acquireRealLines(bundle)
+            }
+            _ = session.kept()
+            let world = session.world
+            let frame = try XCTUnwrap(RealWorldFrame(world: world), file: file, line: line)
+            let depot = try XCTUnwrap(
+                world.stations.first { $0.isDepot && $0.name == state.site.chinese },
+                "\(state.site.chinese) is laid",
+                file: file, line: line
+            )
+            let bought = RealDepotOSMAlignmentTests.Bought(
+                world: world, frame: frame, site: state.site, depot: depot.id, session: session, grades: state.grades
+            )
+            let prepared = Prepared(bought: bought, problem: problem, ok: ok, message: session.message?.text ?? "")
+            held = (prepared, depots(for: entry.lines))
+        }
+
+        XCTAssertNil(held.prepared.problem, held.prepared.problem ?? "", file: file, line: line)
+        XCTAssertTrue(held.prepared.ok, held.prepared.message, file: file, line: line)
+
+        let remaining = held.waiting.subtracting([name])
+        if remaining.isEmpty {
+            shared[key] = nil
+            completed.insert(key)
+        } else {
+            shared[key] = (held.prepared, remaining)
+        }
+        return try held.prepared.bought.with(entry.site, file: file, line: line)
+    }
+
     // MARK: - Taiwan Wave E1 real OSM depots alignment (<= 15.0 m), bounds & spacing
 
     func testKlrtStandsOnItsRealTracksWithinFifteenMetresAndHoldsTwentySets() throws {
-        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks("klrt")
-
-        let bought = try RealDepotOSMAlignmentTests.bought("klrt")
+        let bought = try Self.boughtOnce("klrt")
+        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks(
+            "klrt", bought: bought, ownYards: { try Self.boughtOnce("klrt", onRealTracks: false) }
+        )
         let trace = try XCTUnwrap(bought.site.traced)
         let platforms = bought.world.network.platforms(of: bought.depot)
         XCTAssertEqual(platforms.count, 7)
@@ -204,9 +362,10 @@ final class RealDepotTaiwanWaveE1AlignmentTests: XCTestCase {
     }
 
     func testShisizhangStandsOnItsRealTracksWithinFifteenMetres() throws {
-        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks("shisizhang")
-
-        let bought = try RealDepotOSMAlignmentTests.bought("shisizhang")
+        let bought = try Self.boughtOnce("shisizhang")
+        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks(
+            "shisizhang", bought: bought, ownYards: { try Self.boughtOnce("shisizhang", onRealTracks: false) }
+        )
         let trace = try XCTUnwrap(bought.site.traced)
         let platforms = bought.world.network.platforms(of: bought.depot)
         XCTAssertEqual(platforms.count, 15)
@@ -224,9 +383,10 @@ final class RealDepotTaiwanWaveE1AlignmentTests: XCTestCase {
     }
 
     func testThsrWuriStandsOnItsRealTracksWithinFifteenMetres() throws {
-        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks("thsrWuri")
-
-        let bought = try RealDepotOSMAlignmentTests.bought("thsrWuri")
+        let bought = try Self.boughtOnce("thsrWuri")
+        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks(
+            "thsrWuri", bought: bought, ownYards: { try Self.boughtOnce("thsrWuri", onRealTracks: false) }
+        )
         let trace = try XCTUnwrap(bought.site.traced)
         let platforms = bought.world.network.platforms(of: bought.depot)
         XCTAssertEqual(platforms.count, 10)
@@ -244,9 +404,10 @@ final class RealDepotTaiwanWaveE1AlignmentTests: XCTestCase {
     }
 
     func testThsrYanchaoStandsOnItsRealTracksWithinFifteenMetres() throws {
-        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks("thsrYanchao")
-
-        let bought = try RealDepotOSMAlignmentTests.bought("thsrYanchao")
+        let bought = try Self.boughtOnce("thsrYanchao")
+        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks(
+            "thsrYanchao", bought: bought, ownYards: { try Self.boughtOnce("thsrYanchao", onRealTracks: false) }
+        )
         let trace = try XCTUnwrap(bought.site.traced)
         let platforms = bought.world.network.platforms(of: bought.depot)
         XCTAssertEqual(platforms.count, 6)
@@ -262,17 +423,21 @@ final class RealDepotTaiwanWaveE1AlignmentTests: XCTestCase {
     }
 
     func testYilanDepotAndSuaoxinStandOnTheirRealTracksWithinFifteenMetres() throws {
-        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks("yilanDepot")
-        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks("yilanSuaoxin")
+        let yilan = try Self.boughtOnce("yilanDepot")
+        let suaoxin = try Self.boughtOnce("yilanSuaoxin")
+        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks(
+            "yilanDepot", bought: yilan, ownYards: { try Self.boughtOnce("yilanDepot", onRealTracks: false) }
+        )
+        try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks(
+            "yilanSuaoxin", bought: suaoxin, ownYards: { try Self.boughtOnce("yilanSuaoxin", onRealTracks: false) }
+        )
 
-        let yilan = try RealDepotOSMAlignmentTests.bought("yilanDepot")
         let yilanPlatforms = yilan.world.network.platforms(of: yilan.depot)
         XCTAssertEqual(yilanPlatforms.count, 4)
         try Self.assertPlatformsInsideBoxAndSpaced(
             yilanPlatforms, in: yilan, lat: 24.7515...24.7586, lon: 121.7570...121.7602, label: "Yilan Depot"
         )
 
-        let suaoxin = try RealDepotOSMAlignmentTests.bought("yilanSuaoxin")
         let suaoxinPlatforms = suaoxin.world.network.platforms(of: suaoxin.depot)
         XCTAssertEqual(suaoxinPlatforms.count, 3)
         try Self.assertPlatformsInsideBoxAndSpaced(

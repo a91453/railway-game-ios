@@ -69,6 +69,10 @@ final class Map3DPlacementAuditOverheadLineTests: XCTestCase {
     /// builds it (the ground levelled, the base map's road beds and
     /// bridges, the track, the platforms, the real lines) in squares
     /// `block` metres a side, and counted.
+    ///
+    /// The first square is built alone, for the whole network's track cover;
+    /// the rest side by side with it, and added up in their order (decision
+    /// 2521).
     static func audit(_ session: GameSession, block: Double = 2_500) throws -> Counts {
         let world = session.world
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
@@ -96,19 +100,16 @@ final class Map3DPlacementAuditOverheadLineTests: XCTestCase {
                 }
             }
         }
-        // What the app reads (`Map3DMapLoadReportTests`), from the same files.
-        let base = Map3DRealTrainsTests.resources.appendingPathComponent("BaseMap")
-        let grounds = OverseasMap.allCases.compactMap { city in HongKongRailwaysTests.pack(city).flatMap { try? OverseasGround(city: city, pack: $0) } }
-        let ground = grounds.first { $0.holds(world) }
-        let tiles = try BaseMapTiles(data: Data(contentsOf: base.appendingPathComponent("taiwan.pmtiles"), options: .alwaysMapped),
-                                     cities: grounds.compactMap(\.baseMap))
+        let files = try files()
+        let ground = files.grounds.first { $0.holds(world) }, tiles = files.tiles
         let heights = try session.heights ?? ground?.heights ?? HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat"))
+        let railways = session.railways
 
-        var counts = Counts()
-        var cover: Map3DTrackCover?
-        for square in squares.sorted(by: { ($0.row, $0.column) < ($1.row, $1.column) }) {
-            let region = WorldRegion(minX: Double(square.column) * side, minY: Double(square.row) * side,
-                                     maxX: Double(square.column + 1) * side, maxY: Double(square.row + 1) * side)
+        let regions = squares.sorted(by: { ($0.row, $0.column) < ($1.row, $1.column) }).map { square in
+            WorldRegion(minX: Double(square.column) * side, minY: Double(square.row) * side,
+                        maxX: Double(square.column + 1) * side, maxY: Double(square.row + 1) * side)
+        }
+        let build: @Sendable (WorldRegion, Map3DTrackCover?) -> (counts: Counts, cover: Map3DTrackCover) = { region, cover in
             var builder = Map3DScene.Builder(originX: originX, originY: originY, region: region, world: world, heights: heights)
             if let cover { builder.shared = cover.shared }
             builder.levelGround(under: snapshot)
@@ -116,21 +117,49 @@ final class Map3DPlacementAuditOverheadLineTests: XCTestCase {
                 .leavingOut(builder.landmarkDecks(frame: frame))
             builder.state.roadGrade = builder.gradeMotorways(of: map)
             builder.trackCover = cover ?? Map3DTrackCover(snapshot, builder: &builder)
-            cover = builder.trackCover
+            let cover = builder.trackCover
             builder.state.roadBed = builder.roadBed(of: map)
             builder.state.roadBridges = builder.bridgeDecks(of: map, frame: frame)
             _ = builder.addTrack(snapshot)
             builder.addPlatforms(snapshot)
-            if let railways = session.railways { builder.addRealLines(railways, frame: frame) }
+            if let railways { builder.addRealLines(railways, frame: frame) }
             builder.addOverheadLine()
-            counts += count(&builder, in: region, originX: originX, originY: originY, frame: frame)
+            return (count(&builder, in: region, originX: originX, originY: originY, frame: frame), cover)
         }
+        guard let first = regions.first else { return Counts() }
+        let crew = Map3DFarViewTests.Crew()
+        defer { crew.end() }
+        var (counts, cover) = try crew.job { _ in build(first, nil) }.get()
+        for job in regions.dropFirst().map({ region in crew.job { [cover] _ in build(region, cover).counts } }) { counts += try job.get() }
         return counts
+    }
+
+    /// The maps' grounds and the base map the audit reads, read once for the
+    /// class and let go of with it.
+    private static var opened: (grounds: [OverseasGround], tiles: BaseMapTiles)?
+
+    private static func files() throws -> (grounds: [OverseasGround], tiles: BaseMapTiles) {
+        if let opened { return opened }
+        // What the app reads (`Map3DMapLoadReportTests`), from the same files.
+        let base = Map3DRealTrainsTests.resources.appendingPathComponent("BaseMap")
+        let grounds = OverseasMap.allCases.compactMap { city in HongKongRailwaysTests.pack(city).flatMap { try? OverseasGround(city: city, pack: $0) } }
+        let files = (grounds, try BaseMapTiles(data: Data(contentsOf: base.appendingPathComponent("taiwan.pmtiles"), options: .alwaysMapped),
+                                               cities: grounds.compactMap(\.baseMap)))
+        opened = files
+        return files
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            opened = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
     }
 
     /// What `builder`'s overhead line stood in `region` (a mast or a wire
     /// belongs to the square the middle of it is in).
-    static func count(_ builder: inout Map3DScene.Builder, in region: WorldRegion, originX: Double, originY: Double, frame: RealWorldFrame) -> Counts {
+    nonisolated static func count(_ builder: inout Map3DScene.Builder, in region: WorldRegion, originX: Double, originY: Double, frame: RealWorldFrame) -> Counts {
         typealias Builder = Map3DScene.Builder
         let metre = Double(WorldCoordinate.unitsPerMetre)
         func inside(_ p: Map3DPoint) -> Bool {
