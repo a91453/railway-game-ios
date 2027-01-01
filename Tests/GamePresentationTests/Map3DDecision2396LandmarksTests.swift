@@ -35,6 +35,178 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
         faces: (5_460, 2_396), box: [-68.75, 68.75, -69.30, 69.30], foot: 1.8, covered: 0, bare: 0, own: 8, neighbours: 10)
     private static let sites = [library, blueHouse, link, museum, miyazaki, kasuga, kimiidera]
 
+    // MARK: - Read-only scenes, built once for the class (decision 2537)
+
+    private typealias Crew = Map3DFarViewTests.Crew
+
+    /// What every scene here is laid from, by its map.
+    private struct Files: Sendable {
+        var grounds: [String: OverseasGround] = [:]
+        var baseMaps: [String: BaseMapTiles] = [:]
+        var buildings: [String: FootprintTiles] = [:]
+    }
+
+    /// The scene round a landmark, its middle at the scene's, the ground as
+    /// the map draws it and its cuts planned. Only read: a test that goes on
+    /// from it takes ``own``.
+    private struct Laid: @unchecked Sendable {
+        let builder: Map3DScene.Builder
+        let frame: RealWorldFrame
+
+        /// The builder as it was laid, for a test to change.
+        var own: Map3DScene.Builder {
+            var own = builder
+            own.shared = Map3DSharedBuild()
+            return own
+        }
+
+        func foot(of landmark: Map3DLandmarkRegistration) -> Float { max(builder.steadyGround(x: 0, z: 0), landmark.baseHeight) - landmark.sink }
+    }
+
+    /// A site with its model's two bodies and its scene with no line laid.
+    private struct Stood: @unchecked Sendable {
+        let site: Checks.Site
+        let near: Solid, far: Solid
+        let laid: Laid
+    }
+
+    /// Each thing once for the tests that ask, side by side on the crew's
+    /// threads; a test run by itself has only what it asks for built.
+    @MainActor
+    private final class Shared {
+        let files: Files
+        let crew = Crew()
+        private var stood: [String: Crew.Job<Stood>] = [:]
+        private var props: [String: Crew.Job<[Map3DPoint]>] = [:]
+        private var worlds: [String: GameWorld]?
+
+        init() throws {
+            var files = Files()
+            for site in sites where files.grounds[site.landmark.map] == nil {
+                let map = site.landmark.map
+                files.grounds[map] = try XCTUnwrap(Map3DPlacementAuditLandmarksTests.overseas[map]).get()
+                files.baseMaps[map] = try Sites.baseMap(Sites.Site(landmark: site.landmark, origin: site.origin, middle: .zero, triangles: site.faces, floor: 0))
+                let pack = try XCTUnwrap(HongKongRailwaysTests.pack(try XCTUnwrap(OverseasMap.allCases.first { $0.packFolder == map })))
+                let buildings = try pack.buildingsFiles.map { try Data(contentsOf: $0, options: .alwaysMapped) }
+                files.buildings[map] = try FootprintTiles(data: try XCTUnwrap(buildings.first), cities: Array(buildings.dropFirst()))
+            }
+            self.files = files
+        }
+
+        func stand(_ site: Checks.Site) throws -> Stood { try begin(site).get() }
+
+        func standAll() throws -> [Stood] { try sites.map(begin).map { try $0.get() } }
+
+        private func begin(_ site: Checks.Site) -> Crew.Job<Stood> {
+            if let job = stood[site.landmark.id] { return job }
+            let files = self.files
+            let job = crew.job { _ in
+                Stood(site: site, near: Solid(site.landmark.model(full: true)), far: Solid(site.landmark.model(full: false)),
+                      laid: try scene(site.landmark, files))
+            }
+            stood[site.landmark.id] = job
+            return job
+        }
+
+        /// What `work` finds of every one of `sites`, side by side.
+        func each<Found>(_ sites: [Checks.Site] = sites,
+                         _ work: @escaping @Sendable (_ stood: Stood, _ files: Files, _ isCancelled: () -> Bool) throws -> Found) throws -> [(site: Checks.Site, found: Found)] {
+            let files = self.files
+            let jobs = try sites.map(begin).map { try $0.get() }.map { stood in crew.job { try work(stood, files, $0) } }
+            return try zip(sites, jobs).map { ($0, try $1.get()) }
+        }
+
+        /// What `work` finds of every one of `sites` and of its scene with the
+        /// lines round it laid, side by side. That scene holds the ground
+        /// under every line of its map, so it is let go of with the work.
+        func eachBought<Found>(_ sites: [Checks.Site], _ work: @escaping @Sendable (_ stood: Stood, _ bought: Laid, _ isCancelled: () -> Bool) throws -> Found) async throws -> [(site: Checks.Site, found: Found)] {
+            let worlds = try await layLines(), files = self.files
+            let jobs = try sites.map { site in
+                let stood = try stand(site), world = try XCTUnwrap(worlds[site.landmark.map])
+                return crew.job { try work(stood, scene(site.landmark, files, world), $0) }
+            }
+            return try zip(sites, jobs).map { ($0, try $1.get()) }
+        }
+
+        /// Where the trees and lamps stand in the scene the game builds round
+        /// each: the longest there is to wait for.
+        @discardableResult
+        func beginProps() throws -> [Crew.Job<[Map3DPoint]>] {
+            try standAll().map { stood in
+                let id = stood.site.landmark.id
+                if let job = props[id] { return job }
+                let files = self.files
+                let job = crew.job { try drawnProps(stood, files, $0) }
+                props[id] = job
+                return job
+            }
+        }
+
+        /// Every map's world with the real lines round its landmarks laid. One
+        /// map's game at a time, let go of once its lines are laid: four at
+        /// once held 0.9 GB more.
+        @discardableResult
+        func layLines() async throws -> [String: GameWorld] {
+            if let worlds { return worlds }
+            var laid: [String: GameWorld] = [:]
+            for site in sites where laid[site.landmark.map] == nil { laid[site.landmark.map] = try await layLines(on: site.landmark.map) }
+            worlds = laid
+            return laid
+        }
+
+        private func layLines(on map: String) async throws -> GameWorld {
+            let ground = try XCTUnwrap(files.grounds[map])
+            // Kyushu's from Miyazaki, whose land the Nippō Line runs over.
+            var world = GameWorld.newOverseasGame(ground, start: map == "fukuoka" ? 7 : 0)
+            world.setUnlimitedFunds(true)
+            try world.mapGround()
+            let session = GameSession(world: world, language: .traditionalChinese)
+            session.news.isDemo = true
+            session.railways = try railways(map)
+            session.population = ground.population
+            session.water = ground.water
+            session.heights = ground.heights
+            // The Kemijärvi and Oulu lines past the library and the Nippō Line
+            // past Miyazaki Shrine bought whole, as a player buys them; Hong
+            // Kong's laid between the stations round each. Nothing comes
+            // within 1.8 km of the two of Kansai's.
+            for id in ["rovaniemi": ["vr:KJA", "vr:MUL"], "fukuoka": ["jrkyushu:NS"]][map] ?? [] {
+                let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "\(id) not in \(session.buyableRealLines.map(\.id))")
+                XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
+            }
+            if map == "hongkong" { try await layHongKong(in: session) }
+            return session.kept().world
+        }
+
+        private func layHongKong(in session: GameSession) async throws {
+            let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+            for site in sites where site.landmark.map == "hongkong" {
+                let at = frame.worldPosition(latitude: site.landmark.latitude, longitude: site.landmark.longitude), reach = 2_500 * Double(WorldCoordinate.unitsPerMetre)
+                let view = WorldRegion(minX: at.x - reach, minY: at.y - reach, maxX: at.x + reach, maxY: at.y + reach)
+                let outcome = await session.layDemoRealLines(in: view, routes: .max, anyWidth: true, only: nil)
+                XCTAssertGreaterThan(outcome?.lines ?? 0, 0, session.message?.text ?? "")
+            }
+        }
+    }
+
+    private static var kept: Shared?
+
+    private static func shared() throws -> Shared {
+        if let kept { return kept }
+        let made = try Shared()
+        kept = made
+        return made
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            kept?.crew.end()
+            kept = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
     /// Every triangle kept, near and far in one box, registered at the
     /// studio's origin: the middle of its plan, the bridge's 0.2 m from it.
     func testTheyStandAsSurveyed() throws {
@@ -57,18 +229,30 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
     /// From each of their maps' beginnings the same ground, and their feet
     /// where they were surveyed.
     func testOneGroundWhereverTheGameBegan() throws {
-        for site in Self.sites {
-            let landmark = site.landmark, ground = try Self.ground(landmark)
+        let shared = try Self.shared(), files = shared.files
+        // Each site's beginnings side by side; the first is the scene every
+        // other test looks at.
+        let jobs = try shared.standAll().map { stood in
+            let site = stood.site, landmark = site.landmark
+            return (site: site, beginnings: (0..<max(files.grounds[landmark.map]?.layout.starts.count ?? 0, 1)).map { start in
+                shared.crew.job { _ in
+                    let laid = try start == 0 ? stood.laid : Self.scene(landmark, files, start: start), builder = laid.builder
+                    return (foot: laid.foot(of: landmark), ground: stride(from: site.box[0] - 30, through: site.box[1] + 30, by: 4).flatMap { x in
+                        stride(from: site.box[2] - 30, through: site.box[3] + 30, by: 4).map { builder.steadyGround(x: x, z: -$0) }
+                    })
+                }
+            })
+        }
+        for (site, beginnings) in jobs {
+            let landmark = site.landmark
             var seen = Set<[Float]>()
-            for start in 0..<max(ground.layout.starts.count, 1) {
-                let (builder, _) = try Self.scene(landmark, start: start)
-                XCTAssertEqual(max(builder.steadyGround(x: 0, z: 0), landmark.baseHeight) - landmark.sink, site.foot, accuracy: 0.05, landmark.id)
-                seen.insert(stride(from: site.box[0] - 30, through: site.box[1] + 30, by: 4).flatMap { x in
-                    stride(from: site.box[2] - 30, through: site.box[3] + 30, by: 4).map { builder.steadyGround(x: x, z: -$0) }
-                })
+            for beginning in beginnings {
+                let (foot, ground) = try beginning.get()
+                XCTAssertEqual(foot, site.foot, accuracy: 0.05, landmark.id)
+                seen.insert(ground)
             }
             XCTAssertEqual(seen.count, 1, landmark.id)
-            print("DECISION-2396 \(landmark.id): the ground \(seen.first?.min() ?? 0) to \(seen.first?.max() ?? 0) m from every one of \(max(ground.layout.starts.count, 1)) beginnings")
+            print("DECISION-2396 \(landmark.id): the ground \(seen.first?.min() ?? 0) to \(seen.first?.max() ?? 0) m from every one of \(beginnings.count) beginnings")
         }
     }
 
@@ -86,11 +270,12 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
     /// landmark is half a metre or more inside one that is.
     private func checkMap(_ site: Checks.Site) throws {
         let landmark = site.landmark, id = landmark.id
-        var (builder, frame) = try Self.scene(landmark)
-        let outlines = try Self.outlines(landmark, builder, frame)
+        let shared = try Self.shared(), stood = try shared.stand(site), frame = stood.laid.frame
+        var builder = stood.laid.own
+        let outlines = try Self.outlines(landmark, shared.files, builder, frame)
         XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(id))
         builder.target = .near
-        let placed = Sites.triangles(builder), body = Solid(landmark.model(full: true))
+        let placed = Sites.triangles(builder), body = stood.near
         var spots: [Map3DPoint] = []
         for x in stride(from: site.box[0] + 0.1, to: site.box[1], by: 1) {
             for y in stride(from: site.box[2] + 0.1, to: site.box[3], by: 1) where !body.crossings(x, y).isEmpty { spots.append(Map3DPoint(x, 0, -y)) }
@@ -118,11 +303,9 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
     }
 
     /// The real buildings round it, each with its outline in the scene.
-    private static func outlines(_ landmark: Map3DLandmarkRegistration, _ builder: Map3DScene.Builder,
+    private static func outlines(_ landmark: Map3DLandmarkRegistration, _ files: Files, _ builder: Map3DScene.Builder,
                                  _ frame: RealWorldFrame) throws -> [(building: Map3DFootprints.Building, ring: [Map3DPoint])] {
-        let pack = try XCTUnwrap(HongKongRailwaysTests.pack(try XCTUnwrap(OverseasMap.allCases.first { $0.packFolder == landmark.map })))
-        let files = try pack.buildingsFiles.map { try Data(contentsOf: $0, options: .alwaysMapped) }
-        let tiles = try FootprintTiles(data: try XCTUnwrap(files.first), cities: Array(files.dropFirst()))
+        let tiles = try XCTUnwrap(files.buildings[landmark.map])
         return Map3DFootprints(tiles: tiles, frame: frame, region: builder.region).buildings.compactMap { building in
             guard let outline = building.rings.first, outline.count >= 3 else { return nil }
             return (building, outline.map { builder.point(x: $0.x, y: $0.y, height: 0) })
@@ -133,8 +316,9 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
     func testTheirNeighboursStay() throws {
         for site in Self.sites where !site.landmark.keeps.isEmpty {
             let landmark = site.landmark
-            var (builder, frame) = try Self.scene(landmark)
-            let real = try Self.outlines(landmark, builder, frame)
+            let shared = try Self.shared(), laid = try shared.stand(site).laid, frame = laid.frame
+            var builder = laid.own
+            let real = try Self.outlines(landmark, shared.files, builder, frame)
             XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id))
             builder.target = .near
             let placed = Sites.triangles(builder)
@@ -154,30 +338,41 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
     /// over a floor or a court, no hole beside them, nothing cut away with
     /// nothing over it.
     func testTheLaidGround() async throws {
-        for site in Self.sites where site.landmark.id != Self.link.landmark.id {
-            for (name, world) in [("before", nil), ("bought", try await Self.bought(site.landmark.map))] { try checkLaid(site, name, world) }
+        let found = try await Self.shared().eachBought(Self.sites.filter { $0.landmark.id != Self.link.landmark.id }) { stood, bought, isCancelled in
+            [("before", try Self.laidGround(stood, stood.laid, isCancelled)), ("bought", try Self.laidGround(stood, bought, isCancelled))]
+        }
+        for (site, found) in found {
+            XCTAssertEqual(found.map(\.0), ["before", "bought"])
+            for (name, ground) in found { checkLaid(site, name, ground) }
         }
     }
 
-    private func checkLaid(_ site: Checks.Site, _ name: String, _ world: GameWorld?) throws {
-        let landmark = site.landmark
-        var (builder, frame) = try Self.scene(landmark, world)
-        XCTAssertEqual(builder.state.terraces.stands[landmark.id], landmark.terraces.isEmpty ? nil : true)
-        let foot = max(builder.steadyGround(x: 0, z: 0), landmark.baseHeight) - landmark.sink
-        XCTAssertEqual(foot, Self.foot(site, bought: world != nil), accuracy: 0.05, "\(landmark.id) \(name)")
-        XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), "\(landmark.id) \(name)")
+    /// The ground the map lays round a site, against its near and far model.
+    private struct LaidGround: Sendable {
+        struct Pass: Sendable {
+            let full: Bool
+            /// How far its lowest pane is over the ground, where it has any.
+            var panes: Float?
+            var spots = 0, over = -Float.infinity, bare: [(Float, Float)] = [], holes: [(Float, Float)] = [], hill = 0
+            var worst: (Float, Float) = (0, 0), toes = 0, buried = Float.zero
+        }
+        let stands: Bool?, foot: Float, isBuilt: Bool
+        var passes: [Pass] = []
+    }
+
+    private nonisolated static func laidGround(_ stood: Stood, _ scene: Laid, _ isCancelled: () -> Bool) throws -> LaidGround {
+        let site = stood.site, landmark = site.landmark, foot = scene.foot(of: landmark)
+        var builder = scene.own
+        let stands = builder.state.terraces.stands[landmark.id]
+        var found = LaidGround(stands: stands, foot: foot, isBuilt: builder.addHongKongLandmarks(frame: scene.frame).contains(landmark.id))
         builder.nearMeshes = [:]
         builder.target = .near
         builder.addGround(water: false)
         let laid = Tops(builder.nearMeshes.values.flatMap(Self.corners))
-        for full in [true, false] {
-            let body = Solid(landmark.model(full: full))
-            let panes = landmark.model(full: full).vertices.filter { $0.layer == LandmarkMesh.curtain }
+        for (full, body) in [(true, stood.near), (false, stood.far)] {
+            var pass = LaidGround.Pass(full: full)
+            pass.panes = landmark.model(full: full).vertices.filter { $0.layer == LandmarkMesh.curtain }
                 .map { $0.z + foot - (laid.heights($0.x, -$0.y).max() ?? -.infinity) }.min()
-            if let panes {
-                print("DECISION-2396 \(landmark.id) \(name): its lowest pane \(panes) m over the ground")
-                XCTAssertGreaterThan(panes, 0, "\(landmark.id) \(name): a window in the ground")
-            }
             // The highest of it over a point; and whether it is level there, no
             // batter or the toe of a bank, which go down into the ground.
             func top(_ x: Float, _ y: Float) -> Float? { body.crossings(x, y).map(\.height).max() }
@@ -188,27 +383,51 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
             }
             // The stone batter under the pagoda's court of Kimii-dera, which
             // the hillside runs up against.
-            func batter(_ x: Float, _ y: Float) -> Bool { landmark.id == Self.kimiidera.landmark.id && (47...55).contains(x) && (18...60).contains(y) }
-            var spots = 0, over = -Float.infinity, bare: [(Float, Float)] = [], holes: [(Float, Float)] = [], hill = 0, worst: (Float, Float) = (0, 0), toes = 0, buried = Float.zero
+            func batter(_ x: Float, _ y: Float) -> Bool { landmark.id == Map3DKimiidera.registration.id && (47...55).contains(x) && (18...60).contains(y) }
             for x in stride(from: site.box[0] - 1.77, to: site.box[1] + 2, by: 1.5) {
+                if isCancelled() { throw CancellationError() }
                 for y in stride(from: site.box[2] - 1.77, to: site.box[3] + 2, by: 1.5) {
                     let ground = laid.heights(x, -y).max().map { $0 - foot }, terrace = landmark.terraces.first { $0.holds(x: x, y: y) }
                     if let highest = top(x, y) {
-                        spots += 1
+                        pass.spots += 1
                         if let ground {
                             let rise = ground - highest
-                            if rise > -0.02, batter(x, y) { hill += 1 } else if rise > -0.02, !level(x, y, highest) { toes += 1; buried = max(buried, rise) } else if rise > over { (over, worst) = (rise, (x, y)) }
+                            if rise > -0.02, batter(x, y) {
+                                pass.hill += 1
+                            } else if rise > -0.02, !level(x, y, highest) {
+                                pass.toes += 1
+                                pass.buried = max(pass.buried, rise)
+                            } else if rise > pass.over {
+                                (pass.over, pass.worst) = (rise, (x, y))
+                            }
                         }
                         // A millimetre for rounding: a court and the model's paving are one plane.
-                        if let terrace, terrace.surface == nil, highest < terrace.floor(x: x, y: y) - 0.001 { bare.append((x, y)) }
+                        if let terrace, terrace.surface == nil, highest < terrace.floor(x: x, y: y) - 0.001 { pass.bare.append((x, y)) }
                     } else if terrace != nil {
-                        bare.append((x, y))
+                        pass.bare.append((x, y))
                     } else if ground == nil {
-                        holes.append((x, y))
+                        pass.holes.append((x, y))
                     }
                 }
             }
-            print("DECISION-2396 \(landmark.id) \(name) \(full ? "near" : "far"): \(spots) spots, the laid ground \(over) m over their floors at \(worst), over \(toes) spots of their banks' toes, \(buried) m at most, and over \(hill) of a batter; \(bare.count) bare \(bare.prefix(6)), \(holes.count) holes \(holes.prefix(6))")
+            found.passes.append(pass)
+        }
+        return found
+    }
+
+    private func checkLaid(_ site: Checks.Site, _ name: String, _ found: LaidGround) {
+        let landmark = site.landmark
+        XCTAssertEqual(found.stands, landmark.terraces.isEmpty ? nil : true)
+        XCTAssertEqual(found.foot, Self.foot(site, bought: name == "bought"), accuracy: 0.05, "\(landmark.id) \(name)")
+        XCTAssertTrue(found.isBuilt, "\(landmark.id) \(name)")
+        XCTAssertEqual(found.passes.map(\.full), [true, false])
+        for pass in found.passes {
+            if let panes = pass.panes {
+                print("DECISION-2396 \(landmark.id) \(name): its lowest pane \(panes) m over the ground")
+                XCTAssertGreaterThan(panes, 0, "\(landmark.id) \(name): a window in the ground")
+            }
+            let (spots, over, worst, toes, buried, hill, bare, holes) = (pass.spots, pass.over, pass.worst, pass.toes, pass.buried, pass.hill, pass.bare, pass.holes)
+            print("DECISION-2396 \(landmark.id) \(name) \(pass.full ? "near" : "far"): \(spots) spots, the laid ground \(over) m over their floors at \(worst), over \(toes) spots of their banks' toes, \(buried) m at most, and over \(hill) of a batter; \(bare.count) bare \(bare.prefix(6)), \(holes.count) holes \(holes.prefix(6))")
             XCTAssertGreaterThan(spots, 250, name)
             XCTAssertLessThan(over, 0, "\(landmark.id) \(name): the laid ground at \(worst)")
             // Kimii-dera's hill stands over the footings beside its stairs.
@@ -223,32 +442,51 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
     /// Its foot with the lines laid: the Kemijärvi line, 58 m from the library's
     /// middle, levels the ground there 1.14 m higher, and the library stands up
     /// on it as every landmark that is given no height of its own.
-    private static func foot(_ site: Checks.Site, bought: Bool) -> Float {
-        bought && site.landmark.id == library.landmark.id ? 85.95 : site.foot
+    private static func foot(_ site: Checks.Site, bought: Bool) -> Float { foot(site, bought: bought, library: library.landmark.id) }
+
+    private nonisolated static func foot(_ site: Checks.Site, bought: Bool, library: String) -> Float {
+        bought && site.landmark.id == library ? 85.95 : site.foot
     }
 
     /// Every footing of theirs goes down into the drawn ground, the cuts for
     /// their courts too.
     func testNoFootingShows() async throws {
-        for site in Self.sites where site.landmark.id != Self.link.landmark.id {
-            for world in [nil, try await Self.bought(site.landmark.map)] {
-                let landmark = site.landmark, (builder, _) = try Self.scene(landmark, world), foot = Self.foot(site, bought: world != nil)
-                for full in [true, false] {
-                    let body = Solid(landmark.model(full: full))
-                    var spots = 0, low = Float.infinity, at: (Float, Float) = (0, 0)
-                    for x in stride(from: site.box[0] + 0.1, to: site.box[1], by: 1) {
-                        for y in stride(from: site.box[2] + 0.1, to: site.box[3], by: 1) {
-                            guard let bottom = body.crossings(x, y).map(\.height).min(), bottom < 0.1 else { continue }
-                            spots += 1
-                            let depth = builder.steadyGround(x: x, z: -y) - foot - bottom
-                            if depth < low { (low, at) = (depth, (x, y)) }
-                        }
-                    }
-                    print("DECISION-2396 \(landmark.id) \(world == nil ? "before" : "bought") \(full ? "near" : "far"): \(spots) footings, \(low) m or more in the ground, at \(at)")
-                    XCTAssertGreaterThan(spots, 100, landmark.id)
-                    XCTAssertGreaterThan(low, 0, "\(landmark.id): a footing in the air at \(at)")
+        let library = Self.library.landmark.id
+        let found = try await Self.shared().eachBought(Self.sites.filter { $0.landmark.id != Self.link.landmark.id }) { stood, bought, _ in
+            [("before", stood.laid), ("bought", bought)].map { name, laid in
+                (name, Self.footings(stood, laid, Self.foot(stood.site, bought: name == "bought", library: library)))
+            }
+        }
+        for (site, name, found) in found.flatMap({ site, found in found.map { (site, $0.0, $0.1) } }) {
+            let landmark = site.landmark
+            XCTAssertEqual(found.map(\.full), [true, false])
+            for (full, spots, low, at) in found.map({ ($0.full, $0.spots, $0.low, $0.at) }) {
+                print("DECISION-2396 \(landmark.id) \(name) \(full ? "near" : "far"): \(spots) footings, \(low) m or more in the ground, at \(at)")
+                XCTAssertGreaterThan(spots, 100, landmark.id)
+                XCTAssertGreaterThan(low, 0, "\(landmark.id): a footing in the air at \(at)")
+            }
+        }
+    }
+
+    /// The footings of a near or a far model, and the one least in the ground.
+    private struct Footings: Sendable {
+        let full: Bool
+        var spots = 0, low = Float.infinity, at: (Float, Float) = (0, 0)
+    }
+
+    private nonisolated static func footings(_ stood: Stood, _ laid: Laid, _ foot: Float) -> [Footings] {
+        let box = stood.site.box
+        return [(true, stood.near), (false, stood.far)].map { full, body in
+            var found = Footings(full: full)
+            for x in stride(from: box[0] + 0.1, to: box[1], by: 1) {
+                for y in stride(from: box[2] + 0.1, to: box[3], by: 1) {
+                    guard let bottom = body.crossings(x, y).map(\.height).min(), bottom < 0.1 else { continue }
+                    found.spots += 1
+                    let depth = laid.builder.steadyGround(x: x, z: -y) - foot - bottom
+                    if depth < found.low { (found.low, found.at) = (depth, (x, y)) }
                 }
             }
+            return found
         }
     }
 
@@ -259,13 +497,12 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
     /// is 0.65 m lower than at its middle.
     func testTheRoadCrossesOnTheCrossBayLink() throws {
         let deck = Map3DHKCrossBayLink.deck, landmark = Self.link.landmark
-        var (builder, frame) = try Self.scene(landmark)
-        let checks = Sites.Site(landmark: landmark, origin: Self.link.origin, middle: .zero, triangles: Self.link.faces, floor: 0)
-        let map = Map3DBaseMap(tiles: try Sites.baseMap(checks), frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY)
+        let shared = try Self.shared(), stood = try shared.stand(Self.link), frame = stood.laid.frame
+        var builder = stood.laid.own
+        let map = Map3DBaseMap(tiles: try XCTUnwrap(shared.files.baseMaps[landmark.map]), frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY)
         _ = builder.addBaseMap(map)
         let bridge = try XCTUnwrap(deck.placed(frame: frame, origin: (builder.originX, builder.originY)))
-        for full in [true, false] {
-            let body = Solid(landmark.model(full: full))
+        for (full, body) in [(true, stood.near), (false, stood.far)] {
             var least = Float.infinity, most = -Float.infinity, lanes: [Int: Set<Int>] = [:], worst: (Float, Float) = (0, 0)
             for road in map.bridges {
                 let half = road.kind.width(ramp: road.isRamp) / 2, lift = Map3DScene.Builder.lift(of: road.kind)
@@ -309,36 +546,60 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
     /// there, held by the track, is the world's again, up the museum's wall
     /// (over none of its floors, `testTheLaidGround`).
     func testBesideTheirLines() async throws {
-        for site in Self.sites {
-            let landmark = site.landmark, world = try await Self.bought(landmark.map)
-            let (before, _) = try Self.scene(landmark)
-            var (after, frame) = try Self.scene(landmark, world)
-            var moved = Float.zero, at: (Float, Float) = (0, 0)
-            for x in stride(from: site.box[0] - 30, through: site.box[1] + 30, by: 4) {
-                for y in stride(from: site.box[2] - 30, through: site.box[3] + 30, by: 4) {
-                    let by = abs(after.steadyGround(x: x, z: -y) - before.steadyGround(x: x, z: -y))
-                    if by > moved { (moved, at) = (by, (x, y)) }
-                    if landmark.id == Self.museum.landmark.id, x > -16 || y < 32, abs(x) < 78, abs(y) < 78 { XCTAssertLessThan(by, 0.05, "\(landmark.id) at \((x, y))") }
-                }
-            }
-            let snapshot = world.railwaySnapshot(), body = Solid(landmark.model(full: true))
-            let lines = snapshot.edges.map { $0.geometry.points(from: 0, to: $0.edge.length).map { after.point($0) } }
-            let steps = lines.flatMap { zip($0, $0.dropFirst()) }
-            let nearest = steps.map { Map3DScene.Builder.distance(.zero, Map3DPoint($0.x, 0, $0.z), Map3DPoint($1.x, 0, $1.z)) }.min() ?? .infinity
-            print("DECISION-2396 \(landmark.id) bought: the ground moved \(moved) m at \(at), the nearest track \(nearest) m from its middle")
-            XCTAssertEqual(max(after.steadyGround(x: 0, z: 0), landmark.baseHeight) - landmark.sink, Self.foot(site, bought: true), accuracy: 0.05, landmark.id)
-            XCTAssertLessThan(moved, [Self.museum.landmark.id: 7.5, Self.library.landmark.id: 1.6][landmark.id] ?? 0.05, landmark.id)
-            if landmark.map != "kansai" { XCTAssertLessThan(nearest, 700, "\(landmark.id): no line laid by it") }
-            XCTAssertTrue(after.addHongKongLandmarks(frame: frame).contains(landmark.id), "\(landmark.id): gone with the lines laid")
-            XCTAssertFalse(steps.contains { a, _ in abs(a.x) < 200 && abs(a.z) < 200 && !body.crossings(a.x, -a.z).isEmpty }, "\(landmark.id): a track in it")
+        let shared = try Self.shared()
+        // The longest wait of the class: the scenes `testNoTreeOrLampOfTheMapsStandsInThem`
+        // asks for are built during it.
+        try shared.beginProps()
+        let museum = Self.museum.landmark.id
+        let beside = try await shared.eachBought(Self.sites) { stood, bought, _ in
+            Self.besideLines(stood, bought, isMuseum: stood.site.landmark.id == museum)
         }
+        for (site, found) in beside {
+            let landmark = site.landmark
+            for (by, x, y) in found.onTheMuseum { XCTAssertLessThan(by, 0.05, "\(landmark.id) at \((x, y))") }
+            print("DECISION-2396 \(landmark.id) bought: the ground moved \(found.moved) m at \(found.at), the nearest track \(found.nearest) m from its middle")
+            XCTAssertEqual(found.foot, Self.foot(site, bought: true), accuracy: 0.05, landmark.id)
+            XCTAssertLessThan(found.moved, [Self.museum.landmark.id: 7.5, Self.library.landmark.id: 1.6][landmark.id] ?? 0.05, landmark.id)
+            if landmark.map != "kansai" { XCTAssertLessThan(found.nearest, 700, "\(landmark.id): no line laid by it") }
+            XCTAssertTrue(found.isBuilt, "\(landmark.id): gone with the lines laid")
+            XCTAssertFalse(found.isCrossed, "\(landmark.id): a track in it")
+        }
+    }
+
+    /// A site with the lines round it laid, against before.
+    private struct BesideLines: Sendable {
+        /// How far the ground moved, and where the most.
+        var moved = Float.zero, at: (Float, Float) = (0, 0)
+        /// Every spot of the Heritage Museum but its north-western corner.
+        var onTheMuseum: [(by: Float, x: Float, y: Float)] = []
+        var nearest = Float.infinity, foot = Float.zero, isBuilt = false, isCrossed = false
+    }
+
+    private nonisolated static func besideLines(_ stood: Stood, _ bought: Laid, isMuseum: Bool) -> BesideLines {
+        let site = stood.site, landmark = site.landmark, before = stood.laid.builder
+        var after = bought.own, found = BesideLines()
+        for x in stride(from: site.box[0] - 30, through: site.box[1] + 30, by: 4) {
+            for y in stride(from: site.box[2] - 30, through: site.box[3] + 30, by: 4) {
+                let by = abs(after.steadyGround(x: x, z: -y) - before.steadyGround(x: x, z: -y))
+                if by > found.moved { (found.moved, found.at) = (by, (x, y)) }
+                if isMuseum, x > -16 || y < 32, abs(x) < 78, abs(y) < 78 { found.onTheMuseum.append((by, x, y)) }
+            }
+        }
+        let snapshot = after.world.railwaySnapshot(), body = stood.near
+        let lines = snapshot.edges.map { $0.geometry.points(from: 0, to: $0.edge.length).map { after.point($0) } }
+        let steps = lines.flatMap { zip($0, $0.dropFirst()) }
+        found.nearest = steps.map { Map3DScene.Builder.distance(.zero, Map3DPoint($0.x, 0, $0.z), Map3DPoint($1.x, 0, $1.z)) }.min() ?? .infinity
+        found.foot = bought.foot(of: landmark)
+        found.isBuilt = after.addHongKongLandmarks(frame: bought.frame).contains(landmark.id)
+        found.isCrossed = steps.contains { a, _ in abs(a.x) < 200 && abs(a.z) < 200 && !body.crossings(a.x, -a.z).isEmpty }
+        return found
     }
 
     /// No real line of their maps comes within 60 m of one's middle, nor over
     /// any of it: those that were not laid above too.
     func testTheRealLinesPassThemBy() throws {
-        for site in Self.sites {
-            let landmark = site.landmark, (builder, frame) = try Self.scene(landmark), body = Solid(landmark.model(full: true))
+        for stood in try Self.shared().standAll() {
+            let landmark = stood.site.landmark, builder = stood.laid.builder, frame = stood.laid.frame, body = stood.near
             var nearest: [String: Float] = [:]
             for line in try Self.railways(landmark.map).lines {
                 let laid = line.points.map { point in
@@ -363,9 +624,10 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
 
     /// A line through one leaves it out, a tunnel under it does not.
     func testTheTrackKeepsClear() throws {
-        for site in Self.sites {
+        for stood in try Self.shared().standAll() {
+            let site = stood.site, frame = stood.laid.frame
             for (kind, stands) in [(TrackSectionKind.surface, false), (.tunnel, true)] {
-                var (crossed, frame) = try Self.scene(site.landmark)
+                var crossed = stood.laid.own
                 crossed.state.track.trackLines = [(stride(from: -300, through: 300, by: 2).map { Map3DPoint(Float($0), 0, 0) }, kind)]
                 XCTAssertEqual(crossed.addHongKongLandmarks(frame: frame).contains(site.landmark.id), stands, "\(site.landmark.id) \(kind)")
             }
@@ -376,14 +638,15 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
     /// road that crosses one is free from half a metre over the ground to five
     /// metres, but for a kerb's width before the Blue House. (The Cross Bay Link's road is no street but a bridge, below.)
     func testTheStreets() throws {
-        for site in Self.sites {
-            let landmark = site.landmark, checks = Sites.Site(landmark: landmark, origin: site.origin, middle: .zero, triangles: site.faces, floor: 0)
-            let (builder, frame) = try Self.scene(landmark)
-            let foot = site.foot, body = Solid(landmark.model(full: true))
-            let map = Map3DBaseMap(tiles: try Sites.baseMap(checks), frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY)
+        let blueHouse = Self.blueHouse.landmark.id
+        let found = try Self.shared().each { stood, files, isCancelled in
+            let site = stood.site, landmark = site.landmark, builder = stood.laid.own, frame = stood.laid.frame
+            let foot = site.foot, body = stood.near
+            let map = Map3DBaseMap(tiles: try XCTUnwrap(files.baseMaps[landmark.map]), frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY)
                 .cuttingServiceRoads(at: builder.surveyedPaths(frame: frame))
             var through: [String: (steps: Int, blocked: Int)] = [:]
             for road in map.groundRoads {
+                if isCancelled() { throw CancellationError() }
                 let half = Float(road.kind.width(ramp: road.isRamp) / 2)
                 for (a, b) in zip(road.points, road.points.dropFirst()) {
                     let from = Map3DPoint(Float(a.x), 0, Float(a.z)), to = Map3DPoint(Float(b.x), 0, Float(b.z)), length = (to - from).length
@@ -395,7 +658,7 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
                         guard across.contains(where: { !body.crossings($0.x, -$0.z).isEmpty }) else { continue }
                         // A road is drawn as wide as its kind: the Blue House's
                         // arcade stands in the outermost 0.8 m of the one before it.
-                        let kerb: Float = landmark.id == Self.blueHouse.landmark.id ? 0.8 : 0
+                        let kerb: Float = landmark.id == blueHouse ? 0.8 : 0
                         let blocked = across.contains { q in
                             guard (q - p).length <= half - kerb else { return false }
                             let ground = max(builder.steadyGround(x: q.x, z: q.z) - foot, 0)
@@ -407,6 +670,10 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
                     }
                 }
             }
+            return through
+        }
+        for (site, through) in found {
+            let landmark = site.landmark
             print("DECISION-2396 \(landmark.id) streets in it: \(through.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value.steps), \($0.value.blocked) blocked" })")
             XCTAssertEqual(through.values.reduce(0) { $0 + $1.blocked }, 0, landmark.id)
         }
@@ -415,14 +682,10 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
     /// In a scene as the game builds it no tree or lamp of the map's stands
     /// in any; those round them stay.
     func testNoTreeOrLampOfTheMapsStandsInThem() throws {
-        for site in Self.sites {
-            let landmark = site.landmark, checks = Sites.Site(landmark: landmark, origin: site.origin, middle: .zero, triangles: site.faces, floor: 0)
-            let (builder, _) = try Self.scene(landmark)
-            let scene = Map3DScene(world: builder.world, snapshot: nil, skyline: nil, frame: (builder.region, builder.originX, builder.originY),
-                                   baseMap: try Sites.baseMap(checks), cityTiles: [], heights: try Self.ground(landmark).heights,
-                                   landCover: nil, lineBands: nil, railways: nil, temples: nil, water: builder.state.water.grid)
-            let props = scene.chunks.flatMap(\.props).map { Map3DPoint($0.transform[12], 0, $0.transform[14]) }
-            let body = Solid(landmark.model(full: true)), standing = props.filter { !body.crossings($0.x, -$0.z).isEmpty }
+        let shared = try Self.shared()
+        for (stood, job) in zip(try shared.standAll(), try shared.beginProps()) {
+            let landmark = stood.site.landmark, props = try job.get()
+            let body = stood.near, standing = props.filter { !body.crossings($0.x, -$0.z).isEmpty }
             print("DECISION-2396 \(landmark.id): \(props.count) props round it, \(standing.count) in it \(standing.prefix(5))")
             XCTAssertTrue(standing.isEmpty, "\(landmark.id): \(standing)")
             // Round the Cross Bay Link there is only the sea.
@@ -453,9 +716,6 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
 
     // MARK: -
 
-    /// The real lines round each landmark of a map laid, once a map for the tests that ask.
-    private static var laid: [String: Task<GameWorld, Error>] = [:]
-
     private static func railways(_ map: String) throws -> RealRailways {
         switch map {
         case "hongkong": try HongKongRailwaysTests.railways()
@@ -465,49 +725,11 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
         }
     }
 
-    private static func bought(_ map: String) async throws -> GameWorld {
-        let task = laid[map] ?? Task { @MainActor () throws -> GameWorld in
-            let ground = try XCTUnwrap(Map3DPlacementAuditLandmarksTests.overseas[map]).get()
-            // Kyushu's from Miyazaki, whose land the Nippō Line runs over.
-            var world = GameWorld.newOverseasGame(ground, start: map == "fukuoka" ? 7 : 0)
-            world.setUnlimitedFunds(true)
-            try world.mapGround()
-            let session = GameSession(world: world, language: .traditionalChinese)
-            session.news.isDemo = true
-            session.railways = try railways(map)
-            session.population = ground.population
-            session.water = ground.water
-            session.heights = ground.heights
-            let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
-            // The Kemijärvi and Oulu lines past the library and the Nippō Line
-            // past Miyazaki Shrine bought whole, as a player buys them; Hong
-            // Kong's laid between the stations round each. Nothing comes
-            // within 1.8 km of the two of Kansai's.
-            for id in ["rovaniemi": ["vr:KJA", "vr:MUL"], "fukuoka": ["jrkyushu:NS"]][map] ?? [] {
-                let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "\(id) not in \(session.buyableRealLines.map(\.id))")
-                XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
-            }
-            for site in sites where site.landmark.map == map && map == "hongkong" {
-                let at = frame.worldPosition(latitude: site.landmark.latitude, longitude: site.landmark.longitude), reach = 2_500 * Double(WorldCoordinate.unitsPerMetre)
-                let view = WorldRegion(minX: at.x - reach, minY: at.y - reach, maxX: at.x + reach, maxY: at.y + reach)
-                let outcome = await session.layDemoRealLines(in: view, routes: .max, anyWidth: true, only: nil)
-                XCTAssertGreaterThan(outcome?.lines ?? 0, 0, session.message?.text ?? "")
-            }
-            return session.world
-        }
-        laid[map] = task
-        return try await task.value
-    }
-
-    private static func ground(_ landmark: Map3DLandmarkRegistration) throws -> OverseasGround {
-        try XCTUnwrap(Map3DPlacementAuditLandmarksTests.overseas[landmark.map]).get()
-    }
-
     /// The scene round one, its middle at the scene's, the ground as the map
-    /// draws it and its cuts planned.
-    private static func scene(_ landmark: Map3DLandmarkRegistration, _ played: GameWorld? = nil,
-                              start: Int = 0) throws -> (builder: Map3DScene.Builder, frame: RealWorldFrame) {
-        let ground = try ground(landmark)
+    /// draws it and its cuts planned: in the game `played`, or in a new one
+    /// from its map's beginning `start`.
+    private nonisolated static func scene(_ landmark: Map3DLandmarkRegistration, _ files: Files, _ played: GameWorld? = nil, start: Int = 0) throws -> Laid {
+        let ground = try XCTUnwrap(files.grounds[landmark.map])
         var world = played ?? GameWorld.newOverseasGame(ground, start: start)
         if played == nil { try world.mapGround() }
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
@@ -521,10 +743,19 @@ final class Map3DDecision2396LandmarksTests: XCTestCase {
         builder.levelGround(under: snapshot)
         builder.fixLevelledSites(frame: frame, under: snapshot)
         builder.planLandmarkTerraces(snapshot, frame: frame)
-        return (builder, frame)
+        return Laid(builder: builder, frame: frame)
     }
 
-    private static func corners(of mesh: Map3DMesh) -> [[Map3DPoint]] {
+    /// Where the trees and lamps stand in the scene the game builds round one.
+    private nonisolated static func drawnProps(_ stood: Stood, _ files: Files, _ isCancelled: () -> Bool) throws -> [Map3DPoint] {
+        let builder = stood.laid.builder, map = stood.site.landmark.map
+        let scene = try Map3DScene(world: builder.world, snapshot: nil, skyline: nil, frame: (builder.region, builder.originX, builder.originY),
+                                   baseMap: XCTUnwrap(files.baseMaps[map]), cityTiles: [], heights: XCTUnwrap(files.grounds[map]).heights,
+                                   landCover: nil, lineBands: nil, railways: nil, temples: nil, water: builder.state.water.grid, isCancelled: isCancelled)
+        return scene.chunks.flatMap(\.props).map { Map3DPoint($0.transform[12], 0, $0.transform[14]) }
+    }
+
+    private nonisolated static func corners(of mesh: Map3DMesh) -> [[Map3DPoint]] {
         stride(from: 0, to: mesh.indices.count - 2, by: 3).map { at in
             (0..<3).map { mesh.vertices[Int(mesh.indices[at + $0])] }.map { Map3DPoint($0.x, $0.y, $0.z) }
         }
