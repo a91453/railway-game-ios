@@ -13,6 +13,26 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
     static let nankai = ["nankai:NK", "nankai:NKA"]
     static let ids = keihan + nankai
 
+    // Decision 2531: what the tests below begin with, each bought once.
+    private static let real = KansaiBoughtGames.Plan.sold(ids), flat = KansaiBoughtGames.Plan.sold(ids, .init(flat: true))
+    private static let keihanAlone = KansaiBoughtGames.Plan.sold(keihan), nankaiAlone = KansaiBoughtGames.Plan.sold(nankai)
+    private static var games: KansaiBoughtGames?
+
+    private static func shared() -> KansaiBoughtGames {
+        let shared = games ?? KansaiBoughtGames([flat, real, keihanAlone, keihanAlone, nankaiAlone, nankaiAlone])
+        games = shared
+        return shared
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            games?.end()
+            games = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
     /// What each bundle is: its lines, their Japanese names, their stops
     /// and trains, and the station the two share.
     private static let bundles: [(ids: [String], japanese: [String], stops: [Int], trains: [Int], shared: String)] = [
@@ -30,20 +50,21 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
     }
 
     private func checkPurchase(flat: Bool) throws {
-        let session = try KansaiRailwaysTests.kansai(flat: flat, rules: .realistic)
-        for bundle in Self.bundles {
-            let listed = try XCTUnwrap(session.realLineBundles.first { $0.first.id == bundle.ids[0] }, bundle.ids[0])
+        let game = try Self.shared().game(flat ? Self.flat : Self.real), session = game.session
+        XCTAssertEqual(game.purchases.count, Self.bundles.count)
+        for (bundle, purchase) in zip(Self.bundles, game.purchases) {
+            let listed = purchase.offer.bundle
             XCTAssertEqual(listed.lines.map(\.id), bundle.ids)
             XCTAssertEqual(listed.lines.map { $0.name(in: .japanese) }, bundle.japanese)
-            let offer = session.realLineBundleOffer(for: listed)
+            let offer = purchase.offer
             XCTAssertNil(offer.problem, "\(offer.offers.last?.line.id ?? "")")
             let plans = try XCTUnwrap(offer.acquisitions, bundle.ids[0])
             // Keihan's each on a way of its own, meeting at the station they
             // share; Nankai's Airport Line leaves the Main Line's own track
             // at Izumisano (decision 2386).
             XCTAssertEqual(plans.map { $0.joins?.line }, [nil, bundle.ids == Self.nankai ? "nankai:NK" : nil], bundle.ids[0])
-            XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
-            let world = session.world
+            XCTAssertTrue(purchase.isBought, purchase.message)
+            let world = purchase.world
             let lines = try bundle.ids.map { id in
                 try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) }, id)
             }
@@ -79,7 +100,9 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
 
     func testRebuyKeihansLines() throws {
         try RealLineBoughtAgainTests.boughtAgain(Self.keihan) {
-            try KansaiRailwaysTests.kansai(rules: .realistic)
+            let game = try Self.shared().game(Self.keihanAlone)
+            game.checkBought(Self.keihan)
+            return game.session
         }
     }
 
@@ -87,10 +110,15 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
     /// goes first: bought again alone it stands on the same platforms, and
     /// both do bought again together.
     func testRebuyNankaisLines() throws {
-        try RealLineBoughtAgainTests.boughtAgain(Self.nankai, removing: ["nankai:NKA"]) {
-            try KansaiRailwaysTests.kansai(rules: .realistic)
+        let games = Self.shared()
+        func bought() throws -> GameSession {
+            let game = try games.game(Self.nankaiAlone)
+            game.checkBought(Self.nankai)
+            return game.session
         }
-        try KansaiHanwaKankuTests.allBoughtAgain(Self.nankai)
+        let all = try KansaiHanwaKankuTests.removedAndLaidOutAgain(Self.nankai, in: bought(), by: games)
+        try RealLineBoughtAgainTests.boughtAgain(Self.nankai, removing: ["nankai:NKA"], bought)
+        try all()
     }
 
     func testFormationsGaugesAndNames() throws {
@@ -149,6 +177,28 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
 /// line on its real level.
 @MainActor
 final class KansaiWave2BInterchangeTests: XCTestCase {
+    // Decision 2531: every order the tests below buy, laid out side by side
+    // from the first test on.
+    private static let others = ["jrwest:O", "osakametro:M"], jr = ["jrwest:R", "jrwest:S", "jrwest:HRK"]
+    private static let osakaOrders = [others + KansaiWave2BKeihanNankaiTests.ids, KansaiWave2BKeihanNankaiTests.ids + others]
+    private static let airportOrders = [jr + KansaiWave2BKeihanNankaiTests.nankai, KansaiWave2BKeihanNankaiTests.nankai + jr]
+    private static var games: KansaiBoughtGames?
+
+    private static func shared() -> KansaiBoughtGames {
+        let shared = games ?? KansaiBoughtGames((osakaOrders + airportOrders).map { .lines($0) })
+        games = shared
+        return shared
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            games?.end()
+            games = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
     /// The platforms `line` laid at the one station named `name`, their
     /// heights.
     private static func heights(
@@ -168,12 +218,9 @@ final class KansaiWave2BInterchangeTests: XCTestCase {
     /// Line's depth, and the Nakanoshima Line under the Midosuji Line
     /// beside Oebashi, a station of its own.
     func testOsakasInterchangesBothPurchaseOrders() throws {
-        let wave = KansaiWave2BKeihanNankaiTests.ids
-        let others = ["jrwest:O", "osakametro:M"]
-        for order in [others + wave, wave + others] {
-            let session = try KansaiRailwaysTests.kansai(rules: .realistic)
-            let laidBy = try SharedStationLayoutTests.buy(order, on: session)
-            let world = session.world
+        for (order, game) in zip(Self.osakaOrders, try Self.shared().games(Self.osakaOrders.map { .lines($0) })) {
+            game.checkBought(order)
+            let world = game.session.world, laidBy = game.laidBy
             let laid = SharedStationLayoutTests.platforms(of: world, laidBy: laidBy)
             for (name, upper, lower) in [("京橋", "keihan:KH", "jrwest:O"), ("新今宮", "nankai:NK", "jrwest:O"), ("難波", "nankai:NK", "osakametro:M")] {
                 let top = try XCTUnwrap(Self.heights(of: upper, at: name, in: world, laid: laid, order).min(), "\(order): \(name)")
@@ -202,12 +249,9 @@ final class KansaiWave2BInterchangeTests: XCTestCase {
     /// and Kansai Airport one station each, the two lines' platforms side
     /// by side at one height, whichever company is bought first.
     func testTheAirportLinesShareRinkuTownAndTheAirport() throws {
-        let jr = ["jrwest:R", "jrwest:S", "jrwest:HRK"]
-        let nankai = KansaiWave2BKeihanNankaiTests.nankai
-        for order in [jr + nankai, nankai + jr] {
-            let session = try KansaiRailwaysTests.kansai(rules: .realistic)
-            let laidBy = try SharedStationLayoutTests.buy(order, on: session)
-            let world = session.world
+        for (order, game) in zip(Self.airportOrders, try Self.shared().games(Self.airportOrders.map { .lines($0) })) {
+            game.checkBought(order)
+            let world = game.session.world, laidBy = game.laidBy
             let laid = SharedStationLayoutTests.platforms(of: world, laidBy: laidBy)
             for name in ["臨空城", "關西機場"] {
                 let own = try Self.heights(of: "nankai:NKA", at: name, in: world, laid: laid, order)
@@ -232,16 +276,15 @@ final class KansaiWave2BInterchangeTests: XCTestCase {
     /// it, and the Airport Line removed and bought again comes in to the
     /// island.
     func testAnOlderGameKeepsTheAirportLineWhereItWasLaid() throws {
-        let bought = try KansaiRailwaysTests.kansai(rules: .realistic)
-        for id in KansaiWave2BKeihanNankaiTests.nankai {
-            var laying = bought.realLineLaying
-            laying.lanes["nankai:NKA"] = [RealLineLane(beside: "jrwest:S", offset: 25, turnCosine: 0.5)]
-            let offer = laying.offer(for: try XCTUnwrap(bought.buyableRealLines.first { $0.id == id }, id))
-            XCTAssertTrue(bought.acquireRealLine(offer), "\(id): \(offer.problem ?? bought.message?.text ?? "")")
+        let games = Self.shared()
+        games.beginTheRest()
+        let bought = try games.opened(.init())
+        _ = try games.buy(KansaiWave2BKeihanNankaiTests.nankai, on: bought) {
+            $0.lanes["nankai:NKA"] = [RealLineLane(beside: "jrwest:S", offset: 25, turnCosine: 0.5)]
         }
         let saved = try JSONDecoder().decode(SavedGame.self, from: JSONEncoder().encode(SavedGame(world: bought.world))).world
         XCTAssertEqual(saved, bought.world)
-        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
+        let session = try games.opened(.init())
         session.world = saved
         let track = Set(try XCTUnwrap(saved.acquisition(of: "nankai:NKA")?.track))
         func laid(_ edges: Set<TrackEdgeID>) -> [TrackEdgeID: TrackGeometry] {
@@ -252,7 +295,7 @@ final class KansaiWave2BInterchangeTests: XCTestCase {
 
         var laidBy: [TrackPlatform: String] = [:]
         for platform in saved.network.platforms { laidBy[platform] = track.contains(platform.edge) ? "nankai:NKA" : "nankai:NK" }
-        laidBy.merge(try SharedStationLayoutTests.buy(["jrwest:R", "jrwest:S", "jrwest:HRK"], on: session)) { own, _ in own }
+        laidBy.merge(try games.buy(Self.jr, on: session)) { own, _ in own }
         XCTAssertEqual(laid(track), before, "JR's lines leave the Airport Line's track as it was")
         XCTAssertGreaterThan(try Self.gap("臨空城", in: session.world, laidBy), 40)
         for _ in 0..<60 { try session.world.advance(ticks: 1) }
@@ -263,7 +306,7 @@ final class KansaiWave2BInterchangeTests: XCTestCase {
         XCTAssertNil(session.world.acquisition(of: "nankai:NKA"), session.message?.text ?? "")
         laidBy = laidBy.filter { $0.value != "nankai:NKA" }
         let left = laidBy
-        laidBy = try SharedStationLayoutTests.buy(["nankai:NKA"], on: session).merging(left) { $1 }
+        laidBy = try games.buy(["nankai:NKA"], on: session).merging(left) { $1 }
         XCTAssertEqual(try Self.gap("臨空城", in: session.world, laidBy), RealLineAcquisition.islandSpacing / SharedStationLayoutTests.metre, accuracy: 0.5)
     }
 

@@ -63,23 +63,21 @@ final class KansaiEveryLineTests: XCTestCase {
         XCTAssertEqual(try linesOnSharedTrack(of: halves, in: session.world), [], "the halves share no track", file: file, line: line)
         try OverseasLineCrossingTests.checkCrossings(in: session.world, file: file, line: line)
         if ProcessInfo.processInfo.environment["EVERY_LINE"] != nil {
-            try runsTheMorning(session.world, file: file, line: line)
+            try checkTheMorning(morning(of: session.world), file: file, line: line)
         }
         report("bought", flat: flat, lines: bought.count, in: session.world, since: started)
     }
 
-    /// One half of the lines bought in one world, each with its line and
-    /// trains, only the other half left on sale, then the morning run.
-    static func buysAndRunsHalf(_ half: Int, flat: Bool, file: StaticString = #filePath, line: UInt = #line) throws {
-        let started = Date()
-        let lines = halves[half]
-        let session = try KansaiRailwaysTests.kansai(balance: everyLine, flat: flat, rules: .realistic)
-        var bought: [String] = []
-        for id in lines where !bought.contains(id) {
-            let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == id } }, "\(id) is on sale", file: file, line: line)
-            let offer = session.realLineBundleOffer(for: bundle)
-            XCTAssertTrue(session.acquireRealLines(offer), "\(id) not bought: \(offer.problemText(in: .traditionalChinese) ?? session.message?.text ?? "")", file: file, line: line)
-            bought += bundle.lines.map(\.id)
+    /// One half of the lines as it was asked of ``Halves``: bought in one
+    /// world, each with its line and trains, only the other half left on
+    /// sale, then the morning run.
+    static func checkHalf(_ half: Int, of halves: Halves, file: StaticString = #filePath, line: UInt = #line) throws {
+        let flat = halves.flat, lines = Self.halves[half]
+        let (game, morning) = try halves.half(half)
+        let session = game.session, bought = game.purchases.flatMap { $0.offer.bundle.lines.map(\.id) }
+        for purchase in game.purchases {
+            let id = purchase.offer.bundle.first.id
+            XCTAssertTrue(purchase.isBought, "\(id) not bought: \(purchase.offer.problemText(in: .traditionalChinese) ?? purchase.message)", file: file, line: line)
         }
         XCTAssertEqual(bought.sorted(), lines.sorted(), "the half's lines and no other", file: file, line: line)
         XCTAssertEqual(session.buyableRealLines.map(\.id).sorted(), Set(first).subtracting(lines).sorted(), "the other half left on sale", file: file, line: line)
@@ -88,25 +86,66 @@ final class KansaiEveryLineTests: XCTestCase {
             XCTAssertFalse(ran?.assignedTrains.isEmpty ?? true, "\(id) has its line and trains", file: file, line: line)
         }
         XCTAssertEqual(session.world.ground.isMapped, !flat, "the ground as chosen", file: file, line: line)
-        try runsTheMorning(session.world, file: file, line: line)
-        report("half \(half + 1)", flat: flat, lines: bought.count, in: session.world, since: started)
+        try checkTheMorning(morning, file: file, line: line)
+        report("half \(half + 1)", flat: flat, lines: bought.count, in: session.world, since: halves.started)
+    }
+
+    /// Decision 2531: the two halves of ``halves`` side by side: the offers
+    /// of both laid out at once, and each half's morning begun when its
+    /// last line is bought. The mornings are most of the time, and one
+    /// world's minutes can only be played one after another.
+    @MainActor
+    final class Halves {
+        let flat: Bool, started = Date()
+        private let plans: [KansaiBoughtGames.Plan], games: KansaiBoughtGames
+        private var begun: [Int: Result<(game: KansaiBoughtGames.Game, morning: PlayedApart<String?>), any Error>] = [:]
+
+        init(flat: Bool) {
+            self.flat = flat
+            plans = halves.map { .sold($0, .init(balance: everyLine, flat: flat)) }
+            games = KansaiBoughtGames(plans)
+        }
+
+        /// The half's game and its morning, begun as soon as its last line
+        /// is bought; so is the other half's.
+        func half(_ half: Int) throws -> (game: KansaiBoughtGames.Game, morning: PlayedApart<String?>) {
+            if begun.isEmpty { games.begin(plans) }
+            while begun.count < plans.count {
+                for other in plans.indices where begun[other] == nil && games.hasMade(plans[other]) {
+                    begun[other] = Result {
+                        let game = try games.game(plans[other])
+                        return (game, morning(of: game.session.world))
+                    }
+                }
+                if begun.count < plans.count { games.buyNext() }
+            }
+            return try begun[half]!.get()
+        }
+
+        func end() {
+            for half in begun.values { try? half.get().morning.callOff() }
+            begun = [:]
+            games.end()
+        }
     }
 
     /// `world` played minute by minute from midnight to 08:00 (the first
-    /// trains out of the depots and the morning peak), failing for each
-    /// minute a train is in a deadlock.
-    private static func runsTheMorning(_ world: GameWorld, file: StaticString, line: UInt) throws {
-        var played = world
-        var stuck: [String] = []
-        for _ in 0..<8 * 60 {
-            try played.advance(ticks: 1)
+    /// trains out of the depots and the morning peak): for each minute, the
+    /// trains in a deadlock then, if any.
+    private static func morning(of world: GameWorld) -> PlayedApart<String?> {
+        PlayedApart(world, until: world.clock.now.seconds + 8 * GameTime.secondsPerHour) { played, _ in
             let deadlocked = played.deadlockedTrains()
-            if !deadlocked.isEmpty {
-                let minute = played.clock.now.minute
-                stuck.append(String(format: "%02d:%02d ", minute / 60 % 24, minute % 60) + deadlocked.compactMap { played.train(id: $0)?.name }.joined(separator: ", "))
-            }
+            guard !deadlocked.isEmpty else { return nil }
+            let minute = played.clock.now.minute
+            return String(format: "%02d:%02d ", minute / 60 % 24, minute % 60) + deadlocked.compactMap { played.train(id: $0)?.name }.joined(separator: ", ")
         }
-        XCTAssertEqual(stuck, [], "minutes with a deadlock", file: file, line: line)
+    }
+
+    /// Fails for each minute of `morning` a train is in a deadlock.
+    private static func checkTheMorning(_ morning: PlayedApart<String?>, file: StaticString, line: UInt) throws {
+        let minutes = try morning.all().minutes
+        XCTAssertEqual(minutes.count, 8 * 60, "every minute played", file: file, line: line)
+        XCTAssertEqual(minutes.compactMap(\.look), [], "minutes with a deadlock", file: file, line: line)
     }
 
     /// The lines of `groups` whose track a train could reach, or stand too
@@ -158,12 +197,29 @@ final class KansaiEveryLineTests: XCTestCase {
 /// of its own so the CI shards can deal it apart.
 @MainActor
 final class KansaiEveryLinePart2Tests: XCTestCase {
+    private static var halves: KansaiEveryLineTests.Halves?
+
+    private static func bothHalves() -> KansaiEveryLineTests.Halves {
+        let both = halves ?? KansaiEveryLineTests.Halves(flat: false)
+        halves = both
+        return both
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            halves?.end()
+            halves = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
     func testJRTheShinkansenAndNankaiRunTheMorning() throws {
-        try KansaiEveryLineTests.buysAndRunsHalf(0, flat: false)
+        try KansaiEveryLineTests.checkHalf(0, of: Self.bothHalves())
     }
 
     func testTheSubwayHankyuHanshinKintetsuAndKeihanRunTheMorning() throws {
-        try KansaiEveryLineTests.buysAndRunsHalf(1, flat: false)
+        try KansaiEveryLineTests.checkHalf(1, of: Self.bothHalves())
     }
 }
 
@@ -182,11 +238,28 @@ final class KansaiEveryLineFlatTests: XCTestCase {
 /// of the sixteen lines played through the morning on flat ground.
 @MainActor
 final class KansaiEveryLineFlatPart2Tests: XCTestCase {
+    private static var halves: KansaiEveryLineTests.Halves?
+
+    private static func bothHalves() -> KansaiEveryLineTests.Halves {
+        let both = halves ?? KansaiEveryLineTests.Halves(flat: true)
+        halves = both
+        return both
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            halves?.end()
+            halves = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
     func testJRTheShinkansenAndNankaiRunTheMorning() throws {
-        try KansaiEveryLineTests.buysAndRunsHalf(0, flat: true)
+        try KansaiEveryLineTests.checkHalf(0, of: Self.bothHalves())
     }
 
     func testTheSubwayHankyuHanshinKintetsuAndKeihanRunTheMorning() throws {
-        try KansaiEveryLineTests.buysAndRunsHalf(1, flat: true)
+        try KansaiEveryLineTests.checkHalf(1, of: Self.bothHalves())
     }
 }
