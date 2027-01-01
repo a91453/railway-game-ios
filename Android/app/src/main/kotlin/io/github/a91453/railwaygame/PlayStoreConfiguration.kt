@@ -17,7 +17,9 @@ enum class PlayStoreConfigurationIssue {
  * iOS `IAPStoreConfiguration` fail-open semantics (`isPaywallActive` requires
  * `isPaywallEnabled == true` AND zero [validationIssues]).
  *
- * Pure Kotlin: no Google Play Billing dependency is added here.
+ * Pure Kotlin: no Google Play Billing dependency is added here. Turning the paywall
+ * on needs [isPaywallEnabled] and [licensingPublicKey] together (decision 2556;
+ * `PlayBillingCoordinatorTest` refuses one without the other).
  */
 data class PlayStoreConfiguration(
     /** Single non-consumable Play Console one-time product id (matches iOS `unlock_all_maps`). */
@@ -28,6 +30,12 @@ data class PlayStoreConfiguration(
     val familySharingEnabled: Boolean = false,
     /** Decision 1862: how long a purchase may stay unanswered; a late answer is still applied. */
     val purchaseTimeoutSeconds: Long = DEFAULT_PURCHASE_TIMEOUT_SECONDS,
+    /**
+     * Decision 2556: the app's public licensing key from Play Console (Base64), which every
+     * purchase's signature is checked with. Empty until the paywall is turned on: without it
+     * no purchase can be trusted, so none unlocks.
+     */
+    val licensingPublicKey: String = "",
 ) {
     /** Empty when the configuration is valid to gate regions. */
     val validationIssues: List<PlayStoreConfigurationIssue>

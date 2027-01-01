@@ -16,6 +16,8 @@ internal data class TrainAppearanceAccess(val entitlement: TrainAppearanceEntitl
             when {
                 // With nothing sold, every map is open and every look with it.
                 !maps.paywallActive || maps.unlockedAll -> TrainAppearanceEntitlementContext.allRegionsUnlocked(maps.chosenFreeMap)
+                // Decision 2556: the store's own word, a refund in it too.
+                maps.storeLedger != null -> TrainAppearanceEntitlementContext.fromSnapshot(IapEntitlementEngine.snapshot(maps.storeLedger))
                 else -> maps.chosenFreeMap?.let { TrainAppearanceEntitlementContext.freeStarter(it) }
                     ?: TrainAppearanceEntitlementContext.UNSELECTED_FIRST_LAUNCH
             },

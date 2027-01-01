@@ -52,6 +52,7 @@ import kotlin.concurrent.thread
 class MainActivity : ComponentActivity() {
     private lateinit var session: GameSession
     private lateinit var audio: AudioEngine
+    private lateinit var billing: PlayBillingCoordinator
     private val runtimeGuard = RuntimeMemoryThermalController()
 
     /** Decision 2291: where Play put the overseas maps, asked for once a game on one of them looks for its real lines. */
@@ -176,6 +177,9 @@ class MainActivity : ComponentActivity() {
         } else {
             PlayStoreConfiguration.current
         }
+        // Decision 2556: inert while the paywall is off: no connection to Google Play, nothing read or written.
+        billing = PlayBillingCoordinator.create(applicationContext, storeConfiguration)
+        billing.start(IapStarterFallbackInput(launcherPreferencesFreeMap = prefsStore.loadStarterFreeMap()))
 
         val realRailwayFiles = RealRailwayFiles.onDevice(
             asset = { name -> assets.open(name).use { it.readBytes() } },
@@ -255,6 +259,7 @@ class MainActivity : ComponentActivity() {
                             initialFocusDistance = initialFocusDistance,
                             runtimeGuard = runtimeGuard,
                             storeConfiguration = storeConfiguration,
+                            billing = billing,
                             onCloseGame = { finish() },
                         )
                     }
@@ -286,6 +291,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         audio.setInFront(true)
+        // Decision 2556: a purchase may have been paid, approved or refunded while the game was away.
+        billing.refresh()
     }
 
     override fun onPause() {
@@ -306,6 +313,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         audio.release()
+        billing.close()
         runtimeGuard.stopThermalMonitoring(applicationContext)
         // The GameCore thread saves what changed since onStop before it ends.
         session.close(waitMillis = CLOSE_WAIT_MILLIS)

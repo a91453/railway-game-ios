@@ -175,17 +175,19 @@ object LaunchRegions {
 data class RegionEntitlement(
     /** The free first map, `null` until the player picks one. */
     val chosenFreeMap: IapRegion? = null,
-    /** Every map unlocked (the all-maps purchase); no store is wired on Android yet. */
+    /** Every map unlocked (the all-maps purchase). */
     val unlockedAll: Boolean = false,
     /**
      * Decision 1811: whether the paywall is active (defaults to [PlayStoreConfiguration.current.isPaywallActive],
      * i.e. `false` fail-open during closed beta so no region is locked without a buy flow).
      */
     val paywallActive: Boolean = PlayStoreConfiguration.current.isPaywallActive,
+    /** Decision 2556: what [PlayBillingCoordinator] knows, refunds too; `null` where no store is asked. */
+    val storeLedger: IapLedger? = null,
 ) {
-    /** Decision 1672's ledger of this state: the free pick in its first two layers, no store events. */
+    /** The store's ledger, or decision 1672's of this state alone: the free pick in its first two layers, no store events. */
     val ledger: IapLedger
-        get() = IapLedger(
+        get() = storeLedger ?: IapLedger(
             starterFallback = IapStarterFallbackInput(
                 launcherPreferencesFreeMap = chosenFreeMap,
                 keychainFreeMap = chosenFreeMap,

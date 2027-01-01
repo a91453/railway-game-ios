@@ -929,4 +929,40 @@
     <string name="photo_exposure_zero">露出を0 EVに戻す</string>
     <string name="photo_saved">写真に保存しました</string>
     <string name="photo_not_saved">写真を保存できませんでした。端末の空き容量を確かめてください。</string>
+
+    <!-- Decision 2556: the all-maps unlock, its purchase page and its settings (iOS MapUnlockCopy). -->
+    <string name="unlock_title">全地図解放</string>
+    <string name="unlock_lead">1回の購入ですべての地域が開放されます。今後追加される地域も含まれます。</string>
+    <string name="unlock_list_fmt">現在の対象：%1$s、%2$s、%3$s、%4$s。ロヴァニエミはいつでも無料です。</string>
+    <string name="unlock_one_time">お支払いは1回だけで、その後の請求はありません。</string>
+    <string name="unlock_saves">購入しなくても、保存済みのゲームは引き続き読み込み・プレイ・保存できます。</string>
+    <string name="unlock_download">海外地域の地図データは別にダウンロードします。Wi-Fi をおすすめします。</string>
+    <string name="unlock_buy_fmt">%1$sで購入</string>
+    <string name="unlock_price_loading">価格を取得しています…</string>
+    <string name="unlock_price_reload">価格を再取得</string>
+    <string name="unlock_restore">購入を復元</string>
+    <string name="unlock_close">今はしない</string>
+    <string name="unlock_play">遊びはじめる</string>
+    <string name="unlock_see_details">確認</string>
+    <string name="unlock_waiting">Google Play の応答を待っています…</string>
+    <string name="unlock_result_bought">すべての地域を開放しました。よい旅を！</string>
+    <string name="unlock_result_pending">購入のリクエストを送りました。承認されると自動で開放されます。それまではこれまでどおり遊べます。</string>
+    <string name="unlock_result_timeout">Google Play で処理しています。完了すると自動で開放されるので、もう一度購入する必要はありません。</string>
+    <string name="unlock_result_offline">Google Play に接続できません。しばらくしてからお試しください。</string>
+    <string name="unlock_result_failed">購入は完了せず、地域は開放されていません。しばらくしてからお試しいただくか、「購入を復元」を押してください。</string>
+    <string name="unlock_result_unverified">この購入を確認できませんでした。インターネットに接続してから「購入を復元」を押してください。</string>
+    <string name="unlock_result_unavailable">現在「全地図解放」を購入できません。しばらくしてからお試しください。</string>
+    <string name="unlock_result_restored">購入を復元しました。すべての地域が開放されています。</string>
+    <string name="unlock_result_none">この Google アカウントには復元できる購入がありません。</string>
+    <string name="unlock_result_offline_restore">Google Play に接続できません。この端末で開放済みの地域はそのまま遊べます。</string>
+    <string name="unlock_lost_refunded">「全地図解放」が返金されました。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。ほかの地域で新しいゲームを始めるには、もう一度購入が必要です。</string>
+    <string name="unlock_lost_family">ファミリー共有の「全地図解放」が終了しました。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。ほかの地域で新しいゲームを始めるには購入が必要です。</string>
+    <string name="unlock_lost_not_owned">この Google アカウントで「全地図解放」の購入が見つかりませんでした。保存済みのゲームはこれまでどおり遊べます。</string>
+    <string name="unlock_lost_ok">OK</string>
+    <string name="unlock_settings_heading">購入</string>
+    <string name="unlock_status_owned">「全地図解放」は購入済みで、すべての地域が開放されています。ありがとうございます！</string>
+    <string name="unlock_status_family">ファミリー共有で「全地図解放」が有効になり、すべての地域が開放されています。</string>
+    <string name="unlock_status_locked_fmt">無料地域：%1$s。ほかの地域には「全地図解放」が必要です。</string>
+    <string name="unlock_status_unselected">無料地域はまだ選ばれていません。ほかの地域には「全地図解放」が必要です。</string>
+    <string name="unlock_status_refunded">「全地図解放」が返金されたため、現在選べる無料地域はありません。ロヴァニエミは引き続き無料で遊べます。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。</string>
 </resources>

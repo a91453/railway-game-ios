@@ -161,11 +161,13 @@ import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.LocalContractsFreight
 import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
+import io.github.a91453.railwaygame.ui.panels.LocalMapUnlock
 import io.github.a91453.railwaygame.ui.panels.LocalNewGameOptions
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
 import io.github.a91453.railwaygame.ui.panels.LocalRealLineSales
 import io.github.a91453.railwaygame.ui.panels.LocalTrainAppearanceEditing
 import io.github.a91453.railwaygame.ui.panels.LocalTrainCarsEditing
+import io.github.a91453.railwaygame.ui.panels.MapUnlockDialogs
 import io.github.a91453.railwaygame.ui.panels.PassportPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.PassportPanelProps
 import io.github.a91453.railwaygame.ui.panels.PassportTab
@@ -187,6 +189,7 @@ import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.rememberCreditLanguage
 import io.github.a91453.railwaygame.ui.panels.rememberPassportLanguage
 import io.github.a91453.railwaygame.ui.panels.TrainListLineFilter
+import io.github.a91453.railwaygame.ui.panels.mapUnlockControls
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -392,6 +395,8 @@ fun GameScreen(
     runtimeGuard: RuntimeMemoryThermalController? = null,
     // Decision 1811: Play Store paywall master switch (default fail-open for closed beta).
     storeConfiguration: PlayStoreConfiguration = PlayStoreConfiguration.current,
+    // Decision 2556: Google Play's side of it, owned by MainActivity; `null` in a preview.
+    billing: PlayBillingCoordinator? = null,
 ) {
     // Only low-frequency structural state is collected at the outer scaffold.
     val state by session.state.collectAsStateWithLifecycle()
@@ -684,7 +689,7 @@ fun GameScreen(
     // Decision 1703: which settings tab opens; the 3D map's OpenStreetMap credit opens the sources tab.
     var settingsInitialTab by remember { mutableIntStateOf(0) }
     // Decision 1741: the five launch maps (GameCore's list, else decision 1738's own) and the
-    // free first map kept on the device (decision 1672's first layer); no store is wired yet.
+    // free first map kept on the device (decision 1672's first layer).
     val launchRegions = remember(inspectionMode) {
         if (inspectionMode) LaunchRegions.FALLBACK else LaunchRegions.load { GameCoreNative.supportedRegionsJson() }
     }
@@ -721,10 +726,14 @@ fun GameScreen(
             }
         }
     }
+    // Decision 2556: what the player owns, from Google Play; nothing is asked while the paywall is off.
+    val mapStore = billing?.snapshot?.collectAsStateWithLifecycle()?.value
+    var mapUnlockOpen by rememberSaveable { mutableStateOf(false) }
     val regionEntitlement = RegionEntitlement(
-        chosenFreeMap = starterFreeMap,
-        unlockedAll = false,
+        chosenFreeMap = mapStore?.starterRegion ?: starterFreeMap,
+        unlockedAll = mapStore?.unlockedAll == true,
         paywallActive = storeConfiguration.isPaywallActive,
+        storeLedger = mapStore?.ledger,
     )
     val regionPicker = remember(launchRegions, regionEntitlement, availableRegionIds) {
         NewRegionPicker.state(launchRegions, regionEntitlement, availableRegionIds)
@@ -734,6 +743,7 @@ fun GameScreen(
             starterFreeMap = region
             miniMapPrefs?.saveStarterFreeMap(region)
         }
+        billing?.claimStarter(region)
     }
     val performWorldSwitch: (PendingWorldSwitch, String?) -> Unit = { request, saveFirstAs ->
         resetSelectionForWorldSwap()
@@ -773,6 +783,8 @@ fun GameScreen(
             requestWorldSwitch(
                 PendingWorldSwitch.RegionNewGame(label, decision.regionId, managementMode, decision.claimedFreeMap, newGameOptions.options),
             )
+        } else if (decision == RegionLaunchDecision.Locked) {
+            mapUnlockOpen = billing != null
         }
     }
     // Decision 1741: the advisor cards read GameCore's live snapshots through LocalLiveAdvisorTelemetry.
@@ -1473,6 +1485,7 @@ fun GameScreen(
                     LocalTrainCarsEditing provides trainCarsEditing,
                     LocalContractsFreight provides contractsFreightEditing,
                     LocalNewGameOptions provides newGameOptions,
+                    LocalMapUnlock provides mapUnlockControls(billing, mapStore) { mapUnlockOpen = true },
                     LocalTrainAppearanceEditing provides trainAppearanceEditing,
                     LocalOpenStationCutaway provides openStationCutaway,
                     LocalOpenPhotoMode provides openPhotoMode.takeIf { mode == ViewMode.MAP_3D },
@@ -1790,6 +1803,9 @@ fun GameScreen(
                     }
                 }
 
+                if (billing != null && mapStore != null) {
+                    MapUnlockDialogs(billing, mapStore, isOpen = mapUnlockOpen, onClose = { mapUnlockOpen = false })
+                }
                 pendingWorldSwitch?.let { request ->
                     UnsavedChangesDialog(
                         onSaveAndContinue = {

@@ -66,6 +66,7 @@ class DataSourceCreditsParityTest {
         "filament" to "the 3D map's renderer (iOS: Metal)",
         "androidx" to "the app's interface (iOS: SwiftUI)",
         "playAssetDelivery" to "Google Play's delivery of the maps (iOS: downloads of its own)",
+        "playBilling" to "Google Play's purchases (iOS: StoreKit, part of the system)",
         "swiftRuntime" to "comes with iOS",
         "libcxx" to "comes with iOS",
         "notoSans" to "the flat map's letters, drawn from the app's own fonts",
@@ -343,6 +344,7 @@ class DataSourceCreditsParityTest {
             "org.maplibre.gl" to "maplibre",
             "com.google.android.filament" to "filament",
             "com.google.android.play" to "playAssetDelivery",
+            "com.android.billingclient" to "playBilling",
         )
         val build = StringsAndWiringTestSources.repositoryFile("Android/app/build.gradle.kts").readText()
         val groups = Regex("""(?m)^\s*(?:implementation|api|runtimeOnly)\((?:platform\()?"([^":]+):""").findAll(build).map { it.groupValues[1] }.toSet()
