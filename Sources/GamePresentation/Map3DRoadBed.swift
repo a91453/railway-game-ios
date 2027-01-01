@@ -1664,17 +1664,21 @@ extension Map3DScene.Builder {
         func needsRail(_ edge: Edge?) -> Bool { (edge?.drop ?? 0) >= Map3DRoadBed.railDrop }
 
         func layWall(_ first: RoadWallSection, _ last: RoadWallSection, reversed: Bool, colour: UInt32) {
-            // Decision 2327: from afar it counts as what shows of it, looked
-            // straight down on (decision 1015): how far its height leans.
-            // Counted as a bridge's structure, one a metre high was drawn
-            // out to 5.7 km.
             let outer = sizing
-            if target == .base { sizing = max(first.height, last.height) * Map3DFarDetail.heightSeen }
             defer { sizing = outer }
             let middle = (first.top + last.top) * 0.5
-            mesh(at: middle) {
-                $0.addRoadWall(reversed ? last : first, reversed ? first : last,
-                               colour: colour, paint: look.paint, buildings: buildings)
+            for (a, b) in RoadWallSection.standing(reversed ? last : first, reversed ? first : last, clearOf: buildings) {
+                // Decision 2327: from afar it counts as what shows of it, looked
+                // straight down on (decision 1015): how far its height leans.
+                // Counted as a bridge's structure, one a metre high was drawn
+                // out to 5.7 km.
+                // Decision 2526: and that is its exposed face. Its back and its
+                // bottom are in the soil; its ends, its coping and the railing
+                // on it are each far under a metre across.
+                if target == .base { sizing = max(a.top.y - a.foot, b.top.y - b.foot) * Map3DFarDetail.heightSeen }
+                mesh(at: middle) { $0.addRoadWallFace(a, b, colour: colour, paint: look.paint) }
+                if target == .base { sizing = Map3DRoadBed.railHeight * Map3DFarDetail.heightSeen }
+                mesh(at: middle) { $0.addRoadWallBack(a, b, colour: colour, paint: look.paint) }
             }
         }
         // Keep the exposed face on the original edge. The thickness goes
@@ -1869,35 +1873,39 @@ private struct RoadWallSection: Sendable {
     var coping = Map3DRoadBed.coping
 
     var bottom: Map3DPoint { Map3DPoint(top.x, foot, top.z) }
-    /// From its foot to its coping, with the railing a high fill carries.
-    var height: Float { cap.y - foot + (drop >= Map3DRoadBed.railDrop ? Map3DRoadBed.railHeight : 0) }
     var cap: Map3DPoint { top + Map3DPoint.up * coping }
     var centre: Map3DPoint { top + back * 0.5 }
-}
 
-private extension Map3DMesh {
-    /// Decision 1430. The exposed face runs from a to b with the soil
-    /// behind it. End faces close both the wall and its coping.
-    mutating func addRoadWall(_ a: RoadWallSection, _ b: RoadWallSection, colour: UInt32, paint: Map3DPaint,
-                              buildings: Map3DRoadBed.BuildingGuard) {
+    /// The stretches of the wall from `a` to `b` that stand clear of `buildings`.
+    static func standing(_ a: RoadWallSection, _ b: RoadWallSection, clearOf buildings: Map3DRoadBed.BuildingGuard) -> [(RoadWallSection, RoadWallSection)] {
         let span = Map3DPoint(b.top.x - a.top.x, 0, b.top.z - a.top.z).length
-        guard span > 0 else { return }
+        guard span > 0 else { return [] }
         if !buildings.isEmpty, buildings.blocksWall(from: a.centre, to: b.centre,
                                                    halfWidth: max(a.back.length, b.back.length) * 0.5) {
             // Don't lose a whole 64 m panel to one building. Keep the
             // original mesh owner, bisecting only the affected stretch.
-            guard span > Float(Map3DRoadBed.step) else { return }
+            guard span > Float(Map3DRoadBed.step) else { return [] }
             let mid = RoadWallSection(top: (a.top + b.top) * 0.5, foot: (a.foot + b.foot) * 0.5,
                                       back: (a.back + b.back) * 0.5, drop: (a.drop + b.drop) * 0.5, coping: (a.coping + b.coping) * 0.5)
-            addRoadWall(a, mid, colour: colour, paint: paint, buildings: buildings)
-            addRoadWall(mid, b, colour: colour, paint: paint, buildings: buildings)
-            return
+            return standing(a, mid, clearOf: buildings) + standing(mid, b, clearOf: buildings)
         }
+        return [(a, b)]
+    }
+}
 
+private extension Map3DMesh {
+    /// Decision 1430. The exposed face runs from a to b with the soil
+    /// behind it.
+    mutating func addRoadWallFace(_ a: RoadWallSection, _ b: RoadWallSection, colour: UInt32, paint: Map3DPaint) {
+        addQuad(a.bottom, b.bottom, b.top, a.top, color: colour, paint: paint)
+    }
+
+    /// The rest of it: in the soil its back and its bottom, the end faces
+    /// that close both the wall and its coping, the coping and its railing.
+    mutating func addRoadWallBack(_ a: RoadWallSection, _ b: RoadWallSection, colour: UInt32, paint: Map3DPaint) {
         let shade = Map3DColor.shaded(colour, 0.88)
         let lowA = a.bottom, lowB = b.bottom
         let highA = a.cap, highB = b.cap
-        addQuad(lowA, lowB, b.top, a.top, color: colour, paint: paint)
         addQuad(lowB + b.back, lowA + a.back, a.top + a.back, b.top + b.back, color: shade, paint: paint)
         addQuad(lowA, lowA + a.back, lowB + b.back, lowB, color: shade, paint: paint)
         addQuad(lowA, highA, highA + a.back, lowA + a.back, color: shade, paint: paint)

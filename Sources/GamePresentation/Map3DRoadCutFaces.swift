@@ -121,9 +121,12 @@ extension Map3DScene.Builder {
                     let top = Map3DPoint(low.x, first, low.z), farTop = Map3DPoint(far.x, end, far.z)
                     if target == .base { sizing = max(top.y - low.y, farTop.y - far.y) * Map3DFarDetail.heightSeen }
                     let back = soil * (Faces.coping - behind)
+                    mesh(at: (top + farTop) * 0.5) { $0.addQuad(low, far, farTop, top, color: colour, paint: look.paint) }
+                    guard isGround else { return }
+                    // Decision 2526: its coping by its own width.
+                    if target == .base { sizing = Faces.coping }
                     mesh(at: (top + farTop) * 0.5) {
-                        $0.addQuad(low, far, farTop, top, color: colour, paint: look.paint)
-                        if isGround { $0.addQuad(top, farTop, farTop + back, top + back, color: Map3DPalette.cityRoof, paint: look.paint) }
+                        $0.addQuad(top, farTop, farTop + back, top + back, color: Map3DPalette.cityRoof, paint: look.paint)
                     }
                 }
                 // The ground is flat between the lines of its grid: one face a stretch.

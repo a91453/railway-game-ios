@@ -8,13 +8,16 @@ final class Map3DFarGroundTests: XCTestCase {
     // MARK: The distance
 
     /// The ground is simple only from past where the camera can lean, going
-    /// out and coming back; the level 2.5 km is in would not do.
+    /// out and coming back; the level 2.4 km is in would not do.
     func testNoCameraNearerThan2400MetresDrawsTheGroundSimple() {
         let swap = Map3DFarDetail.groundSwapLevel
         XCTAssertEqual(Map3DCamera.leanGoneFrom, 2_400)
         XCTAssertEqual(swap, 3)
-        XCTAssertEqual(Map3DFarDetail.level(distance: 2_500), 2)
+        XCTAssertEqual(Map3DFarDetail.level(distance: 2_450), 2)
         XCTAssertEqual(Map3DFarDetail.level(distance: 2_380, was: 2), 2, "level 2 is held nearer than 2,400 m")
+        // Decision 2526: level 2 is drawn from 2 km on, all but its ground as level 3.
+        XCTAssertEqual(Map3DFarDetail.level(distance: 2_001), 2)
+        XCTAssertEqual(Map3DFarDetail.least, swap)
         var level = 0, out: Float?, back: Float?
         for distance in stride(from: Float(1_000), through: Map3DCamera.farthest, by: 1) {
             level = Map3DFarDetail.level(distance: distance, was: level)
@@ -25,8 +28,8 @@ final class Map3DFarGroundTests: XCTestCase {
             if level < swap, back == nil { back = distance }
             if distance < Map3DCamera.leanGoneFrom { XCTAssertLessThan(level, swap, "\(distance) m") }
         }
-        XCTAssertEqual(out ?? 0, 2_703, accuracy: 2)
-        XCTAssertEqual(back ?? 0, 2_548, accuracy: 2)
+        XCTAssertEqual(out ?? 0, 2_560, accuracy: 2)
+        XCTAssertEqual(back ?? 0, 2_414, accuracy: 2)
     }
 
     /// A camera close behind a train sees chunks as far off as the levels
@@ -187,7 +190,7 @@ final class Map3DFarGroundTests: XCTestCase {
                                                 tall: Double(farthest.metresPerPoint * 402 / 2 + Map3DScene.chunkSize))
             print("\(name)：距離、改前、改後（地面道路軌道、建物、盒子、地影、樹）、繪製次數")
             for level in 0...Map3DFarDetail.level(distance: Map3DCamera.farthest) {
-                let end = (Map3DFarDetail.sizes[level] / Map3DFarDetail.slope + Map3DFarDetail.from) * Map3DFarDetail.margin * 0.999_9
+                let end = Map3DFarDetail.end(of: level) * Map3DFarDetail.margin * 0.999_9
                 let camera = Map3DCamera(target: .zero, distance: min(end, Map3DCamera.farthest), viewport: (874, 402)), matrix = camera.viewProjection
                 var before = 0, parts = [0, 0, 0, 0, 0], draws = (before: 0, after: 0)
                 for chunk in scene.chunks where Map3DCamera.sees(minimum: chunk.minimum, maximum: chunk.maximum, through: matrix) {
