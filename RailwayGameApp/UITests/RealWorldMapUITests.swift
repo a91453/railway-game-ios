@@ -314,6 +314,47 @@ final class RealWorldMapUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["map"].firstMatch.appears(within: 5))
     }
 
+    /// Decision 2560: held sideways at the largest text size, the button
+    /// that stops the loading is whole on the screen and takes a tap. Full
+    /// lane only (not in the pull request gate).
+    func testTheLoadingScreensButtonShowsAtTheLargestText() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launch()
+        defer { app.terminate() }
+
+        // Not `openDemo`: at this size the start screen's button is only
+        // partly in sight, which XCTest cannot ask about (see
+        // `scrollUntilShown`). The sheet's card it scrolls to itself.
+        let demos = app.buttons["start.demoMap"]
+        XCTAssertTrue(app.scrollUntilShown(demos), "Missing button: start.demoMap")
+        app.tapMiddle(of: demos)
+        let highSpeed = app.buttons["demo.highSpeed"]
+        XCTAssertTrue(highSpeed.appears(within: 10), "Missing demo: demo.highSpeed")
+        highSpeed.waitUntilStill()
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: highSpeed)
+        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 15), .completed, "The demo never became enabled")
+        highSpeed.tap()
+        let cancel = app.buttons["loading.cancel"]
+        XCTAssertTrue(cancel.appears(within: 30), "The button is there with the screen")
+        let (screen, frame) = (app.windows.firstMatch.frame, cancel.frame)
+        XCTAssertTrue(screen.contains(frame), "\(frame) is whole on the screen \(screen)")
+        // The whole screen, once the loading screen has faded in.
+        Thread.sleep(forTimeInterval: 1)
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = "loading-largest-text"
+        picture.lifetime = .keepAlways
+        add(picture)
+        cancel.tap()
+        XCTAssertTrue(cancel.disappears(within: 10), "The loading screen goes")
+        XCTAssertTrue(app.buttons["start.newGame"].appears(within: 10), "back on the start screen")
+    }
+
     /// Whether ``record(_:)`` lets a timed-out look go, and how many it has.
     /// Set and read on the main thread, where a look's issue is recorded.
     nonisolated(unsafe) private var toleratesStalledQueries = false

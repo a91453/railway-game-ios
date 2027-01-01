@@ -1,0 +1,2 @@
+en: Loading a map or a save can be stopped and started again right away, and the button to go back stays on the screen at the largest text sizes.
+zh: 載入地圖或存檔時，可以取消後馬上重新載入；最大字級下也一定看得到返回鈕。

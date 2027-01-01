@@ -11,6 +11,9 @@ import SwiftUI
 /// Decision 473: under them, the step being done and a bar of the steps
 /// finished (``RealWorldLoading``), and a button back to the screen it
 /// was opened from.
+///
+/// Decision 2560: the button is there from the first frame and never cut
+/// off; at the largest text sizes the words above it scroll.
 struct RealWorldLoadingView: View {
     let loading: RealWorldLoading
     let language: DisplayLanguage
@@ -20,10 +23,12 @@ struct RealWorldLoadingView: View {
     @AppStorage("postcard.companyName") private var companyName = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var shown = Date.now
     /// The screen's height, measured rather than read in a GeometryReader
-    /// (CRASHSWEEP-3).
-    @State private var height: CGFloat?
+    /// (CRASHSWEEP-3). Until then, that of the smallest iPhone held
+    /// sideways, which the lines already fit at full size.
+    @State private var height: CGFloat = 320
 
     var body: some View {
         let company = NetworkPostcard.companyName(companyName, in: language)
@@ -35,39 +40,50 @@ struct RealWorldLoadingView: View {
         // measuring closure is sendable, not a GeometryReader's closure,
         // which SwiftUI calls again as the screen turns and its
         // asynchronous renderer may call off the main thread (CRASH101).
-        // The lines and text wait for the first height.
-        ZStack {
-            if let height {
-                let side = LoadingLayout.mapSide(height: height, sideBySide: sideBySide)
-                let layout = sideBySide ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 20))
-                layout {
-                    TimelineView(.animation(paused: reduceMotion)) { timeline in
-                        Canvas { context, size in
-                            draw(in: &context, size: size, elapsed: timeline.date.timeIntervalSince(shown))
-                        }
-                    }
-                    .frame(width: side, height: side)
-                    .accessibilityHidden(true)
-                    VStack(spacing: 20) {
-                        titles(company: company, preparing: preparing)
-                        progress
-                        Button(action: cancel) {
-                            Text(verbatim: loading.cancelTitle(in: language))
-                                .font(.body.weight(.semibold))
-                                .padding(.horizontal, 16)
-                                .frame(minHeight: 44)
-                        }
-                        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
-                        .accessibilityIdentifier("loading.cancel")
-                    }
-                    .frame(maxWidth: sideBySide ? 320 : nil)
+        let side = LoadingLayout.mapSide(height: height, sideBySide: sideBySide)
+        let layout = sideBySide ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 20))
+        layout {
+            TimelineView(.animation(paused: reduceMotion)) { timeline in
+                Canvas { context, size in
+                    draw(in: &context, size: size, elapsed: timeline.date.timeIntervalSince(shown))
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .frame(width: side, height: side)
+            .accessibilityHidden(true)
+            VStack(spacing: 20) {
+                // The button takes its height first; the words scroll in
+                // what is left when they do not fit.
+                ViewThatFits(in: .vertical) {
+                    words(company: company, preparing: preparing)
+                    ScrollView {
+                        words(company: company, preparing: preparing)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                Button(action: cancel) {
+                    Text(verbatim: loading.cancelTitle(in: language))
+                        .font(.body.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+                .accessibilityIdentifier("loading.cancel")
+            }
+            .frame(maxWidth: sideBySide ? (dynamicTypeSize.isAccessibilitySize ? 440 : 320) : nil)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .background(Theme.background)
+    }
+
+    private func words(company: String, preparing: String) -> some View {
+        VStack(spacing: 20) {
+            titles(company: company, preparing: preparing)
+            progress
+        }
     }
 
     private func titles(company: String, preparing: String) -> some View {

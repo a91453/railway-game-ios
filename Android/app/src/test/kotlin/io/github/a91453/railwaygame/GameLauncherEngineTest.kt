@@ -47,9 +47,10 @@ class GameLauncherEngineTest {
         val bytes = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/GameLauncher.swift").readBytes()
         val bare = bytes.decodeToString().replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
         // iOS's decision 2322 made the launcher keep the railway passport too; Android's is kept by
-        // PassportDesk (decision 2323). Since decision 2552 both take a map as its game begins.
+        // PassportDesk (decision 2323). Since decision 2552 both take a map as its game begins, and
+        // since decision 2560 a loading stopped ends only itself.
         val locks = listOf(
-            "b3dc142f928b5e0b7bb5636182b1cc4342eb323c7eb78be8cd31b102becde423" to "9626fffc5fc27f3fb7d698ce1e347ab8e5a3c7b42a689094c97715e5f7d21a1e",
+            "28bafcb46ef3ea934e136551fbd45882cde856266412c384c18e548b9016eca2" to "d0bb79c923f205d0ad982ec634498d1ba6d54a0a0f0f22bc6b1746c4694e6ce5",
         )
         val lock = sha(bytes) to sha(bare.encodeToByteArray())
         assertTrue("GameLauncher.swift changed: $lock", lock in locks)
@@ -552,6 +553,216 @@ class GameLauncherEngineTest {
         assertFalse(g.message!!.success)
         g.importSave { error("gone") }
         assertEquals(SaveLibraryEngine.SaveError.FileSystem.playerMessage(DisplayLanguage.ENGLISH), g.message!!.text)
+    }
+
+    private fun saved(balance: Long) = SaveLibraryEngine.encode(world(balance), atEpochSeconds = time)
+
+    /** What a round of the saves' queue is told of a game being open, asked whenever it is called. */
+    private fun gameOpen(g: GameLauncher): () -> Boolean {
+        lateinit var asked: () -> Boolean
+        g.cloudSync = { request ->
+            asked = request.gameOpen
+            null
+        }
+        g.syncSaves()
+        g.drain()
+        g.cloudSync = null
+        return asked
+    }
+
+    /** Decision 2560: a loading ends only its own hold on the saves, once or twice. */
+    @Test fun aLoadingReleasesOnlyItsOwnHold() {
+        val flag = GameLauncherEngine.GameOpenFlag()
+        val (old, new) = List(2) { GameLauncherEngine.LoadingRun(GameLauncherEngine.RealWorldLoading(null, emptyList())) }
+        flag.beginLoading(old)
+        flag.beginLoading(new)
+        flag.endLoading(old)
+        flag.endLoading(old)
+        assertTrue(flag.value)
+        flag.endLoading(new)
+        assertFalse(flag.value)
+        flag.endLoading(new)
+        flag.beginLoading(old)
+        assertTrue(flag.value)
+        flag.endLoading(old)
+        flag.isOpen = true
+        assertTrue(flag.value)
+    }
+
+    @Test fun aSaveStoppedDoesNotEndTheNextOnesLoading() {
+        val g = launcher()
+        val isOpen = gameOpen(g)
+        assertTrue(g.importSave { saved(1_000) })
+        assertTrue(isOpen())
+        g.tick(time + 0.301)
+        // Read, and not yet handed back.
+        g.saves.run()
+        g.cancelLoading()
+        assertFalse(g.isLoadingSave)
+        assertFalse("let go at once, not when the read comes back", isOpen())
+
+        time += 1
+        assertTrue(g.importSave { saved(2_000) })
+        assertTrue(g.saves.deliver())
+        assertTrue("the next is still loading", g.isLoadingSave)
+        assertTrue(isOpen())
+        assertFalse(g.importSave { saved(3_000) })
+        g.tick(time + 0.301)
+        assertNotNull("and has a screen of its own", g.realWorldLoading)
+        g.drain()
+        assertFalse(g.isLoadingSave)
+        assertNull(g.realWorldLoading)
+        assertEquals(Money(2_000), g.session!!.world.economy.balance)
+        g.returnToStart()
+        assertFalse(isOpen())
+    }
+
+    /** The step running is waited for, one still in the queue never begins, nor is a save stopped there read. */
+    @Test fun aSaveWaitsForTheStepOfTheLoadingStoppedBeforeIt() {
+        val g = launcher()
+        val read = mutableListOf<Long>()
+        g.roadsReadAhead = { world, _, _, _ -> read.add(world.economy.balance.amount) }
+        fun open(balance: Long) {
+            assertTrue(g.importSave { saved(balance) })
+            g.tick(time + 0.301)
+            assertNotNull(g.realWorldLoading)
+        }
+        open(1_000)
+        g.saves.run()
+        // Its roads are queued.
+        assertTrue(g.saves.deliver())
+        g.cancelLoading()
+        open(2_000)
+        assertEquals("not read before the step has ended", 0, g.saves.waiting)
+        g.cancelLoading()
+        open(3_000)
+        g.drain()
+        assertEquals(listOf(3_000L), read)
+        assertEquals(Money(3_000), g.session!!.world.economy.balance)
+        assertFalse(g.isLoadingSave)
+        assertNull(g.realWorldLoading)
+    }
+
+    @Test fun aMapStoppedDoesNotReplaceTheNext() {
+        val g = launcher()
+        val (stopped, next) = Builder() to Builder()
+        assertTrue(g.openRealWorldGame(stopped, anchor))
+        g.cancelLoading()
+        assertTrue(g.openRealWorldGame(next, anchor))
+        g.background.run()
+        assertTrue(g.background.deliver())
+        assertNotNull("the next one's screen is its own", g.realWorldLoading)
+        g.drain()
+        assertTrue("never begun", stopped.calls.isEmpty())
+        assertTrue("layOut" in next.calls)
+        assertNotNull(g.session)
+        assertNull(g.realWorldLoading)
+    }
+
+    /** Going back to an earlier autosave, held at the write before it opens. */
+    private fun goingBack(g: GameLauncher, showsEarly: Boolean = true, then: () -> Unit = {}) {
+        val earlier = g.library.saveAutosaveSlot(world(1_000), null, time - 60).entry
+        g.library.save(world(2_000), null, Kind.AUTOSAVE, time)
+        g.refresh()
+        assertTrue(g.load(earlier, then = then))
+        if (showsEarly) g.tick(time + 0.301)
+        g.saves.run()
+        assertTrue(g.saves.deliver())
+        g.background.run()
+        assertTrue(g.background.deliver())
+        assertEquals("the write is queued", 1, g.saves.waiting)
+    }
+
+    /** No start screen that takes no taps between the read and the game. */
+    @Test fun theLoadingScreenStaysUntilTheGameOpens() {
+        for (showsEarly in listOf(true, false)) {
+            val g = launcher()
+            goingBack(g, showsEarly)
+            // Slow to write rather than to read: its screen comes up then.
+            if (!showsEarly) g.tick(time + 0.301)
+            assertTrue(g.realWorldLoading!!.isDone)
+            assertNull(g.session)
+            assertTrue(g.isLoadingSave)
+            g.drain()
+            assertNull(g.realWorldLoading)
+            assertFalse(g.isLoadingSave)
+            assertEquals(Money(1_000), g.session!!.world.economy.balance)
+            g.tick(time + 10)
+            assertNull("nothing left to put up", g.realWorldLoading)
+        }
+    }
+
+    @Test fun stoppedDuringTheWriteNoGameOpens() {
+        val g = launcher()
+        val isOpen = gameOpen(g)
+        var ended = 0
+        goingBack(g) { ended++ }
+        g.cancelLoading()
+        assertNull("the screen goes at once", g.realWorldLoading)
+        // Until the list says where the autosaves went.
+        assertFalse(g.continueGame())
+        assertEquals(0, ended)
+        g.drain()
+        assertNull(g.session)
+        assertFalse(g.isLoadingSave)
+        assertFalse(isOpen())
+        assertEquals(1, ended)
+        assertEquals(g.library.entries().map { it.id }, g.entries.map { it.id })
+        assertEquals(2, g.entries.count { it.kind == Kind.AUTOSAVE && it.problem == null })
+        assertTrue(g.continueGame())
+        g.drain()
+        assertEquals(Money(2_000), g.session!!.world.economy.balance)
+    }
+
+    /** In a game there is no list to wait for: another save opens at once, and the first never does. */
+    @Test fun stoppedDuringTheWriteInAGameAnotherOpensAtOnce() {
+        val g = launcher()
+        assertTrue(g.begin(world(500), true))
+        val playing = g.session
+        goingBack(g)
+        assertTrue(g.realWorldLoading!!.backToGame)
+        g.cancelLoading()
+        assertFalse(g.isLoadingSave)
+        assertTrue(g.importSave { saved(3_000) })
+        g.saves.run()
+        assertTrue(g.saves.deliver())
+        assertSame(playing, g.session)
+        assertTrue("the next is still loading", g.isLoadingSave)
+        g.drain()
+        assertEquals(Money(3_000), g.session!!.world.economy.balance)
+        assertFalse(g.isLoadingSave)
+    }
+
+    /** An earlier version opens before its autosave is written; a save opened meanwhile is not ended by it. */
+    @Test fun aVersionStillBeingWrittenDoesNotEndTheNextLoading() {
+        val g = launcher()
+        assertTrue(g.begin(world(1_000), true))
+        repeat(2) {
+            time += 60
+            g.session!!.world = world(1_000L + it)
+            g.saveCurrentGame()
+            g.drain()
+        }
+        var versions = emptyList<SaveLibraryEngine.Entry>()
+        g.earlierVersions(g.entries.first { it.kind == Kind.MANUAL }) { versions = it }
+        g.drain()
+        var ended = 0
+        assertTrue(g.load(versions.first()) { ended++ })
+        g.saves.run()
+        assertTrue(g.saves.deliver())
+        g.background.run()
+        assertTrue(g.background.deliver())
+        assertEquals(Money(1_000), g.session!!.world.economy.balance)
+        assertFalse("the game is open", g.isLoadingSave)
+        assertTrue(g.importSave { saved(3_000) })
+        while (ended == 0) {
+            g.saves.run()
+            assertTrue(g.saves.deliver())
+        }
+        assertTrue(g.isLoadingSave)
+        g.drain()
+        assertEquals(1, ended)
+        assertEquals(Money(3_000), g.session!!.world.economy.balance)
     }
 
     @Test fun autosaveSlotIsTakenInTurnOnlyInTheForeground() {
