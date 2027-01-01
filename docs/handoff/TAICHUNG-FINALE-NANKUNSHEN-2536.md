@@ -6,13 +6,12 @@
 
 - **做到哪**：三座模型、登錄、鎖檔、翻譯、更新小卡、測試、預覽圖與決策都完成，已開 Draft PR。
 - **已驗證**：列在 `docs/decisions/2536.md` 第 12 節，每一項都寫了跑的版本。
-- **下一步的第一個指令**：`git fetch origin main && git log --oneline HEAD..origin/main`，看海外六城遠景的 PR #4641 合併了沒有。
+- **下一步的第一個指令**：`gh api repos/a91453/railway-game-ios/pulls/4646 --jq .mergeable_state`。海外六城遠景（#4641）已經併進這個分支，臺中遠景也重量過。
 
 ## 還留下什麼
 
-1. **#4641 合併後**：它改了 `Map3DFarDetail.swift` 與 `Map3DFarViewTests.swift`。把 `main` 併進來，重跑 `Map3DFarViewTests/testTheFarthestViewOfTaichungIsWithinBudget`（雲端約 6 分鐘），臺中每一個高度都要在 960,000 面以內。
-2. 決策 2536 第 12 節 UNVERIFIED 列的項目。
-3. `Map3DStationDecksTests` 的 `DECISION-2426 kinds` 是各類車站的數目，之後再加專屬車站的人要照 `STATION_DECKS_REPORT=1` 印出的表更新。
+1. 決策 2536 第 12 節 UNVERIFIED 列的項目：實機畫面、iOS 與 Android 建置、整套測試。
+2. `tw-station-tra-liujia` 與 `tw-station-hsr-hsinchu` 沒有登記進 `Map3DStationPlatformGapFillTests.filled`（`main` 原有，和這張簡報無關）。用 `STATION_DECKS_REPORT=1` 跑 `Map3DStationDecksTests` 會看到兩項紅與應填的數字。
 
 ## 容易踩到的
 
