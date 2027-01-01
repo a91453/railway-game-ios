@@ -157,9 +157,11 @@ final class Map3DHKHungHomStationTests: XCTestCase {
             let otherAt = frame.worldPosition(latitude: other.latitude, longitude: other.longitude)
             let dist = hypot(at.x - otherAt.x, at.y - otherAt.y) / Self.metre
             // Decision 2492: St Andrew's Church is 970 m away over Tsim Sha Tsui.
+            // Decision 2545: the Museum of History 474 m, 221 m being their half diagonals together.
             let minClearance: Double = switch other.id {
             case coliseum.id: 165
             case Map3DHKStAndrewsChurch.registration.id: 900
+            case Map3DHKMuseumOfHistory.registration.id: 450
             default: 1_000
             }
             XCTAssertGreaterThan(dist, minClearance, "hk-hung-hom-station clear of \(other.id) (dist=\(dist) m)")

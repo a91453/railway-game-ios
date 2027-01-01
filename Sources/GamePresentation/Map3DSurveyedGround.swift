@@ -100,6 +100,8 @@ enum Map3DSurveyedGrounds {
         Map3DAnpingTreeHouse.ground,
         Map3DKongobuji.ground,
         Map3DIshiyamadera.ground,
+        // Decision 2545: before the Blue House, which shares two of its corners.
+        Map3DHKOldWanChaiPostOffice.ground,
         Map3DHKBlueHouse.ground,
         Map3DHKHeritageMuseum.ground,
         Map3DKasugaTaisha.ground,
@@ -131,6 +133,7 @@ enum Map3DSurveyedGrounds {
         Map3DTaipeiZhongshanHall.ground,
         Map3DTaipeiMOCA.ground,
         Map3DExecutiveYuan.ground,
+        Map3DHKHawParMansion.ground,
     ]
 }
 
