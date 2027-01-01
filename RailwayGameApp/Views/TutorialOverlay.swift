@@ -534,7 +534,7 @@ private struct TutorialCard: View {
             HStack(spacing: 8) {
                 // Decision 118: the station master gives the tutorial.
                 StationMasterAvatar(size: isCompact ? 24 : 28, mood: session.isTutorialStepDone ? .happy : .normal)
-                TutorialProgressLine(session: session, tutorial: tutorial, progressIdentifier: "tutorial.progress")
+                TutorialProgressLine(session: session, tutorial: tutorial, progressIdentifier: "tutorial.progress", fillsWidth: true)
                 .font(.caption.weight(.bold))
                 .foregroundStyle(Theme.primary)
                 .padding(.horizontal, 8)
@@ -714,6 +714,11 @@ private struct TutorialProgressLine: View {
     var progressIdentifier: String?
     /// Marked when something is wrong (the folded card).
     var showsProblem = false
+    /// Takes the width it is offered: in the open card, whose fold button
+    /// stands at its trailing edge. Never in the folded card, as wide as its
+    /// words: filled, it was the screen's width, fitted only over the status
+    /// bar and covered the cash, the clock and the game menu (decision 2558).
+    var fillsWidth = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -734,7 +739,7 @@ private struct TutorialProgressLine: View {
             .layoutPriority(1)
             Text(verbatim: (stacked ? "" : " · ") + tutorial.step.chapter.title(in: session.language))
                 .lineLimit(1)
-            if !stacked {
+            if fillsWidth, !stacked {
                 Spacer(minLength: 0)
             }
         }
