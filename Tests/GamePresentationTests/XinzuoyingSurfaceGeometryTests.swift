@@ -15,14 +15,162 @@ import XCTest
 ///    preservation.
 @MainActor
 final class XinzuoyingSurfaceGeometryTests: XCTestCase {
-    private static let pingtung = RealBranchLine.pingtungLine
-    private static let thsr = RealBranchLine.taiwanHighSpeedRail
-    private static let krtRed = "krtc:KR"
+    private nonisolated static let pingtung = RealBranchLine.pingtungLine
+    private nonisolated static let thsr = RealBranchLine.taiwanHighSpeedRail
+    private nonisolated static let krtRed = "krtc:KR"
+
+    // MARK: - Each game bought side by side (decision 2541)
+
+    /// What the tests here buy, each on a game of its own.
+    private enum Plan: CaseIterable {
+        case pingtungAlone, defaultMode, realTracksReversed, zuoyingDepot
+
+        var order: [String] {
+            switch self {
+            case .pingtungAlone: [pingtung]
+            case .defaultMode: [thsr, krtRed, pingtung]
+            case .realTracksReversed: [pingtung, krtRed, thsr]
+            case .zuoyingDepot: [thsr]
+            }
+        }
+
+        /// Whether the depots are laid on their real tracks; `nil` as the
+        /// game has it.
+        var onRealTracks: Bool? {
+            switch self {
+            case .pingtungAlone: nil
+            case .defaultMode: false
+            case .realTracksReversed, .zuoyingDepot: true
+            }
+        }
+    }
+
+    /// A game and what was bought in it, line by line.
+    private struct Game {
+        struct Purchase {
+            let line: RealBranchLine, problem: String?, isBought: Bool, message: String
+            var id: String { line.id }
+        }
+
+        let session: GameSession
+        var purchases: [Purchase] = []
+
+        /// As `SharedStationLayoutTests.buy(_:on:)` has each purchase.
+        @MainActor
+        func check(_ order: [String], file: StaticString = #filePath, line: UInt = #line) {
+            XCTAssertEqual(purchases.map(\.id), order, file: file, line: line)
+            for purchase in purchases {
+                XCTAssertNil(purchase.problem, "\(order): \(purchase.id)", file: file, line: line)
+                XCTAssertTrue(purchase.isBought, "\(order): \(purchase.id): \(purchase.message)", file: file, line: line)
+            }
+        }
+    }
+
+    /// The class's games: a line's offer is laid out on ``TestBuildPool``'s
+    /// threads and bought here, and the next of its game begun.
+    @MainActor
+    private final class Games {
+        private let pool = TestBuildPool<Plan, RealLineOffer>()
+        private var blank: GameSession?
+        private var begun: [Plan: Result<Game, any Error>] = [:]
+        private var underWay: Set<Plan> = [], left = Set(Plan.allCases)
+
+        /// The whole of Taiwan with nothing bought, a game of the caller's own.
+        func wholeTaiwan() throws -> GameSession {
+            if let blank { return blank.copy().kept() }
+            let opened = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic).kept()
+            _ = opened.realRailwayTraces
+            blank = opened
+            return opened.copy().kept()
+        }
+
+        /// Has the first line of `plan` laid out, unless it was.
+        func begin(_ plan: Plan, ahead: Bool = false) {
+            guard begun[plan] == nil else { return }
+            begun[plan] = Result {
+                let session: GameSession
+                if plan == .zuoyingDepot {
+                    // As `RealDepotOSMAlignmentTests.bought(_:onRealTracks:)`.
+                    session = try XCTUnwrap(RealDepotOSMAlignmentTests.sites["thsrZuoying"]).game()
+                    session.perform { (world: inout GameWorld) throws(GameError) -> String in
+                        world.setUnlimitedFunds(true)
+                        return ""
+                    }
+                } else {
+                    session = try wholeTaiwan()
+                }
+                if let onRealTracks = plan.onRealTracks { session.depotsOnRealTracks = onRealTracks }
+                let game = Game(session: session.kept())
+                try layOutNext(of: plan, in: game, ahead: ahead)
+                return game
+            }
+        }
+
+        /// The game of `plan` with all its lines bought, given away. From the
+        /// second asked for on, those not asked for yet are bought meanwhile:
+        /// a test run by itself has only its own.
+        func bought(_ plan: Plan) throws -> Game {
+            begin(plan)
+            if left.count < Plan.allCases.count { for other in left { begin(other, ahead: true) } }
+            left.remove(plan)
+            while underWay.contains(plan) {
+                pool.wait(forAnyOf: underWay)
+                for made in underWay where pool.isMade(made) { buy(made, for: plan) }
+            }
+            return try XCTUnwrap(begun.removeValue(forKey: plan)).get()
+        }
+
+        private func layOutNext(of plan: Plan, in game: Game, ahead: Bool) throws {
+            let id = plan.order[game.purchases.count], laying = game.session.realLineLaying
+            let real = try XCTUnwrap(game.session.buyableRealLines.first { $0.id == id }, "\(plan.order): \(id) on sale")
+            pool.start(plan, ahead: ahead) { _ in laying.offer(for: real) }
+            underWay.insert(plan)
+        }
+
+        private func buy(_ plan: Plan, for wanted: Plan) {
+            underWay.remove(plan)
+            begun[plan] = begun[plan].map { begun in
+                Result {
+                    var game = try begun.get()
+                    let offer = try pool.take(plan), isBought = game.session.acquireRealLine(offer)
+                    game.purchases.append(.init(
+                        line: offer.line, problem: offer.problem, isBought: isBought, message: game.session.kept().message?.text ?? ""
+                    ))
+                    if game.purchases.count < plan.order.count { try layOutNext(of: plan, in: game, ahead: plan != wanted) }
+                    return game
+                }
+            }
+        }
+
+        /// Ends every thread and lets go of every game: for `tearDown()`.
+        func end() {
+            pool.end()
+            (blank, begun, underWay, left) = (nil, [:], [], [])
+        }
+    }
+
+    private static var games: Games?
+
+    private static func shared() -> Games {
+        let shared = games ?? Games()
+        games = shared
+        return shared
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            games?.end()
+            games = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
 
     // MARK: - Part A: THSR Zuoying Real NE OSM Depot & Multi-Depot Endpoint Stabling
 
     func testThsrZuoyingRealTracksAlignWithinFifteenMetresAndDistributeThirtySets() throws {
-        let bought = try RealDepotOSMAlignmentTests.bought("thsrZuoying")
+        let bought = try boughtDepot()
+        XCTAssertEqual(Array(bought.grades.keys), [Self.thsr])
         let world = bought.world
         let trace = try XCTUnwrap(bought.site.traced)
         let platforms = world.network.platforms(of: bought.depot)
@@ -92,12 +240,27 @@ final class XinzuoyingSurfaceGeometryTests: XCTestCase {
         XCTAssertEqual(occupied["烏日基地", default: 0], 0)
     }
 
+    /// `RealDepotOSMAlignmentTests.bought("thsrZuoying")`, its offer laid
+    /// out beside the other tests' (decision 2541).
+    private func boughtDepot() throws -> RealDepotOSMAlignmentTests.Bought {
+        let entry = try XCTUnwrap(RealDepotOSMAlignmentTests.sites["thsrZuoying"]), site = entry.site
+        XCTAssertEqual(entry.lines, Plan.zuoyingDepot.order)
+        let game = try Self.shared().bought(.zuoyingDepot), session = game.session, world = session.world
+        game.check(entry.lines)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let depot = try XCTUnwrap(world.stations.first { $0.isDepot && $0.name == site.chinese }, "\(site.chinese) is laid")
+        let grades = Dictionary(uniqueKeysWithValues: game.purchases.map { ($0.id, $0.line.rulingGrade) })
+        return .init(world: world, frame: frame, site: site, depot: depot.id, session: session, grades: grades)
+    }
+
     // MARK: - Part B: TRA Xinzuoying Surface Geometry (G1–G8)
 
     /// G1, G5, G6: Surface storey (`nil`, not underground), 5 tracks (2 islands / 4 platform faces +
     /// 1 centre through track), and ruling-grade compliance into the southern underground tunnel portal.
     func testG1G5G6XinzuoyingSurfaceStoreyFiveTracksAndPortalGrade() throws {
-        let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
+        let games = Self.shared()
+        games.begin(.pingtungAlone)
+        var session = try games.wholeTaiwan()
         let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.pingtung })
         let railways = try XCTUnwrap(session.railways)
         let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
@@ -107,7 +270,9 @@ final class XinzuoyingSurfaceGeometryTests: XCTestCase {
         let storey = session.realLineLaying.storey(of: real, at: "新左營", railways: railways, frame: frame, traces: traces)
         XCTAssertTrue(storey == nil || (storey?.level == RealTrackLevel.ground && storey?.over == 0), "Xinzuoying must be at surface, got \(String(describing: storey))")
 
-        _ = try SharedStationLayoutTests.buy([Self.pingtung], on: session)
+        let game = try games.bought(.pingtungAlone)
+        game.check([Self.pingtung])
+        session = game.session
         let world = session.world
         let units = Double(WorldCoordinate.unitsPerMetre)
 
@@ -168,13 +333,13 @@ final class XinzuoyingSurfaceGeometryTests: XCTestCase {
     /// G2, G3, G4, G7 in default mode (`[THSR, KRT Red, Pingtung]`):
     /// Also asserts default `thsrZuoying` sits cleanly in the NE footprint (30 sidings, 0 overflow).
     func testG2G3G4G7DefaultModeThreeRailCoexistenceAndNortheastDepot() throws {
-        try assertThreeRailCoexistence(order: [Self.thsr, Self.krtRed, Self.pingtung], onRealTracks: false)
+        try assertThreeRailCoexistence(.defaultMode, order: [Self.thsr, Self.krtRed, Self.pingtung], onRealTracks: false)
     }
 
     /// G2, G3, G4, G7 in `depotsOnRealTracks` mode with reverse buy order (`[Pingtung, KRT Red, THSR]`):
     /// Verifies surface Xinzuoying laid first still clears real 21-track NE THSR Zuoying Depot and KRT Red Line.
     func testG2G3G4G7RealTracksReverseOrderThreeRailCoexistence() throws {
-        try assertThreeRailCoexistence(order: [Self.pingtung, Self.krtRed, Self.thsr], onRealTracks: true)
+        try assertThreeRailCoexistence(.realTracksReversed, order: [Self.pingtung, Self.krtRed, Self.thsr], onRealTracks: true)
     }
 
     /// G8: Legacy save compatibility — an existing save whose Xinzuoying tracks were previously built
@@ -215,14 +380,14 @@ final class XinzuoyingSurfaceGeometryTests: XCTestCase {
 
     // MARK: - Three-Rail Coexistence Core Helper
 
-    private func assertThreeRailCoexistence(order: [String], onRealTracks: Bool) throws {
+    private func assertThreeRailCoexistence(_ plan: Plan, order: [String], onRealTracks: Bool) throws {
         let units = Double(WorldCoordinate.unitsPerMetre)
         let minVerticalClearance = (Double(TrackStructure.clearance) + RealLineLaying.crossingMargin) / units // 10.0 m
 
-        let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
-        session.depotsOnRealTracks = onRealTracks
-        _ = try SharedStationLayoutTests.buy(order, on: session)
-        let world = session.world
+        let game = try Self.shared().bought(plan)
+        game.check(order)
+        XCTAssertEqual(game.session.depotsOnRealTracks, onRealTracks)
+        let world = game.session.world
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         let tag = "onRealTracks=\(onRealTracks) order=\(order)"
 

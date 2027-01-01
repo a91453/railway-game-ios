@@ -7,8 +7,9 @@ import GameCore
 // lays it or buys the line.
 
 /// A line for sale along its real way, in the world's plan: the real
-/// lines' way from each of its stations to the next (some may be missing
-/// where a station is not on a real line).
+/// lines' way from each of its stations to the next, and round a ring from
+/// the last to the first (some may be missing where a station is not on a
+/// real line).
 struct SaleLineWay: Sendable {
     /// One stretch of its way, with its box in plan.
     struct Piece: Sendable {
@@ -143,11 +144,18 @@ extension GameSession {
         var ways: [SaleLineWay] = []
         if let railways, let frame = RealWorldFrame(world: world), let traces = realRailwayTraces {
             for line in lines {
+                // Decision 2540: a ring's stations where its own drawing has
+                // them, as its purchase lays them (Hamasen is the Orange
+                // Line's first, 140 m off the light rail).
+                let ownStops = line.isRing ? railways.stops["\(line.system)|\(line.network)"] ?? [] : []
                 let places = line.stops.map { name in
-                    RealLineLaying.realPoint(of: name, system: line.system, railways: railways, frame: frame)
+                    (ownStops.first { $0.chinese == name }.map { WorldVector(frame.worldPosition(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude)) }
+                        ?? RealLineLaying.realPoint(of: name, system: line.system, railways: railways, frame: frame))
                         .flatMap { traces.snap($0, within: TracedSale.stationReach, system: line.system)?.place }
                 }
-                let pieces = zip(places, places.dropFirst()).compactMap { from, to -> SaleLineWay.Piece? in
+                // Decision 2540: a ring's stops do not name the first again.
+                let nexts = line.isRing ? places.dropFirst() + places.prefix(1) : places.dropFirst()
+                let pieces = zip(places, nexts).compactMap { from, to -> SaleLineWay.Piece? in
                     guard let from, let to, let way = traces.path(from: from, to: to), way.count > 1 else { return nil }
                     return SaleLineWay.Piece(WorldPath(way))
                 }

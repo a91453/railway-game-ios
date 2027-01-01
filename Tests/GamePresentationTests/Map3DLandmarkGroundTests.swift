@@ -574,6 +574,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // not set. As the map draws it the ground is over none of their floors,
         // the real lines laid or not (`Map3DDecision2533LandmarksTests`).
         "hk-landmark-former-french-mission", "hk-landmark-helena-may", "hk-landmark-king-yin-lei", "hk-landmark-st-marys-church",
+        // Decision 2536: this measure takes the ground at the middle for its
+        // floor. Nankunshen's middle is its open forecourt, its gateway and
+        // its last hall 130 m either way, among ponds. As the map draws it
+        // the ground is over none of its paving
+        // (`Map3DDecision2536LandmarksTests`).
+        "tw-landmark-nankunshen-daitian-temple",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
