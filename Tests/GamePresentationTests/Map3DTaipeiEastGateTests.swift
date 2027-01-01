@@ -61,14 +61,15 @@ final class Map3DTaipeiEastGateTests: XCTestCase {
     }
 
     /// The gate built in code (decision 457) is gone, so the two never stand
-    /// in one another: only one landmark stands on the roundabout.
+    /// in one another: only one landmark stands on the roundabout. Taipei
+    /// Guest House (decision 2524) is the next, 168 m away in its garden.
     func testNoOtherLandmarkStandsThere() throws {
         func away(_ latitude: Double, _ longitude: Double) -> Double {
             hypot((latitude - Self.latitude) * 110_774, (longitude - Self.longitude) * 100_870)
         }
         XCTAssertFalse(Map3DTaipeiLandmark.allCases.contains { "\($0)" == "eastGate" })
         XCTAssertGreaterThan(try XCTUnwrap(Map3DTaipeiLandmark.allCases.map { away($0.latitude, $0.longitude) }.min()), 200)
-        XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { away($0.latitude, $0.longitude) < 200 }.map(\.id), [Self.landmark.id])
+        XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { away($0.latitude, $0.longitude) < 160 }.map(\.id), [Self.landmark.id])
     }
 
     /// The map's ground is triangles between points 64 m apart, laid from
@@ -136,12 +137,16 @@ final class Map3DTaipeiEastGateTests: XCTestCase {
 
         builder.target = .near
         let placed = Self.triangles(builder)
+        let guest = Map3DTaipeiGuestHouse.registration
+        let house = (x: Float((guest.longitude - Self.longitude) * 100_870), y: Float((guest.latitude - Self.latitude) * 110_774))
         var gone: [Map3DPoint] = [], stays = 0
         for building in Map3DFootprints(tiles: footprints, frame: frame, region: builder.region).buildings {
             guard let outline = building.rings.first, outline.count >= 3 else { continue }
             let ring = outline.map { builder.point(x: $0.x, y: $0.y, height: 0) }
             let middle = ring.reduce(Map3DPoint.zero) { $0 + $1 } * (1 / Float(ring.count))
             guard hypot(middle.x, middle.z) < 250 else { continue }
+            // Taipei Guest House's own five are its to leave out (decision 2524).
+            guard abs(middle.x - house.x) > guest.size.x / 2 || abs(-middle.z - house.y) > guest.size.y / 2 else { continue }
             // Drawn by the scene itself, one at a time.
             var alone = builder
             alone.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])

@@ -270,6 +270,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // it the ground is 0.24 m and 0.09 m or more under all of theirs
         // (`Map3DDecision2517LandmarksTests`).
         "tw-landmark-taichung-convention-center", "tw-landmark-taichung-distillery",
+        // Decision 2524, Keelung Tower (`sink` 1.64 m), at the foot of a
+        // cliff: this measure reads the ground before it is laid level at
+        // 8 m, where the hill's side is 8.3 m over that at its middle. As
+        // the map draws it the ground is under its lowest pane and all of
+        // its floors (`Map3DDecision2524LandmarksTests`).
+        "tw-landmark-keelung-tower",
         // Decision 2061, Tofukuji in Kyoto (`sink` 13.81 m) on both sides of
         // a ravine: this measure reads the ground before the surveyed one
         // is laid and the ravine and courts are cut, and takes the ground at

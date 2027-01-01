@@ -510,5 +510,10 @@ extension Map3DLandmarkRegistry {
         Map3DHKWalledCityYamen.registration,
         Map3DTaichungDiamondTower.registration,
         Map3DHKLoPanTemple.registration,
+        Map3DBeimenPostOffice.registration,
+        Map3DKeelungTower.registration,
+        Map3DTaipeiGuestHouse.registration,
+        Map3DSongshanCiyouTemple.registration,
+        Map3DDalongdongBaoanTemple.registration,
     ]
 }
