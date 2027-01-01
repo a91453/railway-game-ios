@@ -1058,6 +1058,24 @@ static jint set_line_freight(JNIEnv *env, jclass type, jlong world, jlong line_i
     return rg_world_set_line_freight(world_of(world), line_id, is_freight != JNI_FALSE);
 }
 
+static jint set_economy_depth(JNIEnv *env, jclass type, jlong world, jboolean enabled) {
+    (void)env;
+    (void)type;
+    return rg_world_set_economy_depth(world_of(world), enabled != JNI_FALSE);
+}
+
+static jint build_freight_facility(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)env;
+    (void)type;
+    return rg_world_build_freight_facility(world_of(world), station_id);
+}
+
+static jint remove_freight_facility(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)env;
+    (void)type;
+    return rg_world_remove_freight_facility(world_of(world), station_id);
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -1139,6 +1157,9 @@ static const JNINativeMethod methods[] = {
     {"declineGovernmentContract", "(JJ)I", (void *)decline_government_contract},
     {"setStationFreightExpress", "(JJZ)I", (void *)set_station_freight_express},
     {"setLineFreight", "(JJZ)I", (void *)set_line_freight},
+    {"setEconomyDepth", "(JZ)I", (void *)set_economy_depth},
+    {"buildFreightFacility", "(JJ)I", (void *)build_freight_facility},
+    {"removeFreightFacility", "(JJ)I", (void *)remove_freight_facility},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

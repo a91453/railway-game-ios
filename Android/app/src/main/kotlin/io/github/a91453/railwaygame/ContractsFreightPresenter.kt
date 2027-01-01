@@ -805,6 +805,13 @@ internal object ContractsFreightPresenter {
 
     // region 2. Government & Multi-Region Contracts
 
+    /** Why no contract can be taken on: shown on the offer, and said of a press (decision 2527). */
+    fun contractsFullText(capacity: Int, language: AdvisorLanguage): String = language.pick(
+        "You have $capacity contracts in hand. Finish or give up one to take on another.",
+        "手上已有 $capacity 件合約，先完成或放棄一件才能再承接。",
+        "すでに${capacity}件を契約中です。どれかを達成するか、やめると引き受けられます。",
+    )
+
     /**
      * Builds the unified contracts board, deduplicating single-region offers/active/results
      * and cross-region contracts, clamping every progress value to `0f..1f` and every day
@@ -985,11 +992,7 @@ internal object ContractsFreightPresenter {
                 "目前沒有可承接的合約，下個月 1 日可能會有新的。",
                 "いま募集中の契約はありません。来月1日に新しい契約が出ることがあります。",
             ),
-            capacityFullText = language.pick(
-                "You have $capacity contracts in hand. Finish or give up one to take on another.",
-                "手上已有 $capacity 件合約，先完成或放棄一件才能再承接。",
-                "すでに${capacity}件を契約中です。どれかを達成するか、やめると引き受けられます。",
-            ),
+            capacityFullText = contractsFullText(capacity, language),
             helpText = language.pick(
                 "A contract starts the day after you take it on. What it earns is paid on the 1st of the next month, and missing one costs nothing.",
                 "合約從承接的隔天開始計算，賺到的補助在下個月 1 日入帳；沒達成也不罰錢。",

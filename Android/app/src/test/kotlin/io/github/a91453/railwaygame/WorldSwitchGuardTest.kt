@@ -291,7 +291,7 @@ class WorldSwitchGuardTest {
         assertEquals(2, Regex("""saveFirst = saveFirstAs\?\.takeIf \{ worldEpoch == leaving \}\?\.let \{ name -> \{ saveBeforeSwitch\(ctx, name\) \} \}""").findAll(session).count())
         assertTrue(session.contains("fun needsConfirmBeforeSwitch(): Boolean = unsaved.switchGuard == WorldSwitchGuard.CONFIRM"))
         // What the player does counts as theirs; a tick of the clock does not.
-        assertEquals(12, Regex("""unsaved\.markPlayerChange\(\)""").findAll(session).count())
+        assertEquals(13, Regex("""unsaved\.markPlayerChange\(\)""").findAll(session).count())
         // Decision 2214: a real line bought is one of them, once GameCore has taken it.
         val bought = session.substringAfter("internal fun acquireRealLines(").substringBefore("\n    }\n")
         assertTrue(bought.indexOf("?: return@enqueueForWorld") in 0 until bought.indexOf("goOnIn(ctx, bought.world)"))
@@ -303,6 +303,8 @@ class WorldSwitchGuardTest {
         assertTrue(Regex("""answer is ManualDriveSettleAnswer\.Settled\) \{\s+unsaved\.markPlayerChange\(\)""").containsMatchIn(session))
         // Decision 2479: so are fares, day passes, and loans, only when GameCore applied the change.
         assertTrue(Regex("""if \(outcome\.mutated\) \{\s+unsaved\.markPlayerChange\(\)""").containsMatchIn(session))
+        // Decision 2527: and the money rules, contracts and freight, only when GameCore did it.
+        assertTrue(Regex("""if \(answer == ContractsFreightAnswer\.DONE\) \{\s+unsaved\.markPlayerChange\(\)""").containsMatchIn(session))
         // Decision 2314: so are a train's cars, once changed; both go on in the world they made.
         assertTrue("goOnIn(ctx, trainCarsDesk.press(ctx.world, scope, cars) ?: return@enqueueForWorld)" in session)
         assertTrue("unsaved.markPlayerChange()" in session.substringAfter("    private fun goOnIn(").substringBefore("\n    }\n"))

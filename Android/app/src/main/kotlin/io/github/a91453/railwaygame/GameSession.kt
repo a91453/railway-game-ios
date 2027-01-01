@@ -420,6 +420,11 @@ class GameSession internal constructor(
     internal val economyDetail: StateFlow<EconomyDetail?> = economyDesk.detail
     internal val termLoanOffers: StateFlow<TermLoanOffers?> = economyDesk.termLoanOffers
 
+    // Decision 2527: the money rules, contracts and freight (decisions 2490 and 2520), read while a card shows them.
+    private val contractsFreightDesk = ContractsFreightDesk()
+    private val _contractsFreight = MutableStateFlow<ContractsFreightState?>(null)
+    internal val contractsFreight: StateFlow<ContractsFreightState?> = _contractsFreight
+
     /** Decision 2485: insolvency countdown, high-speed cash-crisis slowdown, and free-play lock state. */
     private val insolvencyMonitor = InsolvencyMonitor()
     private val _insolvencyBanner = MutableStateFlow<InsolvencyBannerState?>(null)
@@ -1180,6 +1185,33 @@ class GameSession internal constructor(
         }
     }
 
+    /** Decision 2527: reads the rules, contracts and freight as a card of theirs opens; from then on they follow the clock. */
+    internal fun refreshContractsFreight() {
+        enqueueCommand { ctx -> _contractsFreight.value = contractsFreightDesk.state(ctx.world, worldEpoch) }
+    }
+
+    /**
+     * Decision 2527: one press on the cards of the money rules, the deeper economy, the contracts and
+     * freight, done in the world it was shown of and only while that still is as it was shown.
+     * [subject] is the preset, contract, station or line as the card named it. The 3D map draws no
+     * freight yard, so the land is not built anew.
+     */
+    internal fun changeContractsFreight(request: ContractsFreightRequest, subject: String = "") {
+        enqueueForWorld(request.worldEpoch) { ctx ->
+            val answer = contractsFreightDesk.apply(ctx.world, worldEpoch, request)
+            if (answer == ContractsFreightAnswer.DONE) {
+                unsaved.markPlayerChange()
+                // What a line on offer costs, and whether the company can pay it, was worked out before this.
+                realLineDesk.worldChanged()
+            }
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+            if (answer != null) {
+                val said = ContractsFreightFeedback.of(request, answer)
+                emitFeedback(said.kind, said.tone, subject = subject, amountCents = said.amountCents)
+            }
+        }
+    }
+
     /**
      * Exports real `SavedGame` JSON from GameCore and writes it to [SaveSlotRepository]. Decision 2518:
      * the game it was pressed in, never the next one under that game's name and day.
@@ -1507,6 +1539,7 @@ class GameSession internal constructor(
         realLineDesk.worldChanged()
         trainCarsDesk.close()
         economyDesk.reset()
+        _contractsFreight.value = null
         insolvencyMonitor.reset()
         _insolvencyBanner.value = null
         _isFreePlayLocked.value = false
@@ -1946,6 +1979,7 @@ class GameSession internal constructor(
             updateInsolvencyState(summary)
         }
         if (refreshEconomyDetail) economyDesk.refreshDetail(world)
+        if (_contractsFreight.subscriptionCount.value > 0) _contractsFreight.value = contractsFreightDesk.state(world, worldEpoch)
         val linesSnapshot = readLineSummaries(world)
         _lines.value = linesSnapshot
         trainAppearanceDesk.lines(world, linesSnapshot, _region.value?.regionId)

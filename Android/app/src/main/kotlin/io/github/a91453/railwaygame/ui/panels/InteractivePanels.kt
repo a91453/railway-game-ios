@@ -71,6 +71,7 @@ import io.github.a91453.railwaygame.BuyableLineSummary
 import io.github.a91453.railwaygame.CLAY_OVERVIEW_DEFAULT
 import io.github.a91453.railwaygame.FESTIVE_DECORATIONS_DEFAULT
 import io.github.a91453.railwaygame.DeviceMemoryTier
+import io.github.a91453.railwaygame.ContractsFreightFeedback
 import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.FeedbackTone
 import io.github.a91453.railwaygame.GlobalCleanupSummary
@@ -180,6 +181,40 @@ internal val EXPANSION_FEEDBACK_KINDS = setOf(
     FeedbackKind.EXPANSION_FAILED,
 )
 
+/** Decision 2527: each card of the money rules, contracts, yards and freight lines says its own. */
+internal val WORLD_RULES_FEEDBACK_KINDS = setOf(
+    FeedbackKind.WORLD_RULES_CHANGED,
+    FeedbackKind.WORLD_RULES_FIXED,
+    FeedbackKind.ECONOMY_DEPTH_ON,
+    FeedbackKind.ECONOMY_DEPTH_OFF,
+    FeedbackKind.ECONOMY_DEPTH_NEEDS_MANAGEMENT,
+    FeedbackKind.WORLD_CHANGE_FAILED,
+)
+
+internal val CONTRACTS_FEEDBACK_KINDS = setOf(
+    FeedbackKind.CONTRACT_ACCEPTED,
+    FeedbackKind.CONTRACT_GIVEN_UP,
+    FeedbackKind.CONTRACT_TURNED_DOWN,
+    FeedbackKind.CONTRACTS_FULL,
+    FeedbackKind.WORLD_CHANGE_FAILED,
+)
+
+internal val FREIGHT_YARD_FEEDBACK_KINDS = setOf(
+    FeedbackKind.FREIGHT_YARD_BUILT,
+    FeedbackKind.FREIGHT_YARD_REMOVED,
+    FeedbackKind.FREIGHT_YARD_EXPRESS_ON,
+    FeedbackKind.FREIGHT_YARD_EXPRESS_OFF,
+    FeedbackKind.FREIGHT_YARD_INSUFFICIENT_FUNDS,
+    FeedbackKind.WORLD_CHANGE_FAILED,
+)
+
+internal val LINE_FREIGHT_FEEDBACK_KINDS = setOf(
+    FeedbackKind.LINE_FREIGHT_ON,
+    FeedbackKind.LINE_FREIGHT_OFF,
+    FeedbackKind.LINE_FREIGHT_HAS_TRAINS,
+    FeedbackKind.WORLD_CHANGE_FAILED,
+)
+
 internal val FINANCE_FEEDBACK_KINDS = setOf(
     FeedbackKind.FINANCE_FARES_FLAT_UPDATED,
     FeedbackKind.FINANCE_FARES_DISTANCE_UPDATED,
@@ -282,6 +317,25 @@ private fun formatFeedbackMessage(feedback: InteractiveActionFeedback, locale: L
     )
     FeedbackKind.EXPANSION_NOT_FULL -> stringResource(R.string.feedback_expansion_not_full)
     FeedbackKind.EXPANSION_FAILED -> stringResource(R.string.feedback_expansion_failed_fmt, feedback.subject)
+    FeedbackKind.WORLD_RULES_CHANGED,
+    FeedbackKind.WORLD_RULES_FIXED,
+    FeedbackKind.ECONOMY_DEPTH_ON,
+    FeedbackKind.ECONOMY_DEPTH_OFF,
+    FeedbackKind.ECONOMY_DEPTH_NEEDS_MANAGEMENT,
+    FeedbackKind.CONTRACT_ACCEPTED,
+    FeedbackKind.CONTRACT_GIVEN_UP,
+    FeedbackKind.CONTRACT_TURNED_DOWN,
+    FeedbackKind.CONTRACTS_FULL,
+    FeedbackKind.FREIGHT_YARD_BUILT,
+    FeedbackKind.FREIGHT_YARD_REMOVED,
+    FeedbackKind.FREIGHT_YARD_EXPRESS_ON,
+    FeedbackKind.FREIGHT_YARD_EXPRESS_OFF,
+    FeedbackKind.LINE_FREIGHT_ON,
+    FeedbackKind.LINE_FREIGHT_OFF,
+    FeedbackKind.LINE_FREIGHT_HAS_TRAINS,
+    -> ContractsFreightFeedback.text(feedback, contractsFreightLanguageFor(locale)).orEmpty()
+    FeedbackKind.FREIGHT_YARD_INSUFFICIENT_FUNDS -> stringResource(R.string.station_commerce_short_of_money)
+    FeedbackKind.WORLD_CHANGE_FAILED -> stringResource(R.string.finance_feedback_failed)
     FeedbackKind.SAVE_CREATED -> stringResource(R.string.feedback_save_created_fmt, feedback.subject)
     FeedbackKind.SAVE_LOADED -> stringResource(R.string.feedback_save_loaded_fmt, feedback.subject)
     FeedbackKind.SAVE_LOADED_PAUSED_LINES_LOST -> stringResource(
@@ -1190,6 +1244,9 @@ fun SettingsSavesPanelContent(
                     onClick = { onSaveCurrentGame(autosaveLabel, true) },
                 )
             }
+
+            // Decision 2527: this game's money rules and deeper economy, once the game provides LocalContractsFreight.
+            WorldRulesLeaf()
 
             Text(
                 text = stringResource(R.string.saves_section_heading),
@@ -2797,11 +2854,13 @@ private fun ThemeSwatchTile(
 }
 
 @Composable
-private fun InteractiveSwitchRow(
+internal fun InteractiveSwitchRow(
     title: String,
-    subtitle: String,
+    /** `null` where a longer text stands under the row instead. */
+    subtitle: String?,
     pillText: String,
     isOn: Boolean,
+    enabled: Boolean = true,
     onToggle: () -> Unit,
 ) {
     val c = AlongTheme.colors
@@ -2819,6 +2878,7 @@ private fun InteractiveSwitchRow(
                 value = isOn,
                 interactionSource = interactionSource,
                 indication = null,
+                enabled = enabled,
                 role = Role.Switch,
                 onValueChange = { onToggle() },
             )
@@ -2834,18 +2894,20 @@ private fun InteractiveSwitchRow(
         ) {
             Text(
                 text = title,
-                color = if (hovered) c.accentTeal else c.textPrimary,
+                color = if (!enabled) c.textTertiary else if (hovered) c.accentTeal else c.textPrimary,
                 style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
                 maxLines = policy.titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = subtitle,
-                color = c.textTertiary,
-                style = AlongTheme.typography.microLabel,
-                maxLines = policy.bodyMaxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.microLabel,
+                    maxLines = policy.bodyMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Box(
             modifier = Modifier

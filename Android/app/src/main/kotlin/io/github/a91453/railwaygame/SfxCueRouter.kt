@@ -507,6 +507,12 @@ class SfxCueRouter(
             FeedbackKind.EXPANSION_TOO_QUIET,
             FeedbackKind.EXPANSION_NOT_FULL,
             FeedbackKind.EXPANSION_FAILED,
+            FeedbackKind.WORLD_RULES_FIXED,
+            FeedbackKind.ECONOMY_DEPTH_NEEDS_MANAGEMENT,
+            FeedbackKind.CONTRACTS_FULL,
+            FeedbackKind.FREIGHT_YARD_INSUFFICIENT_FUNDS,
+            FeedbackKind.LINE_FREIGHT_HAS_TRAINS,
+            FeedbackKind.WORLD_CHANGE_FAILED,
             FeedbackKind.SAVE_FAILED,
             FeedbackKind.FINANCE_INSUFFICIENT_FUNDS,
             FeedbackKind.FINANCE_LOAN_ALREADY_SETTLED,
@@ -518,6 +524,15 @@ class SfxCueRouter(
             FeedbackKind.DISPATCH_RESUMED,
             FeedbackKind.DISPATCH_SUSPENDED,
             FeedbackKind.DISPATCH_HEADWAY_UPDATED,
+            FeedbackKind.WORLD_RULES_CHANGED,
+            FeedbackKind.ECONOMY_DEPTH_ON,
+            FeedbackKind.ECONOMY_DEPTH_OFF,
+            FeedbackKind.CONTRACT_GIVEN_UP,
+            FeedbackKind.CONTRACT_TURNED_DOWN,
+            FeedbackKind.FREIGHT_YARD_EXPRESS_ON,
+            FeedbackKind.FREIGHT_YARD_EXPRESS_OFF,
+            FeedbackKind.LINE_FREIGHT_ON,
+            FeedbackKind.LINE_FREIGHT_OFF,
             FeedbackKind.SAVE_LOADED,
             FeedbackKind.NEW_GAME_STARTED,
             FeedbackKind.FINANCE_DAY_PASS_DISABLED,
@@ -541,7 +556,9 @@ class SfxCueRouter(
                 } else {
                     GameSfxCue.BUILD_DONE
                 }
-            FeedbackKind.COMMERCE_DEMOLISHED -> GameSfxCue.WORKS_DEMOLISH
+            FeedbackKind.FREIGHT_YARD_BUILT -> GameSfxCue.BUILD_DONE
+            FeedbackKind.COMMERCE_DEMOLISHED, FeedbackKind.FREIGHT_YARD_REMOVED -> GameSfxCue.WORKS_DEMOLISH
+            FeedbackKind.CONTRACT_ACCEPTED,
             FeedbackKind.SAVE_CREATED,
             FeedbackKind.FINANCE_FARES_FLAT_UPDATED,
             FeedbackKind.FINANCE_FARES_DISTANCE_UPDATED,

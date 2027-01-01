@@ -459,4 +459,15 @@ object GameCoreNative {
 
     /** [STATUS_TRAIN_ON_LINE] while a train is assigned to it. */
     @JvmStatic external fun setLineFreight(world: Long, lineId: Long, isFreight: Boolean): Int
+
+    // Decision 2527: the deeper economy's switch and a station's freight yard ([ContractsFreightBridge]).
+
+    /** [STATUS_LOCKED] in a scenario, [STATUS_NEEDS_MANAGEMENT] to turn it on outside management mode. */
+    @JvmStatic external fun setEconomyDepth(world: Long, enabled: Boolean): Int
+
+    /** [STATUS_ALREADY_OWNED] where there is one, or [STATUS_INSUFFICIENT_FUNDS]. */
+    @JvmStatic external fun buildFreightFacility(world: Long, stationId: Long): Int
+
+    /** What waits there is lost. */
+    @JvmStatic external fun removeFreightFacility(world: Long, stationId: Long): Int
 }
