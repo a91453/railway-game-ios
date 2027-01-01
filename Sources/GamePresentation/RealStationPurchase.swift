@@ -434,6 +434,10 @@ extension RealRailwayTraces {
     /// world units, the way `forward` goes along its line (or back), and
     /// on across the join at the line's end to the next piece of it, as
     /// far as the lines go; `place`'s point first.
+    ///
+    /// Decision 2546: a closed line has no end. Where its drawing begins
+    /// and ends the way goes on along it, not onto a line beside it there,
+    /// once round at most.
     func walk(from place: Place, distance: Double, forward: Bool) -> [WorldVector] {
         var line = place.line, along = place.along, forward = forward, left = distance
         var points = [lines[line].path.point(at: along)]
@@ -446,15 +450,49 @@ extension RealRailwayTraces {
             let piece = path.points(from: min(along, stop), to: max(along, stop))
             points += (forward ? piece : piece.reversed()).dropFirst()
             left -= step
-            // The next piece: a join from this line's end, or one from
-            // another line's end to here.
-            let next = links.first { $0.a == Place(line: line, along: end) }.map(\.b)
-                ?? links.first { $0.b.line == line && abs($0.b.along - end) <= Self.joinReach }.map(\.a)
-            guard left > 0, let next, visited.insert(next.line).inserted else { break }
-            line = next.line
-            along = next.along
-            forward = along < lines[line].path.length / 2
+            if lines[line].closes {
+                left = min(left, path.length - step)
+                guard left > 0 else { break }
+                along = path.length - end
+                continue
+            }
+            guard left > 0, let next = onward(from: Place(line: line, along: end), forward: forward, not: visited) else { break }
+            line = next.place.line
+            along = next.place.along
+            forward = next.forward
+            visited.insert(line)
         }
         return points
+    }
+
+    /// The piece that goes on from `end`, a line's end come to `forward`
+    /// along it (or back), on none of `visited`: a join from this line's
+    /// end, or one from another line's end to here; and which way along it,
+    /// the longer side of it where both go on.
+    ///
+    /// Decision 2546: never one that turns back (more than a right angle).
+    /// At a terminal two lines share (南勢角, Hong Kong) the other line
+    /// leads back over the track the way came by, and at Changhua the
+    /// Coast Line does, where the line goes on south.
+    private func onward(from end: Place, forward: Bool, not visited: Set<Int>) -> (place: Place, forward: Bool)? {
+        let back = heading(at: end, forward: !forward)
+        let joined = links.filter { $0.a == end }.map(\.b)
+            + links.filter { $0.b.line == end.line && abs($0.b.along - end.along) <= Self.joinReach }.map(\.a)
+        for place in joined where !visited.contains(place.line) {
+            let longer = place.along < lines[place.line].path.length / 2
+            for forward in [longer, !longer] {
+                guard let on = heading(at: place, forward: forward) else { continue }
+                if back.map({ $0.dot(on) < 0 }) ?? true { return (place, forward) }
+            }
+        }
+        return nil
+    }
+
+    /// The way the line runs from `place` on, `forward` along it or back;
+    /// `nil` at its end or a few metres short of it, where nothing goes on.
+    private func heading(at place: Place, forward: Bool) -> WorldVector? {
+        let path = lines[place.line].path
+        let ahead = path.point(at: place.along + (forward ? WorldPath.tangentReach : -WorldPath.tangentReach)) - path.point(at: place.along)
+        return ahead.length >= WorldPath.tangentReach / 2 ? ahead.unit : nil
     }
 }
