@@ -531,6 +531,8 @@ class SfxCueRouter(
             FeedbackKind.CONTRACT_TURNED_DOWN,
             FeedbackKind.FREIGHT_YARD_EXPRESS_ON,
             FeedbackKind.FREIGHT_YARD_EXPRESS_OFF,
+            FeedbackKind.FREIGHT_YARD_SENDS_GOODS,
+            FeedbackKind.FREIGHT_YARD_SENDS_MATERIALS,
             FeedbackKind.LINE_FREIGHT_ON,
             FeedbackKind.LINE_FREIGHT_OFF,
             FeedbackKind.SAVE_LOADED,

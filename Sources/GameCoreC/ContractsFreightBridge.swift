@@ -18,10 +18,12 @@ import GameCore
 //
 // Decision 2527 adds what a new game is missing to have any of it: the deeper
 // economy's switch, and a station's freight yard built and taken away.
+// Decision 2534 adds what a yard sends, goods or building materials, and where
+// the cargo let off is also sold outside.
 
 /// Both contracts the company may hold are in hand: `GameError.cityRequestLimitReached`.
 public let rgStatusContractsFull: Int32 = 15
-/// The game has no deeper economy, or no freight: `GameError.cityRequestsNotEnabled`, `freightNotEnabled`.
+/// The game has no deeper economy, freight or building materials: `GameError.cityRequestsNotEnabled`, `freightNotEnabled`, `buildingMaterialsNotEnabled`.
 public let rgStatusNotEnabled: Int32 = 16
 /// A train is still on the line: `GameError.trainOnLine`.
 public let rgStatusTrainOnLine: Int32 = 17
@@ -151,6 +153,8 @@ private func stationsJSON(_ world: GameWorld, _ state: FreightState) -> Telemetr
             ("supplyTonsPerDay", .int(world.freightSupply(at: id))),
             // As iOS offers it: with the deeper economy, at a yard that sends goods.
             ("canSetExpress", .bool(world.economyDepth && yard?.product == .goods)),
+            // A managed company's yard at an outside connection.
+            ("sellsOutside", .bool(world.sellsCargoOutside(at: id))),
         ])
     })
 }
@@ -191,6 +195,7 @@ func contractsFreightJSON(_ world: GameWorld) -> String {
         ("contractLines", named.lines),
         ("contractAirports", named.airports),
         ("freight", world.freight.map(json) ?? .null),
+        ("outsideConnections", .bool(world.outsideConnections)),
         ("stations", world.freight.map { stationsJSON(world, $0) } ?? .array([])),
         ("lines", world.freight.map { linesJSON(world, $0) } ?? .array([])),
         // What a freight yard costs at this world's rules, as GameCore charges it.
@@ -221,7 +226,7 @@ private func change(
         try command(&draft)
     } catch {
         return switch error {
-        case .cityRequestsNotEnabled, .freightNotEnabled: rgStatusNotEnabled
+        case .cityRequestsNotEnabled, .freightNotEnabled, .buildingMaterialsNotEnabled: rgStatusNotEnabled
         case .cityRequestLimitReached: rgStatusContractsFull
         case .unknownCityRequest, .noFreightFacility, .unknownLine, .unknownStation: rgStatusInvalidTarget
         case .insufficientFunds: rgStatusInsufficientFunds
@@ -300,13 +305,30 @@ public func worldDeclineGovernmentContract(_ handle: UnsafeMutableRawPointer?, _
     return change(box) { world throws(GameError) in try world.declineGovernmentContract(id) }
 }
 
-/// Sets whether station `stationID`'s yard sends its goods as express.
+/// Sets whether station `stationID`'s yard sends its goods as express. As on
+/// iOS (`GameWorld.offersFreightExpress(at:)`), a yard that sends building
+/// materials cannot be made to, `rgStatusNotEnabled`: GameCore itself would turn
+/// it back to goods and lose part of what waits there.
 @c(rg_world_set_station_freight_express)
 public func worldSetStationFreightExpress(_ handle: UnsafeMutableRawPointer?, _ stationID: Int64, _ enabled: Int32) -> Int32 {
     guard let box = WorldBox.from(handle), let raw = Int(exactly: stationID) else { return rgStatusInvalidTarget }
     let id = StationID(rawValue: raw)
+    guard enabled == 0 || box.world.freightFacility(at: id)?.product != .materials else { return rgStatusNotEnabled }
     return change(box) { $0.sendsExpress(at: id) != $1.sendsExpress(at: id) } _: { world throws(GameError) in
         try world.setFreightExpress(at: id, to: enabled != 0)
+    }
+}
+
+/// Sets what station `stationID`'s yard sends: 0 goods, 1 building materials;
+/// `rgStatusInvalidTarget` for any other number, `rgStatusNotEnabled` for
+/// building materials in a game without them. Asked for what it sends already,
+/// nothing is touched, as on iOS: GameCore itself would end its express cargo.
+@c(rg_world_set_station_freight_product)
+public func worldSetStationFreightProduct(_ handle: UnsafeMutableRawPointer?, _ stationID: Int64, _ product: Int32) -> Int32 {
+    guard let box = WorldBox.from(handle), let raw = Int(exactly: stationID), (0...1).contains(product) else { return rgStatusInvalidTarget }
+    let id = StationID(rawValue: raw), kind: CargoKind = product == 0 ? .goods : .materials
+    return change(box) { $0.freightFacility(at: id)?.product != $1.freightFacility(at: id)?.product } _: { world throws(GameError) in
+        try world.setFreightProduct(at: id, to: kind)
     }
 }
 

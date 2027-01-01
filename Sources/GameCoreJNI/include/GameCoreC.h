@@ -491,7 +491,8 @@ int32_t rg_world_set_rule_modifiers(
 int32_t rg_world_accept_government_contract(void *world, int64_t contract_id);
 // Turns down a contract on offer, or gives up one in hand.
 int32_t rg_world_decline_government_contract(void *world, int64_t contract_id);
-// RG_STATUS_NOT_ENABLED without freight or the deeper economy.
+// RG_STATUS_NOT_ENABLED without freight or the deeper economy, and to turn it on
+// at a yard that sends building materials.
 int32_t rg_world_set_station_freight_express(void *world, int64_t station_id, int32_t enabled);
 // RG_STATUS_NOT_ENABLED without freight; RG_STATUS_TRAIN_ON_LINE while a train is assigned to it.
 int32_t rg_world_set_line_freight(void *world, int64_t line_id, int32_t is_freight);
@@ -505,6 +506,14 @@ int32_t rg_world_set_economy_depth(void *world, int32_t enabled);
 int32_t rg_world_build_freight_facility(void *world, int64_t station_id);
 // What waits in the yard is lost, and nothing is paid back.
 int32_t rg_world_remove_freight_facility(void *world, int64_t station_id);
+// Decision 2534. What a station's yard sends, RG_FREIGHT_GOODS or
+// RG_FREIGHT_MATERIALS; what waits there is sent as that from then on, and no
+// longer as express. RG_STATUS_INVALID_TARGET for any other number;
+// RG_STATUS_NOT_ENABLED without freight, or for building materials in a game
+// that has none.
+#define RG_FREIGHT_GOODS 0
+#define RG_FREIGHT_MATERIALS 1
+int32_t rg_world_set_station_freight_product(void *world, int64_t station_id, int32_t product);
 
 #ifdef __cplusplus
 }

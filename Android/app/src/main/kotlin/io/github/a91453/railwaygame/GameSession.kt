@@ -1382,15 +1382,17 @@ class GameSession internal constructor(
     /**
      * Starts a fresh Taipei–Taoyuan Taiwan game with NT$ 150M management capital (or free play).
      * Decision 1421: [saveFirstAs] as for [loadSaveSlot].
+     * Decision 2534: [options] are the world's before it is opened.
      */
-    fun startTaiwanNewGame(
+    internal fun startTaiwanNewGame(
         label: String,
         managementMode: Boolean = true,
+        options: NewGameOptions = NewGameOptions(),
         saveFirstAs: String? = null,
         onStarted: (() -> Unit)? = null,
     ) {
         startNewWorld(label, saveFirstAs, onStarted) {
-            GameCoreNative.createTaiwanNewWorld(managementMode)
+            options.begin(GameCoreNative.createTaiwanNewWorld(managementMode), managementMode)
         }
     }
 
@@ -1401,11 +1403,13 @@ class GameSession internal constructor(
      * start it ([NewRegionPicker.decide]) is asked before; [onStarted] runs once the
      * world is open (the free first map is recorded then).
      * Decision 1421: [saveFirstAs] as for [loadSaveSlot].
+     * Decision 2534: [options] are the world's before it is opened.
      */
-    fun startRegionNewGame(
+    internal fun startRegionNewGame(
         label: String,
         regionId: String,
         managementMode: Boolean = true,
+        options: NewGameOptions = NewGameOptions(),
         saveFirstAs: String? = null,
         onStarted: (() -> Unit)? = null,
     ) {
@@ -1414,7 +1418,7 @@ class GameSession internal constructor(
                 null
             } else {
                 try {
-                    GameCoreNative.createRegionNewWorld(regionId, managementMode)
+                    options.begin(GameCoreNative.createRegionNewWorld(regionId, managementMode), managementMode)
                 } catch (_: LinkageError) {
                     null
                 }

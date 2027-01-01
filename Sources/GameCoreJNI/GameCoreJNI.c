@@ -1076,6 +1076,12 @@ static jint remove_freight_facility(JNIEnv *env, jclass type, jlong world, jlong
     return rg_world_remove_freight_facility(world_of(world), station_id);
 }
 
+static jint set_station_freight_product(JNIEnv *env, jclass type, jlong world, jlong station_id, jint product) {
+    (void)env;
+    (void)type;
+    return rg_world_set_station_freight_product(world_of(world), station_id, product);
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -1160,6 +1166,7 @@ static const JNINativeMethod methods[] = {
     {"setEconomyDepth", "(JZ)I", (void *)set_economy_depth},
     {"buildFreightFacility", "(JJ)I", (void *)build_freight_facility},
     {"removeFreightFacility", "(JJ)I", (void *)remove_freight_facility},
+    {"setStationFreightProduct", "(JJI)I", (void *)set_station_freight_product},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

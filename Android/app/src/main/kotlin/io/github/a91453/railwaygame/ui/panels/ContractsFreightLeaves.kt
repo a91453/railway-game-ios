@@ -36,10 +36,13 @@ import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LineFreightControl
 import io.github.a91453.railwaygame.LineSummary
+import io.github.a91453.railwaygame.NewGameOptions
+import io.github.a91453.railwaygame.NewGameOptionsEditing
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationFreightControl
 import io.github.a91453.railwaygame.WorldEconomySummary
 import io.github.a91453.railwaygame.WorldRuleControl
+import io.github.a91453.railwaygame.WorldRuleModifiers
 import io.github.a91453.railwaygame.WorldRulePreset
 import io.github.a91453.railwaygame.WorldRulesEditor
 import io.github.a91453.railwaygame.ui.components.AlongActionButton
@@ -54,7 +57,8 @@ import kotlinx.coroutines.flow.StateFlow
  * their controls: the money rules and the deeper economy in Settings, the
  * contracts and the freight totals in Finance, a yard on its station's page and
  * the freight switch on its line's page, as on iOS. The panel scrolls; only a
- * question in a window of its own scrolls by itself.
+ * question in a window of its own scrolls by itself. Decision 2534: a new game's
+ * rules and deeper economy, above the maps it can start on.
  */
 
 /** What the cards read, and how a press reaches the GameCore thread. */
@@ -99,7 +103,7 @@ internal fun WorldRulesLeaf() {
     // Another game's rules are not being customised.
     var picksCustom by rememberSaveable(state.worldEpoch) { mutableStateOf(false) }
     var asksAboutDepth by remember(state.worldEpoch) { mutableStateOf(false) }
-    val editor = remember(state, picksCustom) { WorldRulesEditor(state, picksCustom) }
+    val editor = remember(state, picksCustom) { WorldRulesEditor(state.rules, picksCustom, state.rulesAreFixed) }
     val model = remember(state, editor.preset, language) {
         ContractsFreightPresenter.present(state.input(), language).worldRules
             .copy(presetTitle = editor.preset.title(language), presetExplanation = editor.preset.explanation(language))
@@ -120,7 +124,11 @@ internal fun WorldRulesLeaf() {
             },
         ) {
             if (!state.rulesAreFixed) {
-                WorldRulesControls(editor, language, onCustom = { picksCustom = it }, onRequest = ::ask)
+                WorldRulesControls(
+                    editor, language, tag = "world-rules-controls",
+                    onCustom = { picksCustom = it },
+                    onRules = { rules -> ask(state.rulesRequest(rules)) },
+                )
             }
         }
         editing.Banner(WORLD_RULES_FEEDBACK_KINDS)
@@ -138,24 +146,59 @@ internal fun WorldRulesLeaf() {
     }
 }
 
+/** A new game's money rules and deeper economy, and what becomes of a choice. */
+internal val LocalNewGameOptions = staticCompositionLocalOf<NewGameOptionsEditing?> { null }
+
+/** iOS's `WorldRulesSection` in the new game's options: nothing of a game is lost here, so nothing is asked. */
+@Composable
+internal fun NewGameOptionsLeaf(managementMode: Boolean) {
+    val editing = LocalNewGameOptions.current ?: return
+    val options = editing.options
+    val language = shownLanguage()
+    var picksCustom by rememberSaveable { mutableStateOf(false) }
+    val editor = remember(options, picksCustom) { WorldRulesEditor(options.worldRules, picksCustom) }
+    Text(
+        text = NewGameOptions.heading(language),
+        color = AlongTheme.colors.textSecondary,
+        style = AlongTheme.typography.cardTitle,
+        modifier = Modifier.semantics { heading() },
+    )
+    WorldRulesSummaryCard(
+        model = remember(options, editor.preset, managementMode, language) { options.card(editor.preset, managementMode, language) },
+        showsModifiers = editor.preset != WorldRulePreset.CUSTOM,
+        onToggleEconomyDepth = if (managementMode) {
+            { editing.choose(options, options.copy(economyDepth = !options.economyDepth)) }
+        } else {
+            null
+        },
+    ) {
+        WorldRulesControls(
+            editor, language, tag = "new-game-rules-controls",
+            onCustom = { picksCustom = it },
+            onRules = { rules -> editing.choose(options, options.copy(worldRules = rules)) },
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WorldRulesControls(
     editor: WorldRulesEditor,
     language: AdvisorLanguage,
+    tag: String,
     onCustom: (Boolean) -> Unit,
-    onRequest: (ContractsFreightRequest?) -> Unit,
+    onRules: (WorldRuleModifiers) -> Unit,
 ) {
     val c = AlongTheme.colors
     val on = stringResource(R.string.toggle_on)
     val off = stringResource(R.string.toggle_off)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("world-rules-controls")) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag(tag)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (preset in WorldRulePreset.entries) {
                 InteractiveFilterChip(label = preset.title(language), selected = preset == editor.preset) {
                     // "Custom" keeps the rules there are, to change from.
                     onCustom(preset == WorldRulePreset.CUSTOM)
-                    onRequest(editor.choose(preset))
+                    editor.choose(preset)?.let(onRules)
                 }
             }
         }
@@ -166,7 +209,7 @@ private fun WorldRulesControls(
                     subtitle = null,
                     pillText = if (control.isOn) on else off,
                     isOn = control.isOn,
-                    onToggle = { onRequest(control.request) },
+                    onToggle = { control.rules?.let(onRules) },
                 )
                 is WorldRuleControl.Choices -> {
                     Text(
@@ -177,7 +220,7 @@ private fun WorldRulesControls(
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (option in control.options) {
-                            InteractiveFilterChip(label = option.text, selected = option.selected) { onRequest(option.request) }
+                            InteractiveFilterChip(label = option.text, selected = option.selected) { option.rules?.let(onRules) }
                         }
                     }
                 }
@@ -213,7 +256,8 @@ internal fun ContractsAndFreightLeaf() {
 
 // region A station's yard and a line's freight
 
-/** The freight part of iOS's station panel: the yard built, taken away, or sending express. */
+/** The freight part of iOS's station panel: the yard built, taken away, sending goods or building materials, or express. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StationFreightLeaf(stationId: Long, stationName: String, economy: WorldEconomySummary?) {
     val editing = LocalContractsFreight.current ?: return
@@ -230,6 +274,7 @@ internal fun StationFreightLeaf(stationId: Long, stationName: String, economy: W
             AdvisorCaption(yard.dailySupplyText, c.textSecondary)
             yard.storageRentText?.let { AdvisorKeyValue(control.rentLabel, it, c.statusOrange) }
         }
+        control.sellsOutside?.let { ContractsFreightNote(it) }
         editing.Banner(FREIGHT_YARD_FEEDBACK_KINDS)
         control.build?.let { build ->
             val canPay = economy == null || economy.unlimitedFunds || economy.balanceCents >= control.priceCents
@@ -241,6 +286,21 @@ internal fun StationFreightLeaf(stationId: Long, stationName: String, economy: W
                 onClick = { editing.request(build, stationName) },
             )
             if (!canPay) AdvisorCaption(stringResource(R.string.station_commerce_short_of_money), c.statusOrange)
+        }
+        if (control.products.isNotEmpty()) {
+            Text(
+                text = control.productTitle,
+                color = c.textPrimary,
+                style = AlongTheme.typography.bodyCompact,
+                modifier = Modifier.semantics { heading() },
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("station-freight-product")) {
+                for (option in control.products) {
+                    InteractiveFilterChip(label = option.text, selected = option.selected) {
+                        option.request?.let { editing.request(it, stationName) }
+                    }
+                }
+            }
         }
         control.express?.let { express ->
             val isExpress = control.isExpress == true
