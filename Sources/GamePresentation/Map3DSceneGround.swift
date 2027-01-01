@@ -146,13 +146,15 @@ extension Map3DScene.Builder {
 
     /// A soft shadow under a footprint `length` along `forward` and
     /// `width` across, standing on `centre`, fading out over `spread`
-    /// metres round it.
+    /// metres round it. Decision 2523: `shownUnder`, how large what is ever
+    /// seen of its middle is, the ground under the building; `nil` where it
+    /// is all seen.
     mutating func addShadow(centre: Map3DPoint, forward: Map3DPoint = Map3DPoint(0, 0, -1), length: Float, width: Float,
-                            spread: Float, darkness: Float) {
+                            spread: Float, darkness: Float, shownUnder: Float? = nil) {
         guard !isFar else { return }
         let inner = onGround(Map3DMesh.footprint(centre: centre, forward: forward, length: length, width: width))
         let outer = onGround(Map3DMesh.footprint(centre: centre, forward: forward, length: length + 2 * spread, width: width + 2 * spread))
-        shadow(at: key(of: centre), size: max(length, width)) { $0.addShadow(inner: inner, outer: outer, darkness: darkness) }
+        shadow(at: key(of: centre), size: max(length, width), middle: shownUnder) { $0.addShadow(inner: inner, outer: outer, darkness: darkness) }
     }
 
     // MARK: Ground

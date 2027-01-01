@@ -375,6 +375,44 @@ final class Map3DFarViewTests: XCTestCase {
         }
     }
 
+    /// Decision 2523: what Taichung's heaviest view may draw, wherever the
+    /// camera looks: ``Map3DFarDetail/budget`` less what a scene whose chunks
+    /// lie otherwise over the same streets draws more, and the next model.
+    static let comfortable = Map3DFarDetail.budget - 40_000
+
+    /// Decision 2523: the place where a camera at the end of `level` draws
+    /// the most of `chunks`, of those every `step` metres all of whose view
+    /// is within `half` of the scene's middle: the heaviest place moves as
+    /// the rules of what is left out do, so none is written down.
+    static func heaviest(_ chunks: [Map3DScene.Chunk], level: Int, distance: Float, within half: (x: Float, z: Float), step: Float = 128)
+        -> (triangles: Int, target: Map3DPoint) {
+        let camera = Map3DCamera(target: .zero, distance: distance, viewport: (874, 402)), matrix = camera.viewProjection
+        let drawn = chunks.map { $0.farFrame(at: level).triangles }
+        // Straight down, what is seen across and what is seen along do not
+        // depend on each other: each asked with the other in the middle.
+        func seen(_ reach: Float, _ moved: (Map3DScene.Chunk, Float) -> Map3DPoint) -> [(at: Float, chunks: Set<Int>)] {
+            let steps = Int(max(0, reach) / step)
+            return (-steps...steps).map { place in
+                let at = Float(place) * step
+                return (at, Set(chunks.indices.filter { index in
+                    let chunk = chunks[index], by = moved(chunk, at)
+                    return Map3DCamera.sees(minimum: chunk.minimum - by, maximum: chunk.maximum - by, through: matrix)
+                }))
+            }
+        }
+        let across = seen(half.x - camera.metresPerPoint * 874 / 2) { Map3DPoint($1, 0, ($0.minimum.z + $0.maximum.z) / 2) }
+        let along = seen(half.z - camera.metresPerPoint * 402 / 2) { Map3DPoint(($0.minimum.x + $0.maximum.x) / 2, 0, $1) }
+        var most = (triangles: 0, target: Map3DPoint.zero)
+        for row in along {
+            let these = row.chunks.map { (index: $0, triangles: drawn[$0]) }
+            for column in across {
+                let triangles = these.reduce(0) { column.chunks.contains($1.index) ? $0 + $1.triangles : $0 }
+                if triangles > most.triangles { most = (triangles, Map3DPoint(column.at, 0, row.at)) }
+            }
+        }
+        return most
+    }
+
     /// Decision 709: the densest city on the map, with everything the
     /// farthest view can hold built, stays within the far view's budget
     /// from every distance. Before, the same scene drew 4.16 million
@@ -418,6 +456,24 @@ final class Map3DFarViewTests: XCTestCase {
         XCTAssertLessThan(Double(abs(target.x) + seen * 874 / 2), (whole.region.maxX - whole.originX) / metre, "all in view is built")
         XCTAssertLessThan(Double(abs(target.z) + seen * 402 / 2), (whole.region.maxY - whole.originY) / metre, "all in view is built")
         Self.assertEveryLevelIsWithinBudget(chunks, over: target, upTo: 7)
+        // Decision 2523: nor over anywhere else in it, the three places a
+        // whole-city search found over the budget (24.160, 120.674 from
+        // 4,634 m; 24.163, 120.674 from 3,880 m; 24.160, 120.662 from
+        // 5,701 m) and the one each level is now heaviest over.
+        let half = (x: Float((whole.region.maxX - whole.originX) / metre), z: Float((whole.region.maxY - whole.originY) / metre))
+        for (level, distance) in Self.levelEnds {
+            let most = Self.heaviest(chunks, level: level, distance: distance, within: half)
+            let frame = Self.frame(chunks, distance: distance, level: level, over: most.target)
+            XCTAssertEqual(frame.triangles, most.triangles, "level \(level): the search counts what the view draws")
+            XCTAssertLessThanOrEqual(most.triangles, Self.comfortable, "level \(level)'s end, \(Int(distance)) m, over \(most.target)")
+        }
+        for (latitude, longitude, level) in [(24.160, 120.674, 6), (24.163, 120.674, 5), (24.160, 120.662, 7)] {
+            let place = source.frame.worldPosition(latitude: latitude, longitude: longitude)
+            let over = Map3DPoint(Float((place.x - station.x) / metre), 0, Float((place.y - station.y) / metre))
+            let frame = Self.frame(chunks, distance: Self.levelEnds[level].distance, level: level, over: over)
+            XCTAssertGreaterThan(frame.triangles, 600_000, "level \(level): the city is under it")
+            XCTAssertLessThanOrEqual(frame.triangles, Self.comfortable, "over \(latitude), \(longitude) from \(Int(Self.levelEnds[level].distance)) m")
+        }
     }
 
     /// The classes and levels: 1.41 times the size a class, nothing left

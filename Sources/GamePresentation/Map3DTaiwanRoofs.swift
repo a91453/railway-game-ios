@@ -61,22 +61,29 @@ extension Map3DScene.Builder {
     /// in a room's corrugated colours, under one slope falling across the
     /// shorter or the longer side, or one in ``Map3DTaiwanRoofs/gableShare``
     /// under two; 14 triangles either way, the same near and from afar.
+    /// Decision 2523: from afar its walls apart from its sheet (`parts`).
     static func addRooftopRoom(_ mesh: inout Map3DMesh, top: Map3DPoint, along forward: Map3DPoint, length: Float, width: Float,
-                               r: (Int32) -> Float) {
+                               parts: RoofRoomParts = .all, r: (Int32) -> Float) {
         let inset = Map3DTaiwanRoofs.roomInset
         let length = length - 2 * inset, width = width - 2 * inset
         guard length > 1, width > 1, let along = Map3DPoint(forward.x, 0, forward.z).normalized else { return }
-        let tall = Map3DTaiwanRoofs.roomHeight.low + Map3DTaiwanRoofs.roomHeight.more * r(1101)
+        let tall = rooftopRoomHeight(r)
         let sheet = pick(Map3DTaiwanRoofs.roomSheets, r(1102))
         let walls = pick(Map3DRealFacade.roomWalls, r(1103))
         let pitch = Map3DTaiwanRoofs.sheetPitch.low + Map3DTaiwanRoofs.sheetPitch.more * r(1104)
-        mesh.addBox(base: top, forward: along, length: length, width: width, height: tall, top: sheet, side: walls,
-                    frontPaint: metal, flankPaint: metal, capped: false)
+        if parts.contains(.walls) {
+            mesh.addBox(base: top, forward: along, length: length, width: width, height: tall, top: sheet, side: walls,
+                        frontPaint: metal, flankPaint: metal, capped: false)
+        }
         let eaves = top + Map3DPoint(0, tall, 0)
         if r(1105) < Map3DTaiwanRoofs.gableShare {
             let rise = min(Map3DTaiwanRoofs.sheetRise, width / 2 * tanf(pitch))
+            guard parts.contains(.sheet) else {
+                mesh.addGables(base: eaves, forward: along, length: length, width: width, rise: rise, color: walls)
+                return
+            }
             mesh.addGableRoof(base: eaves, forward: along, length: length, width: width, rise: rise, overhang: 0.3, color: sheet,
-                              gable: walls, paint: metal)
+                              gable: walls, paint: metal, gables: parts.contains(.walls))
             return
         }
         // One slope: falling across the room's width or along its length,
@@ -94,7 +101,10 @@ extension Map3DScene.Builder {
         let lowA = eaves + falls * (span / 2) - side * (breadth / 2), lowB = eaves + falls * (span / 2) + side * (breadth / 2)
         // The sheet, out past the low wall as far as it falls there.
         let out = falls * overhang - Map3DPoint(0, rise * overhang / span, 0)
-        Self.addFacing(&mesh, [highA + up, highB + up, lowB + out, lowA + out], up: true, color: sheet, paint: metal)
+        if parts.contains(.sheet) {
+            Self.addFacing(&mesh, [highA + up, highB + up, lowB + out, lowA + out], up: true, color: sheet, paint: metal)
+        }
+        guard parts.contains(.walls) else { return }
         // The high wall over the room's walls, and the two triangles at
         // the sheet's sides.
         Self.addFacing(&mesh, [highA, highB, highB + up, highA + up], toward: falls * -1, color: Map3DColor.shaded(walls, 0.86), paint: metal)
@@ -102,6 +112,19 @@ extension Map3DScene.Builder {
         Self.addFacing(&mesh, [highB, lowB, highB + up], toward: side, color: Map3DColor.shaded(walls, 0.75))
     }
 
+    /// How high the walls of the room ``addRooftopRoom(_:top:along:length:width:parts:r:)``
+    /// lays with `r` stand.
+    static func rooftopRoomHeight(_ r: (Int32) -> Float) -> Float {
+        Map3DTaiwanRoofs.roomHeight.low + Map3DTaiwanRoofs.roomHeight.more * r(1101)
+    }
+
+    /// Decision 2523: a sheet-steel room on a roof in two: its walls (with
+    /// what stands on them under the sheet's slope) and the sheet over it.
+    struct RoofRoomParts: OptionSet {
+        let rawValue: UInt8
+        static let walls = RoofRoomParts(rawValue: 1), sheet = RoofRoomParts(rawValue: 2)
+        static let all: RoofRoomParts = [.walls, .sheet]
+    }
 
     /// A flat face through `corners`, turned to face up or `toward`.
     private static func addFacing(_ mesh: inout Map3DMesh, _ corners: [Map3DPoint], up: Bool = false, toward: Map3DPoint = .up,
