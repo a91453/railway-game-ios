@@ -504,12 +504,12 @@ class FilamentMap3DScreenDoorsWiringTest {
         val session = StringsAndWiringTestSources.source("GameSession.kt")
         val read = "readScreenDoors(ctx.world)"
         assertEquals(5, session.split(read).size - 1)
-        for (start in listOf("    fun buyCatalogLine(", "    internal fun acquireRealLines(", "    internal fun pressTrainCars(", "    private fun swapActiveWorld(", "    private fun run() {\n")) {
+        for (start in listOf("    fun buyCatalogLine(", "    internal fun acquireRealLines(", "    internal fun pressTrainCars(", "    private fun swapActiveWorld(", "    private fun openAndRun(load: WorldLoadDesk.Ticket) {\n")) {
             val body = body(session, start)
             // The catalog's names are read first: a line built from it is known by them.
             assertTrue(start, body.indexOf("refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)") in 0 until body.indexOf(read))
         }
-        val run = body(session, "    private fun run() {\n")
+        val run = body(session, "    private fun openAndRun(load: WorldLoadDesk.Ticket) {\n")
         assertTrue("not at every tick", run.indexOf(read) < run.indexOf("while (!closed) {"))
         val swap = body(session, "    private fun swapActiveWorld(")
         assertTrue("the last world's are gone before this one's land", swap.indexOf("screenDoors.value = ScreenDoorPlan.EMPTY") in 0 until swap.indexOf("rebuildWorldGeometry(ctx)"))

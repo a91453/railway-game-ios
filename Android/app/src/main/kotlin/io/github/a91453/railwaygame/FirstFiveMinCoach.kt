@@ -2,8 +2,8 @@ package io.github.a91453.railwaygame
 
 /**
  * Decision 1748: the first five minutes' coach cards. Five one-time hints, shown
- * one at a time and in order, each only once its moment has come; none goes away
- * on a timer. A step ends when the player dismisses it or does what it asks
+ * one at a time, each only once its moment has come, the earliest in the order
+ * first (decision 2559); none goes away on a timer. A step ends when the player dismisses it or does what it asks
  * (except [CoachStep.CAMERA_3D_GESTURES], which stays until dismissed so the
  * player can read it). Pure Kotlin, no Android types, tested on the JVM.
  */
@@ -67,13 +67,13 @@ object FirstFiveMinCoach {
     }
 
     /**
-     * The card to show: the first step not yet done, if its moment has come. A later
-     * step never jumps ahead of an earlier one still waiting; `null` shows nothing.
+     * The card to show: the first step not yet done whose moment has come; `null` shows nothing.
+     * Decision 2559: a step that does not apply now is passed by, not marked done: on a map with no
+     * real lines to buy the first one never applies, and held back all the others. It is shown once
+     * it does apply, before any later one.
      */
-    fun current(done: Set<CoachStep>, context: CoachContext): CoachStep? {
-        val next = CoachStep.ORDER.firstOrNull { it !in done } ?: return null
-        return next.takeIf { isEligible(it, context) }
-    }
+    fun current(done: Set<CoachStep>, context: CoachContext): CoachStep? =
+        CoachStep.ORDER.firstOrNull { it !in done && isEligible(it, context) }
 
     fun dismiss(done: Set<CoachStep>, step: CoachStep): Set<CoachStep> = done + step
 

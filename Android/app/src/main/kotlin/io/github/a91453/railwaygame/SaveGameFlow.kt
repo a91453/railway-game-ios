@@ -353,6 +353,8 @@ enum class WorldSwitchOutcome {
     SAVE_FAILED,
     /** The other world could not be opened: the game on the screen stays. */
     OPEN_FAILED,
+    /** Decision 2559: the player cancelled before the other world was on the screen: the game there stays. */
+    CANCELLED,
 }
 
 /**
@@ -368,14 +370,29 @@ internal fun <C> forWorldOnly(from: Long, open: () -> Long, command: (C) -> Unit
  * player chose to save and go on) the game on the screen is saved before
  * anything else, and when that fails nothing is opened and it stays. Then
  * [open] the other world (`null` when it cannot be), and only then [swap].
+ *
+ * Decision 2559: with [load], the player may cancel until the other world is taken. One cancelled
+ * before its turn saves and opens nothing; a world that comes too late goes to [discard].
  */
 internal inline fun <T : Any> switchWorld(
     noinline saveFirst: (() -> Boolean)?,
+    load: WorldLoadDesk.Ticket? = null,
+    discard: (T) -> Unit = {},
     open: () -> T?,
     swap: (T) -> Unit,
 ): WorldSwitchOutcome {
-    if (saveFirst != null && !saveFirst()) return WorldSwitchOutcome.SAVE_FAILED
-    val opened = open() ?: return WorldSwitchOutcome.OPEN_FAILED
+    if (saveFirst != null) {
+        if (load?.reach(WorldLoadPhase.SAVING_FIRST) == false) return WorldSwitchOutcome.CANCELLED
+        if (!saveFirst()) return WorldSwitchOutcome.SAVE_FAILED
+    }
+    if (load?.reach(WorldLoadPhase.OPENING) == false) return WorldSwitchOutcome.CANCELLED
+    val opened = open()
+        // What the player cancelled needs no word that it failed.
+        ?: return if (load?.isWanted == false) WorldSwitchOutcome.CANCELLED else WorldSwitchOutcome.OPEN_FAILED
+    if (load?.take() == false) {
+        discard(opened)
+        return WorldSwitchOutcome.CANCELLED
+    }
     swap(opened)
     return WorldSwitchOutcome.SWITCHED
 }

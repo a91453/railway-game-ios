@@ -37,18 +37,51 @@ class FirstFiveMinCoachTest {
     @Test
     fun firstCard_asksToBuyALine_onlyOnARealMapWithNoLines() {
         assertEquals(CoachStep.BUY_FIRST_LINE, FirstFiveMinCoach.current(emptySet(), freshRealMap))
-        assertNull(FirstFiveMinCoach.current(emptySet(), freshRealMap.copy(isRealMap = false)))
+        assertFalse(FirstFiveMinCoach.isEligible(CoachStep.BUY_FIRST_LINE, freshRealMap.copy(isRealMap = false)))
         assertFalse(FirstFiveMinCoach.isEligible(CoachStep.BUY_FIRST_LINE, freshRealMap.copy(ownedLines = 1)))
     }
 
     @Test
-    fun aLaterStep_neverJumpsAheadOfOneStillWaiting() {
-        // A train runs and the day has turned, but the first card's moment has not come (not a real map).
-        val context = CoachContext(isRealMap = false, activeTrains = 3, is3DActive = true, gameDay = 4)
-        assertNull(FirstFiveMinCoach.current(emptySet(), context))
-        // Headway waits for a line, even with the later gates open.
-        val headwayWaits = CoachContext(ownedLines = 0, activeTrains = 2, is3DActive = true, gameDay = 3)
-        assertNull(FirstFiveMinCoach.current(setOf(CoachStep.BUY_FIRST_LINE), headwayWaits))
+    fun aMapWithNoRealLinesAndNoLines_isNotStuck_atStepsThatDoNotApply() {
+        // Decision 2559: nothing to buy, no line to set, no train to follow; the camera and the books are there.
+        var context = CoachContext(isRealMap = false, ownedLines = 0, activeTrains = 0, is3DActive = true, gameDay = 1)
+        var done = FirstFiveMinCoach.complete(emptySet(), context)
+        assertEquals(CoachStep.CAMERA_3D_GESTURES, FirstFiveMinCoach.current(done, context))
+
+        done = FirstFiveMinCoach.dismiss(done, CoachStep.CAMERA_3D_GESTURES)
+        assertNull("day 1: nothing applies yet", FirstFiveMinCoach.current(done, context))
+        context = context.copy(gameDay = 2)
+        assertEquals(CoachStep.CHECK_FINANCE, FirstFiveMinCoach.current(done, context))
+
+        // In 2D on the first day nothing applies, and nothing is shown.
+        assertNull(FirstFiveMinCoach.current(emptySet(), CoachContext()))
+    }
+
+    @Test
+    fun aStepPassedBy_isNotDone_andComesBackBeforeLaterOnes_onceItApplies() {
+        val blank = CoachContext(isRealMap = false, is3DActive = true, gameDay = 3)
+        var done = FirstFiveMinCoach.dismiss(emptySet(), CoachStep.CAMERA_3D_GESTURES)
+        assertEquals(CoachStep.CHECK_FINANCE, FirstFiveMinCoach.current(done, blank))
+        assertEquals(setOf(CoachStep.CAMERA_3D_GESTURES), done)
+
+        // A line of the player's own: how often it runs comes before the books.
+        val withLine = blank.copy(ownedLines = 1)
+        done = FirstFiveMinCoach.complete(done, withLine)
+        assertEquals(CoachStep.SET_HEADWAY, FirstFiveMinCoach.current(done, withLine))
+        // The next game, on a real map: its first line is still to be bought.
+        assertEquals(CoachStep.BUY_FIRST_LINE, FirstFiveMinCoach.current(setOf(CoachStep.CAMERA_3D_GESTURES), freshRealMap.copy(gameDay = 3)))
+    }
+
+    @Test
+    fun whateverTheGameIsLike_aStepThatAppliesIsShown_andTheEarliestOfThem() {
+        for (real in listOf(false, true)) for (lines in 0..1) for (trains in 0..1) for (in3D in listOf(false, true)) for (day in 1..2) {
+            val context = CoachContext(real, lines, trains, in3D, day)
+            for (mask in 0 until (1 shl CoachStep.COUNT)) {
+                val done = CoachStep.ORDER.filter { mask and (1 shl it.ordinal) != 0 }.toSet()
+                val open = CoachStep.ORDER.filter { it !in done && FirstFiveMinCoach.isEligible(it, context) }
+                assertEquals("$context $done", open.minByOrNull { it.number }, FirstFiveMinCoach.current(done, context))
+            }
+        }
     }
 
     @Test
@@ -65,7 +98,9 @@ class FirstFiveMinCoachTest {
         context = context.copy(lineOpened = true)
         done = FirstFiveMinCoach.complete(done, context)
         context = context.copy(lineOpened = false)
-        assertNull("no train yet", FirstFiveMinCoach.current(done, context))
+        // No train yet: in 2D nothing else applies; in 3D the camera does (decision 2559).
+        assertNull(FirstFiveMinCoach.current(done, context.copy(is3DActive = false)))
+        assertEquals(CoachStep.CAMERA_3D_GESTURES, FirstFiveMinCoach.current(done, context))
 
         context = context.copy(activeTrains = 1)
         assertEquals(CoachStep.FOLLOW_IN_3D, FirstFiveMinCoach.current(done, context))
@@ -91,7 +126,7 @@ class FirstFiveMinCoachTest {
     @Test
     fun gestureHint_waitsForThe3DMap_andIsNeverDoneByItself() {
         val done = setOf(CoachStep.BUY_FIRST_LINE, CoachStep.SET_HEADWAY, CoachStep.FOLLOW_IN_3D)
-        val in2D = CoachContext(is3DActive = false, followingTrain = true, financeOpen = true, gameDay = 9)
+        val in2D = CoachContext(is3DActive = false, followingTrain = true, financeOpen = true, gameDay = 1)
         assertNull(FirstFiveMinCoach.current(done, in2D))
         assertFalse(CoachStep.CAMERA_3D_GESTURES in FirstFiveMinCoach.complete(done, in2D))
         assertEquals(CoachStep.CAMERA_3D_GESTURES, FirstFiveMinCoach.current(done, in2D.copy(is3DActive = true)))
@@ -120,8 +155,9 @@ class FirstFiveMinCoachTest {
         val once = FirstFiveMinCoach.dismiss(emptySet(), CoachStep.BUY_FIRST_LINE)
         assertEquals(setOf(CoachStep.BUY_FIRST_LINE), once)
         assertEquals(once, FirstFiveMinCoach.dismiss(once, CoachStep.BUY_FIRST_LINE))
-        // Dismissed though still eligible: the card does not come back.
-        assertNull(FirstFiveMinCoach.current(once, freshRealMap))
+        // Dismissed though still eligible: the card does not come back, and the next that applies is shown.
+        assertNull(FirstFiveMinCoach.current(once, freshRealMap.copy(is3DActive = false)))
+        assertEquals(CoachStep.CAMERA_3D_GESTURES, FirstFiveMinCoach.current(once, freshRealMap))
         assertFalse(FirstFiveMinCoach.isFinished(once))
     }
 
