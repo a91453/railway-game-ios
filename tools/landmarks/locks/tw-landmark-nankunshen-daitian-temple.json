@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-nankunshen-daitian-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-nankunshen-daitian-temple" : {
+      "hash" : "0a12e76644125630",
+      "triangles" : 5942
+    },
+    "tw-landmark-nankunshen-daitian-temple-far" : {
+      "hash" : "304e9b69145d33f4",
+      "triangles" : 2604
+    }
+  }
+}

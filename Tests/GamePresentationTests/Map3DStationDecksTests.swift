@@ -334,8 +334,8 @@ final class Map3DStationDecksTests: XCTestCase {
     /// without the other.
     func testReportTaichungsTRA() throws {
         try report(["tw-station-tra-daqing", "tw-station-tra-songzhu", "tw-station-tra-tanzi", "tw-station-tra-lilin", "tw-station-tra-taichung", "tw-station-tra-wuri",
-                    "tw-station-tra-fengyuan", "tw-station-tra-wuquan"],
-                   alone: ["大慶", "松竹", "潭子", "栗林", "臺中", "烏日", "豐原", "五權"].map { ("tra_sched", $0) }, in: Self.taiwan)
+                    "tw-station-tra-fengyuan", "tw-station-tra-wuquan", "tw-station-tra-toujiacuo"],
+                   alone: ["大慶", "松竹", "潭子", "栗林", "臺中", "烏日", "豐原", "五權", "頭家厝"].map { ("tra_sched", $0) }, in: Self.taiwan)
     }
 
     /// Decision 2446: Liujia by itself, and with its line.
@@ -349,7 +349,8 @@ final class Map3DStationDecksTests: XCTestCase {
                     "tw-station-tmrt-beitun-main", "tw-station-tmrt-wenxin-zhongqing", "tw-station-tmrt-fengle-park",
                     "tw-station-tmrt-siwei-elementary-school", "tw-station-tmrt-nantun", "tw-station-tmrt-jiushe",
                     "tw-station-tmrt-wenxin-chongde", "tw-station-tmrt-jiuzhangli", "tw-station-tmrt-wenhua-senior-high", "tw-station-tmrt-wenxin-yinghua",
-                    "tw-station-tmrt-shuian-temple", "tw-station-tmrt-wenxin-forest-park"], lines: ["tmrt:TG"], in: Self.taiwan)
+                    "tw-station-tmrt-shuian-temple", "tw-station-tmrt-wenxin-forest-park",
+                    "tw-station-tmrt-jiude"], lines: ["tmrt:TG"], in: Self.taiwan)
     }
 
     func testReportTaiwansOthers() throws {

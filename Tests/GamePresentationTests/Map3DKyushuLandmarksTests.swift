@@ -19,16 +19,69 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
                             // Decision 1018 (continued 7).
                             Map3DKumamotoNagabei.registration, Map3DKumamotoCityHall.registration]
 
+    // MARK: - Shared immutable Fukuoka ground, world, and base-map tiles (decision 2538)
+
+    private struct BaseWorld: Sendable {
+        let ground: OverseasGround
+        let world: GameWorld
+        let frame: RealWorldFrame
+    }
+
+    private final class SharedCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cachedBase: BaseWorld?
+        private var cachedBaseMapTiles: BaseMapTiles?
+
+        func base() throws -> BaseWorld {
+            if let existing = lock.withLock({ cachedBase }) { return existing }
+            let ground = try FukuokaRailwaysTests.ground()
+            var world = GameWorld.newOverseasGame(ground)
+            try world.mapGround()
+            let frame = try XCTUnwrap(RealWorldFrame(world: world))
+            let built = BaseWorld(ground: ground, world: world, frame: frame)
+            lock.withLock {
+                if cachedBase == nil { cachedBase = built }
+            }
+            return lock.withLock { cachedBase } ?? built
+        }
+
+        func baseMapTiles(cities: [Data]) throws -> BaseMapTiles {
+            if let existing = lock.withLock({ cachedBaseMapTiles }) { return existing }
+            let loaded = try BaseMapTiles(data: Data(contentsOf: HongKongBaseMapTests.taiwan, options: .alwaysMapped), cities: cities)
+            lock.withLock {
+                if cachedBaseMapTiles == nil { cachedBaseMapTiles = loaded }
+            }
+            return lock.withLock { cachedBaseMapTiles } ?? loaded
+        }
+
+        func clear() {
+            lock.withLock {
+                cachedBaseMapTiles = nil
+                cachedBase = nil
+            }
+        }
+    }
+
+    private static let cache = SharedCache()
+
+    override class func tearDown() {
+        cache.clear()
+        MainActor.assumeIsolated { GameSession.letWaitingRunsAheadEnd() }
+        super.tearDown()
+    }
+
     func scene(round landmark: Map3DLandmarkRegistration, half: Double = 400)
         throws -> (builder: Map3DScene.Builder, frame: RealWorldFrame, region: WorldRegion, ground: OverseasGround) {
-        let ground = try FukuokaRailwaysTests.ground()
-        var world = GameWorld.newOverseasGame(ground)
-        try world.mapGround()
-        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let base = try Self.cache.base()
         let metre = Double(WorldCoordinate.unitsPerMetre)
-        let at = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+        let at = base.frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
         let region = WorldRegion(minX: at.x - half * metre, minY: at.y - half * metre, maxX: at.x + half * metre, maxY: at.y + half * metre)
-        return (Map3DScene.Builder(originX: at.x, originY: at.y, region: region, world: world, heights: ground.heights), frame, region, ground)
+        return (
+            Map3DScene.Builder(originX: at.x, originY: at.y, region: region, world: base.world, heights: base.ground.heights),
+            base.frame,
+            region,
+            base.ground
+        )
     }
 
     static let kagoshimaLandmarks = [
@@ -186,7 +239,7 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         XCTAssertEqual(west, 0, accuracy: 0.3, "the Shimonoseki half's end")
         XCTAssertEqual(east, 0, accuracy: 0.3, "the Moji half's end")
 
-        let tiles = try BaseMapTiles(data: Data(contentsOf: HongKongBaseMapTests.taiwan, options: .alwaysMapped), cities: ground.baseMaps)
+        let tiles = try Self.cache.baseMapTiles(cities: ground.baseMaps)
         let origin = frame.worldPosition(latitude: halves[0].latitude, longitude: halves[0].longitude)
         let map = Map3DBaseMap(tiles: tiles, frame: frame, region: region, originX: origin.x, originY: origin.y)
         func onIt(_ points: [Map3DBaseMap.Point]) -> Bool {
@@ -355,7 +408,19 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         var (builder, frame, _, _) = try scene(round: hall)
         XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(hall.id))
         let metre = Double(WorldCoordinate.unitsPerMetre)
-        let buildings = try FukuokaBuildingsTests.allBuildings(latitude: hall.latitude, longitude: hall.longitude, reach: 80)
+        let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.fukuoka))
+        let footprintTiles = try FootprintTiles(
+            data: Data(contentsOf: HongKongBuildingsTests.taiwan, options: .alwaysMapped),
+            cities: pack.buildingsFiles.map { try Data(contentsOf: $0, options: .alwaysMapped) }
+        )
+        let place = frame.worldPosition(latitude: hall.latitude, longitude: hall.longitude)
+        let reach = 80 * metre
+        let buildingsRegion = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
+        let buildings = Map3DFootprints(tiles: footprintTiles, frame: frame, region: buildingsRegion).buildings.filter { building in
+            guard let ring = building.rings.first, !ring.isEmpty else { return false }
+            let x = ring.reduce(0) { $0 + $1.x } / Double(ring.count), y = ring.reduce(0) { $0 + $1.y } / Double(ring.count)
+            return abs(x - place.x) <= reach && abs(y - place.y) <= reach
+        }
         func size(_ building: Map3DFootprints.Building) -> Double {
             let xs = building.rings[0].map(\.x), ys = building.rings[0].map(\.y)
             return (xs.max()! - xs.min()!) * (ys.max()! - ys.min()!) / (metre * metre)
@@ -384,7 +449,7 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(road.map(\.y).max()), deck, accuracy: 0.5, "its road over the sea")
 
         let at = frame.worldPosition(latitude: bridge.latitude, longitude: bridge.longitude)
-        let tiles = try BaseMapTiles(data: Data(contentsOf: HongKongBaseMapTests.taiwan, options: .alwaysMapped), cities: ground.baseMaps)
+        let tiles = try Self.cache.baseMapTiles(cities: ground.baseMaps)
         let map = Map3DBaseMap(tiles: tiles, frame: frame, region: region, originX: at.x, originY: at.y)
         // Along its axis (+x at 109.7°: east and a third as far south in
         // the scene), within its length: the trunk road's bridge, not the

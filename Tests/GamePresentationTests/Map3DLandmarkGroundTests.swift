@@ -276,6 +276,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the map draws it the ground is under its lowest pane and all of
         // its floors (`Map3DDecision2524LandmarksTests`).
         "tw-landmark-keelung-tower",
+        // Decision 2539, the Shilin Residence (`sink` 1.91 m), at the foot of
+        // a hill: this measure reads the ground before it is laid level at
+        // 18.8 m. As the map draws it the ground is under all of its floors
+        // (`Map3DDecision2539LandmarksTests`).
+        "tw-landmark-shilin-residence",
         // Decision 2061, Tofukuji in Kyoto (`sink` 13.81 m) on both sides of
         // a ravine: this measure reads the ground before the surveyed one
         // is laid and the ravine and courts are cut, and takes the ground at
@@ -569,6 +574,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // not set. As the map draws it the ground is over none of their floors,
         // the real lines laid or not (`Map3DDecision2533LandmarksTests`).
         "hk-landmark-former-french-mission", "hk-landmark-helena-may", "hk-landmark-king-yin-lei", "hk-landmark-st-marys-church",
+        // Decision 2536: this measure takes the ground at the middle for its
+        // floor. Nankunshen's middle is its open forecourt, its gateway and
+        // its last hall 130 m either way, among ponds. As the map draws it
+        // the ground is over none of its paving
+        // (`Map3DDecision2536LandmarksTests`).
+        "tw-landmark-nankunshen-daitian-temple",
         // Decision 2545: the Old Wan Chai Post Office and Haw Par Mansion, on
         // ground levelled as surveyed, which this measure does not set; the
         // Former North Kowloon Magistracy, cut into its hillside by its

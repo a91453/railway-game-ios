@@ -498,6 +498,7 @@ The Sky Lantern Festival is next week, and Shifen and Pingxi will be packed. The
 The Sky Lantern Festival starts in {0} day{1}: {2}% more passengers at {3}. Add trains before it.	天燈祭りまであと{0}日：{3}で乗客が{2}%増えます。前もって増発しましょう。
 The TRA EMU700 and EMU800 commuter trains and the EMU900's middle cars have new, more detailed models on the 3D map.	台鉄のEMU700・EMU800区間車とEMU900の中間車が、3Dマップでより精細な新モデルになりました。
 The TRA Yilan Line (Badu–Su'ao, 27 stations) is now on sale on the Taiwan real-world map, with its real timetable, 8-car EMU sets, three yards, and the dedicated Ruifang station building.	台湾の実在の地図で台鉄宜蘭線（八堵〜蘇澳・27駅）が買収可能になり、実ダイヤ・8両区間車・3箇所の車両基地と瑞芳専用駅舎を収録しました。
+The Taichung Metro's Jiude Station and Taiwan Railway's Toujiacuo Station have their own 3D models, and Nankunshen Daitian Temple in Tainan stands on the map with its five-door gateway.	台中MRTの九徳駅と台鉄の頭家厝駅に専用の3Dモデルが登場しました。台南の南鯤鯓代天府も、五つの門をもつ牌楼とともに地図に立っています。
 The Taichung Metro's Taichung City Hall station has its own 3D model, wave-shaped shells and all, and the City Hall and City Council stand beside it.	台中MRTの市政府駅に、波形の外壁まで再現した専用の3Dモデルが登場しました。隣には台中市政府庁舎と台中市議会の2つのランドマークも加わりました。
 The Taichung Metro's Wenhua Senior High School, Wenxin Yinghua, Shui-an Temple and Wenxin Forest Park stations and Taiwan Railway's Wuquan Station have their own 3D models.	台中MRTの文華高中駅・文心桜花駅・水安宮駅・文心森林公園駅と、台鉄の五権駅が、専用の3Dモデルになりました。
 The Taiwan High Speed Rail 700T has a new 3D model, with a rounded nose, a black front mask and wind shields beside the pantographs.	台湾高鉄700Tの3Dモデルを一新しました。丸みのある先頭部、黒い前面、パンタグラフ両脇の防風カバーを再現しています。
