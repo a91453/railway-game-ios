@@ -296,7 +296,7 @@ public final class GameLauncher {
         OverseasMap.kansai.rawValue,
     ]
 
-    /// Decision 1426 / Decision 1782 / Decision 1791: ask before `takeMap`
+    /// Decision 1426 / Decision 1782 / Decision 1791: ask before the game
     /// remembers the first region. Looking at the prompt or cancelling it
     /// changes no preferences.
     public func firstMapConfirmation(for id: String) -> String? {
@@ -862,8 +862,9 @@ public final class GameLauncher {
     /// the new game turns on and the seed; and on a real-world map, the
     /// ground (decision 198).
     public func startNewGame(at anchor: GeoAnchor? = nil) {
-        if let anchor, RealWorldExpansion(around: anchor) != nil, !takeMap(AirMap.taiwan.id) { return }
-        begin(Self.newWorld(at: anchor, options: newGameOptions, data: newWorldData, demo: isDemoMode), keepingAutosave: true)
+        let map = anchor.flatMap { RealWorldExpansion(around: $0) } == nil ? nil : AirMap.taiwan.id
+        if let map, !canTakeMap(map) { return }
+        begin(Self.newWorld(at: anchor, options: newGameOptions, data: newWorldData, demo: isDemoMode), keepingAutosave: true, taking: map)
     }
 
     /// What building a new game's world reads of the real-world data: a
@@ -954,11 +955,15 @@ public final class GameLauncher {
     /// as ``newWorld(at:options:data:demo:)`` in the same order, so the
     /// screen shows each as it finishes; ``cancelLoading()`` stops it
     /// before the next.
+    ///
+    /// Decision 2552: whether the map is open is asked before it is built;
+    /// it is taken as the game begins, so a loading stopped takes nothing.
     @discardableResult
     public func openRealWorldGame(at anchor: GeoAnchor) -> Task<Void, Never>? {
         guard realWorldLoading == nil, !isOpeningADemo else { return nil }
         // Decision 712, continued: a place in Taiwan is on Taiwan's map.
-        if RealWorldExpansion(around: anchor) != nil, !takeMap(AirMap.taiwan.id) { return nil }
+        let map = RealWorldExpansion(around: anchor) == nil ? nil : AirMap.taiwan.id
+        if let map, !canTakeMap(map) { return nil }
         let (options, data, demo) = (newGameOptions, newWorldData, isDemoMode)
         let counts = !demo && data.population != nil && RealWorldExpansion(around: anchor) != nil
         let grounds = data.heights != nil && options.ground == .real
@@ -981,7 +986,7 @@ public final class GameLauncher {
             }
             guard finishLoading(run) else { return }
             guard session == nil else { return }
-            begin(world, keepingAutosave: true, isDemo: demo)
+            begin(world, keepingAutosave: true, isDemo: demo, taking: map)
         }
     }
 
@@ -1098,12 +1103,12 @@ public final class GameLauncher {
     /// Starts a new game on the whole of Taiwan (decision 88), its land
     /// read in round each station as it is built.
     public func startWholeTaiwan() {
-        guard takeMap(AirMap.taiwan.id) else { return }
+        guard canTakeMap(AirMap.taiwan.id) else { return }
         let options = newGameOptions
         var world = GameWorld.newWholeTaiwanGame(balance: options.startingBalance, eventSeed: options.eventSeed())
         options.apply(to: &world)
         if isDemoMode { world.setUnlimitedFunds(true) }
-        begin(Self.grounded(world, options.ground, heights: heights), keepingAutosave: true)
+        begin(Self.grounded(world, options.ground, heights: heights), keepingAutosave: true, taking: AirMap.taiwan.id)
     }
 
     /// Starts a new game on the map of `city` (decision 712): as large as
@@ -1140,7 +1145,7 @@ public final class GameLauncher {
             return false
         }
         // Decision 712: the city's flights open its map.
-        guard takeMap(city.rawValue) else { return false }
+        guard canTakeMap(city.rawValue) else { return false }
         let options = newGameOptions
         var world = GameWorld.newOverseasGame(
             ground, wholeMap: wholeMap || isDemoMode, balance: options.startingBalance, eventSeed: options.eventSeed(), start: start
@@ -1157,7 +1162,9 @@ public final class GameLauncher {
         // Decision 1229: once the base pack is present, start immediately and
         // ask for the chosen start's optional prefecture part in the background.
         let startingPart = (!wholeMap && !isDemoMode) ? city.partFolder(forStartIndex: start) : nil
-        guard begin(Self.grounded(world, options.ground, heights: ground.heights), keepingAutosave: true, startingPart: startingPart) else {
+        guard begin(
+            Self.grounded(world, options.ground, heights: ground.heights), keepingAutosave: true, startingPart: startingPart, taking: city.rawValue
+        ) else {
             return false
         }
         if let starterLoan, let started = session {
@@ -2568,9 +2575,9 @@ public final class GameLauncher {
         case .newGame:
             // Decision 1791: starting a new saved game from a friend's shared
             // network is governed by the same paywall gate as other new games.
-            if isPaywallActive, let mapID = paywallMapID(of: network.world), !takeMap(mapID) {
-                return Task {}
-            }
+            // Decision 2552: asked now, taken as the game begins.
+            let map = isPaywallActive ? paywallMapID(of: network.world) : nil
+            if let map, !canTakeMap(map) { return Task {} }
             isReadingReceivedNetwork = true
             return Task {
                 let made = await Task.detached(priority: .userInitiated) { () -> Result<GameWorld, SaveError> in
@@ -2582,7 +2589,7 @@ public final class GameLauncher {
                     // Decision 1677: after a game already being kept.
                     await gameKept()
                     guard keepPlayersGame(then: {
-                        self.begin(world, keepingAutosave: true, isDemo: true)
+                        self.begin(world, keepingAutosave: true, isDemo: true, taking: map)
                     }) else { return }
                     await gameKept()
                 case .failure(let error):
@@ -2639,10 +2646,14 @@ public final class GameLauncher {
     /// unlocks no achievements (decision 181), nor does its save later.
     /// Decision 351: nor does any new game (one without `news`) begun in
     /// the demo mode.
+    ///
+    /// Decision 2552: `map` is the real map a new game takes (``takeMap(_:)``),
+    /// taken here once nothing else can keep the game from starting; the game
+    /// does not start when it cannot be. A save read back takes none.
     @discardableResult
     private func begin(
         _ world: GameWorld, keepingAutosave: Bool, news: NewsLog? = nil, isDemo: Bool = false, roads: RoadsReadAhead? = nil,
-        row: String? = nil, autosavingAt date: Date? = nil, startingPart: String? = nil
+        row: String? = nil, autosavingAt date: Date? = nil, startingPart: String? = nil, taking map: String? = nil
     ) -> Bool {
         // Decision 497 P2-1 (REVIEW-L21): a game opened while Back to Start
         // is still writing the autosave of the one left waits for it; if
@@ -2676,6 +2687,12 @@ public final class GameLauncher {
         case .notRead?, nil:
             break
         }
+        // Decision 2552: closed since it was asked for (a refund while the
+        // map was built): said before the last game's autosave is touched.
+        if let map, !canTakeMap(map) {
+            sayMapNotTaken()
+            return false
+        }
         // Decision 969: a game on a city's map as it was before the map
         // grew grows with it, keeping the tiles it had and buying the rest.
         // With the city's older pack still on the device it is played as
@@ -2704,6 +2721,11 @@ public final class GameLauncher {
                 message = StatusMessage(kind: .failure, text: error.playerMessage(in: language))
                 return false
             }
+        }
+        if let map, !takeMap(map) {
+            sayMapNotTaken()
+            refresh()
+            return false
         }
         stopLessonClock()
         session?.stopGameLoop()
@@ -2816,6 +2838,17 @@ public final class GameLauncher {
         }
         refresh()
         return true
+    }
+
+    /// Decision 2552: why ``begin(_:keepingAutosave:news:isDemo:roads:row:autosavingAt:startingPart:taking:)``
+    /// could not take its map, where the player is. The picker that answers
+    /// ``pendingUnlock`` is gone by then, so it is said instead.
+    private func sayMapNotTaken() {
+        if pendingUnlock != nil, let mapUnlock {
+            pendingUnlock = nil
+            message = StatusMessage(kind: .failure, text: MapUnlockCopy.settingsStatus(for: mapUnlock.snapshot(), in: language))
+        }
+        if let session { session.message = message }
     }
 
     // MARK: - Real-world data

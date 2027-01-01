@@ -147,6 +147,10 @@ internal object GameLauncherEngine {
         val confirmOK: (AppStoreIAPRegion) -> String,
         val confirmBody: String,
         val cancel: String,
+        /** `canReadStarterRegion`: why it is not known if a free region was chosen already, or `null`. Claims nothing. */
+        val unreadable: () -> String? = { null },
+        /** `MapUnlockCopy.settingsStatus`, said when a map closed while it was built. */
+        val status: () -> String = { "" },
     )
 
     /** The flights between maps (`AirRoutes`) while there is no paywall. */
@@ -581,38 +585,54 @@ internal object GameLauncherEngine {
                 else -> Access.LOCKED
             }
         }
-        private fun takeMap(id: String): Boolean {
+        /** Decision 2552: whether a new game on map [id] may begin. It only asks: nothing is claimed or kept. */
+        private fun canTakeMap(id: String): Boolean {
             val gate = paywall
             if (gate == null) {
-                if (!airMaps.canStart(id)) {
-                    message = failure(airMaps.howToOpen(id))
-                    return false
-                }
+                if (airMaps.canStart(id)) return true
+                message = failure(airMaps.howToOpen(id))
+                return false
+            }
+            if (newGameAccess(id) == Access.NEEDS_FREE_PICK) gate.unreadable()?.let {
+                message = failure(it)
+                return false
+            }
+            if (newGameAccess(id) != Access.LOCKED) return true
+            pendingUnlock = gate.region(id)
+            return false
+        }
+        /** As the game begins ([begin] alone): the first map is kept, or the free region claimed. */
+        private fun takeMap(id: String): Boolean {
+            if (!canTakeMap(id)) return false
+            val gate = paywall
+            if (gate == null) {
                 if (!isDemoMode && airMaps.firstMapName(id) != null) rememberAirRoutes(listOf(id))
                 return true
             }
             val region = gate.region(id) ?: return true
-            return when (newGameAccess(id)) {
-                Access.OPEN -> true
-                Access.NEEDS_FREE_PICK -> when (val claim = gate.claim(region)) {
-                    is Claim.Claimed -> {
-                        rememberFreeMap(claim.mapID)
-                        true
-                    }
-                    is Claim.StorageUnavailable -> {
-                        message = failure(claim.message)
-                        false
-                    }
-                    Claim.Blocked -> {
-                        pendingUnlock = region
-                        false
-                    }
+            if (newGameAccess(id) != Access.NEEDS_FREE_PICK) return true
+            return when (val claim = gate.claim(region)) {
+                is Claim.Claimed -> {
+                    rememberFreeMap(claim.mapID)
+                    true
                 }
-                Access.LOCKED -> {
+                is Claim.StorageUnavailable -> {
+                    message = failure(claim.message)
+                    false
+                }
+                Claim.Blocked -> {
                     pendingUnlock = region
                     false
                 }
             }
+        }
+        private fun sayMapNotTaken() {
+            val gate = paywall
+            if (pendingUnlock != null && gate != null) {
+                pendingUnlock = null
+                message = failure(gate.status())
+            }
+            session?.message = message
         }
         fun firstMapConfirmation(id: String): String? {
             paywall?.let { gate ->
@@ -906,14 +926,16 @@ internal object GameLauncherEngine {
             fun ground(world: GameWorld) = world.also { if (shapes) grounded(it, true, source.layers["heights"], builder) }
         }
         fun startNewGame(builder: WorldBuilder, anchor: GeoAnchor? = null): Boolean {
-            if (anchor != null && isExpansion(anchor) && !takeMap("taiwan")) return false
+            val map = if (anchor != null && isExpansion(anchor)) "taiwan" else null
+            if (map != null && !canTakeMap(map)) return false
             val new = NewWorld(builder, anchor)
-            return begin(new.ground(new.layOut(new.ridersStep())), true)
+            return begin(new.ground(new.layOut(new.ridersStep())), true, taking = map)
         }
         /** [startNewGame] on a real-world map, built step by step in the [background] with the loading screen. */
         fun openRealWorldGame(builder: WorldBuilder, anchor: GeoAnchor): Boolean {
             if (realWorldLoading != null || isOpeningADemo) return false
-            if (isExpansion(anchor) && !takeMap("taiwan")) return false
+            val map = if (isExpansion(anchor)) "taiwan" else null
+            if (map != null && !canTakeMap(map)) return false
             val new = NewWorld(builder, anchor)
             val run = LoadingRun(RealWorldLoading(placeName(anchor), buildList {
                 if (new.counts) add(Step.COUNTING_PEOPLE)
@@ -922,7 +944,7 @@ internal object GameLauncherEngine {
             }))
             shownRun = run
             fun open(world: GameWorld) {
-                if (finishLoading(run) && session == null) begin(world, true, isDemo = new.demo)
+                if (finishLoading(run) && session == null) begin(world, true, isDemo = new.demo, taking = map)
             }
             fun layOut(riders: Long?) = step(run, { new.layOut(riders) }) { world ->
                 if (new.shapes) step(run, { new.ground(world) }, then = ::open) else open(world)
@@ -933,11 +955,11 @@ internal object GameLauncherEngine {
         /** `RealWorldLoading.placeName(near:in:language:)`. */
         var placeName: (GeoAnchor) -> String? = { null }
         fun startWholeTaiwan(builder: WorldBuilder): Boolean {
-            if (!takeMap("taiwan")) return false
+            if (!canTakeMap("taiwan")) return false
             val plan = WorldPlan(Layout.WHOLE_TAIWAN, newGameOptions)
             val world = build(plan, builder, data, isDemoMode)
             grounded(world, plan.options.realGround, data.layers["heights"], builder)
-            return begin(world, true)
+            return begin(world, true, taking = "taiwan")
         }
         private fun notReady(): Boolean {
             message = failure(text("The real-world data is not ready yet.", "實景資料還沒準備好。", "実地図データがまだ準備できていません。"))
@@ -967,13 +989,13 @@ internal object GameLauncherEngine {
                 }
                 return false
             }
-            if (!takeMap(city.rawValue)) return false
+            if (!canTakeMap(city.rawValue)) return false
             val plan = WorldPlan(Layout.OVERSEAS, newGameOptions, ground = ground, wholeMap = wholeMap || isDemoMode, start = start)
             val world = build(plan, builder, data, isDemoMode)
             val loan = builder.starterLoan(world, plan, isDemoMode)
             val part = if (plan.wholeMap) null else partFolder(city, start)
             grounded(world, plan.options.realGround, ground.layers["heights"], builder)
-            if (!begin(world, true, startingPart = part)) return false
+            if (!begin(world, true, startingPart = part, taking = city.rawValue)) return false
             if (loan != null) session?.let {
                 addLoanNews(it, loan)
                 if (it.message == null) it.message = success(loan)
@@ -1423,12 +1445,13 @@ internal object GameLauncherEngine {
                 session?.message = success(text("You are looking at a friend's network. Nothing here is saved.", "你在看朋友的路網，這裡的一切都不會存檔。", "友達の路線網を見ています。ここでは何も保存されません。"))
                 true
             }
-            if (isPaywallActive && paywallMapID(network.world)?.let { !takeMap(it) } == true) return false
+            val map = if (isPaywallActive) paywallMapID(network.world) else null
+            if (map != null && !canTakeMap(map)) return false
             isReadingReceivedNetwork = true
             background.enqueue(false, newGame) { made ->
                 isReadingReceivedNetwork = false
                 made.exceptionOrNull()?.let { report(it) }
-                made.getOrNull()?.let { world -> gameKept { keepingGameFirst { begin(world, true, isDemo = true) } } }
+                made.getOrNull()?.let { world -> gameKept { keepingGameFirst { begin(world, true, isDemo = true, taking = map) } } }
             }
             return true
         }
@@ -1442,7 +1465,7 @@ internal object GameLauncherEngine {
         fun begin(
             input: GameWorld, keepingAutosave: Boolean, news: NewsLogData? = null, isDemo: Boolean = false,
             roads: Any? = null, row: String? = null, autosavingAt: Double? = null, startingPart: String? = null,
-            autosaved: () -> Unit = {},
+            taking: String? = null, autosaved: () -> Unit = {},
         ): Boolean {
             if (leaving != null) {
                 saves.sync {}
@@ -1452,6 +1475,11 @@ internal object GameLauncherEngine {
             if (found != null && found.reason != Reason.NOT_READ) {
                 if (found.reason == Reason.NOT_DOWNLOADED) downloads.ask(found.city)
                 say(found)
+                return false
+            }
+            // Decision 2552: closed since it was asked for.
+            if (taking != null && !canTakeMap(taking)) {
+                sayMapNotTaken()
                 return false
             }
             val copy = input.deepCopy()
@@ -1470,6 +1498,11 @@ internal object GameLauncherEngine {
                     message = failure(error)
                     return false
                 }
+            }
+            if (taking != null && !takeMap(taking)) {
+                sayMapNotTaken()
+                refresh()
+                return false
             }
             stopLessonClock()
             session?.running = false
