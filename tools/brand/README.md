@@ -29,7 +29,8 @@ developer".
   "saveExtension" : "…",
   "website" : "www.….com",
   "contactEmail" : "…@….com",
-  "androidApplicationId" : "com.example.game"
+  "androidApplicationId" : "com.example.game",
+  "iosBundleId" : "com.example.game"
 }
 ```
 
@@ -44,6 +45,26 @@ the build keeps the neutral `io.github.a91453.railwaygame`. Google Play never
 lets an app change it after the first upload, so it must stay the same from
 then on. It is never written into `GameBrand.json`, which the iOS app carries.
 
+`iosBundleId` is optional (decision 2555): the bundle ID the iOS app is
+released under. It is two or more parts joined by dots, each a letter
+followed by letters, digits or `-`. Without it every iOS identifier stays
+the neutral one. With it, these follow from it:
+
+| Identifier | Value |
+| --- | --- |
+| the app | `<iosBundleId>` |
+| the map pack downloader extension | `<iosBundleId>.MapPackDownloader` |
+| the UI tests | `<iosBundleId>UITests` |
+| App Group | `group.<iosBundleId>` |
+| iCloud container | `iCloud.<iosBundleId>` |
+| save type | `<iosBundleId>.save` |
+
+Before the first release with it, the owner registers the two App IDs, the
+App Group and the iCloud container, makes the app in App Store Connect and
+sets `ASC_APP_ID` to that app's. To iOS and App Store Connect another bundle
+ID is another app: it does not update the one testers have, and that one's
+saves and purchases stay with it. It is never written into `GameBrand.json`.
+
 ## Where it is put in
 
 `apply_brand.py` writes it into the working copy, never into a commit:
@@ -53,6 +74,10 @@ name), `RailwayGameApp/Info.plist` (the save type's name and extension),
 `Android/app/src/main/res/values*/strings.xml` (`app_name`, decision 1811)
 and, when the brand has `androidApplicationId`, the `applicationId` in
 `Android/app/build.gradle.kts` (decision 2551; the `namespace` stays).
+When the brand has `iosBundleId`, the identifiers above go into
+`RailwayGameApp/project.yml`, the Xcode project, both `.entitlements` files
+and `RailwayGameApp/Info.plist` (decision 2555); the app reads them from its
+own bundle when it runs.
 `GameBrandTests` and Android `ClosedBetaPreflightTest` fail if any of them
 is committed with a brand in it.
 
@@ -62,7 +87,9 @@ is committed with a brand in it.
   applies `GAME_BRAND_JSON` before `bundleRelease` (required when
   `require_signing` is enabled; optional for unsigned checks). It restores the
   Gradle cache but never saves it: pull requests could read the brand there.
-- `website-screenshots.yml`: applies it when the secret is set.
+- `website-screenshots.yml`: applies it when the secret is set, without
+  `iosBundleId` (`--skip-ios-bundle-id`): its result bundles are public
+  artifacts.
 - `ios-build.yml`, the full lane and `release-archive.yml` build the
   neutral game; `SettingsUITests`' city preview test skips there.
 - `tools/procedural-city/build_city_view.sh` puts the names into the built
@@ -79,6 +106,10 @@ git checkout -- RailwayGameApp/Resources/GameBrand.json \
   RailwayGameApp/Resources/en.lproj/InfoPlist.strings \
   RailwayGameApp/Resources/zh-Hant.lproj/InfoPlist.strings \
   RailwayGameApp/Resources/ja.lproj/InfoPlist.strings RailwayGameApp/Info.plist \
+  RailwayGameApp/project.yml \
+  RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj \
+  RailwayGameApp/App/RailwayGame.entitlements \
+  RailwayGameApp/MapPackDownloader/MapPackDownloader.entitlements \
   Android/app/src/main/res/values/strings.xml \
   Android/app/src/main/res/values-zh-rTW/strings.xml \
   Android/app/src/main/res/values-ja/strings.xml \

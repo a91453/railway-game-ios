@@ -149,7 +149,6 @@ jobs:
       contents: read
     outputs:
       build_number: ${{ steps.build.outputs.build_number }}
-      bundle_id: ${{ steps.ipa.outputs.bundle_id }}
       version: ${{ steps.ipa.outputs.version }}
       bundle_sha256: ${{ steps.pack.outputs.sha256 }}
     env:
@@ -254,10 +253,7 @@ jobs:
           export EXPECTED_BUNDLE_ID EXPECTED_VERSION
           EXPECTED_BUILD="$BUILD_NUMBER" EXPECTED_TEAM_ID="$APPLE_TEAM_ID" \
             .github/scripts/testflight-verify-ipa.sh "${ipas[0]}"
-          {
-            echo "bundle_id=$EXPECTED_BUNDLE_ID"
-            echo "version=$EXPECTED_VERSION"
-          } >>"$GITHUB_OUTPUT"
+          echo "version=$EXPECTED_VERSION" >>"$GITHUB_OUTPUT"
 
       # Decision 1016: the checked archive and the upload options, encrypted
       # (this repository's artifacts are public; testflight-bundle.sh), for
@@ -421,6 +417,10 @@ jobs:
         run: |
           .github/scripts/testflight-bundle.sh unpack "$RUNNER_TEMP/testflight-download/archive.bin" "$SHA256"
           rm -rf "$RUNNER_TEMP/testflight-download"
+          # Decision 2555: a mask lasts one job, and this one never applies the
+          # brand, so the bundle ID is masked here before xcodebuild can print it.
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleIdentifier' "$ARCHIVE_PATH/Info.plist")"
+          echo "::add-mask::$bundle_id"
 
       # From here on App Store Connect may have the build, even if the upload
       # step fails (a retried upload that Apple refuses as a duplicate), so
@@ -438,7 +438,6 @@ jobs:
           ASC_APP_ID: ${{ vars.ASC_APP_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          BUNDLE_ID: ${{ needs.archive.outputs.bundle_id }}
           VERSION: ${{ needs.archive.outputs.version }}
         run: |
           RETRY_CLEAN="$TESTFLIGHT_DIR/upload" .github/scripts/testflight-retry.sh "Upload" \
@@ -452,7 +451,7 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           {
             echo ""
-            echo "Uploaded $BUNDLE_ID $VERSION ($BUILD_NUMBER) for $TESTING_SCOPE TestFlight. App Store Connect now processes it (the processing job below waits for it); it appears in TestFlight when processing ends:"
+            echo "Uploaded $VERSION ($BUILD_NUMBER) for $TESTING_SCOPE TestFlight. App Store Connect now processes it (the processing job below waits for it); it appears in TestFlight when processing ends:"
             echo "https://appstoreconnect.apple.com/apps/$ASC_APP_ID/testflight/ios"
           } >>"$GITHUB_STEP_SUMMARY"
 

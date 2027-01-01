@@ -13,6 +13,12 @@ inputs:
     description: "'true' fails the job when there is no brand (a release)."
     required: false
     default: "false"
+  ios-bundle-id:
+    description: >-
+      'false' keeps the neutral iOS bundle ID although the brand has
+      iosBundleId (decision 2555): for a job whose artifacts show it.
+    required: false
+    default: "true"
 runs:
   using: composite
   steps:
@@ -21,6 +27,7 @@ runs:
       env:
         BRAND: ${{ inputs.brand }}
         REQUIRED: ${{ inputs.required }}
+        IOS_BUNDLE_ID: ${{ inputs.ios-bundle-id }}
       run: |
         if [[ -z "$BRAND" ]]; then
           if [[ "$REQUIRED" == true ]]; then
@@ -32,5 +39,7 @@ runs:
         fi
         file="$RUNNER_TEMP/game-brand.json"
         printf '%s' "$BRAND" >"$file"
-        python3 -I tools/brand/apply_brand.py "$file" --github-mask
+        options=(--github-mask)
+        [[ "$IOS_BUNDLE_ID" == true ]] || options+=(--skip-ios-bundle-id)
+        python3 -I tools/brand/apply_brand.py "$file" "${options[@]}"
         rm -f "$file"

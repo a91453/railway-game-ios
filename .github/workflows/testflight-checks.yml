@@ -20,6 +20,8 @@ on:
       - .github/testflight-whats-new.md
       - tools/release/testflight-local.sh
       - tools/release/test_testflight_local_cleanup.py
+      - tools/brand/**
+      - .github/actions/apply-brand/**
   workflow_dispatch:
 
 permissions:
@@ -90,6 +92,10 @@ jobs:
 
       - name: Local TestFlight 3-build cleanup tests (temporary directory)
         run: python3 -I tools/release/test_testflight_local_cleanup.py
+
+      # Decision 2555: the brand with an iOS bundle ID (a made-up one).
+      - name: Brand tests (throwaway repository)
+        run: python3 -I -m unittest discover -s tools/brand
 
   # The macOS dry run takes an unsigned archive (the longest check a pull
   # request has). A pull request that only rewrites the What to Test text
