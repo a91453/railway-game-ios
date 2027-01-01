@@ -150,11 +150,15 @@ class ProguardRulesGuardTest {
             ).isNotEmpty(),
         )
 
-        // 4. Missing Filament, MapLibre, Play Asset Delivery, or SourceFile/LineNumberTable.
+        // 4. Missing Filament, MapLibre, Play Asset Delivery, Room/WorkManager, or SourceFile/LineNumberTable.
         for (snippet in listOf(
             "com.google.android.filament.**",
             "org.maplibre.android.**",
             "com.google.android.play.core.assetpacks.**",
+            "androidx.room.RoomDatabase",
+            "androidx.work.impl.WorkDatabase_Impl",
+            "androidx.work.ListenableWorker",
+            "androidx.startup.Initializer",
             "LineNumberTable",
             "SourceFile",
         )) {
@@ -292,6 +296,19 @@ class ProguardRulesGuardTest {
             if (!Regex("""-keep\s+class\s+${Regex.escape(pkg)}\s*\{\s*\*;\s*}""").containsMatchIn(activeRules)) {
                 problems += "Missing Play Asset Delivery keep rule for $pkg"
             }
+        }
+        // AndroidX Room / WorkManager / App Startup under R8 full mode (decision 2562).
+        if (!Regex("""-keep\s+class\s+\*\s+extends\s+androidx\.room\.RoomDatabase\s*\{[^}]*<init>\(\);[^}]*}""").containsMatchIn(activeRules)) {
+            problems += "Missing RoomDatabase no-arg constructor keep rule for R8 full mode"
+        }
+        if (!Regex("""-keep\s+class\s+androidx\.work\.impl\.WorkDatabase_Impl\s*\{\s*\*;\s*}""").containsMatchIn(activeRules)) {
+            problems += "Missing WorkDatabase_Impl keep rule for R8 full mode"
+        }
+        if (!Regex("""-keep\s+class\s+\*\s+extends\s+androidx\.work\.ListenableWorker\s*\{[^}]*<init>\([^)]*WorkerParameters\);[^}]*}""").containsMatchIn(activeRules)) {
+            problems += "Missing ListenableWorker constructor keep rule for R8 full mode"
+        }
+        if (!Regex("""-keep\s+class\s+\*\s+extends\s+androidx\.startup\.Initializer\s*\{[^}]*<init>\(\);[^}]*}""").containsMatchIn(activeRules)) {
+            problems += "Missing androidx.startup.Initializer constructor keep rule for R8 full mode"
         }
         // Play Console crash stack trace deobfuscation.
         val keepAttrs = Regex("""-keepattributes\s+([^\n]+)""").findAll(activeRules).map { it.groupValues[1] }.joinToString(",")
