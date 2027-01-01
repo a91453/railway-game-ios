@@ -499,6 +499,7 @@ Fits a wide sweep of land and sky into one picture.	広い景色と空を1枚に
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
 Five Japanese trains join the fleet: Shinkansen N700A, JR Kyushu 305 series, and classic trams for Kagoshima, Kumamoto and Nagasaki.	新幹線N700A、JR九州305系に加え、鹿児島・熊本・長崎のクラシック路面電車3形式が加わりました。
+Five heritage buildings join Taipei's 3D map: the Control Yuan, the Executive Yuan, Zhongshan Hall, the Museum of Contemporary Art, and the Shilin Official Residence.	台北の3D地図に5つの歴史的建造物が加わりました。監察院、行政院、中山堂、台北当代芸術館、そして士林官邸です。
 Five heritage landmarks now stand in 3D: the Former Kowloon British School, Lui Seng Chun, Mei Ho House and the Kowloon Mosque in Hong Kong, and Donglong Temple with its golden gateway in Donggang, Pingtung.	3D地図に5つの歴史的な建物が加わりました。香港の旧九龍英国人学校、雷生春、美荷楼、九龍モスクと、金色の牌楼が目を引く屏東・東港の東隆宮です。
 Five new landmarks on Taiwan's 3D map: Taipei Post Office by the old North Gate, Taipei Guest House, Songshan's Ciyou Temple, Dalongdong's Baoan Temple, and Keelung Tower.	台湾の3D地図に5つのランドマークが加わりました。北門のそばの台北郵便局、台北賓館、松山慈祐宮、大龍峒保安宮、そして基隆タワーです。
 Five new landmarks stand in 3D: the riverside farm museum in Rovaniemi, Hong Kong City Hall, St Andrew's Church in Tsim Sha Tsui, the Kaohsiung Museum of Fine Arts, and the shopping centre on Fuxing Road behind Taichung Station.	3D地図に5つのランドマークが加わりました。ロヴァニエミの川辺に建つ農家の博物館、香港大会堂、尖沙咀の聖アンデレ教会、高雄市立美術館、台中駅裏の復興路にあるショッピングセンターです。

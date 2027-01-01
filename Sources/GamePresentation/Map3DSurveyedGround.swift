@@ -127,6 +127,10 @@ enum Map3DSurveyedGrounds {
         Map3DHKHelenaMay.ground,
         Map3DHKKingYinLei.ground,
         Map3DHKStMarysChurch.ground,
+        Map3DShilinResidence.ground,
+        Map3DTaipeiZhongshanHall.ground,
+        Map3DTaipeiMOCA.ground,
+        Map3DExecutiveYuan.ground,
     ]
 }
 

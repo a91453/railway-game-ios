@@ -276,6 +276,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the map draws it the ground is under its lowest pane and all of
         // its floors (`Map3DDecision2524LandmarksTests`).
         "tw-landmark-keelung-tower",
+        // Decision 2539, the Shilin Residence (`sink` 1.91 m), at the foot of
+        // a hill: this measure reads the ground before it is laid level at
+        // 18.8 m. As the map draws it the ground is under all of its floors
+        // (`Map3DDecision2539LandmarksTests`).
+        "tw-landmark-shilin-residence",
         // Decision 2061, Tofukuji in Kyoto (`sink` 13.81 m) on both sides of
         // a ravine: this measure reads the ground before the surveyed one
         // is laid and the ravine and courts are cut, and takes the ground at
