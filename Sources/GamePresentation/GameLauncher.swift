@@ -726,7 +726,7 @@ public final class GameLauncher {
 
     /// Whether a game is open, for a round on the saves' queue: a game
     /// started while a start screen's round runs is not written under.
-    @ObservationIgnored private let gameIsOpen = GameOpenFlag()
+    @ObservationIgnored let gameIsOpen = GameOpenFlag()
     /// PERF-DEVICE 1: saves queued behind an iCloud round, which then
     /// ends early (``SaveSync/run(local:cloud:state:mode:language:now:isGameOpen:keeping:moving:yielding:)``).
     @ObservationIgnored private let savesWaiting = SavesWaiting()
@@ -996,12 +996,47 @@ public final class GameLauncher {
     /// stops it (``cancelLoading()``); `nil` while none shows.
     @ObservationIgnored private var shownRun: LoadingRun?
 
+    /// Decision 2560: the builds of every loading, one at a time.
+    @ObservationIgnored let builds = BuildLine()
+
+    /// Decision 2560: runs builds off the main actor one after another. A
+    /// step of a loading the player stopped cannot always end part way; a
+    /// loading started right after waits for it, so two worlds are never
+    /// built at once (twice the memory, which iOS ends the app for).
+    @MainActor
+    final class BuildLine {
+        private var last: Task<Void, Never>?
+
+        /// Queues `work` after the builds queued before it; `nil` when it
+        /// was cancelled before it began.
+        func run<T: Sendable>(_ work: @escaping @Sendable () -> T?) -> Task<T?, Never> {
+            let before = last
+            let build = Task.detached(priority: .userInitiated) { () -> T? in
+                await before?.value
+                return Task.isCancelled ? nil : work()
+            }
+            last = Task.detached(priority: .userInitiated) { _ = await build.value }
+            return build
+        }
+
+        /// Returns once every build queued so far has ended.
+        func finished() async {
+            await last?.value
+        }
+    }
+
     /// One loading: its steps as they finish, and its meter, shared with
     /// the step running off the main actor.
     @MainActor
     final class LoadingRun {
+        /// Which loading this is: only it can release what it holds
+        /// (``GameOpenFlag/endLoading(_:)``).
+        nonisolated let id = UUID()
         private(set) var loading: RealWorldLoading
         let meter = LoadingMeter()
+        private let builds: BuildLine
+        /// Cancels the step being built, if any.
+        private var stopBuilding: (() -> Void)?
         /// Puts the launcher back as it was before the loading: called
         /// when the player stops it.
         var undo: () -> Void = {}
@@ -1009,12 +1044,19 @@ public final class GameLauncher {
         /// shows this run.
         var publish: (RealWorldLoading) -> Void = { _ in }
 
-        init(_ loading: RealWorldLoading) {
+        init(_ loading: RealWorldLoading, builds: BuildLine? = nil) {
             self.loading = loading
+            self.builds = builds ?? BuildLine()
         }
 
-        /// Whether every step has finished: the game is opening, and a
-        /// screen put up now would have nothing left to end it.
+        /// Stops the loading: the step being built ends as soon as it can,
+        /// one still waiting for its turn never begins.
+        func cancel() {
+            meter.cancel()
+            stopBuilding?()
+        }
+
+        /// Whether every step has finished: the game is opening.
         var isDone: Bool { loading.done == loading.steps.count }
 
         /// How often the share of a step done is looked at while it runs.
@@ -1025,7 +1067,8 @@ public final class GameLauncher {
         /// `nil` when the loading was stopped before it ended. A step
         /// cannot be stopped part way (only reading roads stops early,
         /// and its result is thrown away), so at most this one step runs
-        /// on after the player stops it.
+        /// on after the player stops it. Decision 2560: it waits for such a
+        /// step of the loading before it.
         func step<T: Sendable>(_ work: @escaping @Sendable (LoadingMeter) -> T) async -> T? {
             guard !meter.isCancelled else { return nil }
             let meter = meter
@@ -1037,9 +1080,17 @@ public final class GameLauncher {
                     self.set(self.loading.counting(meter.share))
                 }
             }
-            let result = await Task.detached(priority: .userInitiated) { work(meter) }.value
+            let build = builds.run { () -> T? in
+                guard !meter.isCancelled else { return nil }
+                let made = work(meter)
+                // Thrown away here, before the next build begins.
+                return meter.isCancelled ? nil : made
+            }
+            stopBuilding = { build.cancel() }
+            let result = await build.value
+            stopBuilding = nil
             watching.cancel()
-            guard !meter.isCancelled else { return nil }
+            guard !meter.isCancelled, let result else { return nil }
             set(loading.advanced())
             return result
         }
@@ -1060,7 +1111,7 @@ public final class GameLauncher {
 
     /// Starts a loading and shows its screen.
     private func showLoading(_ loading: RealWorldLoading, undo: @escaping () -> Void = {}) -> LoadingRun {
-        let run = LoadingRun(loading)
+        let run = LoadingRun(loading, builds: builds)
         run.undo = undo
         show(run)
         return run
@@ -1091,10 +1142,11 @@ public final class GameLauncher {
     /// start screen, or the game a save was read from); no part of the
     /// game being built is kept or opened, and the step running stops
     /// as soon as it can (reading roads at its next tile; another at its
-    /// end, its result thrown away). Nothing without a loading screen.
+    /// end, its result thrown away), which the next loading waits for
+    /// (decision 2560, ``BuildLine``). Nothing without a loading screen.
     public func cancelLoading() {
         guard let run = shownRun else { return }
-        run.meter.cancel()
+        run.cancel()
         shownRun = nil
         realWorldLoading = nil
         run.undo()
@@ -2169,7 +2221,7 @@ public final class GameLauncher {
             return loadAutosave([entry], fallingBack: false, at: date)
         }
         let library = library
-        return open(reading: { () throws(SaveError) in (try library.load(entry), library.news(for: entry)) }, world: \.0) { read, roads -> Task<Void, Never>? in
+        return open(reading: { () throws(SaveError) in (try library.load(entry), library.news(for: entry)) }, world: \.0) { read, roads, _ -> Task<Void, Never>? in
             switch read {
             case .success(let (world, news)):
                 // An earlier version (decision 502) may be the one going
@@ -2230,7 +2282,7 @@ public final class GameLauncher {
                 }
             }
             return nil
-        }, world: { $0?.0 }) { loaded, roads -> Task<Void, Never>? in
+        }, world: { $0?.0 }) { loaded, roads, run -> Task<Void, Never>? in
             let language = self.language
             switch loaded {
             case .success(nil):
@@ -2294,7 +2346,8 @@ public final class GameLauncher {
                 let begun = self.gamesBegun
                 let goOn: @MainActor (Result<Bool, SaveError>) -> Void = { kept in
                     // Decision 1677: another game opened meanwhile stands.
-                    guard self.gamesBegun == begun else { return }
+                    // Decision 2560: nor does one the player stopped open.
+                    guard self.gamesBegun == begun, run?.meter.isCancelled != true else { return }
                     let wentBack: Bool
                     switch kept {
                     case .success(let went):
@@ -2363,7 +2416,7 @@ public final class GameLauncher {
         open(reading: { () throws(SaveError) in
             guard data.count <= SharedNetwork.maximumBytes else { throw .tooLarge }
             return try SaveLibrary.decodeWithNews(data)
-        }, world: \.world) { read, roads -> Task<Void, Never>? in
+        }, world: \.world) { read, roads, _ -> Task<Void, Never>? in
             switch read {
             case .success(let (world, news)):
                 self.begin(world, keepingAutosave: true, news: news, roads: roads)
@@ -2384,14 +2437,12 @@ public final class GameLauncher {
     /// (``realWorldLoading``) comes up over it: most are read sooner, and
     /// show nothing.
     nonisolated static let loadingScreenDelay: Duration = .milliseconds(300)
-    /// Counts the reads of a save, so a late loading screen is not put up
-    /// over the next one.
-    @ObservationIgnored private var savesOpened = 0
+    /// Decision 2560: the loading ``isLoadingSave`` stands for, so one the
+    /// player stopped neither ends nor shows a screen over the next.
+    @ObservationIgnored private var savingRun: LoadingRun?
     /// Counts the games begun, so a save read while another game began
     /// is not opened over it.
     @ObservationIgnored private var gamesBegun = 0
-    /// Whether ``realWorldLoading`` is the screen of a save being read.
-    @ObservationIgnored private var showsSaveLoading = false
     /// Reads saves on the main actor, as before decision 419, for the
     /// app's UI-test launch alone: it sets up the game it continued before
     /// the first frame.
@@ -2402,56 +2453,68 @@ public final class GameLauncher {
     /// the game will read with the data the app has (an old save's land,
     /// read before its game had roads, is seconds of them,
     /// ``GameSession/roadsReadAhead(of:population:places:water:coverage:baseMap:)``).
-    /// `finish` then has it on the main actor, with those roads, unless
-    /// another game began meanwhile. Returns the task, or `nil` while
-    /// another save is read.
+    /// `finish` then has it on the main actor, with those roads and the
+    /// loading (`nil` with ``readsSavesAtOnce``), unless another game began
+    /// meanwhile. Returns the task, or `nil` while another save is read.
+    ///
+    /// Decision 2560: the loading screen, once up, stays until the game
+    /// opens, over what is written first too.
     private func open<Read: Sendable>(
         reading read: @escaping @Sendable () throws(SaveError) -> Read,
         world: @escaping @Sendable (Read) -> GameWorld?,
-        then finish: @escaping @MainActor (Result<Read, SaveError>, RoadsReadAhead?) -> Task<Void, Never>?
+        then finish: @escaping @MainActor (Result<Read, SaveError>, RoadsReadAhead?, LoadingRun?) -> Task<Void, Never>?
     ) -> Task<Void, Never>? {
         guard !isLoadingSave else { return nil }
         if readsSavesAtOnce {
-            _ = finish(Result { () throws(SaveError) in try afterSaves(read) }, nil)
+            _ = finish(Result { () throws(SaveError) in try afterSaves(read) }, nil, nil)
             return nil
         }
-        isLoadingSave = true
-        gameIsOpen.loading(true)
-        savesOpened += 1
-        let (opened, begun) = (savesOpened, gamesBegun)
+        let begun = gamesBegun
         // Decision 473: the steps are counted from the start, and shown
         // with the screen.
-        let run = LoadingRun(RealWorldLoading(place: nil, steps: [.readingSave, .readingRoads], backTo: session == nil ? .startScreen : .game))
-        run.undo = { [weak self] in
-            self?.isLoadingSave = false
-            self?.showsSaveLoading = false
+        let run = LoadingRun(
+            RealWorldLoading(place: nil, steps: [.readingSave, .readingRoads], backTo: session == nil ? .startScreen : .game), builds: builds
+        )
+        run.undo = { [weak self, weak run] in
+            guard let self, let run else { return }
+            // Stopped on the start screen while the autosaves are being
+            // put in order: another save waits for the list to say so.
+            if run.isDone, self.session == nil { return }
+            self.endLoadingSave(run)
         }
+        isLoadingSave = true
+        savingRun = run
+        gameIsOpen.beginLoading(run.id)
         Task { [weak self] in
             try? await Task.sleep(for: Self.loadingScreenDelay)
-            // Decision 1939: nor once the save is read. ``isLoadingSave`` is
-            // true again while the game it holds opens (decision 1677), and
-            // the screen, ended with the last step, would stay over it.
-            guard let self, self.isLoadingSave, self.savesOpened == opened, self.realWorldLoading == nil,
-                  !run.meter.isCancelled, !run.isDone else { return }
+            // Decision 1939: not once the loading is over, when nothing
+            // would end the screen.
+            guard let self, self.savingRun === run, self.realWorldLoading == nil, !run.meter.isCancelled else { return }
             self.show(run)
-            self.showsSaveLoading = true
         }
-        let (saveQueue, gameIsOpen, savesWaiting) = (saveQueue, gameIsOpen, savesWaiting)
+        let (saveQueue, savesWaiting, meter) = (saveQueue, savesWaiting, run.meter)
         return Task {
             // However it ends, the save is no longer being loaded: begun,
             // failed or stopped.
-            defer { gameIsOpen.loading(false) }
+            defer {
+                _ = finishLoading(run)
+                endLoadingSave(run)
+            }
+            // Decision 2560: a build the player stopped ends first.
+            await builds.finished()
+            guard !meter.isCancelled else { return }
             // A save being written or read is not stopped part way: once
-            // stopped, what it read is thrown away.
-            let result = await withCheckedContinuation { (done: CheckedContinuation<Result<Read, SaveError>, Never>) in
+            // stopped, what it read is thrown away. One stopped before its
+            // turn is not read.
+            let read = await withCheckedContinuation { (done: CheckedContinuation<Result<Read, SaveError>?, Never>) in
                 // PERF-DEVICE 1: Continue does not wait out an iCloud round.
                 savesWaiting.queued()
                 saveQueue.async {
                     savesWaiting.began()
-                    done.resume(returning: Result { () throws(SaveError) in try read() })
+                    done.resume(returning: meter.isCancelled ? nil : Result { () throws(SaveError) in try read() })
                 }
             }
-            guard run.finishedElsewhere() else { return }
+            guard let result = read, run.finishedElsewhere() else { return }
             // The data as it is once the save is read: it may have arrived
             // meanwhile.
             let world = (try? result.get()).flatMap(world)
@@ -2471,23 +2534,31 @@ public final class GameLauncher {
                     )
                 }
             }) else { return }
-            isLoadingSave = false
-            if showsSaveLoading {
-                _ = finishLoading(run)
-                showsSaveLoading = false
-            }
             guard gamesBegun == begun else { return }
             // Decision 1677: what opening the game writes first (the game
             // being played, an earlier version kept as the autosave) is
             // written off the main thread, and the task ends once it is.
             // Until the game opens, no other save is opened meanwhile.
-            if let written = finish(result, roads) {
-                let opensAfter = gamesBegun == begun
-                if opensAfter { isLoadingSave = true }
-                await written.value
-                if opensAfter { isLoadingSave = false }
+            guard let written = finish(result, roads, run) else { return }
+            if gamesBegun != begun {
+                // The game is open already.
+                _ = finishLoading(run)
+                endLoadingSave(run)
+            }
+            await written.value
+            if meter.isCancelled, session == nil {
+                await refreshInBackground().value
             }
         }
+    }
+
+    /// Ends the reading of `run`'s save; nothing when it is another's turn
+    /// (decision 2560).
+    private func endLoadingSave(_ run: LoadingRun) {
+        gameIsOpen.endLoading(run.id)
+        guard savingRun === run else { return }
+        savingRun = nil
+        isLoadingSave = false
     }
 
     // MARK: - A network someone sent (decision 409)
@@ -3830,15 +3901,22 @@ final class SavesWaiting: @unchecked Sendable {
 final class GameOpenFlag: @unchecked Sendable {
     private let lock = NSLock()
     private var isOpen = false
-    private var loads = 0
+    /// The loadings under way (decision 2560).
+    private var loads: Set<UUID> = []
 
     var value: Bool {
-        get { lock.withLock { isOpen || loads > 0 } }
+        get { lock.withLock { isOpen || !loads.isEmpty } }
         set { lock.withLock { isOpen = newValue } }
     }
 
-    /// A save began, or ended, being loaded.
-    func loading(_ started: Bool) {
-        lock.withLock { loads += started ? 1 : -1 }
+    /// The loading `id` began reading a save.
+    func beginLoading(_ id: UUID) {
+        lock.withLock { _ = loads.insert(id) }
+    }
+
+    /// The loading `id` ended, or was stopped: only its own hold goes, and
+    /// ending it twice changes nothing.
+    func endLoading(_ id: UUID) {
+        lock.withLock { _ = loads.remove(id) }
     }
 }

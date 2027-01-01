@@ -192,6 +192,7 @@ Liyu Lake	鯉魚潭
 Load	乗車率
 Load Factor	乗車率
 Load {0}%	乗車率 {0}%
+Loading a map or a save can be stopped and started again right away, and the button to go back stays on the screen at the largest text sizes.	マップやセーブデータの読み込みを中止しても、すぐに読み込み直せるようになりました。最大の文字サイズでも、戻るボタンが必ず画面に表示されます。
 Loading the 3D city…	3D都市を読み込み中…
 Loading the map… This usually takes a few seconds.	地図を読み込んでいます（通常は数秒かかります）。
 Loading trains	列車を読み込み中
