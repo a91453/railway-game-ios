@@ -515,5 +515,10 @@ extension Map3DLandmarkRegistry {
         Map3DTaipeiGuestHouse.registration,
         Map3DSongshanCiyouTemple.registration,
         Map3DDalongdongBaoanTemple.registration,
+        Map3DControlYuan.registration,
+        Map3DTaipeiZhongshanHall.registration,
+        Map3DShilinResidence.registration,
+        Map3DTaipeiMOCA.registration,
+        Map3DExecutiveYuan.registration,
     ]
 }
