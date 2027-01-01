@@ -159,6 +159,12 @@ object AppStoreThermalFrameGuardEngine {
     // region Zero-PII payload guard
 
     /**
+     * Placeholder substituted for redacted sensitive tokens in exported
+     * diagnostic reports (decision 2557).
+     */
+    const val REDACTION_PLACEHOLDER = "[REDACTED]"
+
+    /**
      * Accepts an export only when every key is on the whitelist, every value is
      * one its field allows, no key comes twice, and neither key nor value looks
      * like an email, an IP address, a device identifier, a file path or a
@@ -206,6 +212,228 @@ object AppStoreThermalFrameGuardEngine {
                 ThermalFramePrivacyReason.DUPLICATE_KEY,
                 -> false
             }
+        }
+    }
+
+    /**
+     * Decision 2557: scrubs sensitive tokens (absolute file paths such as
+     * `/private/var/...` or `file:///...`, email addresses, IPv4/IPv6
+     * addresses, device UUIDs, bearer/API tokens and precise coordinates) out
+     * of exported diagnostic report text while leaving technical diagnostics
+     * (versions, frame timings, clock timestamps and crash stack dSYM UUIDs)
+     * intact. Deterministic and idempotent.
+     */
+    fun sanitizeDiagnosticPayload(text: String): String {
+        if (text.isEmpty()) return text
+        val output = StringBuilder(text.length)
+        val current = StringBuilder()
+        var previousToken = ""
+        var priorToken = ""
+        val lastSeparator = StringBuilder()
+        var redactNextValue = false
+
+        fun flushToken() {
+            if (current.isEmpty()) return
+            val token = current.toString()
+            current.setLength(0)
+            val separatorText = lastSeparator.toString()
+            lastSeparator.setLength(0)
+            val isCrashFrameUUID = isHexAddress(priorToken) && isHexOffset(previousToken) && isUUIDToken(token)
+            val sanitized: String
+            if (redactNextValue) {
+                if (isBearerKeyword(token)) {
+                    sanitized = token
+                    redactNextValue = true
+                } else if (token == "REDACTED" && separatorText.lastOrNull() == '[') {
+                    sanitized = token
+                    redactNextValue = false
+                } else {
+                    sanitized = REDACTION_PLACEHOLDER
+                    redactNextValue = false
+                }
+            } else {
+                sanitized = sanitizeToken(token, preserveDSYMUUID = isCrashFrameUUID)
+                if (isBearerKeyword(token) || isSensitiveHeaderPrefix(token)) {
+                    redactNextValue = true
+                }
+            }
+            output.append(sanitized)
+            priorToken = previousToken
+            previousToken = token
+        }
+
+        for (char in text) {
+            if (isSanitizeSeparator(char)) {
+                if (current.isNotEmpty()) {
+                    val pendingKey = current.toString()
+                    flushToken()
+                    if (char == '=' && isSensitiveKeyName(pendingKey)) {
+                        redactNextValue = true
+                    }
+                }
+                if (char == '\n' || char == '\r' || char == ';' || char == ',') {
+                    redactNextValue = false
+                }
+                output.append(char)
+                lastSeparator.append(char)
+            } else {
+                current.append(char)
+            }
+        }
+        flushToken()
+        return output.toString()
+    }
+
+    private val extraSanitizeSeparators: Set<Char> = setOf(
+        '\uFF1A', '\uFF0C', '\u3002', '\u3001', '\uFF08', '\uFF09',
+        '\uFF1B', '\u300C', '\u300D', '\u300E', '\u300F',
+    )
+
+    private fun isSanitizeSeparator(char: Char): Boolean =
+        char in AppStoreThermalFrameGuardRegistry.tokenSeparators || char in extraSanitizeSeparators
+
+    private fun sanitizeToken(token: String, preserveDSYMUUID: Boolean): String {
+        if (token == REDACTION_PLACEHOLDER) return token
+        if (isAbsolutePath(token)) return REDACTION_PLACEHOLDER
+        if (isClockTimestamp(token)) return token
+        if (isHTTPURL(token)) {
+            return if (isSensitiveURL(token)) REDACTION_PLACEHOLDER else token
+        }
+        if (isSensitiveTokenValue(token, preserveDSYMUUID = preserveDSYMUUID)) {
+            return REDACTION_PLACEHOLDER
+        }
+        // Handle `key:value` pairs such as `path:/private/var/...`, `email:a@b.c`,
+        // `token:abc123`, or `192.168.1.20:8080` without breaking IPv6 or URLs.
+        val colonIndex = token.indexOf(':')
+        if (colonIndex >= 0) {
+            val prefix = token.substring(0, colonIndex)
+            val suffix = token.substring(colonIndex + 1)
+            if (isIPv4(prefix) && suffix.isNotEmpty() && suffix.all(::isDigit)) {
+                return REDACTION_PLACEHOLDER
+            }
+            if (suffix.isNotEmpty()) {
+                if (isSensitiveKeyName(prefix)) {
+                    return "$prefix:$REDACTION_PLACEHOLDER"
+                }
+                if (isAbsolutePath(suffix) || isSensitiveTokenValue(suffix, preserveDSYMUUID = false)) {
+                    return "$prefix:$REDACTION_PLACEHOLDER"
+                }
+            }
+        }
+        return token
+    }
+
+    private fun isSensitiveTokenValue(token: String, preserveDSYMUUID: Boolean): Boolean {
+        if ('@' in token) return true
+        if (isIPv4(token)) return true
+        if (!isClockTimestamp(token) && isIPv6(token)) return true
+        if (!preserveDSYMUUID && isDeviceIdentifier(token)) return true
+        if (isPreciseCoordinate(token)) return true
+        if (isSecretToken(token)) return true
+        return false
+    }
+
+    private fun isClockTimestamp(token: String): Boolean {
+        val parts = token.split(':')
+        if (parts.size != 3) return false
+        if (!parts.all { it.length == 2 && it.all(::isDigit) }) return false
+        fun twoDigits(part: String): Int = (part[0] - '0') * 10 + (part[1] - '0')
+        val hour = twoDigits(parts[0])
+        val minute = twoDigits(parts[1])
+        val second = twoDigits(parts[2])
+        return hour <= 23 && minute <= 59 && second <= 59
+    }
+
+    private fun isHexAddress(token: String): Boolean =
+        token.length >= 3 && token[0] == '0' && token[1] == 'x' && (2 until token.length).all { isHex(token[it]) }
+
+    private fun isHexOffset(token: String): Boolean =
+        token.length >= 4 && token[0] == '+' && token[1] == '0' && token[2] == 'x' &&
+            (3 until token.length).all { isHex(token[it]) }
+
+    private fun isUUIDToken(token: String): Boolean =
+        token.length == 36 && token.withIndex().all { (index, char) ->
+            if (index == 8 || index == 13 || index == 18 || index == 23) char == '-' else isHex(char)
+        }
+
+    private fun isHTTPURL(token: String): Boolean {
+        if (token.length >= 7 && asciiLowerString(token.substring(0, 7)) == "http://") return true
+        if (token.length >= 8 && asciiLowerString(token.substring(0, 8)) == "https://") return true
+        return false
+    }
+
+    private fun isSensitiveURL(token: String): Boolean {
+        if ('@' in token) return true
+        val schemeMarker = token.indexOf("://")
+        if (schemeMarker < 0) return false
+        val rest = token.substring(schemeMarker + 3)
+        val authorityEnd = rest.indexOfFirst { it == '/' || it == '?' || it == '#' }.let { if (it < 0) rest.length else it }
+        val authority = rest.substring(0, authorityEnd)
+        val host = when {
+            authority.startsWith('[') && authority.indexOf(']') >= 0 -> authority.substring(1, authority.indexOf(']'))
+            authority.indexOf(':') >= 0 -> authority.substring(0, authority.indexOf(':'))
+            else -> authority
+        }
+        if (isIPv4(host) || (!isClockTimestamp(host) && isIPv6(host))) return true
+        val queryStart = rest.indexOf('?')
+        if (queryStart >= 0) {
+            val query = rest.substring(queryStart + 1)
+            for (piece in query.split('&')) {
+                val eq = piece.indexOf('=')
+                if (eq >= 0) {
+                    val key = piece.substring(0, eq)
+                    val value = piece.substring(eq + 1)
+                    if (isSensitiveKeyName(key) || isSensitiveTokenValue(value, preserveDSYMUUID = false)) {
+                        return true
+                    }
+                }
+            }
+        }
+        return false
+    }
+
+    private fun isSecretToken(token: String): Boolean {
+        val utf8Size = token.encodeToByteArray().size
+        // JWT: three dot-separated base64url segments starting with `eyJ`.
+        if (utf8Size >= 20 && token.startsWith("eyJ")) {
+            val parts = token.split('.')
+            if (parts.size == 3 && parts.all { it.encodeToByteArray().size >= 4 }) return true
+        }
+        // Common API/access token prefixes.
+        val prefixes = listOf(
+            "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_",
+            "sk-", "sk_live_", "sk_test_", "pk_live_", "pk_test_",
+            "xoxb-", "xoxp-", "xoxa-", "AIza", "AKIA", "ASIA",
+        )
+        for (prefix in prefixes) {
+            if (utf8Size >= prefix.length + 8 && token.startsWith(prefix)) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun asciiLowerString(text: String): String =
+        buildString(text.length) {
+            for (char in text) append(asciiLower(char))
+        }
+
+    private fun isBearerKeyword(token: String): Boolean = asciiLowerString(token) == "bearer"
+
+    private fun isSensitiveHeaderPrefix(token: String): Boolean {
+        if (!token.endsWith(':')) return false
+        return isSensitiveKeyName(token.dropLast(1))
+    }
+
+    private fun isSensitiveKeyName(token: String): Boolean {
+        val queryIndex = token.lastIndexOf('?')
+        val candidate = if (queryIndex >= 0) token.substring(queryIndex + 1) else token
+        return when (asciiLowerString(candidate)) {
+            "token", "access_token", "refresh_token", "id_token", "apikey", "api_key",
+            "secret", "client_secret", "password", "passwd", "authorization", "auth",
+            "session_id", "sessionid", "cookie", "idfa", "idfv", "udid", "email", "contactemail",
+            -> true
+            else -> false
         }
     }
 

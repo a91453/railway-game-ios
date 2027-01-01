@@ -36,12 +36,12 @@ class AppStoreThermalFrameGuardEngineTest {
         /**
          * FNV-1a 64-bit hashes of the iOS files with whole-line comments and
          * whitespace stripped. When iOS changes, port the change to Kotlin
-         * first, then update the lock here and in `docs/decisions/2128.md`.
+         * first, then update the lock here (and record it in the decision doc).
          */
         val SWIFT_SOURCE_LOCKS: Map<String, ULong> = mapOf(
-            SPEC_PATH to 0xbecd_83b2_6e19_9757uL,
-            ENGINE_PATH to 0xf55b_e30d_4da1_2a75uL,
-            TESTS_PATH to 0x3ea7_daec_6759_f83fuL,
+            SPEC_PATH to 0x876e_8d06_5fdd_5671uL,
+            ENGINE_PATH to 0xddc6_bad8_eee4_1677uL,
+            TESTS_PATH to 0xbce4_da0c_3509_d95duL,
         )
 
         fun repositoryText(path: String): String = StringsAndWiringTestSources.repositoryFile(path).readText()
@@ -556,6 +556,77 @@ class AppStoreThermalFrameGuardEngineTest {
     }
 
     // endregion
+    // region Decision 2557: public PII guard & report sanitizer (ported 1:1 from iOS)
+
+    @Test
+    fun testSanitizeDiagnosticPayloadPreservesCleanTechnicalDiagnostics() {
+        val clean = """
+            Version: 1.0.0 (200)
+            System: iOS 26.0, iPhone17,1
+            版本：1.0.0 (200)
+            系統：iOS 26.0，iPhone17,1
+            2026-12-22 14:30:05 UTC Froze 0.42 s (1.0.0, iOS 26.0)
+              0 RailwayGame 0x104a2b000 +0x1234 3F2504E0-4F89-11D3-9A0C-0305E82C3301
+            Map packs: fukuoka: downloaded (copied out: 12 files, 0 new); 59.8 fps, p95 16.7 ms
+        """.trimIndent()
+        assertEquals(clean, Engine.sanitizeDiagnosticPayload(clean))
+        assertEquals("", Engine.sanitizeDiagnosticPayload(""))
+    }
+
+    @Test
+    fun testSanitizeDiagnosticPayloadRedactsPathsEmailsIPsTokensAndCoordinates() {
+        val raw = listOf(
+            "path=/private/var/mobile/Containers/Data/Application/A1/save.json",
+            "home=~/Documents/debug.log",
+            "uri=file:///var/mobile/MapPacks/pack.json",
+            "win=C:\\Saves\\game.dat",
+            "錯誤：player@example.com。",
+            "server=192.168.1.20:8080 ipv6=fe80::1",
+            "installId=3F2504E0-4F89-11D3-9A0C-0305E82C3301",
+            "hex=0123456789ABCDEF0123456789abcdef",
+            "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.sig123456",
+            "token=mySecretTokenValue",
+            "api=ghp_1234567890abcdef1234567890abcdef",
+            "spot=25.0330,121.5654",
+            "url=https://example.com/dl?access_token=topsecret999",
+        ).joinToString("\n")
+
+        val cleaned = Engine.sanitizeDiagnosticPayload(raw)
+        for (leaked in listOf(
+            "/private/var/mobile",
+            "~/Documents",
+            "file:///var/mobile",
+            "C:\\Saves",
+            "player@example.com",
+            "192.168.1.20",
+            "fe80::1",
+            "3F2504E0-4F89-11D3-9A0C-0305E82C3301",
+            "0123456789ABCDEF0123456789abcdef",
+            "eyJhbGciOiJIUzI1NiJ9",
+            "mySecretTokenValue",
+            "ghp_1234567890abcdef1234567890abcdef",
+            "25.0330",
+            "121.5654",
+            "topsecret999",
+        )) {
+            assertFalse("sanitized payload leaked: $leaked\n$cleaned", cleaned.contains(leaked))
+        }
+        assertTrue(cleaned.contains(Engine.REDACTION_PLACEHOLDER))
+        assertTrue(cleaned.contains("錯誤：[REDACTED]。"))
+        assertTrue(cleaned.contains("Authorization: Bearer [REDACTED]"))
+        // Idempotent on second pass.
+        assertEquals(cleaned, Engine.sanitizeDiagnosticPayload(cleaned))
+    }
+
+    @Test
+    fun testProblemReportExportPipelineWiresSanitizer() {
+        val recorder = repositoryText("RailwayGameApp/App/FrameTimeRecorder.swift")
+        val settings = repositoryText("RailwayGameApp/Views/SettingsView.swift")
+        assertTrue(recorder.contains("AppStoreThermalFrameGuardEngine.sanitizeDiagnosticPayload("))
+        assertTrue(settings.contains("AppStoreThermalFrameGuardEngine.sanitizeDiagnosticPayload("))
+    }
+
+    // endregion
     // region Android-only: Python audit cross-check, helper unit cases, codec and edge checks
 
     @Test
@@ -771,7 +842,7 @@ class AppStoreThermalFrameGuardEngineTest {
         Regex("""(?m)^    case ([a-zA-Z]\w*)""").findAll(swiftBlock(text, "enum $name:")).map { it.groupValues[1] }.toList()
 
     private fun swiftStoredFields(text: String, name: String): List<String> =
-        Regex("""(?m)^    (?:private\(set\) )?var (\w+): [^{\n]+$""")
+        Regex("""(?m)^    (?:public )?(?:private\(set\) )?var (\w+): [^{\n]+$""")
             .findAll(swiftBlock(text, "struct $name:"))
             .map { it.groupValues[1] }
             .toList()
@@ -863,6 +934,10 @@ class AppStoreThermalFrameGuardEngineTest {
         )
         assertEquals(21, swiftLets.size)
         assertEquals(expectedLets, swiftLets)
+
+        val swiftRedactionPlaceholder = Regex("""(?m)^    public static let redactionPlaceholder = "([^"]+)"$""")
+            .find(engine)?.groupValues?.get(1)
+        assertEquals(swiftRedactionPlaceholder, Engine.REDACTION_PLACEHOLDER)
 
         // Tables: thresholds, memoryRedLines, heatRules, tiers, diagnosticFields, scenarios, standardCases.
         val swiftThresholds = Regex("""ThermalFrameThreshold\(id: "(\w+)", value: (\w+), unit: "(\w+)", source: \.(\w+)\)""")
@@ -961,14 +1036,14 @@ class AppStoreThermalFrameGuardEngineTest {
     @Test
     fun everyIOSTestAndEngineFunctionHasAKotlinTwin() {
         val swiftTests = Regex("""func (test\w+)\(""").findAll(repositoryText(TESTS_PATH)).map { it.groupValues[1] }.toList()
-        assertEquals(19, swiftTests.size)
+        assertEquals(22, swiftTests.size)
         val kotlinTests = AppStoreThermalFrameGuardEngineTest::class.java.declaredMethods
             .filter { it.isAnnotationPresent(Test::class.java) }
             .map { it.name }
             .toSet()
         for (name in swiftTests) assertTrue("$name has no Kotlin twin", name in kotlinTests)
 
-        val swiftEngineFunctions = Regex("""(?m)^    static func (\w+)""")
+        val swiftEngineFunctions = Regex("""(?m)^    (?:(?:public|private) )?static func (\w+)""")
             .findAll(repositoryText(ENGINE_PATH))
             .map { it.groupValues[1] }
             .toSet()
