@@ -115,13 +115,13 @@
     <string name="traffic_density_sparse">Sparse</string>
     <string name="traffic_density_normal">Standard</string>
     <string name="traffic_density_busy">Heavy</string>
-    <string name="setting_legacy_2d_title">2D Map View (Fallback)</string>
-    <string name="setting_legacy_2d_sub">Transitional Spike 2 MapLibre fallback view</string>
+    <string name="setting_legacy_2d_title">2D Map View</string>
+    <string name="setting_legacy_2d_sub">Standard 2D map view</string>
     <string name="toggle_on">ON</string>
     <string name="toggle_off">OFF</string>
     <string name="mode_standard_3d">Standard 3D</string>
     <string name="mode_eco_3d">Eco 3D</string>
-    <string name="legacy_2d_banner">2D Fallback View</string>
+    <string name="legacy_2d_banner">2D Map View</string>
     <string name="action_back_to_3d">Back to 3D</string>
 
     <string name="tool_lines">Lines</string>
