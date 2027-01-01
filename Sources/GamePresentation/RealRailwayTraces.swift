@@ -16,6 +16,15 @@ struct RealRailwayTraces: Sendable {
         let path: WorldPath
         /// Its box in plan, for finding the lines near a point quickly.
         let minX: Double, minY: Double, maxX: Double, maxY: Double
+
+        /// Decision 2540: whether its drawing ends where it began (the
+        /// Kaohsiung Circular Light Rail, the Osaka Loop Line): its two
+        /// ends are one place, and a way goes on across it. Within a
+        /// metre, as ``RealLineLaying`` closes a ring: two ends a few
+        /// metres apart are not joined by any track.
+        var closes: Bool {
+            path.points.count > 2 && (path.points[path.points.count - 1] - path.points[0]).length <= RealRailwayTraces.metre
+        }
     }
 
     /// A place along a line: how far along it.
@@ -114,7 +123,8 @@ struct RealRailwayTraces: Sendable {
     }
 
     /// The places a way may turn at, and how they join: along each line to
-    /// the next place on it either way, and across each link. Built once
+    /// the next place on it either way (round a closed line, its last place
+    /// and its first are one), and across each link. Built once
     /// with the lines, as a drag asks for several ways each time it moves
     /// (one for each line within reach at either end).
     private struct Graph: Sendable {
@@ -141,11 +151,15 @@ struct RealRailwayTraces: Sendable {
             for (number, stop) in stops.enumerated() { byLine[stop.line].append(number) }
             byLine = byLine.map { numbers in numbers.sorted { stops[$0].along < stops[$1].along } }
             var alongLine = [[(stop: Int, cost: Double)]](repeating: [], count: stops.count)
-            for numbers in byLine {
+            for (line, numbers) in zip(lines, byLine) {
                 for (a, b) in zip(numbers, numbers.dropFirst()) {
                     let cost = stops[b].along - stops[a].along
                     alongLine[a].append((b, cost))
                     alongLine[b].append((a, cost))
+                }
+                if line.closes, let first = numbers.first, let last = numbers.last {
+                    alongLine[first].append((last, 0))
+                    alongLine[last].append((first, 0))
                 }
             }
             var acrossLinks = [[(stop: Int, cost: Double)]](repeating: [], count: stops.count)
@@ -229,6 +243,10 @@ struct RealRailwayTraces: Sendable {
                 alongChanged[a]?.append((b, cost))
                 alongChanged[b]?.append((a, cost))
             }
+            if lines[line].closes, let first = numbers.first, let last = numbers.last {
+                alongChanged[first]?.append((last, 0))
+                alongChanged[last]?.append((first, 0))
+            }
         }
         let count = graph.stops.count + extra.count
 
@@ -266,6 +284,12 @@ struct RealRailwayTraces: Sendable {
             let p = place(a), q = place(b)
             if p.line == q.line {
                 let line = lines[p.line].path
+                // Decision 2540: from a closed line's one end to its other
+                // is across where it closes, not along all of it.
+                if lines[p.line].closes, min(p.along, q.along) == 0, max(p.along, q.along) == line.length {
+                    points.append(line.point(at: q.along))
+                    continue
+                }
                 let along = line.points(from: min(p.along, q.along), to: max(p.along, q.along))
                 points += p.along <= q.along ? along : along.reversed()
             } else {
