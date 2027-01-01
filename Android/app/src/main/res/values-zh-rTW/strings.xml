@@ -113,13 +113,13 @@
     <string name="traffic_density_sparse">稀疏</string>
     <string name="traffic_density_normal">標準</string>
     <string name="traffic_density_busy">繁忙</string>
-    <string name="setting_legacy_2d_title">2D 平面地圖（過渡備援）</string>
-    <string name="setting_legacy_2d_sub">過渡期相容檢視，可隨時切回 3D 實景</string>
+    <string name="setting_legacy_2d_title">2D 平面地圖</string>
+    <string name="setting_legacy_2d_sub">標準 2D 平面地圖，可隨時切回 3D 實景</string>
     <string name="toggle_on">開啟</string>
     <string name="toggle_off">關閉</string>
     <string name="mode_standard_3d">標準 3D</string>
     <string name="mode_eco_3d">省電 3D</string>
-    <string name="legacy_2d_banner">2D 過渡視圖</string>
+    <string name="legacy_2d_banner">2D 平面地圖</string>
     <string name="action_back_to_3d">回到 3D</string>
 
     <string name="tool_lines">路線</string>

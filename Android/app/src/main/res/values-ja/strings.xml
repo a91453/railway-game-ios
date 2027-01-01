@@ -113,13 +113,13 @@
     <string name="traffic_density_sparse">少なめ</string>
     <string name="traffic_density_normal">標準</string>
     <string name="traffic_density_busy">多め</string>
-    <string name="setting_legacy_2d_title">2D地図表示（移行用）</string>
-    <string name="setting_legacy_2d_sub">移行期間の互換表示（設定から3Dへ戻せます）</string>
+    <string name="setting_legacy_2d_title">2D地図表示</string>
+    <string name="setting_legacy_2d_sub">標準の2D地図表示（設定から3Dへ戻せます）</string>
     <string name="toggle_on">オン</string>
     <string name="toggle_off">オフ</string>
     <string name="mode_standard_3d">標準 3D</string>
     <string name="mode_eco_3d">省電力 3D</string>
-    <string name="legacy_2d_banner">2D 移行表示中</string>
+    <string name="legacy_2d_banner">2D地図表示中</string>
     <string name="action_back_to_3d">3D へ戻す</string>
 
     <string name="tool_lines">路線</string>

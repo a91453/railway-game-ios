@@ -211,7 +211,7 @@ extension DataSourceCredits {
                     ),
                     notice: language.text(
                         "Generated with Meshy (meshy.ai). The Saigō Takamori statue’s photograph: Bakkai, under CC BY 3.0, Wikimedia Commons; rebuilt in 3D by Meshy’s AI, simplified and recoloured by the game’s studio (changed).",
-                        "以 Meshy（meshy.ai）生成。西鄉隆盛銅像的照片：Bakkai，CC BY 3.0，Wikimedia Commons；經 Meshy AI 重建 3D、沿線工作室減面與重新著色（已修改）。"
+                        "以 Meshy（meshy.ai）生成。西鄉隆盛銅像的照片：Bakkai，CC BY 3.0，Wikimedia Commons；經 Meshy AI 重建 3D、遊戲工作室減面與重新著色（已修改）。"
                     ),
                     links: [
                         DataSourceCredit.Link(title: "Meshy", url: meshyURL),

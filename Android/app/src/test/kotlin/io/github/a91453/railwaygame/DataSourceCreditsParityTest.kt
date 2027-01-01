@@ -227,7 +227,8 @@ class DataSourceCreditsParityTest {
     @Test
     fun theOtherSharedCredits_keepIosNotices() {
         // Android's own wording, each with its reason: what the app uses of it is less, or it is several credits in one.
-        val ownNotice = setOf("music", "meshy", "tdx")
+        // Decision 2553: meshy now shares the exact same neutral notice and links on both platforms.
+        val ownNotice = setOf("music", "tdx")
         val android = catalog.sections.flatMap { it.credits }.associateBy { it.id }
         val taiwan = swift.filter { it.id in android && it.file !in OUTSIDE_TAIWAN && it.id !in ownNotice }
         assertEquals(
@@ -235,7 +236,7 @@ class DataSourceCreditsParityTest {
                 "taipeiMetro", "newTaipeiMetro", "taoyuanMetro", "operators", "openStreetMap", "taiwanCensus",
                 "landPrice", "airports", "taiwanWeather", "moiTerrain", "esaWorldCover", "motorSound",
                 "realRailways", "tra", "thsr", "afr", "taichungMetro", "kaohsiungMetro", "traOpenData", "nlsc", "ridership",
-                "taipeiTempleModels", "freewayBridges", "kenney", "platformNameBoards",
+                "taipeiTempleModels", "freewayBridges", "meshy", "kenney", "platformNameBoards",
             ),
             taiwan.map { it.id }.toSet(),
         )

@@ -31,4 +31,18 @@ final class DataSourceCreditsNoRepoLinkTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(odbl.count, 3, "OSM, Overture and the base map each offer the files")
         }
     }
+
+    /// Decision 2553: the Meshy credit stays neutral across all three languages
+    /// in the public repository, matching Android's wording verbatim.
+    func testMeshyCreditUsesNeutralStudioWordingInAllLanguages() throws {
+        let expected: [(DisplayLanguage, String)] = [
+            (.english, "rebuilt in 3D by Meshy’s AI, simplified and recoloured by the game’s studio (changed)."),
+            (.traditionalChinese, "經 Meshy AI 重建 3D、遊戲工作室減面與重新著色（已修改）。"),
+            (.japanese, "Meshy のAIで3D化し、ゲームのスタジオが減面・再着色（改変あり）。"),
+        ]
+        for (language, phrase) in expected {
+            let credit = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "meshy" })
+            XCTAssertTrue(credit.notice.contains(phrase), "\(language): \(credit.notice)")
+        }
+    }
 }
