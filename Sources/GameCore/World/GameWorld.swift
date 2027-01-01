@@ -3710,6 +3710,50 @@ public struct GameWorld: Equatable, Sendable {
         abandonUnservedPassengers()
     }
 
+    /// Takes `ids` off their lines, whichever of each line's services they
+    /// are on, checking waiting passengers and stranded riders once after
+    /// all of them are off rather than after each (decision 2535). Only the
+    /// assignments end: a train on a round trip keeps its timetable and
+    /// finishes the trip as an ordinary service, which can then be stopped
+    /// like any other. Empty `ids` does nothing. All or nothing: if any ID
+    /// is refused, the world is unchanged.
+    ///
+    /// - Throws, checked in order of `ids`: ``GameError/unknownTrain(_:)``
+    ///   or ``GameError/trainNotOnLine(_:)`` (including a train listed
+    ///   more than once).
+    public mutating func unassignTrains(_ ids: [TrainID]) throws(GameError) {
+        guard !ids.isEmpty else { return }
+        var lineIndexByTrain: [TrainID: Int] = [:]
+        for index in lines.indices {
+            for train in lines[index].trains {
+                lineIndexByTrain[train] = index
+            }
+            for pattern in lines[index].patterns {
+                for train in pattern.trains {
+                    lineIndexByTrain[train] = index
+                }
+            }
+        }
+        var affectedLines: [Int: Set<TrainID>] = [:]
+        var seen: Set<TrainID> = []
+        seen.reserveCapacity(ids.count)
+        for id in ids {
+            _ = try trainIndex(of: id)
+            guard let lineIndex = lineIndexByTrain[id], seen.insert(id).inserted else {
+                throw .trainNotOnLine(id)
+            }
+            affectedLines[lineIndex, default: []].insert(id)
+        }
+        for lineIndex in lines.indices {
+            guard let removed = affectedLines[lineIndex] else { continue }
+            lines[lineIndex].trains.removeAll { removed.contains($0) }
+            for pattern in lines[lineIndex].patterns.indices {
+                lines[lineIndex].patterns[pattern].trains.removeAll { removed.contains($0) }
+            }
+        }
+        abandonUnservedPassengers()
+    }
+
     /// Takes every train that cannot climb (``Train/climbsMountains``) off
     /// each line that now runs on mountain track (decision 515 continued):
     /// after an edit moved the line's way onto it, as ``unassignTrain(_:)``

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-former-french-mission: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-former-french-mission" : {
+      "hash" : "47d19864f914c04c",
+      "triangles" : 5500
+    },
+    "hk-landmark-former-french-mission-far" : {
+      "hash" : "179f916a450f6232",
+      "triangles" : 2400
+    }
+  }
+}

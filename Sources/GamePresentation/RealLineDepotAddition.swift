@@ -492,9 +492,7 @@ extension RealLineDepotAddition {
     static func atRest(_ world: GameWorld, line id: LineID) -> GameWorld {
         var world = world
         guard let line = world.line(id: id) else { return world }
-        for train in line.trains {
-            try? world.unassignTrain(train)
-        }
+        try? world.unassignTrains(line.trains)
         return world
     }
 }
@@ -567,7 +565,9 @@ extension RealLineLaying {
                 var lifted: [(TrainID, Int?)] = []
                 for id in line.trains where world.train(id: id)?.execution != nil {
                     lifted.append((id, world.assignedPattern(of: id)))
-                    try world.unassignTrain(id)
+                }
+                try world.unassignTrains(lifted.map(\.0))
+                for (id, _) in lifted {
                     try world.stopTrainService(id)
                 }
                 try world.setLineRuns(line.id, to: runs)

@@ -21,6 +21,14 @@ final class YilanLineSaleTests: XCTestCase {
     /// A new Taiwan game centred on Yilan Line (Toucheng / Fulong area),
     /// tile by tile, with the requested rules.
     static func game(at latitude: Double = 24.8590, _ longitude: Double = 121.8223, rules: NewGameRules = .realistic) throws -> GameSession {
+        session(try opened(at: latitude, longitude, rules: rules))
+    }
+
+    private typealias Opened = (world: GameWorld, data: RealWorldData)
+
+    /// The world of ``game(at:_:rules:)`` and the files it is read from: any
+    /// thread's work.
+    private nonisolated static func opened(at latitude: Double = 24.8590, _ longitude: Double = 121.8223, rules: NewGameRules = .realistic) throws -> Opened {
         let data = RealWorldData.load(pack: HongKongRailwaysTests.pack, file: RealWorldDataLoadTests.file)
         let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: latitude, longitudeDegrees: longitude))
         var options = NewGameOptions()
@@ -28,6 +36,11 @@ final class YilanLineSaleTests: XCTestCase {
         let world = GameLauncher.newWorld(at: anchor, options: options, data: GameLauncher.NewWorldData(
             population: data.population, places: data.places, water: data.water, coverage: data.coverage, heights: data.heights
         ))
+        return (world, data)
+    }
+
+    private static func session(_ opened: Opened) -> GameSession {
+        let (world, data) = opened
         XCTAssertNotNil(world.mapExpansion, "bought tile by tile")
         let session = GameSession(world: world, language: .traditionalChinese)
         session.population = data.population
@@ -37,6 +50,128 @@ final class YilanLineSaleTests: XCTestCase {
         session.coverage = data.coverage
         session.railways = data.railways
         return session
+    }
+
+    // MARK: - Each purchase laid out once, side by side (decision 2537)
+
+    private typealias Crew = Map3DFarViewTests.Crew
+
+    /// A game of the whole of Taiwan and what was bought in it.
+    private struct Bought {
+        struct Purchase {
+            let id: String, problem: String?, isBought: Bool, message: String
+        }
+        let session: GameSession
+        var laidBy: [TrackPlatform: String] = [:]
+        var purchases: [Purchase] = []
+
+        /// As `SharedStationLayoutTests.buy(_:on:)` has each purchase.
+        @MainActor
+        func check(_ order: [String], file: StaticString = #filePath, line: UInt = #line) {
+            XCTAssertEqual(purchases.map(\.id), order, file: file, line: line)
+            for purchase in purchases {
+                XCTAssertNil(purchase.problem, "\(order): \(purchase.id)", file: file, line: line)
+                XCTAssertTrue(purchase.isBought, "\(order): \(purchase.id): \(purchase.message)", file: file, line: line)
+            }
+        }
+    }
+
+    /// The games the tests here buy in. The line bought first is laid out and
+    /// bought once however many orders begin with it, the next on a copy of
+    /// that game; the offers and scenes are worked out on the crew's threads.
+    @MainActor
+    private final class Games {
+        let crew = Crew()
+        private var blank: GameSession?
+        private var firstOffers: [String: Crew.Job<RealLineOffer>] = [:]
+        private var firsts: [String: Bought] = [:]
+        private var ownMap: Crew.Job<Opened>?
+        private var own: (session: GameSession, listing: RealLineListing?, offer: Crew.Job<RealLineOffer>?)?
+
+        /// The games with each of `orders`, one line or two, bought.
+        func bought(_ orders: [[String]]) throws -> [Bought] {
+            try begin(orders.map { $0[0] })
+            let begun = try orders.map { try first($0[0]) }
+            let next = try zip(orders, begun).map { order, game in try order.dropFirst().first.map { ($0, try offer($0, in: game.session, order)) } }
+            return try zip(begun, next).map { game, next in try next.map { id, offer in try buy(id, offer.get(), on: game) } ?? game }
+        }
+
+        /// Has the lines laid out, each with nothing bought before it.
+        func begin(_ ids: [String]) throws {
+            for id in ids where firsts[id] == nil && firstOffers[id] == nil { firstOffers[id] = try offer(id, in: wholeTaiwan(), [id]) }
+        }
+
+        /// Has the map of ``YilanLineSaleTests/game(at:_:rules:)`` read.
+        func beginOwnMap() { ownMap = ownMap ?? crew.job { _ in try YilanLineSaleTests.opened() } }
+
+        /// The game on that map, how the line is on sale in it and its offer
+        /// with no end to the funds, being laid out.
+        func beginOwn() throws -> (session: GameSession, listing: RealLineListing?, offer: Crew.Job<RealLineOffer>?) {
+            if let own { return own }
+            beginOwnMap()
+            let session = YilanLineSaleTests.session(try ownMap!.get()).kept()
+            ownMap = nil
+            let listing = session.realLineListings.first { $0.bundle.lines.map(\.id) == [YilanLineSaleTests.id] }
+            session.perform { (world: inout GameWorld) throws(GameError) -> String in
+                world.setUnlimitedFunds(true)
+                return ""
+            }
+            let laying = session.kept().realLineLaying
+            let begun = (session: session, listing: listing, offer: listing?.bundle.lines.first.map { line in crew.job { _ in laying.offer(for: line) } })
+            own = begun
+            return begun
+        }
+
+        private func wholeTaiwan() throws -> GameSession {
+            if let blank { return blank }
+            let opened = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic).kept()
+            _ = opened.realRailwayTraces
+            blank = opened
+            return opened
+        }
+
+        private func first(_ id: String) throws -> Bought {
+            if let first = firsts[id] { return first }
+            // An offer holds the worlds it was priced on: let go of here.
+            let bought = try buy(id, XCTUnwrap(firstOffers.removeValue(forKey: id)).get(), on: Bought(session: wholeTaiwan()))
+            firsts[id] = bought
+            return bought
+        }
+
+        private func offer(_ id: String, in session: GameSession, _ order: [String]) throws -> Crew.Job<RealLineOffer> {
+            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "\(order): \(id) on sale"), laying = session.realLineLaying
+            return crew.job { _ in laying.offer(for: line) }
+        }
+
+        private func buy(_ id: String, _ offer: RealLineOffer, on game: Bought) throws -> Bought {
+            // By way of the blank game: handing one with lines its heights
+            // reads the ground under every track again.
+            let session = try wholeTaiwan().copy()
+            session.world = game.session.world
+            session.buyableRealLinesMemo = game.session.buyableRealLinesMemo
+            let isBought = session.acquireRealLine(offer)
+            var bought = Bought(session: session.kept(), laidBy: game.laidBy, purchases: game.purchases)
+            bought.purchases.append(.init(id: id, problem: offer.problem, isBought: isBought, message: session.message?.text ?? ""))
+            for platform in session.world.network.platforms where bought.laidBy[platform] == nil { bought.laidBy[platform] = id }
+            return bought
+        }
+    }
+
+    private static var kept: Games?
+
+    private static func games() -> Games {
+        let games = kept ?? Games()
+        kept = games
+        return games
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            kept?.crew.end()
+            kept = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
     }
 
     func testTheRunsAreTheRealDay() throws {
@@ -58,14 +193,9 @@ final class YilanLineSaleTests: XCTestCase {
     /// depots cleanly, assigns 8-car EMU trains, and hides ambient Yilan
     /// trains once bought.
     func testYilanLineBuysCleanlyOnRealMap() throws {
-        let session = try Self.game()
-        let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.map(\.id) == [Self.id] }, "sold by itself")
-        let real = try XCTUnwrap(listing.bundle.lines.first)
-        session.perform { (world: inout GameWorld) throws(GameError) -> String in
-            world.setUnlimitedFunds(true)
-            return ""
-        }
-        let offer = session.realLineOffer(for: real)
+        let (session, listing, begun) = try Self.games().beginOwn()
+        _ = try XCTUnwrap(listing, "sold by itself")
+        let offer = try XCTUnwrap(begun).get()
         XCTAssertNil(offer.problem, offer.problem ?? "")
         let acquisition = try XCTUnwrap(offer.acquisition)
         XCTAssertEqual(acquisition.stops.map(\.name), Self.stops)
@@ -74,7 +204,7 @@ final class YilanLineSaleTests: XCTestCase {
         let depots = ([acquisition.depot] + (acquisition.moreDepots ?? [])).compactMap { $0?.name }
         XCTAssertEqual(Set(depots), ["七堵調車場（八堵側）", "宜蘭機務分段", "蘇澳新調車場"])
         XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
-        XCTAssertNotNil(session.world.acquisition(of: Self.id))
+        XCTAssertNotNil(session.kept().world.acquisition(of: Self.id))
         let boughtLine = try XCTUnwrap(session.world.acquisition(of: Self.id)?.line.flatMap { session.world.line(id: $0) })
         XCTAssertEqual(boughtLine.stops.count, 27)
         XCTAssertEqual(boughtLine.assignedTrains.count, 25)
@@ -102,10 +232,14 @@ final class YilanLineSaleTests: XCTestCase {
             ("Shenao then Yilan", ["tra:SHENAO", Self.id]),
             ("Yilan then Shenao", [Self.id, "tra:SHENAO"]),
         ]
-        for scenario in scenarios {
-            let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
-            let laidBy = try SharedStationLayoutTests.buy(scenario.buy, on: session)
-            let laid = SharedStationLayoutTests.platforms(of: session.world, laidBy: laidBy)
+        let games = Self.games(), bought = try games.bought(scenarios.map(\.buy))
+        // The last test's purchase, meanwhile.
+        _ = try games.beginOwn()
+        var scenes: [(label: String, scene: Crew.Job<RuifangScene>)] = []
+        for (scenario, game) in zip(scenarios, bought) {
+            game.check(scenario.buy)
+            let session = game.session
+            let laid = SharedStationLayoutTests.platforms(of: session.world, laidBy: game.laidBy)
             XCTAssertEqual(SharedStationLayoutTests.stacked(laid, in: session.world), [], "\(scenario.label): no stacked platforms")
             XCTAssertEqual(SharedStationLayoutTests.uneven(laid, in: session.world), [], "\(scenario.label): shared station at one level")
 
@@ -134,30 +268,41 @@ final class YilanLineSaleTests: XCTestCase {
             // dedicated Ruifang station building (`Map3DStudioStation.ruifang`,
             // 1720 near / 806 far triangles) is placed without being skipped.
             let focus = (x: Double(mid.x), y: Double(mid.y))
-            let scene = Map3DScene(
-                world: session.world,
-                snapshot: snapshot,
-                focus: focus,
-                heights: session.heights,
-                railways: session.railways,
-                water: session.water
-            )
-            XCTAssertFalse(scene.chunks.isEmpty, "\(scenario.label): 3D scene built around Ruifang")
-            let nearTriangles = scene.chunks.reduce(0) { $0 + $1.mesh.triangleCount }
-            let farTriangles = scene.chunks.reduce(0) { $0 + $1.far.triangleCount }
-            XCTAssertGreaterThanOrEqual(nearTriangles, 1720, "\(scenario.label): near mesh contains Ruifang building")
-            XCTAssertGreaterThanOrEqual(farTriangles, 806, "\(scenario.label): far mesh contains Ruifang far building")
+            let (world, heights, railways, water) = (session.world, session.heights, session.railways, session.water)
+            scenes.append((scenario.label, games.crew.job { isCancelled in
+                let scene = try Map3DScene(world: world, snapshot: snapshot, focus: focus, heights: heights, railways: railways, water: water, isCancelled: isCancelled)
+                return RuifangScene(
+                    isEmpty: scene.chunks.isEmpty, near: scene.chunks.reduce(0) { $0 + $1.mesh.triangleCount },
+                    far: scene.chunks.reduce(0) { $0 + $1.far.triangleCount }
+                )
+            }))
         }
+        XCTAssertEqual(scenes.count, scenarios.count)
+        for (label, job) in scenes {
+            let scene = try job.get()
+            XCTAssertFalse(scene.isEmpty, "\(label): 3D scene built around Ruifang")
+            XCTAssertGreaterThanOrEqual(scene.near, 1720, "\(label): near mesh contains Ruifang building")
+            XCTAssertGreaterThanOrEqual(scene.far, 806, "\(label): far mesh contains Ruifang far building")
+        }
+    }
+
+    /// What is counted of a scene round Ruifang, its triangles near and far.
+    private struct RuifangScene: Sendable {
+        let isEmpty: Bool, near: Int, far: Int
     }
 
     /// Decision 1093: Pingxi Line and Yilan Line meet at Sandiaoling on
     /// separate tracks and platforms; buying them in either order keeps
     /// Sandiaoling one station at one level with zero stacked platforms.
     func testPingxiAndYilanShareSandiaolingInEitherOrder() throws {
-        for order in [["tra:PINGXI", Self.id], [Self.id, "tra:PINGXI"]] {
-            let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
-            let laidBy = try SharedStationLayoutTests.buy(order, on: session)
-            let laid = SharedStationLayoutTests.platforms(of: session.world, laidBy: laidBy)
+        let orders = [["tra:PINGXI", Self.id], [Self.id, "tra:PINGXI"]], games = Self.games()
+        // First in the class: what the tests after it wait for, meanwhile.
+        try games.begin(orders.map { $0[0] } + ["tra:SHENAO"])
+        games.beginOwnMap()
+        for (order, game) in zip(orders, try games.bought(orders)) {
+            game.check(order)
+            let session = game.session
+            let laid = SharedStationLayoutTests.platforms(of: session.world, laidBy: game.laidBy)
             XCTAssertEqual(session.world.stations.filter { $0.name == "三貂嶺" }.count, 1, "\(order): single Sandiaoling")
             XCTAssertEqual(SharedStationLayoutTests.stacked(laid, in: session.world), [], "\(order): no stacked platforms")
             XCTAssertEqual(SharedStationLayoutTests.uneven(laid, in: session.world), [], "\(order): Sandiaoling at one level")

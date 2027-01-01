@@ -577,6 +577,7 @@ Formosa Star's E500	環島之星のE500
 Formosan Aboriginal Culture Village	九族文化村
 Fort San Domingo	紅毛城
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
+Four historic buildings join Hong Kong's 3D map: the Former French Mission Building and The Helena May in Central, King Yin Lei on Stubbs Road, and St Mary's Church in Causeway Bay.	香港の3D地図に歴史的建造物が4つ加わりました。中環の旧フランス外国宣教会ビルとヘレナ・メイ本館、司徒拔道の景賢里、銅鑼湾の聖マリア堂です。
 Four more landmarks in Taichung on Taiwan's 3D map: the International Convention and Exhibition Center at Shuinan, the Shuinan Transit Hub, the skybridge that joins the two, and the old Taichung Distillery.	台中にさらに4つのランドマークが3Dで登場しました。水湳の台中国際会議展示センター、水湳バスターミナル、二つをつなぐ空中歩道、そして旧台中酒廠です。
 Four more landmarks stand in 3D: Murray House, the Hong Kong Museum of Medical Sciences and the Kowloon Walled City Yamen in Hong Kong, and the Taichung Seventh District Diamond Tower in Taiwan.	さらに4つのランドマークが3Dで登場しました。香港のマレー・ハウス、香港医学博物館、九龍寨城の衙門、そして台湾の台中七期ダイヤモンド・ツインタワーです。
 Four more landmarks stand in 3D: Ninnaji in Kyoto and Kohfukuji in Nara, each with its five-storey pagoda, the Memorial Hall of Founding of Yilan Administration, and Hong Kong's Western Market.	3D地図に4つのランドマークが加わりました。五重塔と御堂が並ぶ京都の仁和寺と奈良の興福寺、台湾の宜蘭設治紀念館、香港・上環の西港城です。

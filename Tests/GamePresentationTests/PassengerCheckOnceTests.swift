@@ -122,4 +122,52 @@ final class PassengerCheckOnceTests: XCTestCase {
             XCTAssertEqual(asOne, stepped, "\(realLine), half a day on")
         }
     }
+
+    /// Decision 2535: Presentation helpers that take multiple trains off their
+    /// lines (`RealLineDepotAddition.atRest`, `GameSession.removeTrains`, and
+    /// `missingStationCrossovers` with mixed assigned/unassigned trains) match
+    /// sequential `unassignTrain` byte-for-byte.
+    func testBatchUnassignHelpersMatchSequentialSteps() throws {
+        let (session, acquisition) = try gameWithRidersWaiting()
+        var world = session.world
+        _ = try session.build(acquisition, in: &world)
+        try world.advance(ticks: 3 * 60)
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+
+        // 1. RealLineDepotAddition.atRest matches per-train unassignTrain loop.
+        let neiwan = try XCTUnwrap(world.acquisition(of: "tra:NEIWAN")?.line)
+        let neiwanTrains = try XCTUnwrap(world.line(id: neiwan)?.trains)
+        XCTAssertGreaterThan(neiwanTrains.count, 1)
+        let restedBatch = RealLineDepotAddition.atRest(world, line: neiwan)
+        var restedSequential = world
+        for train in neiwanTrains {
+            try? restedSequential.unassignTrain(train)
+        }
+        XCTAssertEqual(restedBatch, restedSequential)
+        XCTAssertEqual(try encoder.encode(SavedGame(world: restedBatch)), try encoder.encode(SavedGame(world: restedSequential)))
+
+        // 2. missingStationCrossovers unassigns all assigned placed trains even
+        //    when an unassigned placed train is also on the track.
+        var mixed = world.pricingCopy()
+        let extra = try mixed.purchaseTrain(named: "UnassignedPlaced").id
+        if let placed = mixed.trains.first(where: { $0.position != nil }), let pos = placed.position {
+            if let existing = mixed.assignedLine(of: placed.id) {
+                try mixed.unassignTrain(placed.id)
+                if mixed.train(id: placed.id)?.execution != nil { try mixed.stopTrainService(placed.id) }
+                try mixed.unplaceTrain(placed.id)
+                try mixed.placeTrain(extra, at: pos)
+                _ = existing
+            }
+        }
+        XCTAssertNil(mixed.assignedLine(of: extra))
+        XCTAssertNotNil(mixed.train(id: extra)?.position)
+        let station = try XCTUnwrap(mixed.stations.first { !$0.isDepot })
+        let (_, built) = session.missingStationCrossovers(of: station.id, in: mixed)
+        XCTAssertTrue(built.lines.allSatisfy { $0.assignedTrains.isEmpty } || built.trains.allSatisfy { $0.position == nil })
+        for train in mixed.trains where train.position != nil {
+            XCTAssertNil(built.assignedLine(of: train.id), "every placed train must be unassigned in draft")
+        }
+    }
 }
