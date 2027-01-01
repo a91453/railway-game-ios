@@ -122,6 +122,11 @@ struct QuadExpressPair: Sendable {
         self.platformStops = platformStops
     }
 
+    /// How far off the line's drawing another's track stands clear of its
+    /// fast tracks: of the further out of them, 16 m off at a station, by the
+    /// least room between two tracks.
+    static let room = RealLineAcquisition.islandSpacing + QuadGeometry.spacing + Double(RailwayNetwork.trackSpacing)
+
     /// How near a node of the line another is the same one: two worked out
     /// by different sums, or two stations' ramps, that come to one point.
     /// Laid as two they round to one place, which no track joins.

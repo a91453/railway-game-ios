@@ -3561,8 +3561,30 @@ extension RealLineLaying {
     /// Decision 2549: the four-track stretch of `line` whose fast tracks are
     /// laid outside its double track; `nil` for every other line.
     private func expressPair(of line: RealBranchLine, stops: [String]) -> QuadTrackSpec? {
-        guard laysExpressPairs, let spec = QuadTrackSpec.declared(of: line.id), spec.laysExpressPair(stops: stops) else { return nil }
+        guard laysExpressPairs, let spec = QuadTrackSpec.declared(of: line.id), spec.laysExpressPair(stops: stops), !isHemmedIn(spec) else { return nil }
         return spec
+    }
+
+    /// Decision 2549: whether a line of the company's laid in a lane beside
+    /// that of `spec` (``RealBranchLine/overseasCorridors``) stands where its
+    /// fast tracks go: a Haruka bought while its lane was nearer. Laid all the
+    /// same, the line stands on a viaduct over it from end to end; so it is
+    /// laid on two tracks on its own ground, as it was.
+    private func isHemmedIn(_ spec: QuadTrackSpec) -> Bool {
+        let beside = RealBranchLine.overseasCorridors.filter { $0.value.contains { $0.beside == spec.line } }.keys
+        let edges = beside.flatMap { given.world.acquisition(of: $0)?.track ?? [] }
+        guard !edges.isEmpty, let railways, let traces, let frame = RealWorldFrame(world: given.world),
+              let drawn = drawnWayAndStops(of: spec.line, frame: frame, railways: railways, traces: traces) else { return false }
+        let way = WorldPath.Near(drawn.way, reach: Self.laneReach)
+        // A lane's line passes over from one side to the other now and then;
+        // one in the way has one of its two tracks there all along.
+        var inTheWay = 0, clear = 0
+        for edge in edges {
+            guard let middle = given.world.trackGeometry(of: edge).map({ WorldVector($0.location(at: $0.length / 2).position.plan) }),
+                  let near = way.nearest(middle) else { continue }
+            if near.away < QuadExpressPair.room { inTheWay += 1 } else { clear += 1 }
+        }
+        return 4 * inTheWay > clear
     }
 
     private func offer(
