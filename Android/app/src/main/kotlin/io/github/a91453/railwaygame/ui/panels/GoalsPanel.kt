@@ -440,7 +440,7 @@ private fun hintOf(step: NextStep): Int = when (step) {
  */
 @Composable
 internal fun OpeningNoticeCard(notice: OpeningNotice, onOpenGoals: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnCardGlass
     val latestOnDismiss by rememberUpdatedState(onDismiss)
     // A new node for each, so TalkBack reads each once.
     key(notice) {
@@ -451,6 +451,7 @@ internal fun OpeningNoticeCard(notice: OpeningNotice, onOpenGoals: () -> Unit, o
             }
         }
         AlongFloatingCard(
+            isSeeThrough = true,
             modifier = modifier.widthIn(max = 420.dp).semantics { liveRegion = LiveRegionMode.Polite },
             borderColor = c.accentTeal,
         ) {

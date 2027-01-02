@@ -18,7 +18,7 @@ class Build185ParityWiringTest {
         assertTrue("if (top.financeOnFirstRow) financeAndSights()" in screen && "if (!top.financeOnFirstRow) financeAndSights()" in screen)
         assertEquals(5, screen.split("if (mode == ViewMode.MAP_3D) $tile").size - 1)
         // In the narrow bar's second row it takes the place of the way back from the 2D map.
-        assertTrue(Regex("""onLegacy2DChange\(false\) }\)\s+} else \{\s+${Regex.escape(tile)}""").containsMatchIn(screen))
+        assertTrue(Regex("""Legacy2DFallbackPill\(onReturnTo3D = onReturnTo3D\)\s+} else \{\s+${Regex.escape(tile)}""").containsMatchIn(screen))
         val panel = source("ui/panels/PassportPanel.kt")
         assertTrue("if (props?.hasSights != true) return" in panel)
         assertTrue("glyph = AlongGlyph.Star,\n        contentDescription = stringResource(R.string.tool_sights)," in panel)

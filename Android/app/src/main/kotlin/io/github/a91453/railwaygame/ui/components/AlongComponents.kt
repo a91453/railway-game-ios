@@ -64,6 +64,7 @@ import io.github.a91453.railwaygame.isLargeFontScale
 import io.github.a91453.railwaygame.touchTargetFor
 import io.github.a91453.railwaygame.ui.theme.AlongGlassFill
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.WithAlongColors
 import io.github.a91453.railwaygame.ui.theme.inkOn
 
 /**
@@ -248,12 +249,17 @@ fun BoxScope.SimulatedDeviceCutoutOverlay(
 /**
  * Corner-16dp floating panel, a glass surface ([alongGlass]), adapted to AlongTheme light/dark
  * tokens. [backgroundColor] fills it with one colour instead.
+ *
+ * Decision 2607: one that stands over the map while the game goes on (a dock, the followed train)
+ * is clear glass with [isSeeThrough]. One that is read or filled in (a panel, a dialog) is nearly
+ * solid, as it is by default.
  */
 @Composable
 fun AlongFloatingCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(AlongTheme.dimens.cornerCard),
     backgroundColor: Color? = null,
+    isSeeThrough: Boolean = false,
     borderColor: Color = AlongTheme.colors.borderSubtle,
     shadowElevation: Dp = 8.dp,
     contentPadding: PaddingValues = PaddingValues(14.dp),
@@ -262,7 +268,8 @@ fun AlongFloatingCard(
     Surface(
         modifier = modifier.alongGlass(
             shape = shape,
-            fill = backgroundColor?.let(::AlongGlassFill) ?: AlongTheme.colors.glassCard,
+            fill = backgroundColor?.let(::AlongGlassFill)
+                ?: if (isSeeThrough) AlongTheme.colors.glassCard else AlongTheme.colors.glassCardHighContrast,
             elevation = shadowElevation,
             borderColor = borderColor,
         ),
@@ -270,7 +277,9 @@ fun AlongFloatingCard(
         // The glass is drawn by the modifier; the Surface clips, and keeps a finger off the map under it.
         color = Color.Transparent,
     ) {
-        Box(modifier = Modifier.padding(contentPadding), content = content)
+        WithAlongColors(if (isSeeThrough) AlongTheme.colorsOnCardGlass else AlongTheme.colors) {
+            Box(modifier = Modifier.padding(contentPadding), content = content)
+        }
     }
 }
 
@@ -298,8 +307,10 @@ fun AlongHudPill(
         shape = shape,
         color = Color.Transparent,
     ) {
-        Box(modifier = Modifier.padding(contentPadding), contentAlignment = Alignment.Center) {
-            content()
+        WithAlongColors(AlongTheme.colorsOnHudGlass) {
+            Box(modifier = Modifier.padding(contentPadding), contentAlignment = Alignment.Center) {
+                content()
+            }
         }
     }
 }

@@ -991,7 +991,6 @@ fun SettingsSavesPanelContent(
     themePreference: ThemePreference,
     renderTier: RenderTier3D,
     showDevTelemetry: Boolean,
-    legacy2DEnabled: Boolean,
     showKeyboardHints: Boolean,
     saveSlotsFlow: StateFlow<List<SaveSlotSummary>>,
     feedbackFlow: StateFlow<InteractiveActionFeedback?>,
@@ -1000,7 +999,6 @@ fun SettingsSavesPanelContent(
     onThemePreferenceChange: (ThemePreference) -> Unit,
     onRenderTierChange: (RenderTier3D) -> Unit,
     onShowDevTelemetryChange: (Boolean) -> Unit,
-    onLegacy2DChange: (Boolean) -> Unit,
     onSaveCurrentGame: (slotName: String, isAutosave: Boolean) -> Unit,
     onLoadSaveSlot: (SaveSlotSummary) -> Unit,
     onDeleteSaveSlot: (SaveSlotSummary) -> Unit,
@@ -1159,14 +1157,6 @@ fun SettingsSavesPanelContent(
                     stateText = if (preferOpenGL3D) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
                     isOn = preferOpenGL3D,
                     onToggle = { onPreferOpenGL3DChange(!preferOpenGL3D) },
-                )
-                Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-                InteractiveSwitchRow(
-                    title = stringResource(R.string.setting_legacy_2d_title),
-                    subtitle = stringResource(R.string.setting_legacy_2d_sub),
-                    stateText = if (legacy2DEnabled) stringResource(R.string.mode_2d) else stringResource(R.string.mode_3d),
-                    isOn = legacy2DEnabled,
-                    onToggle = { onLegacy2DChange(!legacy2DEnabled) },
                 )
             }
 

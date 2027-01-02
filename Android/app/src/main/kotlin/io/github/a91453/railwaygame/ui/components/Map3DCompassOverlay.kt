@@ -123,7 +123,7 @@ private fun Map3DCompassButton(compass: State<Map3DCompassState>, onResetNorth: 
 /** The needle and its N at [turn] degrees clockwise. The N goes round with the needle and stays upright. */
 @Composable
 private fun CompassNeedle(turn: State<Float>) {
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnHudGlass
     val north = c.statusRed
     val south = c.textTertiary
     val ink = c.textPrimary

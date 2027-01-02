@@ -715,6 +715,7 @@ Business: {0} × its profit of the last 12 months = {1}	事業価値：直近12�
 Busy	混んでいる
 Busy Taiwan and Hong Kong networks simulate about a third faster, making high-speed play smoother.	台湾と香港の大きな路線網での運行計算が約3割速くなり、倍速プレイがより滑らかになりました。
 Busy {0}	混雑 {0}
+Buttons and cards over the map are clear glass again, so more of the map shows. They turn solid when your device is set to reduce transparency or increase contrast.	マップ上のボタンとカードが透明感のあるガラスに戻り、マップがもっと見えます。端末で透明度を下げる設定やコントラストを上げる設定をオンにすると、見やすい不透明な表示になります。
 Buy 1 train	列車1本を購入
 Buy Line	路線を買収
 Buy a tile next to one you own.	所有している区画の隣を購入してください。
