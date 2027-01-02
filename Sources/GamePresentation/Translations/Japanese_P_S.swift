@@ -1036,6 +1036,8 @@ Standard Bus	標準バス
 Standard Day	標準ダイヤ
 Standard cabins and crystal cabins with a glass floor	通常ゴンドラと床がガラスのクリスタルキャビン
 Standard service day	標準ダイヤ
+Standard start	標準スタート
+Standard start (ranked)	標準スタート（実績・ランキング対象）
 Standard station	一般駅
 Standing aside at {0} for {1}	{0}で{1}の通過待ち
 Standing aside at {0} until {1} clears the route	{0}で通過待ち（{1}が進路を空けるまで）

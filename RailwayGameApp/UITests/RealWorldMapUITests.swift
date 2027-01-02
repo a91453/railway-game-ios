@@ -76,10 +76,14 @@ final class RealWorldMapUITests: XCTestCase {
     /// failed fix, `-ui-test-location`, not the Simulator's location), the
     /// map stays where it was, and the line stays, press after press. Full lane only (decision
     /// 199): when the line goes is `MyLocationStartTests` on Linux.
-    /// Decision 477: the whole of Taiwan leads the place list, shown as it
-    /// opens, not after Taiwan's 22 places, where a list that makes its
-    /// rows as they scroll in had not even made it.
-    func testTheWholeOfTaiwanIsOfferedFirst() {
+    /// Decision 2594: the picker opens at Taiwan's tab, its places under
+    /// the guidance and the whole of Taiwan, which counts no achievements,
+    /// nowhere near the top (decision 477 had it first). A tab outside
+    /// Taiwan lists that region's start, where Build Here waits, and the
+    /// whole map below it; back at Taiwan, Build Here is there again. What
+    /// each tab lists, and in which order, is `RealWorldPickerSectionsTests`
+    /// on Linux.
+    func testTheRegionsAreTabsAndTheWholeMapsComeLast() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
@@ -92,20 +96,29 @@ final class RealWorldMapUITests: XCTestCase {
         let placement = app.staticTexts["realWorld.placementHint"]
         XCTAssertTrue(firstMap.appears(within: 15))
         XCTAssertTrue(placement.appears(within: 5))
-        let wholeTaiwan = app.buttons.matching(identifier: "realWorld.wholeTaiwan").firstMatch
-        XCTAssertTrue(wholeTaiwan.appears(within: 15), "The whole of Taiwan is in the list as it opens")
         XCTAssertLessThan(firstMap.frame.minY, placement.frame.minY)
-        XCTAssertLessThan(placement.frame.minY, wholeTaiwan.frame.minY)
-        wholeTaiwan.tap()
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.appears(within: 5))
-        alert.buttons["Cancel"].tap()
-        XCTAssertTrue(alert.disappears(within: 5))
-        XCTAssertTrue(firstMap.exists, "Cancelling leaves the first choice open")
-        let taipei = app.buttons.matching(identifier: "place.tra-taipei").firstMatch
-        if taipei.exists {
-            XCTAssertLessThan(wholeTaiwan.frame.maxY, taipei.frame.minY, "The whole of Taiwan is above Taiwan's places")
+        XCTAssertFalse(app.buttons["realWorld.wholeTaiwan"].exists, "The whole of Taiwan is not among the first rows")
+        let taiwan = app.buttons["realWorld.tab.taiwan"]
+        XCTAssertTrue(taiwan.isSelected, "The picker opens at Taiwan")
+        XCTAssertGreaterThanOrEqual(taiwan.frame.height, 44)
+        let start = app.buttons.matching(identifier: "realWorld.start").firstMatch
+        XCTAssertTrue(start.isEnabled)
+
+        let hongKong = tappable(app.buttons.matching(identifier: "realWorld.tab.hongKong"), name: "realWorld.tab.hongKong")
+        hongKong.tap()
+        let kowloon = app.buttons["realWorld.overseas.hongKong"]
+        XCTAssertTrue(kowloon.appears(within: 10), "Hong Kong's start is listed")
+        XCTAssertTrue(hongKong.isSelected)
+        XCTAssertFalse(start.isEnabled, "Hong Kong starts from its list, not from the square")
+        XCTAssertFalse(placement.exists)
+        let whole = app.buttons["realWorld.overseas.hongKong.whole"]
+        if whole.exists {
+            XCTAssertLessThan(kowloon.frame.maxY, whole.frame.minY, "The whole map is below the start")
         }
+
+        taiwan.tap()
+        XCTAssertTrue(firstMap.appears(within: 10), "Taiwan's list is back")
+        XCTAssertTrue(start.isEnabled, "Build Here is back with the square")
     }
 
     /// 2026-11-27 (TestFlight, an iPhone held sideways): a station found

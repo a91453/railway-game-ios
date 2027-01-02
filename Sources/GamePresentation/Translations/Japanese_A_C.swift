@@ -900,6 +900,7 @@ Choose a Destination	目的地を選択
 Choose a Seat	窓側の席を選ぶ
 Choose a Station	駅を選択
 Choose a route for a leg of this service.	この停車パターンの区間の経路を選んでください。
+Choose a starting place in the list to begin.	ここは地図のプレビューです。リストから開始地点を選んでください。
 Choose a station	駅を選択
 Choose a type	車種を選ぶ
 Choose a type on a line's page no longer gets stuck, and the N700 is back in the Japan catalogue.	路線ページの「車種を選ぶ」で止まらなくなり、日本の車種カタログにN700が表示されるようになりました。
@@ -917,6 +918,7 @@ Chooses how fast game time runs.	ゲーム時間の速さを選びます。
 Chooses the train to control.	操作する列車を選びます。
 Chooses the trains shown and their cars.	表示する列車と両数を選びます。
 Chooses where to watch the train from; the horn and the photo are here too.	列車を見る位置を選びます。警笛と撮影もここにあります。
+Choosing a real-world map is clearer: each region has its own tab, starting places come first, and whole maps that count no achievements are at the bottom.	実在の地図が選びやすくなりました。地域ごとにタブが分かれ、開始地点が先頭に、実績の対象外となる「全開放」は一番下に並びます。
 Chosen when you start a new game.	ニューゲーム開始時に選びます。
 Christmas	クリスマス
 Christmas livery	クリスマス塗装
@@ -937,6 +939,7 @@ Cijin	旗津
 Circular Line	環状線
 Circular Line train	環状線車両
 Cities	都市
+Cities elsewhere	世界のほかの都市
 City	都市
 City Airport	都市空港
 City Building	都市の建物

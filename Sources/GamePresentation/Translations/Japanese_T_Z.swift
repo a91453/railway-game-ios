@@ -1484,6 +1484,7 @@ While you lay track, the bar at the top of the map shows how high the new end st
 While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.	新路線の駅を選んでいる間やチュートリアル中でも、路線区間のタップで走行可能な線路の一覧が再び開くようになりました。
 White	白
 Whole Trip	全体
+Whole map (unranked)	全開放（実績・ランキング対象外）
 Whole network	路線網全体
 Whole trip	全区間
 Why did the game slow down from 60× to 10×?	なぜ60×から10×へ自動減速したのですか？

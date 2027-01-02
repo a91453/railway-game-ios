@@ -574,6 +574,7 @@ Follows the train from behind.	列車を後ろから追います。
 Follows this train in 3D.	この列車を3Dで追いかけます。
 For a track of your own to call here, tap it with the network tool's Station mode and choose {0}.	自分の線路をこの駅に停めるには、路線網ツールの「駅」モードでその線路をタップし、{0}を選んでください。
 For driving a train by hand. Local convention: in Taiwan, Japan and Hong Kong, pull down for power and push up to brake; in Finland, push up for power and pull down to brake.	列車を手動運転するときの設定です。各地域の方式：台湾・日本・香港では下げて力行、上げてブレーキ。フィンランドでは上げて力行、下げてブレーキ。
+For more places, tap Search on the keyboard.	ほかの場所は、キーボードの「検索」をタップして探せます。
 For {0} backups, keep {1} rotating autosaves and a separate copy before migration.	バックアップは、自動保存を順に入れ替える {1} 世代と移行前に別途保存する 1 世代の計 {0} 世代を推奨します。
 Forecast	予報
 Forestry Museum of Lapland	ラップランド森林博物館
