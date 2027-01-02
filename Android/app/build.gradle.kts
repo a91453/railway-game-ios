@@ -280,6 +280,10 @@ val releaseVersionName: String? = releaseInput("androidVersionName", "ANDROID_VE
         ?: throw GradleException("androidVersionName must not be blank (decision 1739).")
 }
 
+// Decision 2563: as the resource folders are named. values/ itself, the English
+// one, has no locale and is always kept.
+val packagedLocales = listOf("en", "zh-rTW", "ja")
+
 class ReleaseKey(val path: File, val storePassword: String, val alias: String, val password: String)
 
 val releaseKeyVariables = listOf("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD")
@@ -393,6 +397,10 @@ android {
         // Decision 2491: common cabin PA phrases are already AAC-compressed; keep stored
         // so MediaPlayer opens AssetFileDescriptor directly without copying to cacheDir.
         noCompress += "m4a"
+        // Decision 2563: only the languages the game is written in, so that Google
+        // Play does not list the 80 or so its libraries bring. verify<Variant>PackagedLocales
+        // reads what is left in the compiled resources.
+        localeFilters += packagedLocales
     }
     // Decision 1986: an error stops the build, here and in a release's lintVital.
     // AGP always writes the text, XML and HTML reports that list every warning
@@ -513,6 +521,71 @@ abstract class VerifyMergedManifestFeatures : DefaultTask() {
     }
 }
 
+// Decision 2563: the languages in the compiled resources themselves, which is what
+// Google Play counts: none beside the game's own, and every string of each still
+// there. localeFilters alone does not show that a name in it is misspelt.
+abstract class VerifyPackagedLocales : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val linkedResources: ConfigurableFileCollection
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val aapt2: RegularFileProperty
+
+    @get:Input
+    abstract val expected: SetProperty<String>
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @TaskAction
+    fun verify() {
+        val resources = linkedResources.files.singleOrNull()
+            ?: throw GradleException("Expected one file of linked resources, found ${linkedResources.files} (decision 2563).")
+        val dump = temporaryDir.resolve("resources.txt")
+        dump.outputStream().use { out ->
+            execOperations.exec {
+                commandLine(aapt2.get().asFile.path, "dump", "resources", resources.path)
+                standardOutput = out
+            }
+        }
+        val texts = texts(dump.readText())
+        val found = texts.keys - DEFAULT
+        check(found == expected.get()) {
+            "The compiled resources hold the languages $found, not ${expected.get()}: see localeFilters (decision 2563)."
+        }
+        report.get().asFile.writeText(
+            texts.flatMap { (locale, names) -> names.map { "$locale $it" } }.joinToString("\n", postfix = "\n"),
+        )
+    }
+
+    companion object {
+        /** What the report calls a resource of no locale: `values/`, in English. */
+        const val DEFAULT = "default"
+        private val resource = Regex("""^\s+resource 0x[0-9a-f]+ (\S+)""")
+        private val value = Regex("""^\s+\(([^)\s]*)\) """)
+        private val locale = Regex("""^(?:mcc\d+-)?(?:mnc\d+-)?(b\+[A-Za-z0-9+]+|(?!car\b)[a-z]{2,3}(?:-r[A-Z0-9]{2,3})?)(?:-|$)""")
+
+        /** Each locale's resources (`string/app_name`), from `aapt2 dump resources`. */
+        fun texts(dump: String): java.util.SortedMap<String, java.util.SortedSet<String>> {
+            val out = sortedMapOf<String, java.util.SortedSet<String>>()
+            var name = ""
+            for (line in dump.lineSequence()) {
+                resource.find(line)?.let { name = it.groupValues[1] }
+                    ?: value.find(line)?.let { found ->
+                        val tag = locale.find(found.groupValues[1])?.groupValues?.get(1) ?: DEFAULT
+                        out.getOrPut(tag) { sortedSetOf() } += name
+                    }
+            }
+            return out
+        }
+    }
+}
+
 // Decision 1986: a signed release is one Google Play would take, so it must
 // carry a version meant for players: defaultConfig's "0.6.0-spike3" (1) is the
 // development build's. Read from the variant itself, after
@@ -563,6 +636,7 @@ val allowedBasePermissions = setOf(
 )
 val verifyManifestTasks = mutableListOf<TaskProvider<VerifyMergedManifestPermissions>>()
 val verifyFeatureTasks = mutableListOf<TaskProvider<VerifyMergedManifestFeatures>>()
+val verifyLocaleTasks = mutableListOf<TaskProvider<VerifyPackagedLocales>>()
 androidComponents {
     onVariants { variant ->
         val suffix = variant.name.replaceFirstChar { it.uppercase() }
@@ -585,8 +659,18 @@ androidComponents {
             report.set(layout.buildDirectory.file("reports/manifestFeatures/${variant.name}.txt"))
         }
         verifyFeatureTasks += verifyFeatures
+        val verifyLocales = tasks.register<VerifyPackagedLocales>("verify${suffix}PackagedLocales") {
+            group = "verification"
+            description = "Fails when the ${variant.name} compiled resources hold a language the game is not written in, or lack one it is (decision 2563)."
+            linkedResources.from(tasks.named("process${suffix}Resources").map { link -> link.outputs.files.asFileTree.matching { include("**/*.ap_") } })
+            aapt2.set(sdkComponents.aapt2.flatMap { it.executable })
+            // English is values/, which carries no locale.
+            expected.set(packagedLocales - "en")
+            report.set(layout.buildDirectory.file("reports/packagedLocales/${variant.name}.txt"))
+        }
+        verifyLocaleTasks += verifyLocales
         tasks.matching { it.name == "assemble$suffix" || it.name == "bundle$suffix" || it.name == "check" }
-            .configureEach { dependsOn(verify, verifyFeatures) }
+            .configureEach { dependsOn(verify, verifyFeatures, verifyLocales) }
         if (variant.name == "release") {
             val output = variant.outputs.single()
             val verifyVersion = tasks.register<VerifyReleaseVersionForPlay>("verifyReleaseVersionForPlay") {
@@ -694,7 +778,7 @@ tasks.named("preBuild") {
 // wiring guards read as text.
 tasks.withType<Test>().configureEach {
     inputs.files(
-        fileTree("src/main/res") { include("values*/strings.xml", "values*/strings_audio.xml", "values*/strings_timetable.xml", "xml/*.xml", "mipmap-anydpi/*.xml", "drawable/ic_launcher*.xml") },
+        fileTree("src/main/res") { include("values*/strings*.xml", "xml/*.xml", "mipmap-anydpi/*.xml", "drawable/ic_launcher*.xml") },
         "src/main/AndroidManifest.xml",
         fileTree("src/main/kotlin") { include("**/*.kt") },
         repository.resolve(".github/workflows/android-probe.yml"),
@@ -794,6 +878,11 @@ tasks.withType<Test>().configureEach {
     dependsOn(verifyManifestFeatureGuard)
     inputs.files(provider { verifyFeatureTasks.map { task -> task.flatMap { it.report } } })
         .withPropertyName("mergedManifestFeatures")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // Decision 2563: ClosedBetaPreflightTest reads every variant's compiled languages.
+    dependsOn(verifyLocaleTasks)
+    inputs.files(provider { verifyLocaleTasks.map { task -> task.flatMap { it.report } } })
+        .withPropertyName("packagedLocales")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     // Decision 1986: ReleaseVersionGuardTest reads what the version guard refuses.
     inputs.files(verifyReleaseVersionGuard)

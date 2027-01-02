@@ -150,3 +150,7 @@ adb shell am force-stop io.github.a91453.railwaygame && adb shell am start -n io
    ```
 
 `app-release.aab` 與 `native-debug-symbols-unstripped.zip` 輸出到 `$HOME/RailwayAndroidRelease/<versionCode>/`。其他參數寫在腳本開頭。
+
+上傳 Play Console 前，先在本機模擬器實跑約一分鐘（決策 2563；要 `arm64-v8a` 的 AVD 與 `brew install bundletool`）：
+`tools/release/verify-android-aab-emulator.sh --aab <app-release.aab>` 會冷啟動 3D、2D、設定頁各一次，跑完自動關掉模擬器。
+印出 `PASS` 後看過三張截圖才上傳；印出 `FAIL` 就不要上傳，原因在它列出的 log。
