@@ -1,2 +1,0 @@
-en: Choosing a real-world map is clearer: each region has its own tab, starting places come first, and whole maps that count no achievements are at the bottom.
-zh: 選實景地圖更清楚：每個地區各有分頁，起點排在最前面，不計成就與排名的「自由全開」移到最底下。

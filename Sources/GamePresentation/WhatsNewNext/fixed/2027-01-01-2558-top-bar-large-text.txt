@@ -1,2 +1,0 @@
-en: With the largest text on a small phone, the game menu button is no longer cut off. On iPad, the name of the place ahead no longer shows through the bar at the top.
-zh: 小螢幕手機用大字時，選單按鈕不再被切掉；iPad 上方的工具列也不再和後面的地名疊在一起。
