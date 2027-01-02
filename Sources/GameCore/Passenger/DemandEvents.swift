@@ -299,7 +299,12 @@ extension GameWorld {
         }
         // A save counts at most 2^40 draws (``demandEventProblem()``): the
         // last it may count is the last.
-        if schedule.nextDraw <= day, schedule.draws < DemandEventSchedule.maximumDraws {
+        //
+        // Decision 2606: and a save holds ``DemandEventSchedule/maximumEvents``
+        // events at most. With as many on, the draw waits for the first day
+        // one is over: a 65th made a save that could not be read again.
+        if schedule.nextDraw <= day, schedule.draws < DemandEventSchedule.maximumDraws,
+           schedule.events.count < DemandEventSchedule.maximumEvents {
             if let event = drawDemandEvent(schedule, on: day) {
                 schedule.events.append(event)
             }

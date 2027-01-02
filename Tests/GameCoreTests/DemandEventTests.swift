@@ -269,4 +269,30 @@ final class DemandEventTests: XCTestCase {
         XCTAssertNil(world.demandEventProblem())
         XCTAssertEqual(try JSONDecoder().decode(GameWorld.self, from: JSONEncoder().encode(world)), world)
     }
+
+    /// Decision 2606: with as many events on as a save may hold, the next is
+    /// drawn on the first day one of them is over. It was drawn all the same,
+    /// and the save with 65 could not be read.
+    func testWithAsManyEventsAsASaveHoldsTheNextWaits() throws {
+        var world = try world()
+        let day = world.clock.now.seconds / 86_400
+        let station = world.stations[0].id
+        world.demandEvents!.events = (0..<64).map { number in
+            DemandEvent(kind: .exhibition, station: station, announced: day, start: day, end: day + (number == 0 ? 3 : 30), boost: 200)
+        }
+        world.demandEvents!.nextDraw = day + 1
+        let draws = world.demandEvents!.draws
+        XCTAssertNil(world.demandEventProblem())
+        try world.advance(ticks: 1_440 * 2)
+        XCTAssertEqual(world.demandEvents?.events.count, 64)
+        XCTAssertEqual(world.demandEvents?.draws, draws, "none drawn while there is no room")
+        XCTAssertNil(world.demandEventProblem())
+        XCTAssertEqual(try JSONDecoder().decode(GameWorld.self, from: JSONEncoder().encode(world)), world)
+        // And past that day's midnight.
+        try world.advance(ticks: 1_441)
+        XCTAssertEqual(world.demandEvents?.draws, draws + 1, "one is over")
+        XCTAssertEqual(world.demandEvents?.events.count, 64)
+        XCTAssertEqual(world.demandEvents?.events.last?.announced, day + 3)
+        XCTAssertEqual(try JSONDecoder().decode(GameWorld.self, from: JSONEncoder().encode(world)), world)
+    }
 }

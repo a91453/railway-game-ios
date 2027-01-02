@@ -112,7 +112,7 @@ class DemandEventsEngineTest {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(stripped.encodeToByteArray())
             .joinToString("") { "%02x".format(it) }
-        assertEquals("b439e1e9b5b1dbd8a78709279c13234a63b0844c018e0d9abeb43cf78a354dd4", digest)
+        assertEquals("5fde449b5970ad5facf9a2c9f56deadb2216b706b1a769b1576772fc312374b9", digest)
     }
 
     @Test
@@ -243,6 +243,28 @@ class DemandEventsEngineTest {
         assertTrue(empty.events.isEmpty())
         assertEquals(10L + rawGap, empty.nextDraw)
         assertEquals(1L, empty.draws)
+    }
+
+    /** Decision 2606, as GameCore's `testWithAsManyEventsAsASaveHoldsTheNextWaits`: a 65th event made a save nobody could read. */
+    @Test
+    fun withAsManyEventsAsASaveHoldsTheNextWaits() {
+        val events = List(DemandEventSchedule.MAXIMUM_EVENTS) {
+            DemandEvent(kind = DemandEventKind.EXHIBITION, station = stationIds.first(), announced = 9L, start = 9L, end = if (it == 0) 12L else 39L, boost = 200L)
+        }
+        val full = DemandEventSchedule(seed = 42u, events = events, nextDraw = 10L, draws = 3L)
+        fun problem(schedule: DemandEventSchedule, day: Long) =
+            engine.demandEventProblem(schedule, day, existingStations = stationIds.toSet(), bounds = defaultBounds)
+        var schedule = full
+        for (day in 10L..11L) {
+            schedule = engine.startDemandEventDay(schedule, day, stationFlows = defaultFlows)!!
+            assertEquals("none drawn while there is no room", full, schedule)
+            assertNull(problem(schedule, day))
+        }
+        schedule = engine.startDemandEventDay(schedule, day = 12L, stationFlows = defaultFlows)!!
+        assertEquals(4L, schedule.draws)
+        assertEquals(DemandEventSchedule.MAXIMUM_EVENTS, schedule.events.size)
+        assertEquals(12L, schedule.events.last().announced)
+        assertNull(problem(schedule, 12L))
     }
 
     @Test
