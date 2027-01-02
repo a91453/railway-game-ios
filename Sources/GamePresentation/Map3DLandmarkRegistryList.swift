@@ -547,6 +547,7 @@ extension Map3DLandmarkRegistry {
         Map3DHKMaryknollConventSchool.registration,
         Map3DHKKingsCollege.registration,
         Map3DHKTinHauTempleCausewayBay.registration,
+        Map3DHKUniversityHall.registration,
         Map3DHKHauWongTemple.registration,
         Map3DHKBethanie.registration,
         Map3DHKYauMaTeiTheatre.registration,

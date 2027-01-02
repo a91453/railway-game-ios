@@ -202,10 +202,18 @@ final class Map3DDecision2578LandmarksTests: XCTestCase {
                 builder.target = .near
                 let placed = Sites.triangles(builder), empty = Sites.triangles(bare)
                 var gone: [[Map3DPoint]] = [], stays: [[Map3DPoint]] = []
+                // University Hall (decision 2579) is 160 m from Béthanie, and
+                // the house it stands for is not drawn either.
+                let others = Map3DLandmarkRegistry.landmarks.filter { $0.map == landmark.map && $0.id != place.id }.flatMap { other in
+                    let at = frame.worldPosition(ofLandmark: other.id, latitude: other.latitude, longitude: other.longitude)
+                    let middle = builder.point(x: at.x, y: at.y, height: 0)
+                    return other.replaces.map { Map3DPoint(middle.x + $0.east, 0, middle.z - $0.north) }
+                }
                 for building in Map3DFootprints(tiles: try Self.footprints(place), frame: frame, region: builder.region).buildings {
                     guard let outline = building.rings.first, outline.count >= 3 else { continue }
                     let ring = outline.map { builder.point(x: $0.x, y: $0.y, height: 0) }, middle = Self.middle(ring)
-                    guard hypot(middle.x, middle.z) < reach else { continue }
+                    guard hypot(middle.x, middle.z) < reach,
+                          !others.contains(where: { Map3DScene.Builder.comes($0, within: 0.05, of: ring) }) else { continue }
                     var alone = builder, before = bare
                     alone.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])
                     before.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])
