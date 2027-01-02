@@ -154,6 +154,40 @@ class Map3DRideAdaptiveQualityTest {
         for (tier in Map3DRideTier.entries) assertEquals("$tier", less, tier.sunPlan(less))
     }
 
+    @Test
+    fun shadowMapSize_dropsTo1024OnLowRam4Gb_andStays2048OnStandardDevices() {
+        assertEquals(1_024, Map3DFilamentLook.LOW_RAM_SHADOW_MAP_SIZE)
+        assertEquals(2_048, Map3DFilamentLook.SHADOW_MAP_SIZE)
+        assertEquals(1_024, Map3DFilamentLook.shadowMapSize(DeviceMemoryTier.LOW_RAM_4GB, 3))
+        assertEquals(1_024, Map3DFilamentLook.shadowMapSize(DeviceMemoryTier.LOW_RAM_4GB, 2))
+        assertEquals(2_048, Map3DFilamentLook.shadowMapSize(DeviceMemoryTier.STANDARD, 3))
+        assertEquals(2_048, Map3DFilamentLook.shadowMapSize(DeviceMemoryTier.STANDARD, 2))
+        assertEquals(2_048, Map3DFilamentLook.shadowMapSize(DeviceMemoryTier.UNKNOWN, 3))
+        assertEquals(1_024, Map3DFilamentLook.shadowMapSize(DeviceMemoryTier.UNKNOWN, 2))
+
+        val lowRamLook = Map3DFilamentLook.of(
+            ride = parked(),
+            chosen = RenderTier3D.AUTO,
+            effective = RenderTier3D.BALANCED,
+            cascades = 3,
+            thermal = ThermalLevel.NONE,
+            density = 3f,
+            memory = DeviceMemoryTier.LOW_RAM_4GB,
+        )
+        assertEquals(1_024, lowRamLook.sun?.mapSize)
+
+        val standardLook = Map3DFilamentLook.of(
+            ride = parked(),
+            chosen = RenderTier3D.AUTO,
+            effective = RenderTier3D.AUTO,
+            cascades = 3,
+            thermal = ThermalLevel.NONE,
+            density = 3f,
+            memory = DeviceMemoryTier.STANDARD,
+        )
+        assertEquals(2_048, standardLook.sun?.mapSize)
+    }
+
     // MARK: Stepping down
 
     @Test

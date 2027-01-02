@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import android.content.res.AssetManager
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -52,12 +53,71 @@ object Scene3DAsset {
     /** `null` where the app has none at [path]: what needs it is then drawn as before, or not at all. */
     fun loadMaterialOrNull(assets: AssetManager, path: String): ByteBuffer? = runCatching { loadMaterial(assets, path) }.getOrNull()
 
+    /**
+     * Decision 2602: maps a stored `.m3da` APK asset (`noCompress += "m3da"`) directly via
+     * [AssetManager.openFd] + [FileChannel.MapMode.READ_ONLY], eliminating the full-file Java
+     * heap `ByteArray` copy alongside the decoded direct mesh buffers; falls back to streaming
+     * bytes only if an asset is compressed.
+     */
     fun loadPack(assets: AssetManager, path: String = TAIPEI_PACK_PATH): Map<String, PackedMesh3D> =
-        loadPack(assets.open(path).use { it.readBytes() })
+        loadPack(assets, path) { true }
 
-    /** Decision 2335: Taipei's landmarks alone, for what stands on its roads; none when they cannot be read. */
+    fun loadPack(
+        assets: AssetManager,
+        path: String = TAIPEI_PACK_PATH,
+        include: (name: String) -> Boolean,
+    ): Map<String, PackedMesh3D> = loadPackFromSource(
+        openMapped = { mapAssetOrNull(assets, path) },
+        openBytes = { assets.open(path).use { it.readBytes() } },
+        zeroCopyDirect = false,
+        include = include,
+    )
+
+    /**
+     * Decision 2335 + 2602: Taipei's landmarks alone, for read-only road-occlusion queries;
+     * none when they cannot be read. Maps the stored APK asset read-only and returns direct
+     * read-only slices over the mapped pages, avoiding both a full-file Java heap read and
+     * a redundant ~4 MiB direct-buffer copy at startup.
+     */
     fun bundledLandmarks(assets: AssetManager): List<PackedMesh3D> =
-        runCatching { loadPack(assets.open(TAIPEI_PACK_PATH).use { it.readBytes() }) { it == "taipei_landmarks" }.values.toList() }.getOrDefault(emptyList())
+        runCatching {
+            loadPackFromSource(
+                openMapped = { mapAssetOrNull(assets, TAIPEI_PACK_PATH) },
+                openBytes = { assets.open(TAIPEI_PACK_PATH).use { it.readBytes() } },
+                zeroCopyDirect = true,
+                include = { it == "taipei_landmarks" },
+            ).values.toList()
+        }.getOrDefault(emptyList())
+
+    internal fun loadPackFromSource(
+        openMapped: () -> ByteBuffer?,
+        openBytes: () -> ByteArray,
+        zeroCopyDirect: Boolean = false,
+        include: (name: String) -> Boolean = { true },
+    ): Map<String, PackedMesh3D> {
+        val mapped = openMapped()
+        return if (mapped != null) {
+            readPack(mapped, zeroCopyDirect = zeroCopyDirect) { name, _ -> include(name) }
+        } else {
+            readPack(ByteBuffer.wrap(openBytes()), zeroCopyDirect = false) { name, _ -> include(name) }
+        }
+    }
+
+    private fun mapAssetOrNull(assets: AssetManager, path: String): ByteBuffer? = try {
+        assets.openFd(path).use { asset ->
+            val start = asset.startOffset
+            val length = asset.length
+            if (start < 0L || length < 0L || length > Int.MAX_VALUE) {
+                null
+            } else {
+                asset.createInputStream().use { input ->
+                    input.channel.map(FileChannel.MapMode.READ_ONLY, start, length)
+                }
+            }
+        }
+    } catch (_: IOException) {
+        null
+    }
 
     /**
      * Decision 1717: a regional pack on the disk (`filesDir/assetpacks/scene3d/`),
@@ -116,7 +176,11 @@ object Scene3DAsset {
         return out
     }
 
-    private fun readPack(source: ByteBuffer, include: (name: String, indexCount: Int) -> Boolean): Map<String, PackedMesh3D> {
+    private fun readPack(
+        source: ByteBuffer,
+        zeroCopyDirect: Boolean = false,
+        include: (name: String, indexCount: Int) -> Boolean,
+    ): Map<String, PackedMesh3D> {
         val buf = source.slice().order(ByteOrder.LITTLE_ENDIAN)
         val size = buf.remaining()
         require(size >= M3DA_HEADER_BYTES) { "M3DA pack too small: $size bytes" }
@@ -164,8 +228,8 @@ object Scene3DAsset {
                 buf.position(iPos + iBytes)
                 return@repeat
             }
-            val vDirect = copyDirect(buf, vPos, vBytes)
-            val iDirect = copyDirect(buf, iPos, iBytes)
+            val vDirect = if (zeroCopyDirect && buf.isDirect) sliceDirect(buf, vPos, vBytes) else copyDirect(buf, vPos, vBytes)
+            val iDirect = if (zeroCopyDirect && buf.isDirect) sliceDirect(buf, iPos, iBytes) else copyDirect(buf, iPos, iBytes)
             buf.position(iPos + iBytes)
             out[name] = PackedMesh3D(name, vCount, iCount, minX, minY, minZ, maxX, maxY, maxZ, vDirect, iDirect)
         }
@@ -189,5 +253,12 @@ object Scene3DAsset {
             put(window)
             flip()
         }
+    }
+
+    private fun sliceDirect(buf: ByteBuffer, from: Int, count: Int): ByteBuffer {
+        val window = buf.duplicate()
+        window.limit(from + count)
+        window.position(from)
+        return window.slice().asReadOnlyBuffer().order(ByteOrder.nativeOrder())
     }
 }

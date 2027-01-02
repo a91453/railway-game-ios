@@ -2,13 +2,17 @@ package io.github.a91453.railwaygame
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.channels.FileChannel
 
 /** Decision 1758: a pack read from a memory-mapped file equals the same bytes read from an array. */
 class Scene3DAssetMmapTest {
@@ -112,5 +116,107 @@ class Scene3DAssetMmapTest {
     fun theBundledTaipeiPack_mapsToTheSameMeshesAsItsBytes() {
         val asset = File(StringsAndWiringTestSources.mainDir(), "assets/${Scene3DAsset.TAIPEI_PACK_PATH}")
         assertSameMeshes(Scene3DAsset.loadPack(asset.readBytes()), Scene3DAsset.loadPack(asset))
+    }
+
+    @Test
+    fun assetSource_usesMappedBufferWithoutHeapFallback_andPreservesWritableMeshes() {
+        val asset = File(StringsAndWiringTestSources.mainDir(), "assets/${Scene3DAsset.TAIPEI_PACK_PATH}")
+        val expected = Scene3DAsset.loadPack(asset.readBytes())
+        var heapReads = 0
+        val mapped = RandomAccessFile(asset, "r").channel.use { ch ->
+            ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size())
+        }
+
+        val loaded = Scene3DAsset.loadPackFromSource(
+            openMapped = { mapped },
+            openBytes = {
+                heapReads += 1
+                asset.readBytes()
+            },
+            zeroCopyDirect = false,
+        )
+
+        assertEquals("stored asset must not fall back to full-file ByteArray read", 0, heapReads)
+        assertSameMeshes(expected, loaded)
+        for ((name, mesh) in loaded) {
+            assertFalse("$name vertices must remain writable for skyline marking", mesh.vertices.isReadOnly)
+            assertFalse("$name indices must remain writable", mesh.indices.isReadOnly)
+        }
+    }
+
+    @Test
+    fun assetSource_bundledLandmarksZeroCopySlices_avoidHeapAndDirectDuplication() {
+        val asset = File(StringsAndWiringTestSources.mainDir(), "assets/${Scene3DAsset.TAIPEI_PACK_PATH}")
+        val expected = Scene3DAsset.loadPack(asset.readBytes()) { it == "taipei_landmarks" }
+        var heapReads = 0
+        val mapped = RandomAccessFile(asset, "r").channel.use { ch ->
+            ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size())
+        }
+
+        val sliced = Scene3DAsset.loadPackFromSource(
+            openMapped = { mapped },
+            openBytes = {
+                heapReads += 1
+                asset.readBytes()
+            },
+            zeroCopyDirect = true,
+            include = { it == "taipei_landmarks" },
+        )
+
+        assertEquals(0, heapReads)
+        assertSameMeshes(expected, sliced)
+        val landmarks = sliced.getValue("taipei_landmarks")
+        assertTrue(landmarks.vertices.isDirect && landmarks.vertices.isReadOnly)
+        assertTrue(landmarks.indices.isDirect && landmarks.indices.isReadOnly)
+        assertEquals(ByteOrder.nativeOrder(), landmarks.vertices.order())
+        assertEquals(ByteOrder.nativeOrder(), landmarks.indices.order())
+        // StreetRoads3D.Solid reads vertices/indices via duplicate().order(nativeOrder())
+        val solid = StreetRoads3D.Solid(landmarks)
+        assertTrue(solid.vertexCount > 0 && solid.indexCount > 0)
+        assertTrue(solid.vertices.duplicate().order(ByteOrder.nativeOrder()).getFloat(0).isFinite())
+    }
+
+    @Test
+    fun assetSource_fallsBackToBytesOnlyWhenUnmappable_neverOnCorruptMappedData() {
+        val raw = M3daTestPacks.valid()
+        var fallbackReads = 0
+        val fromFallback = Scene3DAsset.loadPackFromSource(
+            openMapped = { null },
+            openBytes = {
+                fallbackReads += 1
+                raw
+            },
+            zeroCopyDirect = true,
+        )
+        assertEquals(1, fallbackReads)
+        assertSameMeshes(Scene3DAsset.loadPack(raw), fromFallback)
+
+        var corruptFallbackReads = 0
+        val corrupt = M3daTestPacks.encode(listOf(M3daTestPacks.Mesh("a", 3, 3)), magic = "GLTF")
+        val corruptBuffer = ByteBuffer.allocateDirect(corrupt.size).apply {
+            put(corrupt)
+            flip()
+        }
+        val err = failure {
+            Scene3DAsset.loadPackFromSource(
+                openMapped = { corruptBuffer },
+                openBytes = {
+                    corruptFallbackReads += 1
+                    raw
+                },
+            )
+        }
+        assertTrue(err.contains("Invalid M3DA magic"))
+        assertEquals("corrupt mapped pack must not re-read via heap fallback", 0, corruptFallbackReads)
+    }
+
+    @Test
+    fun bundledTaipeiPack_isMappedThroughOpenFd_andStoredUncompressed() {
+        val src = StringsAndWiringTestSources.source("Scene3DAsset.kt")
+        assertTrue(src.contains("assets.openFd(path)"))
+        assertTrue(src.contains("FileChannel.MapMode.READ_ONLY"))
+        assertFalse("zero !! allowed", src.contains("!!"))
+        val gradle = StringsAndWiringTestSources.repositoryFile("Android/app/build.gradle.kts").readText()
+        assertTrue(gradle.contains("noCompress += \"m3da\""))
     }
 }
