@@ -552,5 +552,8 @@ extension Map3DLandmarkRegistry {
         Map3DHKBethanie.registration,
         Map3DHKYauMaTeiTheatre.registration,
         Map3DBangkaQingshanTemple.registration,
+        Map3DHKTaiFuTaiMansion.registration,
+        Map3DTaichungButokuden.registration,
+        Map3DTaichungDatunDistrictOffice.registration,
     ]
 }

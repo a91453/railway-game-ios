@@ -906,6 +906,7 @@ This wooden bridge over the Tamsui was finished in 1889, two years before the Ke
 This would use {0} of the operating reserve.	運転資金の予備費を{0}取り崩すことになります。
 Three Towns	3つの町
 Three heritage landmarks are now full 3D models on the map: Shofukuji Temple in Fukuoka, Flagstaff House in Hong Kong, and Lukang Tianhou Temple in Changhua.	3つの歴史的建造物が3Dモデルで地図に登場しました。福岡の聖福寺、香港のフラッグスタッフ・ハウス（茶具文物館）、彰化の鹿港天后宮です。
+Three historic buildings join the 3D map: Tai Fu Tai Mansion in San Tin, Hong Kong, and the old prison's martial arts hall and the former Datun District Office in Taichung.	3D地図に3つの歴史的建築が加わりました。香港・新田の大夫第と、台中の旧刑務所演武場、旧大屯郡役所です。
 Three more landmarks stand in 3D: the National Museum of Taiwan Literature in Tainan, Sha Tin Racecourse with its covered parade ring by Hong Kong's East Rail Line, and the Main Building of the University of Hong Kong.	3D地図に3つのランドマークが加わりました。台南の国立台湾文学館、香港・東鉄線沿いにある沙田競馬場のスタンドと屋根付きパドック、香港大学の本館です。
 Three new landmarks on Taiwan's 3D map: the National Museum of Natural Science and the 921 Earthquake Museum in Taichung, and the white Tropic of Cancer marker at Ruisui in Hualien.	台湾の3D地図に3つのランドマークが加わりました。台中の国立自然科学博物館と霧峰の921地震教育園区、花蓮県瑞穂の白い北回帰線標誌です。
 Three new landmarks on Taiwan's 3D map: the National Taiwan Museum of Fine Arts and the red-arched Intercontinental Baseball Stadium in Taichung, and all of Huashan 1914 Creative Park in Taipei.	台湾の3D地図に3つのランドマークが加わりました。台中の国立台湾美術館と、赤い2本のアーチが目印の台中洲際野球場、台北の華山1914文創園区の全体です。

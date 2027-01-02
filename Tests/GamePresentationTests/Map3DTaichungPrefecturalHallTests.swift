@@ -133,7 +133,10 @@ final class Map3DTaichungPrefecturalHallTests: XCTestCase {
 
         builder.target = .near
         let placed = Self.triangles(builder)
-        var gone: [Map3DPoint] = [], stays: [[Map3DPoint]] = []
+        let beside = Map3DTaichungDatunDistrictOffice.registration
+        let at = frame.worldPosition(ofLandmark: beside.id, latitude: beside.latitude, longitude: beside.longitude)
+        let office = builder.point(x: at.x, y: at.y, height: 0)
+        var gone: [Map3DPoint] = [], stays: [[Map3DPoint]] = [], offices = 0
         for building in Map3DFootprints(tiles: footprints, frame: frame, region: builder.region).buildings {
             guard let outline = building.rings.first, outline.count >= 3 else { continue }
             let ring = outline.map { builder.point(x: $0.x, y: $0.y, height: 0) }
@@ -143,6 +146,11 @@ final class Map3DTaichungPrefecturalHallTests: XCTestCase {
             var alone = builder
             alone.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])
             guard Self.triangles(alone) > placed else {
+                // Decision 2589: the Datun District Office's own four, west of it.
+                if abs(middle.x - office.x) < beside.size.x / 2, abs(middle.z - office.z) < beside.size.y / 2 {
+                    offices += 1
+                    continue
+                }
                 gone.append(middle)
                 continue
             }
@@ -150,6 +158,7 @@ final class Map3DTaichungPrefecturalHallTests: XCTestCase {
             XCTAssertFalse(points.contains { Self.inside($0.x, $0.y, ring) }, "in the building at \(middle.x), \(-middle.z)")
         }
         print("DECISION-2004: the nearest street's edge \(clear) m away, on \(covers); not drawn \(gone.map { "\($0.x) \(-$0.z)" }), \(stays.count) drawn within 250 m")
+        XCTAssertEqual(offices, 4, "the Datun District Office's own")
         XCTAssertEqual(gone.count, 14, "its own outlines and the old annexes among them, no other")
         // The police building and the cultural heritage office on the west,
         // and the block on the south (ways 1240365916, 1240365917 and
