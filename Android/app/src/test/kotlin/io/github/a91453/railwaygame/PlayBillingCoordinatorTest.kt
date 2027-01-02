@@ -65,8 +65,10 @@ class PlayBillingCoordinatorTest {
                 return account?.let { PlayQueryAnswer.Listed(it) } ?: PlayQueryAnswer.Unreachable
             }
 
-            override suspend fun launchPurchase(activity: Activity?, productId: String): PlayPurchaseAnswer? {
+            override suspend fun launchPurchase(activity: Activity?, productId: String, isStillWanted: () -> Boolean): PlayPurchaseAnswer? {
                 asked("launch $productId")
+                if (!isStillWanted()) return PlayPurchaseAnswer.UserCancelled
+                if (refusal == null) log += "sheet"
                 return refusal
             }
 
@@ -146,7 +148,7 @@ class PlayBillingCoordinatorTest {
             assertTrue(first.regions.all { it.origin == PlayRegionAccessOrigin.PAYWALL_DISABLED })
             assertFalse(first.canPurchase || first.canRestore)
             assertNull(first.ledger)
-            assertNull(mapUnlockControls(billing, first) {})
+            assertNull(mapUnlockControls(billing, first, isPageOpen = false) {})
         }
     }
 
@@ -166,7 +168,7 @@ class PlayBillingCoordinatorTest {
         // Double taps start nothing.
         billing.purchase(null)
         billing.restorePurchases()
-        assertEquals(listOf("launch unlock_all_maps"), world.since())
+        assertEquals(listOf("launch unlock_all_maps", "sheet"), world.since())
 
         world.account = listOf(paid)
         world.answer(PlayPurchaseAnswer.Delivered(listOf(paid)))
@@ -306,6 +308,124 @@ class PlayBillingCoordinatorTest {
         assertEquals("confirmed", listOf("query"), world.since())
     }
 
+    /** Decision 2573: Play gives the money back after three days, and the player may not come back before. */
+    @Test
+    fun acknowledgement_thatFails_isTriedAgainWhileTheGameRuns_offlineToo() {
+        val world = World()
+        val billing = world.open()
+        world.confirms = false
+        billing.purchase(null)
+        world.account = listOf(paid)
+        world.answer(PlayPurchaseAnswer.Delivered(listOf(paid)))
+        world.since()
+        world.timeUp()
+        assertEquals("the game was never left", listOf("query", "save", "acknowledge"), world.since())
+        // Offline, nothing lists it: asked again all the same.
+        world.account = null
+        world.timeUp()
+        world.timeUp()
+        assertEquals(listOf("query", "query"), world.since())
+        world.account = listOf(paid)
+        world.confirms = true
+        world.timeUp()
+        assertEquals(listOf("query", "save", "acknowledge", "save"), world.since())
+        repeat(3) { world.timeUp() }
+        assertEquals("confirmed: nothing more is asked", emptyList<String>(), world.since())
+
+        // Owed since the last time the game ran, which now starts offline.
+        val later = World()
+        later.confirms = false
+        later.account = listOf(paid)
+        later.open()
+        later.account = null
+        val again = later.open()
+        assertTrue(again.now.unlockedAll)
+        later.account = listOf(paid)
+        later.confirms = true
+        later.since()
+        later.timeUp()
+        assertTrue("acknowledge" in later.since())
+        // Less and less often, and well within the three days.
+        val waits = PlayBillingCoordinator.ACKNOWLEDGE_AGAIN_SECONDS
+        assertEquals(waits.sorted(), waits)
+        assertTrue(waits.first() > 0 && waits.last() < day)
+    }
+
+    // Leaving the page (iOS decision 1801)
+
+    @Test
+    fun resultAfterThePageWasLeft_countsButIsNotToldOnTheNextVisit() {
+        val offline = World()
+        val restoring = offline.open()
+        offline.account = null
+        offline.gate = CompletableDeferred()
+        restoring.restorePurchases()
+        restoring.dismissPhase()
+        assertTrue("still one at a time", restoring.now.isBusy)
+        offline.gate!!.complete(Unit)
+        assertFalse(restoring.now.isBusy)
+        assertNull(MapUnlockPresenter.notice(restoring.now))
+        // The next one is told.
+        restoring.restorePurchases()
+        assertEquals(restored(IapRestoreOutcome.NetworkUnavailableKeptLocalCache), restoring.now.phase)
+
+        for (answer in listOf(PlayPurchaseAnswer.Unreachable, PlayPurchaseAnswer.Delivered(emptyList()), PlayPurchaseAnswer.AlreadyOwned)) {
+            val world = World()
+            val billing = world.open()
+            billing.purchase(null)
+            billing.dismissPhase()
+            world.answer(answer)
+            assertEquals("$answer", PlayStorePhase.Idle, billing.now.phase)
+            assertTrue(billing.now.canPurchase)
+        }
+
+        // Its time up, then paid after all: open, without a word of it.
+        val world = World()
+        val billing = world.open()
+        billing.purchase(null)
+        billing.dismissPhase()
+        world.timeUp()
+        assertEquals(PlayStorePhase.Idle, billing.now.phase)
+        world.answer(PlayPurchaseAnswer.Delivered(listOf(paid)))
+        assertTrue(billing.now.unlockedAll)
+        assertEquals(PlayStorePhase.Idle, billing.now.phase)
+        assertTrue("acknowledge" in world.log)
+    }
+
+    @Test
+    fun paySheet_neverOpensForAPlayerWhoLeft_orAfterItsTime() {
+        for (leave in listOf(true, false)) {
+            val world = World()
+            val billing = world.open()
+            world.gate = CompletableDeferred()
+            billing.purchase(null)
+            if (leave) billing.dismissPhase() else world.timeUp()
+            world.gate!!.complete(Unit)
+            assertFalse("sheet" in world.log)
+            assertEquals("nothing is being paid", PlayStorePhase.Idle, billing.now.phase)
+            assertTrue(billing.now.canPurchase)
+            billing.purchase(null)
+            assertTrue("asked again, it opens", "sheet" in world.log)
+        }
+        // The real gateway asks right before it opens the sheet, with nothing to wait for in between.
+        val gateway = StringsAndWiringTestSources.source("GooglePlayBillingGateway.kt")
+        val beforeTheSheet = gateway.substringAfter("!isStillWanted()").substringBefore("client.launchBillingFlow(")
+        assertTrue(beforeTheSheet.length in 1..800)
+        for (wait in listOf("connect()", "queryProduct(", "await")) assertFalse(wait, beforeTheSheet.contains(wait))
+    }
+
+    @Test
+    fun settingsMadeAnewUnderThePage_keepItsResult() {
+        val world = World()
+        val billing = world.open()
+        billing.restorePurchases()
+        val result = billing.now.phase
+        mapUnlockControls(billing, billing.now, isPageOpen = true) {}!!.onResultRead()
+        assertEquals(result, billing.now.phase)
+        mapUnlockControls(billing, billing.now, isPageOpen = false) {}!!.onResultRead()
+        assertEquals(PlayStorePhase.Idle, billing.now.phase)
+    }
+
     // Restore
 
     @Test
@@ -403,7 +523,9 @@ class PlayBillingCoordinatorTest {
         val maps = RegionEntitlement(storeLedger = next.now.ledger, paywallActive = true)
         assertEquals(RegionLaunchDecision.Locked, NewRegionPicker.decide("taiwan", maps))
         assertEquals(RegionLaunchDecision.Launch("rovaniemi", null), NewRegionPicker.decide("rovaniemi", maps))
-        assertTrue(NewRegionPicker.state(LaunchRegions.FALLBACK, maps).rows.none { it.status == RegionPickStatus.FREE_PICK_AVAILABLE })
+        val picker = NewRegionPicker.state(LaunchRegions.FALLBACK, maps)
+        assertTrue(picker.rows.none { it.status == RegionPickStatus.FREE_PICK_AVAILABLE })
+        assertFalse("none chosen, and none to choose", picker.freePickOpen)
         assertEquals(R.string.unlock_status_refunded, MapUnlockPresenter.status(next.now))
         assertTrue(TrainAppearanceAccess.of(maps).entitlement.hasRevocation)
         assertTrue(next.now.canPurchase)
@@ -470,6 +592,13 @@ class PlayBillingCoordinatorTest {
         assertEquals(R.string.unlock_waiting, MapUnlockPresenter.notice(store.copy(phase = PlayStorePhase.Purchasing, isBusy = true))?.text)
         assertEquals(MapUnlockNotice(R.string.unlock_result_bought, good), notice(PlayStorePhase.PurchaseCompleted))
         assertEquals(MapUnlockNotice(R.string.unlock_result_restored, good), notice(restored(IapRestoreOutcome.RestoredCount(1))))
+        // Nothing was lost: not in the colour of an error, as on iOS.
+        assertEquals(
+            MapUnlockNotice(R.string.unlock_result_offline_restore, MapUnlockNotice.Tone.NEUTRAL),
+            notice(restored(IapRestoreOutcome.NetworkUnavailableKeptLocalCache)),
+        )
+        // Nothing for sale to an owner, and the page says why.
+        assertEquals(R.string.unlock_result_bought, MapUnlockPresenter.priceNotice(store.copy(unlockedAll = true))?.text)
         val failures = PlayPurchaseFailure.entries.map { notice(failed(it))?.text }
         assertEquals(PlayPurchaseFailure.entries.size, failures.filterNotNull().toSet().size)
         assertEquals(PlayEntitlementLossCause.entries.size, PlayEntitlementLossCause.entries.map(MapUnlockPresenter::lossText).toSet().size)
@@ -492,6 +621,8 @@ class PlayBillingCoordinatorTest {
             BillingResponseCode.SERVICE_UNAVAILABLE, BillingResponseCode.SERVICE_DISCONNECTED, BillingResponseCode.BILLING_UNAVAILABLE,
             BillingResponseCode.NETWORK_ERROR, BillingResponseCode.ERROR, 9_999,
         )) assertEquals(PlayPurchaseAnswer.Unreachable, answer(code))
+        for (none in listOf(null, "", " ")) assertEquals("no price, nothing to buy", PlayProductAnswer.NotFound, PlayBillingCodes.productAnswer(none))
+        assertEquals(PlayProductAnswer.Found("NT$150"), PlayBillingCodes.productAnswer("NT$150"))
         assertEquals(PlayPurchaseState.PURCHASED, PlayBillingCodes.purchaseState(Purchase.PurchaseState.PURCHASED))
         assertEquals(PlayPurchaseState.PENDING, PlayBillingCodes.purchaseState(Purchase.PurchaseState.PENDING))
         assertEquals(PlayPurchaseState.UNSPECIFIED, PlayBillingCodes.purchaseState(Purchase.PurchaseState.UNSPECIFIED_STATE))
@@ -556,7 +687,7 @@ class PlayBillingCoordinatorTest {
         val screen = StringsAndWiringTestSources.source("GameScreen.kt")
         for (wire in listOf(
             "unlockedAll = mapStore?.unlockedAll == true,", "storeLedger = mapStore?.ledger,", "billing?.claimStarter(region)",
-            "MapUnlockDialogs(billing, mapStore,", "LocalMapUnlock provides mapUnlockControls(billing, mapStore)",
+            "MapUnlockDialogs(billing, mapStore,", "LocalMapUnlock provides mapUnlockControls(billing, mapStore, isPageOpen = mapUnlockOpen)",
         )) assertTrue(wire, screen.contains(wire))
         val panels = StringsAndWiringTestSources.source("ui/panels/InteractivePanels.kt")
         assertTrue(panels.contains("LocalMapUnlock.current?.let { MapUnlockSettingsSection(it) }"))

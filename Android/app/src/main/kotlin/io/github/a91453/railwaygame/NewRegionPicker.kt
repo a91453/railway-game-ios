@@ -223,8 +223,8 @@ data class RegionPickerState(
     val unlockedAll: Boolean,
     val paywallActive: Boolean = false,
 ) {
-    /** Whether the player still has the free first map to choose. */
-    val freePickOpen: Boolean get() = paywallActive && !unlockedAll && chosenFreeMap == null
+    /** Whether the player still has the free first map to choose: after a refund there may be none chosen and none to choose. */
+    val freePickOpen: Boolean get() = paywallActive && rows.any { it.status == RegionPickStatus.FREE_PICK_AVAILABLE }
 }
 
 /** What starting a new game on a map comes to. */

@@ -37,6 +37,10 @@ internal object PlayBillingCodes {
             else -> PlayPurchaseAnswer.Unreachable
         }
 
+    /** [formattedPrice] of the product; without one there is nothing the page could offer. */
+    fun productAnswer(formattedPrice: String?): PlayProductAnswer =
+        if (formattedPrice.isNullOrBlank()) PlayProductAnswer.NotFound else PlayProductAnswer.Found(formattedPrice)
+
     fun purchaseState(state: Int): PlayPurchaseState = when (state) {
         Purchase.PurchaseState.PURCHASED -> PlayPurchaseState.PURCHASED
         Purchase.PurchaseState.PENDING -> PlayPurchaseState.PENDING
@@ -81,9 +85,9 @@ internal class GooglePlayBillingGateway(
         val answer = client.queryProductDetails(params)
         if (answer.billingResult.responseCode != BillingResponseCode.OK) return PlayProductAnswer.Unreachable
         val found = answer.productDetailsList.orEmpty().firstOrNull { it.productId == productId }
-        val price = found?.oneTimePurchaseOfferDetails?.formattedPrice
-        product = found.takeIf { price != null }
-        return if (price == null) PlayProductAnswer.NotFound else PlayProductAnswer.Found(price)
+        val described = PlayBillingCodes.productAnswer(found?.oneTimePurchaseOfferDetails?.formattedPrice)
+        product = found.takeIf { described is PlayProductAnswer.Found }
+        return described
     }
 
     override suspend fun queryPurchases(): PlayQueryAnswer {
@@ -94,7 +98,7 @@ internal class GooglePlayBillingGateway(
         return PlayQueryAnswer.Listed(answer.purchasesList.map(::summary))
     }
 
-    override suspend fun launchPurchase(activity: Activity?, productId: String): PlayPurchaseAnswer? {
+    override suspend fun launchPurchase(activity: Activity?, productId: String, isStillWanted: () -> Boolean): PlayPurchaseAnswer? {
         if (product?.productId != productId) {
             when (queryProduct(productId)) {
                 is PlayProductAnswer.Found -> Unit
@@ -105,7 +109,7 @@ internal class GooglePlayBillingGateway(
         val details = product ?: return PlayPurchaseAnswer.Unreachable
         if (!connect()) return PlayPurchaseAnswer.Unreachable
         // The screen that asked went away while Play was asked: there is nobody to sell to.
-        if (activity == null || activity.isFinishing || activity.isDestroyed) return PlayPurchaseAnswer.UserCancelled
+        if (activity == null || activity.isFinishing || activity.isDestroyed || !isStillWanted()) return PlayPurchaseAnswer.UserCancelled
         val sold = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details)
         details.oneTimePurchaseOfferDetails?.offerToken?.takeIf { it.isNotEmpty() }?.let(sold::setOfferToken)
         val params = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(sold.build())).build()

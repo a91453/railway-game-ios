@@ -34,8 +34,10 @@ interface PlayBillingGateway {
     /**
      * Opens Play's purchase sheet over [activity]. `null` when it opened: the
      * answer then comes through the callback the gateway was made with.
+     * [isStillWanted] is asked last, right before the sheet: connecting takes a while, and
+     * a player who left meanwhile is not shown one (decision 2573), which counts as cancelled.
      */
-    suspend fun launchPurchase(activity: Activity?, productId: String): PlayPurchaseAnswer?
+    suspend fun launchPurchase(activity: Activity?, productId: String, isStillWanted: () -> Boolean): PlayPurchaseAnswer?
 
     /** Whether Play confirmed the acknowledgement. */
     suspend fun acknowledge(purchaseToken: String): Boolean

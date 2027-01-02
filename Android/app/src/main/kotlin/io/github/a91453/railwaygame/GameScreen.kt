@@ -1496,7 +1496,7 @@ fun GameScreen(
                     LocalTrainCarsEditing provides trainCarsEditing,
                     LocalContractsFreight provides contractsFreightEditing,
                     LocalNewGameOptions provides newGameOptions,
-                    LocalMapUnlock provides mapUnlockControls(billing, mapStore) { mapUnlockOpen = true },
+                    LocalMapUnlock provides mapUnlockControls(billing, mapStore, isPageOpen = mapUnlockOpen) { mapUnlockOpen = true },
                     LocalTrainAppearanceEditing provides trainAppearanceEditing,
                     LocalOpenStationCutaway provides openStationCutaway,
                     LocalOpenPhotoMode provides openPhotoMode.takeIf { mode == ViewMode.MAP_3D },
