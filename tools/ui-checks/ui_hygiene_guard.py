@@ -143,7 +143,6 @@ DEFAULT_ALLOWLIST: dict[str, dict[str, AllowlistEntry]] = {
         "RailwayGameApp/Views/LoadChartViews.swift": AllowlistEntry(1, "Legacy baseline"),
         "RailwayGameApp/Views/Map3D/Map3DPhotoMode.swift": AllowlistEntry(1, "Legacy baseline"),
         "RailwayGameApp/Views/Map3D/Map3DSceneStreaming.swift": AllowlistEntry(3, "Legacy baseline"),
-        "RailwayGameApp/Views/Map3D/Map3DTrainFeed.swift": AllowlistEntry(2, "Legacy baseline"),
         "RailwayGameApp/Views/MapView.swift": AllowlistEntry(9, "Legacy baseline"),
         "RailwayGameApp/Views/PostcardView.swift": AllowlistEntry(2, "Legacy baseline"),
         "RailwayGameApp/Views/SettingsView.swift": AllowlistEntry(2, "Legacy baseline"),

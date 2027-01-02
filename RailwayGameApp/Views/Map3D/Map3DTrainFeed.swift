@@ -65,6 +65,37 @@ final class Map3DTrainFeed {
     /// main actor (counting them builds the passenger graph), and which
     /// airfields they are for; the last day's are drawn until they are in.
     private var airTrafficAsked: (day: Int64, serial: Int, routes: Int)?
+    /// Decision 2585: holds a detached task behind a lock so teardown cancels
+    /// it without referencing `@MainActor`-isolated state from `deinit`.
+    private final class DetachedTaskBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var task: Task<Void, Never>?
+
+        func replace(with next: Task<Void, Never>?) {
+            let previous: Task<Void, Never>?
+            lock.lock()
+            previous = task
+            task = next
+            lock.unlock()
+            previous?.cancel()
+        }
+
+        func clear() {
+            lock.lock()
+            task = nil
+            lock.unlock()
+        }
+
+        func cancel() {
+            replace(with: nil)
+        }
+
+        deinit {
+            task?.cancel()
+        }
+    }
+    private let airTrafficTask = DetachedTaskBox()
+    private let measuringTask = DetachedTaskBox()
     /// Decision 733: with the open cities' own. REVIEW-L27 P3-1
     /// (MAP-PACK-ONCE): read again when a map pack download is taken or
     /// forgotten (``MapPackDownloads/changes``), so Hong Kong's airport
@@ -217,7 +248,11 @@ final class Map3DTrainFeed {
              Map3DWindowSeatConsist(train: train, in: world))
         }
         isCabAudio = session.isCabView
-        if cutawaySession !== session { cutawayReading = nil }
+        if cutawaySession !== session {
+            cutawayReading = nil
+            airTrafficTask.cancel()
+            airTrafficAsked = nil
+        }
         cutawaySession = session
         cutawayMinute = world.clock.now.minute
         boards.worldChanged()
@@ -627,10 +662,12 @@ final class Map3DTrainFeed {
         ))
         if measuring == nil, let set = boards.nextToMeasure() {
             measuring = set
-            Task.detached(priority: .utility) { [weak self] in
+            measuringTask.replace(with: Task.detached(priority: .utility) { [weak self] in
+                guard !Task.isCancelled else { return }
                 let signs = Map3DTrainBoardAnchors.anchors(ofSet: set)
+                guard !Task.isCancelled else { return }
                 await self?.measured(signs)
-            }
+            })
         }
         return near
     }
@@ -638,6 +675,7 @@ final class Map3DTrainFeed {
     private func measured(_ signs: [String: [Map3DTrainBoardAnchor]]) {
         boards.take(signs)
         measuring = nil
+        measuringTask.clear()
     }
 
     /// Decision 1615: the cutaway buildings within
@@ -688,10 +726,15 @@ final class Map3DTrainFeed {
         guard !coachRoutesAsked else { return nil }
         coachRoutesAsked = true
         Task.detached(priority: .utility) {
+            guard !Task.isCancelled else { return }
             let name = RealCoaches.file as NSString
             guard let url = Bundle.main.url(forResource: name.deletingPathExtension, withExtension: name.pathExtension),
-                  let data = try? Data(contentsOf: url), let read = try? RealCoaches(data: data) else { return }
-            await MainActor.run { coachRoutes = read }
+                  let data = try? Data(contentsOf: url), !Task.isCancelled,
+                  let read = try? RealCoaches(data: data), !Task.isCancelled else { return }
+            await MainActor.run {
+                guard !Task.isCancelled else { return }
+                coachRoutes = read
+            }
         }
         return nil
     }
@@ -706,6 +749,7 @@ final class Map3DTrainFeed {
             aircraftSerial = aircraft.laidSerial
             airTraffic = nil
             airTrafficAsked = nil
+            airTrafficTask.cancel()
         }
         let day = Int64((second / Double(GameTime.secondsPerDay)).rounded(.down))
         // Decision 771: counted again when the company's air routes change.
@@ -713,10 +757,12 @@ final class Map3DTrainFeed {
         if airTrafficAsked?.day != day || airTrafficAsked?.routes != routes, !world.airports.isEmpty {
             let serial = aircraftSerial
             airTrafficAsked = (day, serial, routes)
-            Task.detached(priority: .userInitiated) { [weak self] in
+            airTrafficTask.replace(with: Task.detached(priority: .userInitiated) { [weak self] in
+                guard !Task.isCancelled else { return }
                 let traffic = Map3DAircraft.Traffic(world: world)
+                guard !Task.isCancelled else { return }
                 await self?.counted(traffic, day: day, serial: serial)
-            }
+            })
         }
         return (laid, airTraffic)
     }
@@ -726,6 +772,7 @@ final class Map3DTrainFeed {
     private func counted(_ traffic: Map3DAircraft.Traffic, day: Int64, serial: Int) {
         guard let asked = airTrafficAsked, asked.day == day, asked.serial == serial else { return }
         airTraffic = traffic
+        airTrafficTask.clear()
     }
 
     /// Decision 831: whether the winter event's decorations are switched
