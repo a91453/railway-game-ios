@@ -93,6 +93,19 @@ final class TrafficControlCatchUpTests: XCTestCase {
         XCTAssertEqual(free.minute, caught.minute)
     }
 
+    /// Decision 2565: sent off along another way (to another of the
+    /// station's tracks, round a train in its way) it makes it up as well.
+    func testALateTrainSentAnotherWayMakesUpTimeToo() throws {
+        var scene = try makeWorld(blockSections: true)
+        try scene.world.advance(ticks: 14)
+        let late = try XCTUnwrap(scene.world.train(id: scene.t1))
+        guard case .waitingAtStop(1, _)? = late.execution else { return XCTFail("T1 waits at M") }
+        let path = try XCTUnwrap(scene.world.path(from: try XCTUnwrap(late.position), toStation: scene.a))
+        let sent = scene.world.rerouted(late, along: path, stop: 2, cycle: 0).times?.run?.seconds
+        XCTAssertEqual(sent, scene.world.run(of: late, length: path.distance)?.seconds, "as fast as it can")
+        XCTAssertLessThan(try XCTUnwrap(sent), 180)
+    }
+
     /// The trains move at whole minutes, so a batch ends where minute by
     /// minute does.
     func testABatchEndsWhereMinutesDo() throws {

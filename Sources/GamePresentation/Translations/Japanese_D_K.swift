@@ -1086,6 +1086,7 @@ In hand	契約中
 In hand {0} of {1}	契約中 {0}／{1}件
 In iCloud	iCloudに保存済み
 In narrow windows on iPad, the side panel turns into a bottom drawer so the map is no longer squeezed.	iPad の狭いウインドウではサイドパネルが下からのドロワーになり、地図が狭くならなくなりました。
+In new games at Rovaniemi, a short line by the map's edge no longer earns more than the real railways.	新しく始めるロヴァニエミの地図で、地図の端の短い路線が実在の鉄道より稼げてしまうことがなくなりました。
 In new games, each bus route has a daily satisfaction score that nudges its riders up or down, and road works, fuel prices and car-free days come and go.	新しいゲームでは、バス路線ごとに毎日の満足度があり利用者が増減します。道路工事、燃料・電気代の変動、カーフリーデーも起こります。
 In rain or on wet ground, the dry patch under bridges keeps up when you pan quickly, and clear nights in flat cities with no viaducts cost the phone less.	雨の日や路面が濡れているときに視点を素早く動かしても橋の下の雨よけの範囲がすぐに追従し、高架のない平地の晴れた夜は端末の負担も軽くなりました。
 In realistic mode, peak-hour punctuality on Hong Kong's South Island, East Rail (Lok Ma Chau) and Tung Chung lines is much better, as following trains no longer block the terminus early.	リアルモードで、香港の南港島線・東鉄線（落馬洲）・東涌線のラッシュ時の定時運行率が大幅に改善し、後続列車が終点の進路を早めに塞がなくなりました。

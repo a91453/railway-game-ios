@@ -717,12 +717,14 @@ extension GameWorld {
         follow(alternative, &rerouted)
         let previousStop = stop == 0 ? candidate.timetable.count - 1 : stop - 1
         let previousCycle = stop == 0 ? cycle - 1 : cycle
-        // As on its own way (decision 207): with realistic operation the
-        // time left to the scheduled arrival, so a late train makes up its
-        // margin.
+        // As on its own way (decisions 207, 306 and 308): with realistic
+        // operation, or of real runs, the time left to the scheduled
+        // arrival, so a late train makes up its margin. Decision 2565: real
+        // runs were left out here, and on the Pingtung Line a late train
+        // sent to another platform stayed late until the line stood still.
         let timetabled = candidate.scheduledArrival(of: stop, cycle: cycle).seconds
             - candidate.scheduledDeparture(of: previousStop, cycle: previousCycle).seconds
-        let scheduled = realisticOperation
+        let scheduled = realisticOperation || followsRealTimetable(candidate)
             ? secondsToScheduledArrival(of: candidate, stop: stop, cycle: cycle)
             : timetabled
         let reroutedRun = run(of: rerouted, length: alternative.distance, scheduled: scheduled, timetabled: timetabled)
