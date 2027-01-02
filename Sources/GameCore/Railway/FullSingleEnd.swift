@@ -90,12 +90,21 @@ extension GameWorld {
     }
 
     /// Whether `train`, of `line`, runs along it by `step` (1 or -1 stop at
-    /// a time), its next call beyond the stop at `here`.
+    /// a time), its next call beyond the stop at `here`, and does not stand
+    /// aside before it (decision 2565).
     private func goesOn(_ train: Train, beyond here: Int, by step: Int, of line: ServiceLine, memo: inout DirectionMemo) -> Bool {
         let call: Int
         let isWaiting: Bool
         switch train.execution {
-        case .travellingToStop(let stop, _)?: (call, isWaiting) = (stop, false)
+        case .travellingToStop(let stop, _)?:
+            // Decision 2565: not one that stands aside at a loop (decision
+            // 1674) no nearer the end, whatever it calls at next: it comes
+            // after the train that asks. Counted, an express aside at Linbian
+            // kept the train at Jiadong out of Fangliao's last free track,
+            // and it was that train's track the express waited for.
+            if train.movement.edges.isEmpty, let aside = stationsStoppedAt(by: train.id).lazy.compactMap({ line.stops.firstIndex(of: $0) }).first,
+               (aside - here) * step <= 0 { return false }
+            (call, isWaiting) = (stop, false)
         case .waitingAtStop(let stop, _)?: (call, isWaiting) = (stop, true)
         case nil: return false
         }
