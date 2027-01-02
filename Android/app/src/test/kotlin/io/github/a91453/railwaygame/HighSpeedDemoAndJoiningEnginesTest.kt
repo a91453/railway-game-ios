@@ -139,7 +139,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
             "HighSpeedDemo.swift" to ("afb27c79de92bc4fc898582df821307c37a6d98e411b60de00023e50ad1f7da9" to "63ac3e72ae10d06abaa30fb2515e4627af12d587c940eae7fc5f8d20c67e2e56"),
-            "RealLineJoining.swift" to ("a465309f78921e0e5d7d85a17915b815726b256ed04a0f4f523dec3047c2f03c" to "9208cf788ca0cebda34ad163f3cc1baad66be7ab4e373b7481fff5b1eaaea73a"),
+            "RealLineJoining.swift" to ("c863851d2a971e5821e5edf621f5be7cb8fba59e12907ac1df2cffe2ac6fed47" to "e234af6663a3818afdf609e36bcc6166015e0482a7065e93415ae4633e31d975"),
         )
         for ((file, lock) in locks) {
             assertEquals("$file changed: compare it with its Kotlin engine again", lock.first, sha256(swift(file)))
@@ -148,7 +148,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
         // The files both read that are ported beside them, without their comments.
         assertEquals("HighSpeedTimetable.swift", "b61d4142cb82c7538980afb3af7c09b05fd88118a732b43142894bcd9f5600a0", sha256(bare(swift("HighSpeedTimetable.swift"))))
         assertEquals("HighSpeedStationTracks.swift", "34952985968f6c26a02d30f298fba0c37e496fbe447a5ffaab9ebb92f4abb20a", sha256(bare(swift("HighSpeedStationTracks.swift"))))
-        assertEquals("RealLineSharedCorridor.swift", "92bc58ef18a1ebeaa9f2c266cc30d841cda2a3e471899d473eacf2957af0ca16", sha256(bare(swift("RealLineSharedCorridor.swift"))))
+        assertEquals("RealLineSharedCorridor.swift", "70ca15be7b77dc15c34d3da4f7db575c6ca209f85039a4b070b6798afbbe095c", sha256(bare(swift("RealLineSharedCorridor.swift"))))
     }
 
     @Test
@@ -701,9 +701,9 @@ class HighSpeedDemoAndJoiningEnginesTest {
         fun say(key: String, text: String?) {
             out += "$key ${text ?: "nil"}"
         }
-        // Decision 2416: Haruka on the Hanwa Line's track, declared after the sweep was taken.
-        val swept = SharedCorridorSpec.DECLARED.filterNot { it.line == "jrwest:HRK" && it.host == "jrwest:R" }
-        assertEquals(listOf("jrwest:R"), (SharedCorridorSpec.DECLARED - swept).map { it.host })
+        // Decisions 2416 and 2612: Haruka on the Hanwa Line's track and the JR Kyoto Line's, declared after the sweep was taken.
+        val swept = SharedCorridorSpec.DECLARED.filterNot { it.line == "jrwest:HRK" && it.host in setOf("jrwest:A", "jrwest:R") }
+        assertEquals(listOf("jrwest:A", "jrwest:R"), (SharedCorridorSpec.DECLARED - swept).map { it.host })
         for (spec in swept) {
             val overtaking = spec.overtaking.map { "${it.station} ${it.through} ${it.stopping}" }
             say("spec", "${spec.line} ${spec.host} ${spec.tracks} ${quoted(spec.calls)} ${quoted(spec.junctionStops)} ${quoted(overtaking)}")
@@ -995,6 +995,76 @@ class HighSpeedDemoAndJoiningEnginesTest {
     fun `a corridor is not laid onto a four track host`() {
         assertEquals(listOf("hkmtr:TCL"), RealLineJoiningEngine.corridorSpecs("hkmtr:AEL").map { it.host })
         assertEquals(emptyList<SharedCorridorSpec>(), RealLineJoiningEngine.corridorSpecs("hkmtr:AEL") { it == "hkmtr:TCL" })
+        // Decision 2612: but one said to run on its fast pair is.
+        assertEquals(listOf("jrwest:A", "jrwest:R", "jrwest:S"), RealLineJoiningEngine.corridorSpecs("jrwest:HRK") { it == "jrwest:A" }.map { it.host })
+    }
+
+    /** `testTheJunctionsOntoTheOuterTwoOfFourTracks`, the same rows. */
+    @Test
+    fun `the junctions onto the outer two of four tracks`() {
+        val world = GameWorld(CatalogWorldBounds(524_288L, 524_288L), GameEconomy(Money(1_000_000_000L), HighSpeedDemoEngine.NEW_GAME_COSTS))
+        fun centre(i: Int): At {
+            val x = i.toDouble()
+            return At(WorldVector(50_000 + 9_600 * x, 50_000 + 60 * x * x), WorldVector(9_600.0, 120 * x).unit, 0L)
+        }
+        fun track(vararg nodes: Int, offset: (Int) -> Double) =
+            lay(world, nodes.map { i -> centre(i).let { At(it.point + it.way.normal * (offset(i) * metre), it.way, it.z) } }).edges
+        fun isStation(i: Int) = i in 9..11
+        val edges = track(0, 3, 7, 9, 11, 14, 18, 24) { if (isStation(it)) 11.0 else 5.0 } + track(0, 5, 10, 15, 24) { 0.0 } +
+            track(0, 6, 12, 24) { -5.0 } + track(0, 4, 8, 9, 11, 13, 17, 24) { if (isStation(it)) -16.0 else -10.0 }
+        assertEquals(21, edges.size)
+        val samples = TrackSamples(edges.toSet(), world, isOuterPair = true)
+        val rows = ArrayList<String>()
+        for ((i, onward) in listOf(1 to true, 3 to true, 10 to true, 22 to false, 14 to false)) for (side in listOf(-26.0, 26.0)) {
+            val on = centre(i)
+            val first = on.point + on.way.normal * (side * metre)
+            val second = first - on.way.normal * (5.0 * metre)
+            for (atNodes in listOf(true, false)) {
+                val found = RealLineJoiningEngine.corridorJunction(first, second, if (onward) on.way else on.way.reversed, samples, atNodes = atNodes)
+                rows += "$i ${side.toInt()} $atNodes " + (
+                    found?.let {
+                        "${it.nearIsFirst} ${it.height} near ${p(it.onNear.at)} after ${it.under.size} ${it.under.lastOrNull()?.let { via -> p(via.at) } ?: "-"} " +
+                            "far ${p(it.onFar.at)} after ${it.over.size} ${it.over.lastOrNull()?.let { via -> p(via.at) } ?: "-"}"
+                    } ?: "-"
+                )
+            }
+        }
+        assertEquals(
+            """
+            1 -26 true -
+            1 -26 false true 0 near 93160:50572:0 after 7 91041:50135:0 far 129060:54653:0 after 14 123938:54313:0
+            1 26 true -
+            1 26 false false 0 near 93148:51532:0 after 7 90995:51736:0 far 129304:53390:0 after 14 124194:52619:0
+            3 -26 true true 0 near 126864:53203:0 after 11 124762:52675:0 far 155504:57957:0 after 16 150375:57591:0
+            3 -26 false true 0 near 112336:51887:0 after 7 110225:51399:0 far 148073:56971:0 after 14 142910:56651:0
+            3 26 true false 0 near 117172:53259:0 after 8 115010:53394:0 far 155739:56246:0 after 16 150741:55252:0
+            3 26 false false 0 near 112292:52847:0 after 7 110130:52996:0 far 148394:55271:0 after 14 143308:54314:0
+            10 -26 true -
+            10 -26 false true 0 near 176751:59810:0 after 7 174692:59149:0 far 212747:67571:0 after 14 207663:66836:0
+            10 26 true false 0 near 184345:62075:0 after 9 182175:62029:0 far 213333:66714:0 after 14 208069:65288:0
+            10 26 false -
+            22 -26 true true 0 near 213333:66714:0 after 11 215502:66851:0 far 184345:62075:0 after 16 189336:63290:0
+            22 -26 false true 0 near 228828:70163:0 after 7 230984:70339:0 far 193306:63695:0 after 14 198266:64964:0
+            22 26 true false 0 near 222730:69752:0 after 8 224758:70539:0 far 174903:59508:0 after 19 179985:60026:0
+            22 26 false false 0 near 228591:71093:0 after 7 230601:71893:0 far 193455:62747:0 after 14 198547:63389:0
+            14 -26 true -
+            14 -26 false true 0 near 151386:55660:0 after 7 153548:55625:0 far 110236:52683:0 after 14 115291:53418:0
+            14 26 true -
+            14 26 false false 0 near 151105:57365:0 after 7 153182:57964:0 far 110200:51718:0 after 14 115346:51816:0
+            """.trimIndent(),
+            rows.joinToString("\n"),
+        )
+        // So many metres past a station, where the two ways are still together.
+        fun drawn(y: Double, vararg stops: Pair<String, Double>) =
+            DrawnLine(WorldPath(listOf(WorldVector(0.0, y), WorldVector(400_000.0, y))), stops.map { it.first to WorldVector(it.second, y) })
+        val spec = SharedCorridorSpec("x:L", "x:H", SharedCorridorSpec.Junction.Past("A"), SharedCorridorSpec.Junction.Beyond("C", 1_700.0))
+        val solved = SharedCorridor.solve(
+            spec, drawn(0.0, "A" to 10_000.0, "B" to 390_000.0), drawn(640.0, "A" to 10_000.0, "C" to 200_000.0), reach = 1_600.0, clear = 8_000.0,
+        )
+        assertEquals(emptyList<SharedCorridor.Issue>(), solved.issues)
+        assertEquals(18_000.0, solved.from, 0.0)
+        assertEquals(200_000.0 + 1_700 * 64, solved.to, 0.0)
+        assertEquals(listOf("A", "C"), spec.junctionStops)
     }
 
     @Test

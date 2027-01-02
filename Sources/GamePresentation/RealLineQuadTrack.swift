@@ -311,7 +311,8 @@ struct QuadTrackSpec: Hashable, Sendable {
         // The depot's leads leave the outermost track on their side.
         let outer: RunLane = express == .outer ? .express : .local
         if arrangement == .directional, depotLane != outer { issues.append("the depot's leads would cross the \(outer.rawValue) track") }
-        if !SharedCorridorSpec.declared(of: line).isEmpty || SharedCorridorSpec.declared.contains(where: { $0.host == line }) {
+        // Decision 2612: a guest on its fast pair keeps to that (Haruka).
+        if !SharedCorridorSpec.declared(of: line).isEmpty || SharedCorridorSpec.declared.contains(where: { $0.host == line && !$0.onExpressPair }) {
             issues.append("\(line) also runs on, or carries, a shared corridor")
         }
         return issues

@@ -22,6 +22,13 @@ final class OverseasLineCrossingTests: XCTestCase {
         /// the game takes one over the other. `upper` is then only what the
         /// game lays, never a record of the real place. Empty: a real crossing.
         var gradeSeparatedOnlyInGame: [Int] = []
+        /// Decision 2612: whether the place is there only with Haruka on the JR
+        /// Kyoto Line's fast pair, or only with it on tracks of its own; `nil`
+        /// for either.
+        var onFastPair: Bool?
+        /// Decision 2612: the OpenStreetMap way that in reality passes under
+        /// the other line here, where the game's track goes over it instead.
+        var underInReality: Int?
     }
 
     /// How far apart the rails are kept at a stand-in, in metres: GameCore's
@@ -39,7 +46,7 @@ final class OverseasLineCrossingTests: XCTestCase {
         .init(upper: "jrwest:A", lower: "hankyu:HK", latitude: 34.7259, longitude: 135.5030),
         .init(upper: "jrwest:HRK", lower: "hankyu:HK", latitude: 34.7258, longitude: 135.5028),
         .init(upper: "jrwest:A", lower: "hankyu:HK", latitude: 34.8944, longitude: 135.6830),
-        .init(upper: "jrwest:HRK", lower: "hankyu:HK", latitude: 34.8942, longitude: 135.6829),
+        .init(upper: "jrwest:HRK", lower: "hankyu:HK", latitude: 34.8942, longitude: 135.6829, onFastPair: false),
         // Kami-Shinjo: 2 over 1.
         .init(upper: "tokaidoshinkansen:TK", lower: "hankyu:HK", latitude: 34.7469, longitude: 135.5326),
         // Nishikujo: 2 over 1.
@@ -49,8 +56,14 @@ final class OverseasLineCrossingTests: XCTestCase {
         .init(upper: "jrwest:HRK", lower: "hanshin:HS", latitude: 34.6941, longitude: 135.4814),
         .init(upper: "jrwest:A", lower: "jrwest:HRK", latitude: 34.6986, longitude: 135.4890),
         // Senrioka: 2 over the ground.
-        .init(upper: "jrwest:HRK", lower: "jrwest:A", latitude: 34.8005, longitude: 135.5562),
-        .init(upper: "jrwest:HRK", lower: "jrwest:A", latitude: 34.9682, longitude: 135.7117),
+        .init(upper: "jrwest:HRK", lower: "jrwest:A", latitude: 34.8005, longitude: 135.5562, onFastPair: false),
+        .init(upper: "jrwest:HRK", lower: "jrwest:A", latitude: 34.9682, longitude: 135.7117, onFastPair: false),
+        // Decision 2612: Haruka onto the Kyoto Line's fast pair and off it. West
+        // of Kyoto the track from Haruka's side passes under the other four; at
+        // the end of Suita's yard the tracks for Shin-Osaka's west side part on
+        // the level. The game flies over at both.
+        .init(upper: "jrwest:HRK", lower: "jrwest:A", latitude: 34.9853, longitude: 135.7475, onFastPair: true, underInReality: 290_403_112),
+        .init(upper: "jrwest:HRK", lower: "jrwest:A", latitude: 34.7558, longitude: 135.5153, gradeSeparatedOnlyInGame: [357_282_823, 449_230_390], onFastPair: true),
         .init(upper: "jrwest:A", lower: "osakametro:M", latitude: 34.7034, longitude: 135.4976),
         .init(upper: "jrwest:O", lower: "osakametro:M", latitude: 34.7030, longitude: 135.4977),
         .init(upper: "jrwest:O", lower: "osakametro:M", latitude: 34.6510, longitude: 135.4980),
@@ -116,6 +129,14 @@ final class OverseasLineCrossingTests: XCTestCase {
         try buys([["jrwest:R", "jrwest:S", "jrwest:HRK"], ["jrwest:A"], ["hankyu:HK"]], flat: false)
     }
 
+    /// Decision 2612: bought after the JR Kyoto Line it runs on that line's
+    /// fast pair, and crosses that line only where it comes onto it and off.
+    func testHarukaOnTheKyotoLinesFastPair() throws {
+        let world = try buys([["jrwest:A"], ["jrwest:R", "jrwest:S", "jrwest:HRK"], ["hankyu:HK"]], flat: false)
+        XCTAssertEqual(try KansaiHarukaFastPairTests.tracks(of: "jrwest:HRK", abreastOf: "千里丘", in: world), 0)
+        try buys([["hankyu:HK"], ["jrwest:A"], ["jrwest:R", "jrwest:S", "jrwest:HRK"]], flat: true)
+    }
+
     @discardableResult
     private func buys(_ bundles: [[String]], flat: Bool, file: StaticString = #filePath, line: UInt = #line) throws -> GameWorld {
         let session = try KansaiRailwaysTests.kansai(balance: Money(1_000_000_000_000), flat: flat)
@@ -148,14 +169,19 @@ final class OverseasLineCrossingTests: XCTestCase {
             XCTAssertEqual(crossing.upper, place.upper, "\(name) at \(place.latitude), \(place.longitude)", file: file, line: line)
             if !place.gradeSeparatedOnlyInGame.isEmpty {
                 let ways = place.gradeSeparatedOnlyInGame.map(String.init).joined(separator: ", ")
-                let kept = standInClearance.contains(crossing.gap.lowerBound) && standInClearance.contains(crossing.gap.upperBound)
+                // Decision 2612: past Suita the other track of the two meets
+                // the line's at a node beside the crossing.
+                let least = place.onFastPair == true && crossing.gap.lowerBound < 1 ? crossing.gap.upperBound : crossing.gap.lowerBound
+                let kept = standInClearance.contains(least) && standInClearance.contains(crossing.gap.upperBound)
                 XCTAssertTrue(kept, "\(name): the game's stand-in for a junction on the level (ways \(ways))", file: file, line: line)
                 continue
             }
             // Where a line comes onto the other's track they also meet at a node.
             if crossing.gap.lowerBound > 1 { XCTAssertGreaterThan(crossing.gap.lowerBound, 7.9, name, file: file, line: line) }
         }
-        for (index, place) in places.enumerated() where !place.sometimes && bought.isSuperset(of: [place.upper, place.lower]) {
+        let haruka = Set(world.acquisition(of: "jrwest:HRK")?.track ?? [])
+        let isOnFastPair = RealLineLaying.corridorHosts(of: "jrwest:HRK", laidWith: haruka, in: world).contains(where: \.onExpressPair)
+        for (index, place) in places.enumerated() where !place.sometimes && place.onFastPair ?? isOnFastPair == isOnFastPair && bought.isSuperset(of: [place.upper, place.lower]) {
             XCTAssertTrue(seen.contains(index), "\(place.upper) over \(place.lower) at \(place.latitude), \(place.longitude)", file: file, line: line)
         }
     }

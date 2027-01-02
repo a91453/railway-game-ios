@@ -158,6 +158,8 @@ KansaiEveryLineTests:84
 KansaiHanwaKankuClearanceTests:74
 KansaiHanwaKankuDayTests:361
 KansaiHanwaKankuTests:94
+KansaiHarukaFastPairDayTests:350
+KansaiHarukaFastPairTests:260
 KansaiQuadTrackTests:110
 KansaiRailwaysDayTests:606
 KansaiRailwaysTests:7
@@ -703,7 +705,7 @@ OsakaLoopLineTests:52
 OverlayMemoryAndAppearanceCacheTests:5
 OverseasGradeSeparationTests:146
 OverseasLineCatalogTests:113
-OverseasLineCrossingTests:73
+OverseasLineCrossingTests:120
 OverseasMapStationTests:3
 OverseasPlaceNamesTests:2
 OverseasSightsTests:8

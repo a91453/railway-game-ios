@@ -238,6 +238,7 @@ final class KansaiCorridorChainTests: XCTestCase {
             case .tracesMeet(let after, let before): "meet \(after) \(before)"
             case .lineStart: "start"
             case .lineEnd: "end"
+            case .beyond(let name, let metres): "\(Int(metres)) m past \(name)"
             }
         }
         func say(_ spec: SharedCorridorSpec) -> String {
@@ -278,11 +279,12 @@ final class KansaiCorridorChainTests: XCTestCase {
         jrwest:S leaves 日根野 right true lane true
         jrwest:S 日根野 -
         jrwest:S 泉佐野 -
+        jrwest:HRK on jrwest:A [past 京都] [1700 m past 吹田] calls - below false beside - approach -
         jrwest:HRK on jrwest:R [meet 天王寺 美章園] [past 日根野] calls 日根野 below true beside jrwest:R 35 92 approach jrwest:R 15 92
         jrwest:HRK on jrwest:S [past 日根野] [end] calls - below false beside - approach -
         jrwest:HRK or jrwest:R [meet 天王寺 美章園] [before 日根野] calls - below true beside jrwest:R 35 92 approach jrwest:R 15 92
-        jrwest:HRK chains true jrwest:R+jrwest:S
-        jrwest:HRK chains false jrwest:R jrwest:S
+        jrwest:HRK chains true jrwest:A jrwest:R+jrwest:S
+        jrwest:HRK chains false jrwest:A jrwest:R jrwest:S
         jrwest:HRK leaves - right false lane true
         jrwest:HRK 日根野 -
         jrwest:HRK 泉佐野 -
