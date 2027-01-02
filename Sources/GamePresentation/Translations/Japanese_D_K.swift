@@ -499,6 +499,7 @@ Fits a wide sweep of land and sky into one picture.	広い景色と空を1枚に
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
 Five Japanese trains join the fleet: Shinkansen N700A, JR Kyushu 305 series, and classic trams for Kagoshima, Kumamoto and Nagasaki.	新幹線N700A、JR九州305系に加え、鹿児島・熊本・長崎のクラシック路面電車3形式が加わりました。
+Five World Heritage temples and shrines join Kyoto's 3D map: Kinkaku-ji, Ryoan-ji, Tenryu-ji, Daigo-ji, and Shimogamo Shrine.	京都の3D地図に5つの世界遺産が加わりました。金閣寺、龍安寺、天龍寺、醍醐寺、下鴨神社です。
 Five heritage buildings join Taipei's 3D map: the Control Yuan, the Executive Yuan, Zhongshan Hall, the Museum of Contemporary Art, and the Shilin Official Residence.	台北の3D地図に5つの歴史的建造物が加わりました。監察院、行政院、中山堂、台北当代芸術館、そして士林官邸です。
 Five heritage landmarks now stand in 3D: the Former Kowloon British School, Lui Seng Chun, Mei Ho House and the Kowloon Mosque in Hong Kong, and Donglong Temple with its golden gateway in Donggang, Pingtung.	3D地図に5つの歴史的な建物が加わりました。香港の旧九龍英国人学校、雷生春、美荷楼、九龍モスクと、金色の牌楼が目を引く屏東・東港の東隆宮です。
 Five more heritage landmarks join Hong Kong's 3D map: Tung Lin Kok Yuen in Happy Valley, the Hung Hom Kwun Yum Temple, Lin Fa Kung in Tai Hang, the Kowloon Union Church, and St Teresa's Church.	香港の3D地図に5つの歴史的建築が加わりました。跑馬地の東蓮覚苑、紅磡の観音廟、大坑の蓮花宮、九龍ユニオン教会、聖テレサ教会です。

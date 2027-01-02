@@ -136,6 +136,11 @@ enum Map3DSurveyedGrounds {
         Map3DHKHawParMansion.ground,
         Map3DHKHungHomKwunYumTemple.ground,
         Map3DHKKowloonUnionChurch.ground,
+        Map3DKinkakuji.ground,
+        Map3DRyoanji.ground,
+        Map3DTenryuji.ground,
+        Map3DDaigoji.ground,
+        Map3DShimogamoShrine.ground,
     ]
 }
 
