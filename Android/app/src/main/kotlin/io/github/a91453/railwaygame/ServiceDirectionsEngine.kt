@@ -1308,8 +1308,8 @@ internal object ServiceDirectionsEngine {
         avoidingStanding: Set<Long> = emptySet(),
     ): EmptyRunPlatPath? {
         if (path.traversals.none { it in against }) return null
-        if (avoidingStanding.isNotEmpty()) {
-            return ServicePathEngine.pathAvoidingEdges(
+        val clear = if (avoidingStanding.isNotEmpty()) {
+            ServicePathEngine.pathAvoidingEdges(
                 world = world.pathsWorld,
                 start = start,
                 id = toStation,
@@ -1317,14 +1317,26 @@ internal object ServiceDirectionsEngine {
                 forbidden = against,
                 avoiding = avoidingStanding,
             )
+        } else {
+            ServicePathEngine.pathAvoiding(
+                world = world.pathsWorld,
+                start = start,
+                id = toStation,
+                length = train.length,
+                blocked = emptySet(),
+                forbidden = against,
+            )
         }
-        return ServicePathEngine.pathAvoiding(
+        if (clear != null) return clear
+        // Decision 2576: fall back to penalising wrong-way traversals when no
+        // route avoids `against` completely (e.g. leaving a single-lead depot).
+        return ServicePathEngine.pathPenalising(
             world = world.pathsWorld,
             start = start,
             id = toStation,
             length = train.length,
-            blocked = emptySet(),
-            forbidden = against,
+            penalising = against,
+            avoiding = avoidingStanding,
         )
     }
 

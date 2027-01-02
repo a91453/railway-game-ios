@@ -507,10 +507,30 @@ extension GameWorld {
            let way = onwardWay(after: straightPath, from: approach.0, to: train.timetable[after.stop].station, length: train.length, memo: &memo) {
             rejoining = (train.timetable[after.stop].station, Set(way.map(\.traversal)))
         }
-        if let found = freePlatformPath(path, from: start, toStation: id, for: train, among: beside, waits: waits, below: max(own, 1), cut: cut, across: straight, rejoining: rejoining, memo: &memo) {
+        // Decision 2576: on double track (where the approach before the branch
+        // or the rejoin onward is one-way), a train continuing through an
+        // intermediate station keeps off track its line plans only the other
+        // way (`against`) — including trying its own through track before
+        // borrowing the opposing track — even when a nearby depot or throat
+        // crossover lies within `platformApproach` (such as Wuri Depot's
+        // junction south of Taichung). On a high-speed line it never borrows
+        // the opposing track; on a conventional line it falls back to an
+        // opposing platform only when every same-direction platform is taken.
+        var against: Set<TrackTraversal>?
+        if rejoining != nil, let line = lines.first(where: { $0.trains.contains(train.id) }) {
+            let key = PathMemo.LineAgainst(line: line.id, length: train.length)
+            let known = memo.against[key] ?? oneWayAgainst(line, length: train.length)
+            memo.against[key] = known
+            if !known.isEmpty, !path.traversals.contains(where: known.contains) { against = known }
+        }
+        if let found = freePlatformPath(path, from: start, toStation: id, for: train, among: beside, waits: waits, below: max(own, 1), cut: cut, across: straight, rejoining: rejoining, against: against, memo: &memo) {
             return found
         }
         guard own > 1 else { return nil }
+        if let found = freePlatformPath(path, from: start, toStation: id, for: train, among: all, waits: waits, below: own, cut: cut, rejoining: rejoining, against: against, memo: &memo) {
+            return found
+        }
+        guard against != nil, !runsOnAHighSpeedLine(train) else { return nil }
         return freePlatformPath(path, from: start, toStation: id, for: train, among: all, waits: waits, below: own, cut: cut, rejoining: rejoining, memo: &memo)
     }
 
@@ -564,7 +584,7 @@ extension GameWorld {
     private func freePlatformPath(
         _ path: TrainPath, from start: TrainPosition, toStation id: StationID, for train: Train, among berths: [Berth],
         waits: [TrackEdgeID: Int64], below own: Int64, cut: (index: Int, traversal: TrackTraversal, distance: Int64)?,
-        across: TrackEdgeID? = nil, rejoining: (next: StationID, way: Set<TrackTraversal>)? = nil, memo: inout PathMemo
+        across: TrackEdgeID? = nil, rejoining: (next: StationID, way: Set<TrackTraversal>)? = nil, against: Set<TrackTraversal>? = nil, memo: inout PathMemo
     ) -> TrainPath? {
         guard case .onEdge(let first, _) = start else { return nil }
         for limit in Set(waits.values).sorted() where limit < own {
@@ -581,11 +601,24 @@ extension GameWorld {
                 }
                 let reached = (found.traversals.last ?? first).edge
                 let crosses = across.map { across in ([first] + found.traversals).dropLast().contains { $0.edge == across } } ?? false
-                let strays = rejoining.map { rejoining in
-                    guard let way = onwardWay(after: found, from: first, to: rejoining.next, length: train.length, memo: &memo) else { return true }
-                    return !way.contains { $0.start <= Self.platformApproach && rejoining.way.contains($0.traversal) }
-                } ?? false
-                guard crosses || strays || trainLeavingTowards(train, along: [first] + found.traversals, memo: &memo) != nil else { return found }
+                let rejoined = rejoining.flatMap { rejoining -> TrackTraversal? in
+                    guard let way = onwardWay(after: found, from: first, to: rejoining.next, length: train.length, memo: &memo) else { return nil }
+                    return way.first { $0.start <= Self.platformApproach && rejoining.way.contains($0.traversal) }?.traversal
+                }
+                let strays = rejoining != nil && rejoined == nil
+                let wrongWay: Bool
+                if let against, found.traversals.contains(where: against.contains) {
+                    // On a single-track passing loop, both the approach before
+                    // the branch and the exit where it rejoins are two-way
+                    // (neither reversed is in `against`), so both platforms
+                    // serve the same single-track corridor.
+                    let branch = zip([first] + path.traversals, [first] + found.traversals).prefix(while: ==).last?.0
+                    wrongWay = (branch.map { against.contains($0.reversed) } ?? false)
+                        || (rejoined.map { against.contains($0.reversed) } ?? false)
+                } else {
+                    wrongWay = false
+                }
+                guard crosses || strays || wrongWay || trainLeavingTowards(train, along: [first] + found.traversals, memo: &memo) != nil else { return found }
                 eligible = eligible.filter { $0.traversal.edge != reached }
             }
         }

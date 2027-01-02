@@ -7,9 +7,7 @@ import XCTest
 /// player buys it. Bought in a new whole-Taiwan game as the panel buys it,
 /// the line, its track, its stations, its depots, its sets and its timetable
 /// are the demo's to the last node; whatever changes one changes both.
-/// Decision 2548: but for the depots, where the demo keeps the line's own
-/// yards (``testTheDemoKeepsTheLinesOwnYards()``); the others here lay it
-/// with the bought line's, to hold the rest of it to the line.
+/// Decision 2576: including its three real depots on their real tracks.
 @MainActor
 final class HighSpeedDemoIsTheBoughtLineTests: XCTestCase {
     /// The demo at midnight, opened as the launcher opens it, and the same
@@ -17,7 +15,7 @@ final class HighSpeedDemoIsTheBoughtLineTests: XCTestCase {
     /// with the railways, as every game is: that is when each station gets
     /// the riders changing there from the real trains (decision 298).
     private static let worlds: Result<(demo: GameWorld, bought: GameWorld), Error> = Result {
-        let demo = try HighSpeedDemo.bought(in: .traditionalChinese, railways: BundledRealData.railways(), heights: XCTUnwrap(HighSpeedDemoTests.heights), realDepots: true)
+        let demo = try HighSpeedDemo.bought(in: .traditionalChinese, railways: BundledRealData.railways(), heights: XCTUnwrap(HighSpeedDemoTests.heights))
         let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
         _ = try SharedStationLayoutTests.buy([RealBranchLine.taiwanHighSpeedRail], on: session)
         let opened = GameSession(world: demo, language: .traditionalChinese)
@@ -36,18 +34,18 @@ final class HighSpeedDemoIsTheBoughtLineTests: XCTestCase {
         XCTAssertGreaterThan(demo.network.edges.count, 1_000)
     }
 
-    /// Decision 2548: with traffic control off, as the demo has it, a train
-    /// whose nearest depot is full goes to no other, so on the real tracks
-    /// the night's last one waits outside Zuoying till morning. The demo has
-    /// the line's own yards till then; the line itself is the bought one's.
-    func testTheDemoKeepsTheLinesOwnYards() throws {
+    /// Decision 2576: the demo uses the bought line's real OSM depots by
+    /// default — Wuri Depot (10), Yanchao Main Workshop (6) and Zuoying Depot
+    /// (21), alongside Nangang Sidings (10).
+    func testTheDemoHasTheBoughtLinesRealDepots() throws {
         let demo = try HighSpeedDemoTests.built.get().world, bought = try Self.worlds.get().bought
         let yards = demo.stations.filter(\.isDepot)
         XCTAssertEqual(
             Dictionary(uniqueKeysWithValues: yards.map { ($0.name, demo.network.platforms(of: $0.id).count) }),
-            ["Nangang Sidings": 10, "Wuri Depot": 10, "Zuoying Depot": 30]
+            ["Nangang Sidings": 10, "Wuri Depot": 10, "Yanchao Main Workshop": 6, "Zuoying Depot": 21]
         )
         let (line, whole) = try (XCTUnwrap(demo.lines.first), XCTUnwrap(bought.lines.first))
+        XCTAssertEqual(line.depots.count, 4)
         XCTAssertEqual(line.runs.map(\.times), whole.runs.map(\.times))
         XCTAssertEqual(line.stops.map { demo.station(id: $0)?.point }, whole.stops.map { bought.station(id: $0)?.point })
         XCTAssertEqual(line.assignedTrains.count, whole.assignedTrains.count)

@@ -78,8 +78,8 @@ class GameCoreFinalThreeEngineTest {
             ),
             Lock(
                 path = "Railway/ServiceDirections.swift",
-                raw = "8f9de7fc999703f7f1b0cdeed271cde403704af93366dd78ad7bc02b1eae4e0b",
-                bare = "839884cff79db8fcdc80528ef2db968373c19e5456f88c25202b99a24002e24d",
+                raw = "a633c3b6704b159cfe369b8542b3c520e5394ea36b49a2251ab7547583b47de6",
+                bare = "869dd35b0ece8ccaf6dc3c738dd423ee3b12120b4fe1d219332506fcb91d9fab",
             ),
             Lock(
                 path = "Railway/WorldAdvance.swift",
@@ -1523,6 +1523,36 @@ class GameCoreFinalThreeEngineTest {
         assertTrue(ServiceDirectionsEngine.hasOpposingTraffic(w, setOf(InterlockingTraversal(8L, InterlockingDirection.FORWARD)), cand, dm))
         // Depot edge 1 has neither manual train nor planned service
         assertFalse(ServiceDirectionsEngine.hasOpposingTraffic(w, setOf(InterlockingTraversal(1L, InterlockingDirection.FORWARD)), cand, dm))
+    }
+
+    @Test
+    fun lineDirectionPathFallsBackToPenalisingWrongWayWhenNoForbiddenPathExists() {
+        val dbl = parseNetwork(NET_DOUBLE)
+        val start = EmptyRunPlatPosition(InterlockingTraversal(20L, InterlockingDirection.BACKWARD), 0L)
+        val train = standingTrain(1L, dbl.network, 20L, 0L, backward = true).copy(isDeadheading = true)
+        val line = DepotEngine.Line(EmptyRunPlatLine(id = 1L, stops = listOf(1L, 2L, 3L), trains = listOf(1L)))
+        val base = DepotEngine.World(
+            network = dbl.network, stations = dbl.stations, lines = listOf(line), trains = listOf(train),
+            isTrafficControlEnabled = false,
+        )
+        val spNoLeft = ServicePathEngine.World(base = base, geometry = dbl.geometry, speeds = dbl.speeds, keepLeft = false)
+        val spKeepLeft = ServicePathEngine.World(base = base, geometry = dbl.geometry, speeds = dbl.speeds, keepLeft = true)
+        val w = ServiceDirectionsEngine.World(pathsWorld = spKeepLeft, lines = listOf(ServiceDirectionsEngine.LineConfig(line)))
+
+        val against = setOf(20L, 18L, 16L, 14L, 12L, 10L, 8L, 6L).mapTo(LinkedHashSet()) {
+            InterlockingTraversal(it, InterlockingDirection.BACKWARD)
+        }
+        // Plain path without keep-left stays on the wrong-way north track all the way to station 1.
+        val plain = ServicePathEngine.path(spNoLeft, start, 1L, train.length)!!
+        assertTrue(InterlockingTraversal(16L, InterlockingDirection.BACKWARD) in plain.traversals)
+        // Strict forbidden has no route because 18B is unavoidable before crossover 29.
+        assertNull(ServicePathEngine.pathAvoiding(spKeepLeft, start, 1L, train.length, emptySet(), against))
+        // Decision 2576 fallback takes 18B then crosses over at 29B onto the westbound south track.
+        val rerouted = ServiceDirectionsEngine.lineDirectionPath(w, plain, start, 1L, train, against)!!
+        assertTrue(InterlockingTraversal(18L, InterlockingDirection.BACKWARD) in rerouted.traversals)
+        assertTrue(InterlockingTraversal(29L, InterlockingDirection.BACKWARD) in rerouted.traversals)
+        assertTrue(InterlockingTraversal(7L, InterlockingDirection.BACKWARD) in rerouted.traversals)
+        assertFalse(InterlockingTraversal(16L, InterlockingDirection.BACKWARD) in rerouted.traversals)
     }
 
     // endregion

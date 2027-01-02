@@ -138,7 +138,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     @Test
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
-            "HighSpeedDemo.swift" to ("6a1464862a684a41e3b019a0a7c5f28c5cb0011b7d9943490009433e988473bb" to "adad3a6a63014f99cb46ae0e094170d5fc260b454a4f44a15d338f8dd7f73afb"),
+            "HighSpeedDemo.swift" to ("afb27c79de92bc4fc898582df821307c37a6d98e411b60de00023e50ad1f7da9" to "63ac3e72ae10d06abaa30fb2515e4627af12d587c940eae7fc5f8d20c67e2e56"),
             "RealLineJoining.swift" to ("a465309f78921e0e5d7d85a17915b815726b256ed04a0f4f523dec3047c2f03c" to "9208cf788ca0cebda34ad163f3cc1baad66be7ab4e373b7481fff5b1eaaea73a"),
         )
         for ((file, lock) in locks) {
