@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taichung-shiyakusho: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taichung-shiyakusho" : {
+      "hash" : "6109dfb5daea04bb",
+      "triangles" : 5478
+    },
+    "tw-landmark-taichung-shiyakusho-far" : {
+      "hash" : "e3a20ade5f36f248",
+      "triangles" : 2376
+    }
+  }
+}

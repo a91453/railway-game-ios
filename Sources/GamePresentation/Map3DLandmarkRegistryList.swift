@@ -553,5 +553,8 @@ extension Map3DLandmarkRegistry {
         Map3DHKYauMaTeiTheatre.registration,
         Map3DBangkaQingshanTemple.registration,
         Map3DHKOldMarinePoliceHQ.registration,
+        Map3DTaichungMiniEgg.registration,
+        Map3DTaichungShiyakusho.registration,
+        Map3DTaichungQiqiTwinStore.registration,
     ]
 }

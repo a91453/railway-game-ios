@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taichung-qiqi-twin-department-store: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taichung-qiqi-twin-department-store" : {
+      "hash" : "4381d6310d004c7b",
+      "triangles" : 5742
+    },
+    "tw-landmark-taichung-qiqi-twin-department-store-far" : {
+      "hash" : "0a88e36936ea51fd",
+      "triangles" : 2502
+    }
+  }
+}
