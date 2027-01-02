@@ -991,6 +991,7 @@ On older iPhones the 3D map runs more smoothly and uses less battery.	古いiPho
 On sale · {0}	販売中 · {0}
 On show	展示中
 On single track, trains wait for each other at the passing loops. Make a stretch double track and they run through it.	単線では、列車は待避線で互いを待ちます。一部の区間を複線にすれば、列車はそこを止まらずに走り抜けます。
+On small phones held sideways, the map's buttons, place names and messages no longer cover one another, even with large text.	小さなスマートフォンを横向きにしても、地図のボタン、地名、メッセージが重ならなくなりました。文字を大きくしていても同じです。
 On the 3D map you can now open bus and ferry routes, build roads, cable cars, passing loops and depots, zone, sell buildings and buy land.	3Dマップ上でバスやフェリー路線、道路、ロープウェイ、待避線、車両基地の建設から、区画設定・建物売却・土地購入まで行えます。
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
 On the 3D map, Taiwan High Speed Rail's elevated stations now have sound barriers between the through tracks and the platform tracks.	3D地図で、台湾高速鉄道の高架駅の通過線とホーム側の線路の間に、防音壁ができました。

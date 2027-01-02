@@ -1070,7 +1070,7 @@ fun GameScreen(
                     focusTarget = SceneFocusTarget(to.x.toFloat(), height, to.y.toFloat(), distance, focusNonce)
                 }
                 else -> networkFlight[0] = networkFlightScope.launch {
-                    animate(0f, 1f, animationSpec = tween(MINI_MAP_FLY_MILLIS, easing = FastOutSlowInEasing)) { t, _ ->
+                    animate(0f, 1f, animationSpec = AndroidMotionPolicy.spec(AndroidMotionPolicy.isReduced, tween(MINI_MAP_FLY_MILLIS, easing = FastOutSlowInEasing))) { t, _ ->
                         cameraBridge.focusView(
                             x = (from.targetX + (to.x - from.targetX) * t).toFloat(),
                             y = (from.targetY + (height - from.targetY) * t).toFloat(),
@@ -1335,7 +1335,9 @@ fun GameScreen(
                         signalAlertMarkersFlow = session.signalAlertMarkers2D,
                         onSignalAlertTap = focusSignalAlert,
                     )
-                    if (!networkOverviewFull && !hudHidden) CurrentPlace2DHudSlot(currentPlace, hudSecondRowWidth)
+                    if (!networkOverviewFull && !hudHidden) {
+                        CurrentPlace2DHudSlot(currentPlace, hudSecondRowWidth, activePanel, session.insolvencyBanner, session.signalAlertState)
+                    }
                 } else if (!recreating3DEngine) {
                     val speedLines = remember { SpeedLinesState() }
                     FilamentMap3D(
@@ -1417,6 +1419,7 @@ fun GameScreen(
                     if (!networkOverviewFull) OsmAttribution3DHudSlot(
                         hudHidden = hudHidden || isDriving,
                         secondRowWidth = hudSecondRowWidth,
+                        activePanel = activePanel,
                         currentPlace = currentPlace,
                         regionId = liveRegion?.regionId,
                         onOpenSources = openSourcesAndLicences,
@@ -1738,6 +1741,7 @@ fun GameScreen(
                 InsolvencyBannerHudSlot(
                     bannerFlow = session.insolvencyBanner,
                     visible = insolvencySlotVisible,
+                    activePanel = activePanel,
                     belowMapCredit = mode == ViewMode.MAP_3D,
                     onOpenFinanceLoans = openFinanceLoans,
                     onResumeSpeed = {
@@ -1780,6 +1784,8 @@ fun GameScreen(
                     onDoneChange = updateCoachDone,
                     frameFlow = session.frame,
                     linesFlow = session.lines,
+                    economyFlow = session.economy,
+                    buyableLinesFlow = session.buyableLines,
                     isRealMap = liveRegion?.let { it.regionId != null && it.isOpenForGameplay } == true,
                     is3DActive = mode == ViewMode.MAP_3D,
                     lineOpened = selectedLineIndex != null,
@@ -1847,6 +1853,7 @@ fun GameScreen(
 private fun InsolvencyBannerHudSlot(
     bannerFlow: StateFlow<InsolvencyBannerState?>,
     visible: Boolean,
+    activePanel: HudPanel,
     belowMapCredit: Boolean,
     onOpenFinanceLoans: () -> Unit,
     onResumeSpeed: () -> Unit,
@@ -1869,6 +1876,16 @@ private fun InsolvencyBannerHudSlot(
                 fontScale = fontScale,
                 belowMapCredit = belowMapCredit,
             )
+            val start = if (belowMapCredit) column else 16.dp
+            // Decision 2575: beside an open panel with no room for it, the banner waits until it is closed.
+            val end = insolvencyBannerEndPadding(
+                layoutMode, maxWidth, start, activePanel != HudPanel.NONE,
+                when (layoutMode) {
+                    HudLayoutMode.TABLET_FOLDABLE_DOCK -> computeSidePanelWidth(maxWidth, foldPosture, isRtl, fontScale)
+                    HudLayoutMode.PHONE_LANDSCAPE_RAIL -> computePhoneLandscapePanelWidth(maxWidth, fontScale)
+                    HudLayoutMode.NARROW_BOTTOM_SHEET -> 0.dp
+                },
+            ) ?: return@BoxWithConstraints
             InsolvencyBanner(
                 state = shown,
                 onOpenFinanceLoans = onOpenFinanceLoans,
@@ -1876,7 +1893,7 @@ private fun InsolvencyBannerHudSlot(
                 onDismissSlowdown = onDismissSlowdown,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = topPadding, start = if (belowMapCredit) column else 16.dp, end = 16.dp),
+                    .padding(top = topPadding, start = start, end = end),
             )
         }
     }
@@ -2094,6 +2111,8 @@ private fun FirstFiveMinCoachHudSlot(
     onDoneChange: (Set<CoachStep>) -> Unit,
     frameFlow: StateFlow<WorldFrame?>,
     linesFlow: StateFlow<List<LineSummary>>,
+    economyFlow: StateFlow<WorldEconomySummary?>,
+    buyableLinesFlow: StateFlow<List<BuyableLineSummary>>,
     isRealMap: Boolean,
     is3DActive: Boolean,
     lineOpened: Boolean,
@@ -2109,6 +2128,11 @@ private fun FirstFiveMinCoachHudSlot(
         frameFlow.map { ((it?.seconds ?: 0L) / 86_400L + 1L).toInt().coerceAtLeast(1) }.distinctUntilChanged()
     }
     val gameDay by gameDayFlow.collectAsStateWithLifecycle(initialValue = 1)
+    val buyableLines by buyableLinesFlow.collectAsStateWithLifecycle()
+    val canBuyFlow = remember(economyFlow, buyableLines) {
+        economyFlow.map { FirstFiveMinCoach.canBuyALine(it, buyableLines, CompanyAccounts.MAXIMUM_LOAN.amount) }.distinctUntilChanged()
+    }
+    val canBuyALine by canBuyFlow.collectAsStateWithLifecycle(initialValue = true)
     val context = CoachContext(
         isRealMap = isRealMap,
         ownedLines = lines.size,
@@ -2118,6 +2142,7 @@ private fun FirstFiveMinCoachHudSlot(
         lineOpened = lineOpened,
         followingTrain = followingTrain,
         financeOpen = financeOpen,
+        canBuyALine = canBuyALine,
     )
     LaunchedEffect(done, context) {
         val next = FirstFiveMinCoach.complete(done, context)
@@ -2153,7 +2178,7 @@ private fun CoachCardSlot(
                 maxHeight = maxHeight,
                 fontScale = fontScale,
             )
-            card(
+            if (placement.visible) card(
                 placement,
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -2499,6 +2524,7 @@ private fun LeaderPins3DHudSlot(
 private fun OsmAttribution3DHudSlot(
     hudHidden: Boolean,
     secondRowWidth: Dp,
+    activePanel: HudPanel,
     currentPlace: CurrentPlaceName?,
     regionId: String?,
     onOpenSources: () -> Unit,
@@ -2506,33 +2532,43 @@ private fun OsmAttribution3DHudSlot(
     val c = AlongTheme.colors
     val label = DataSourceCreditsCatalog.map3DCorner(regionId, rememberCreditLanguage())
     val description = label + ". " + stringResource(R.string.osm_attribution_description)
+    val foldPosture = rememberFoldPostureInfo()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     AlongSafeHudBox {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val fontScale = LocalDensity.current.fontScale
+            val layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale)
             val placement = resolveOsmAttributionPlacement(
-                layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale),
+                layoutMode = layoutMode,
                 narrowTopLayout = resolveNarrowTopHudLayout(maxWidth, fontScale),
                 hudHidden = hudHidden,
                 maxWidthDp = maxWidth.value,
                 fontScale = fontScale,
             )
-            val besideRow = if (hudHidden) 0.dp else mapCaptionShift(secondRowWidth)
-            val creditMaxWidth = maxWidth * 0.72f - besideRow
-            val placeMaxWidth = currentPlacePillMaxWidth(maxWidth)
+            val caption = resolveMapCaptionRow(
+                maxWidth = maxWidth,
+                fontScale = fontScale,
+                startMargin = placement.startMarginDp.dp,
+                secondRowWidth = if (hudHidden) 0.dp else secondRowWidth,
+                trailingReserve = if (hudHidden) 12.dp else captionTrailingReserve(layoutMode, activePanel, maxWidth, fontScale, foldPosture, isRtl),
+                hasCredit = true,
+            )
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(MAP_CAPTION_GAP_DP),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = placement.startMarginDp.dp + besideRow, top = placement.topMarginDp.dp)
+                    .padding(start = caption.start, top = placement.topMarginDp.dp)
+                    .widthIn(max = caption.maxWidth)
                     .height(OSM_ATTRIBUTION_HEIGHT_DP.dp),
             ) {
-                if (!hudHidden && currentPlace != null) CurrentPlacePill(currentPlace, placeMaxWidth)
+                if (!hudHidden && currentPlace != null) caption.placeMaxWidth?.let { CurrentPlacePill(currentPlace, it) }
                 Box(
                     contentAlignment = Alignment.CenterStart,
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .height(OSM_ATTRIBUTION_HEIGHT_DP.dp)
-                        .widthIn(min = MIN_TOUCH_TARGET_DP, max = creditMaxWidth)
+                        .widthIn(min = MIN_TOUCH_TARGET_DP)
                         .clickable(role = Role.Button, onClick = onOpenSources)
                         .semantics { contentDescription = description },
                 ) {
@@ -2600,37 +2636,64 @@ private fun Map3DCompassHudSlot(
 /** Decision 2564: the corner of the place's name and the credit: words on the map, not buttons of the HUD. */
 private val MAP_CAPTION_CORNER_DP: Dp = 5.dp
 
+/** Decision 2575: [topTrailingReserve] for the side panel of this window; the network overview is a panel too. */
+private fun captionTrailingReserve(
+    layoutMode: HudLayoutMode, activePanel: HudPanel, maxWidth: Dp, fontScale: Float, foldPosture: FoldPostureInfo, isRtl: Boolean,
+): Dp = topTrailingReserve(
+    layoutMode, activePanel != HudPanel.NONE,
+    when (layoutMode) {
+        HudLayoutMode.TABLET_FOLDABLE_DOCK -> computeSidePanelWidth(maxWidth, foldPosture, isRtl, fontScale)
+        HudLayoutMode.PHONE_LANDSCAPE_RAIL -> computePhoneLandscapePanelWidth(maxWidth, fontScale)
+        HudLayoutMode.NARROW_BOTTOM_SHEET -> 0.dp
+    },
+)
+
 /**
- * Decision 2564: how far the place's name and the credit move along their line when the top HUD
- * has a second row at its start (a phone held sideways under 820 dp wide), which would cover them.
+ * Decision 1907: the 2D map's place pill, where the 3D map has it; MapLibre shows that map's credit itself.
+ * Decision 2575: an alert starts on this very line here, so the name waits until it is gone.
  */
-internal fun mapCaptionShift(secondRowWidth: Dp): Dp = if (secondRowWidth > 0.dp) secondRowWidth + 6.dp else 0.dp
-
-/** Decision 1907: the place pill's most, so that the credit beside it keeps the rest of the row. */
-private fun currentPlacePillMaxWidth(maxWidth: Dp): Dp = minOf(maxWidth * 0.28f, 160.dp)
-
-/** Decision 1907: the 2D map's place pill, where the 3D map has it; MapLibre shows that map's credit itself. */
 @Composable
-private fun CurrentPlace2DHudSlot(currentPlace: CurrentPlaceName?, secondRowWidth: Dp) {
+private fun CurrentPlace2DHudSlot(
+    currentPlace: CurrentPlaceName?,
+    secondRowWidth: Dp,
+    activePanel: HudPanel,
+    insolvencyBannerFlow: StateFlow<InsolvencyBannerState?>,
+    signalStateFlow: StateFlow<SignalAlertPresentationState>,
+) {
     if (currentPlace == null) return
+    val insolvency by insolvencyBannerFlow.collectAsStateWithLifecycle()
+    val signals by signalStateFlow.collectAsStateWithLifecycle()
+    val foldPosture = rememberFoldPostureInfo()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     AlongSafeHudBox {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val fontScale = LocalDensity.current.fontScale
+            val layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale)
             val placement = resolveOsmAttributionPlacement(
-                layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale),
+                layoutMode = layoutMode,
                 narrowTopLayout = resolveNarrowTopHudLayout(maxWidth, fontScale),
                 hudHidden = false,
                 maxWidthDp = maxWidth.value,
                 fontScale = fontScale,
             )
+            val caption = resolveMapCaptionRow(
+                maxWidth = maxWidth,
+                fontScale = fontScale,
+                startMargin = placement.startMarginDp.dp,
+                secondRowWidth = secondRowWidth,
+                trailingReserve = captionTrailingReserve(layoutMode, activePanel, maxWidth, fontScale, foldPosture, isRtl),
+                hasCredit = false,
+                alertOnThisLine = signals.hud != null || (insolvency != null && activePanel != HudPanel.FINANCE),
+            )
+            val placeMaxWidth = caption.placeMaxWidth ?: return@BoxWithConstraints
             Box(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = placement.startMarginDp.dp + mapCaptionShift(secondRowWidth), top = placement.topMarginDp.dp)
+                    .padding(start = caption.start, top = placement.topMarginDp.dp)
                     .height(OSM_ATTRIBUTION_HEIGHT_DP.dp),
             ) {
-                CurrentPlacePill(currentPlace, currentPlacePillMaxWidth(this@BoxWithConstraints.maxWidth))
+                CurrentPlacePill(currentPlace, placeMaxWidth)
             }
         }
     }
@@ -3000,6 +3063,7 @@ fun GameHudOverlay(
                         maxWidth = maxWidth,
                         sidePanelWidth = sidePanelWidth,
                         maxHeight = maxHeight,
+                        fontScale = fontScale,
                         frameFlow = frameFlow,
                         stats3dFlow = stats3dFlow,
                         ops = opsProps,
@@ -3330,15 +3394,17 @@ private fun TabletFoldableHudLayout(
 }
 
 /**
- * Compact-height phone landscape layout (`>= 680.dp` width, `< 480.dp` height,
+ * Compact-height phone landscape layout (wider than tall, `< 480.dp` height,
  * e.g., phones and Z Flip 8 landscape): preserves vertical headroom via Decision 892
  * trailing vertical tool rail with side card strictly capped so map stays dominant.
+ * What its top row shows is [resolveRailTopHud]'s (decision 2575).
  */
 @Composable
 private fun PhoneLandscapeRailHudLayout(
     maxWidth: Dp,
     sidePanelWidth: Dp,
     maxHeight: Dp,
+    fontScale: Float,
     frameFlow: StateFlow<WorldFrame?>,
     stats3dFlow: StateFlow<Stats3D?>,
     ops: OperationalHudProps,
@@ -3367,7 +3433,17 @@ private fun PhoneLandscapeRailHudLayout(
     onHideHud: () -> Unit,
     onSecondRowWidth: (Dp) -> Unit,
 ) {
-    val inlineFinance = maxWidth >= 820.dp
+    val top = resolveRailTopHud(maxWidth, fontScale, panelOpen = activePanel != HudPanel.NONE)
+    val financeAndSights: @Composable () -> Unit = {
+        FinanceStatusPillLeaf(
+            economyFlow = ops.economyFlow,
+            active = activePanel == HudPanel.FINANCE,
+            compact = true,
+            onClick = { onTogglePanel(HudPanel.FINANCE) },
+            insolvencyBannerFlow = ops.insolvencyBannerFlow,
+        )
+        if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
+    }
     Box(Modifier.fillMaxSize()) {
         // Top HUD Strip
         Row(
@@ -3379,36 +3455,51 @@ private fun PhoneLandscapeRailHudLayout(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                // Without the camera's places the first row reaches the other edge, the money at its end.
+                modifier = if (top.showsCameraPlaces) Modifier else Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AlongHudIconTile(
-                        glyph = AlongGlyph.Menu,
-                        contentDescription = stringResource(R.string.tool_menu),
-                        isActive = activePanel == HudPanel.SETTINGS,
-                        tileSize = 40.dp,
-                        onClick = { onTogglePanel(HudPanel.SETTINGS) },
-                    )
-                    ClockSpeedStatusPillLeaf(
-                        frameFlow = frameFlow,
-                        speed = speed,
-                        lowPower3D = lowPower3D && mode == ViewMode.MAP_3D,
-                        onSpeed = onSpeed,
-                        modifier = Modifier.testTag("status"),
-                    )
-                    if (inlineFinance) {
-                        FinanceStatusPillLeaf(
-                            economyFlow = ops.economyFlow,
-                            active = activePanel == HudPanel.FINANCE,
-                            compact = true,
-                            onClick = { onTogglePanel(HudPanel.FINANCE) },
+                    Row(
+                        modifier = if (top.showsCameraPlaces) Modifier else Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AlongHudIconTile(
+                            glyph = AlongGlyph.Menu,
+                            contentDescription = stringResource(R.string.tool_menu),
+                            isActive = activePanel == HudPanel.SETTINGS,
+                            tileSize = 40.dp,
+                            onClick = { onTogglePanel(HudPanel.SETTINGS) },
                         )
-                        if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
+                        // It takes what is left, and its speeds scroll there (decision 2575).
+                        val clock = Modifier.weight(1f, fill = false).testTag("status")
+                        if (top.showsSpeeds) {
+                            ClockSpeedStatusPillLeaf(
+                                frameFlow = frameFlow,
+                                speed = speed,
+                                lowPower3D = lowPower3D && mode == ViewMode.MAP_3D,
+                                onSpeed = onSpeed,
+                                modifier = clock,
+                            )
+                        } else {
+                            CompactClockPillLeaf(
+                                frameFlow = frameFlow,
+                                lowPower3D = lowPower3D && mode == ViewMode.MAP_3D,
+                                modifier = clock,
+                            )
+                        }
+                    }
+                    if (top.financeOnFirstRow) financeAndSights()
+                    if (!top.showsCameraPlaces && mode == ViewMode.MAP_2D) {
+                        Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) }, compact = true)
                     }
                 }
-                if (!inlineFinance || showDevTelemetry) {
+                if (!top.financeOnFirstRow || showDevTelemetry) {
                     val density = LocalDensity.current
                     DisposableEffect(Unit) { onDispose { onSecondRowWidth(0.dp) } }
                     Row(
@@ -3416,15 +3507,7 @@ private fun PhoneLandscapeRailHudLayout(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (!inlineFinance) {
-                            FinanceStatusPillLeaf(
-                                economyFlow = ops.economyFlow,
-                                active = activePanel == HudPanel.FINANCE,
-                                compact = true,
-                                onClick = { onTogglePanel(HudPanel.FINANCE) },
-                            )
-                            if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
-                        }
+                        if (!top.financeOnFirstRow) financeAndSights()
                         if (showDevTelemetry) {
                             DevTelemetryLeaf(
                                 frameFlow = frameFlow,
@@ -3437,14 +3520,16 @@ private fun PhoneLandscapeRailHudLayout(
                 }
             }
 
-            if (mode == ViewMode.MAP_3D) {
-                CameraViewModesPill(
-                    regionId = ops.activeRegionId,
-                    selected = preset,
-                    onSelect = onPreset,
-                )
-            } else {
-                Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+            if (top.showsCameraPlaces) {
+                if (mode == ViewMode.MAP_3D) {
+                    CameraViewModesPill(
+                        regionId = ops.activeRegionId,
+                        selected = preset,
+                        onSelect = onPreset,
+                    )
+                } else {
+                    Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+                }
             }
         }
 
@@ -3507,8 +3592,9 @@ private fun PhoneLandscapeRailHudLayout(
             )
         }
 
-        // Bottom-Start: Selected-train mini-card ONLY when following/selecting a train.
-        if (isFollowingTrain) {
+        // Bottom-Start: Selected-train mini-card ONLY when following/selecting a train,
+        // and where an open panel leaves it room (decision 2575).
+        if (isFollowingTrain && railShowsFollowCard(maxWidth, fontScale, activePanel != HudPanel.NONE)) {
             TrainFollowMiniCardLeaf(
                 frameFlow = frameFlow,
                 followedTrainId = followedTrainId,
@@ -4364,15 +4450,16 @@ private fun CameraViewModesPill(
 }
 
 @Composable
-private fun Legacy2DFallbackPill(onReturnTo3D: () -> Unit) {
+private fun Legacy2DFallbackPill(onReturnTo3D: () -> Unit, compact: Boolean = false) {
     val c = AlongTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
-    AlongHudPill(contentPadding = PaddingValues(start = 16.dp, end = 8.dp)) {
+    AlongHudPill(contentPadding = PaddingValues(start = if (compact) 8.dp else 16.dp, end = 8.dp)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            // Decision 2575: [compact], in a narrow window held sideways, is the button alone.
+            if (!compact) Text(
                 text = stringResource(R.string.legacy_2d_banner),
                 color = c.textSecondary,
                 style = AlongTheme.typography.chipLabel,

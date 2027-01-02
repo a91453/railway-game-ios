@@ -145,7 +145,7 @@ class BasemapLiveReloadTest {
     fun theTokenReachesTheOpenMap() {
         val screen = StringsAndWiringTestSources.source("GameScreen.kt")
         assertTrue(screen.contains("val basemapReloadToken = packDownloadHub?.basemapReloadToken?."))
-        val call = screen.substring(screen.indexOf("                    TrainMap(\n"), screen.indexOf("CurrentPlace2DHudSlot(currentPlace, hudSecondRowWidth)"))
+        val call = screen.substring(screen.indexOf("                    TrainMap(\n"), screen.indexOf("CurrentPlace2DHudSlot(currentPlace, hudSecondRowWidth, activePanel"))
         assertTrue(call.contains("basemapReloadToken = basemapReloadToken,"))
         // The cleanup says so only when a file is gone, and whether or not anything can be downloaded.
         val cleanup = screen.substring(screen.indexOf("val onCleanup: () -> Unit"), screen.indexOf("content(SettingsStorageState("))

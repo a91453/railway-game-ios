@@ -321,7 +321,7 @@ class SleighClockWiringTest {
         val move = body("private fun moveSleigh(")
         for (part in listOf(
             "sleighFlight.step(", "track, frameTimeNanos, sleighTenthsPerTick,",
-            "festiveDecorationsEnabled = festiveDecorations, reduceMotion = !ValueAnimator.areAnimatorsEnabled(),",
+            "festiveDecorationsEnabled = festiveDecorations, reduceMotion = AndroidMotionPolicy.isReduced,",
         )) assertTrue(part, move.contains(part))
         assertEquals("once a frame", 1, Regex("""[^n] moveSleigh\(frameTimeNanos\)""").findAll(map).count())
         assertTrue(map.contains("private val sleighTenthsPerTick: Int get() = latestFrame?.tenthsPerTick ?: Speed.PAUSED.tenthsPerTick"))

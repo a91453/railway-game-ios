@@ -39,16 +39,31 @@ data class CoachContext(
     val lineOpened: Boolean = false,
     val followingTrain: Boolean = false,
     val financeOpen: Boolean = false,
+    /** Decision 2575: a line is for sale that the cash, and what the bank still lends, can pay ([FirstFiveMinCoach.canBuyALine]). */
+    val canBuyALine: Boolean = true,
 )
 
 object FirstFiveMinCoach {
     /** Whether [step]'s moment has come. */
     fun isEligible(step: CoachStep, context: CoachContext): Boolean = when (step) {
-        CoachStep.BUY_FIRST_LINE -> context.isRealMap && context.ownedLines == 0
+        CoachStep.BUY_FIRST_LINE -> needsFirstLine(context) && context.canBuyALine
         CoachStep.SET_HEADWAY -> context.ownedLines >= 1
         CoachStep.FOLLOW_IN_3D -> context.activeTrains >= 1
         CoachStep.CAMERA_3D_GESTURES -> context.is3DActive
-        CoachStep.CHECK_FINANCE -> context.gameDay >= 2
+        CoachStep.CHECK_FINANCE -> context.gameDay >= 2 || (needsFirstLine(context) && !context.canBuyALine)
+    }
+
+    private fun needsFirstLine(context: CoachContext): Boolean = context.isRealMap && context.ownedLines == 0
+
+    /**
+     * Decision 2575: whether the player can do what [CoachStep.BUY_FIRST_LINE] asks. Where no line is
+     * in reach, even on credit, the coach points to the finances instead of to a shop with nothing to
+     * buy. Unknown ([economy] or the list not read yet) counts as yes.
+     */
+    fun canBuyALine(economy: WorldEconomySummary?, lines: List<BuyableLineSummary>, maximumLoanCents: Long): Boolean {
+        if (economy == null || economy.unlimitedFunds || lines.isEmpty()) return true
+        val funds = economy.balanceCents + (maximumLoanCents - economy.loanCents).coerceAtLeast(0L)
+        return lines.any { !it.isOwned && (it.isAffordable || it.costCents <= funds) }
     }
 
     /** Whether the player has already done what [step] asks; the gesture hint never ends this way. */

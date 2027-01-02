@@ -1328,7 +1328,7 @@ class StringsAndWiringTest {
             "covered = networkOverviewFull || stationCutawayOpen || isDriving,", "onResetNorth = { cameraBridge.resetNorth() },",
         )) assertTrue(part, slot.contains(part))
         // The turning camera is read by the compass alone: the slot only hands its flow on.
-        val body = screen.substring(screen.indexOf("private fun Map3DCompassHudSlot("), screen.indexOf("/** Decision 1907: the place pill's most,"))
+        val body = screen.substring(screen.indexOf("private fun Map3DCompassHudSlot("), screen.indexOf("private val MAP_CAPTION_CORNER_DP"))
         assertFalse(body.contains("collectAsState"))
         assertTrue(body.contains("hasBlockingSheet = covered || !placement.visible,"))
 
@@ -1337,7 +1337,7 @@ class StringsAndWiringTest {
         assertTrue(map.contains("controller::focusKeepingOrbit, controller::turnNorth)"))
         val turn = map.substring(map.indexOf("    fun turnNorth() {"), map.indexOf("    private fun stopNorthTurn() {"))
         assertTrue(turn.contains("if (currentPreset == CameraPreset3D.LIVE_TRAIN || railLevelEye != null) return"))
-        assertTrue(turn.contains("if (!ValueAnimator.areAnimatorsEnabled()) {"))
+        assertTrue(turn.contains("if (AndroidMotionPolicy.isReduced) {"))
         for (kept in listOf("targetX =", "targetY =", "targetZ =", "distance =", "tilt =", "pitchDeg =")) assertFalse(kept, turn.contains(kept))
         for (taker in listOf("fun applyPreset(", "MotionEvent.ACTION_DOWN ->", "fun destroy() {")) {
             assertTrue(taker, map.substring(map.indexOf(taker)).lines().take(5).any { it.trim() == "stopNorthTurn()" })

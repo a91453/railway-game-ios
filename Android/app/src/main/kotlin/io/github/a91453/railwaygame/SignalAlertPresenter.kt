@@ -399,11 +399,12 @@ internal object SignalAlertPresenter {
             HudLayoutMode.TABLET_FOLDABLE_DOCK ->
                 if (hasOpenSidePanel) (sidePanelWidthDp + 24f).coerceAtMost((maxWidthDp * 0.55f).coerceAtLeast(16f)) else 16f
             HudLayoutMode.PHONE_LANDSCAPE_RAIL ->
-                if (hasOpenSidePanel) (sidePanelWidthDp + 76f).coerceAtMost((maxWidthDp * 0.60f).coerceAtLeast(68f)) else 68f
+                // Decision 2575: a narrow phone's panel with large text takes up to 64 % with the rail.
+                if (hasOpenSidePanel) (sidePanelWidthDp + 76f).coerceAtMost((maxWidthDp * 0.65f).coerceAtLeast(68f)) else 68f
             HudLayoutMode.NARROW_BOTTOM_SHEET -> 16f
         }
         val startPadding = if (belowMapCredit) startColumnDp else 16f
-        val availableWidth = (maxWidthDp - startPadding - endPadding).coerceAtLeast(160f)
+        val availableWidth = (maxWidthDp - startPadding - endPadding).coerceAtLeast(if (layoutMode == HudLayoutMode.PHONE_LANDSCAPE_RAIL) 100f else 160f)
         val maxWidth = minOf(if (largeFont) 420f else 380f, availableWidth)
         return SignalAlertCapsulePlacement(
             topPaddingDp = baseTop + (if (belowMapCredit) MAP_CREDIT_ROW_DP else 0f) + insolvencyClearance,

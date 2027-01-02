@@ -280,9 +280,12 @@ struct MapView: View {
     @State private var stationLabels = StationLabels()
     /// The whole map, small (decision 116), worked out with the lines' map.
     @State private var miniMap: MiniMap?
+    @AppStorage(MiniMapView.openKey) private var showsOverviewMap = true
     /// Decision 1074 (CURRENT-PLACE-NAME): nearest station, street or place
     /// name under the camera's focus, throttled by ``CurrentPlaceNameTracker``.
     @State private var currentPlace: CurrentPlaceName?
+    /// Its pill's size when it last showed (at most 220 points wide).
+    @State private var currentPlaceSize = CGSize(width: 220, height: 32)
     @State private var placeTracker = CurrentPlaceNameTracker()
     /// Decision 1081 (FUSE-CAMERA-SPOTS): saved camera spots for this map.
     @State private var cameraSpots: [CameraSpot] = []
@@ -392,6 +395,14 @@ struct MapView: View {
                 ).map { CGFloat($0) }
                 : nil
             let rowInBand = bandEnd != nil
+            // Decision 2575: above the band instead, clear of a credit
+            // taller than it (the map's ⓘ button).
+            let rowEndAboveBand = CGFloat(viewport.width) - screenEdges.trailing
+                - (trailingColumn > 0 ? trailingColumn : CGFloat(HUDMargins.edge))
+            let rowLift: CGFloat = !buttonsUnderPanel || rowInBand || realWorld == nil ? 0 : CGFloat(MapCornerRow.footAboveBand(
+                rowEnd: Double(rowEndAboveBand), rowWidth: Double(cornerRowFrame.width), screenBottom: Double(screenEdges.bottom),
+                mapHeight: viewport.height, credits: attributionFrames.map { ScreenFrame($0) }
+            ) - Double(screenEdges.bottom) - MapCornerRow.bandGap)
             // #593: beside such a card the legend would stand in the middle
             // of the map, over its stations: it folds. Measured with the
             // zoom buttons' fixed height, as above, not the column's, which
@@ -425,7 +436,7 @@ struct MapView: View {
             let laid = Laid(
                 proxy: proxy, bounds: bounds, realWorld: realWorld, screenEdges: screenEdges, clear: clear,
                 attribution: attribution, viewport: viewport, besideTrailing: besideTrailing, cornerPlace: cornerPlace,
-                bandEnd: bandEnd, rowInBand: rowInBand, coverTrailing: coverTrailing, legendBesideCard: legendBesideCard,
+                bandEnd: bandEnd, rowInBand: rowInBand, rowEndAboveBand: rowEndAboveBand, rowLift: rowLift, coverTrailing: coverTrailing, legendBesideCard: legendBesideCard,
                 zoomLimit: zoomLimit, cover: cover, framing: framing, projection: projection, sleep: sleep
             )
 
@@ -464,6 +475,8 @@ struct MapView: View {
         let cornerPlace: MapCornerButtons
         let bandEnd: CGFloat?
         let rowInBand: Bool
+        let rowEndAboveBand: CGFloat
+        let rowLift: CGFloat
         let coverTrailing: CGFloat
         let legendBesideCard: Bool
         let zoomLimit: Double?
@@ -1174,12 +1187,15 @@ struct MapView: View {
                 let foot: CGFloat = !buttonsUnderPanel ? standardFoot : CGFloat(HUDMargins.legendFootUnderPanel(
                     standard: Double(standardFoot), screenBottom: Double(screenEdges.bottom), mapHeight: viewport.height,
                     legendStart: Double(bottomTrailingFrame.minX), legendEnd: Double(bottomTrailingFrame.maxX),
-                    beside: ([cornerRowFrame, bottomLeadingFrame] + attributionFrames
-                        + [screen.editsFrame.offsetBy(dx: -global.minX, dy: -global.minY)])
+                    beside: [bottomLeadingFrame, screen.editsFrame.offsetBy(dx: -global.minX, dy: -global.minY)]
                         .map { ScreenFrame($0) },
                     // Mac playtest A4: kept above the station master.
-                    above: [ScreenFrame(screen.stationMasterFrame.offsetBy(dx: -global.minX, dy: -global.minY))]
+                    // Decision 2575: and above the buttons' row and the
+                    // credits, which large text moves over the band.
+                    above: ([screen.stationMasterFrame.offsetBy(dx: -global.minX, dy: -global.minY), cornerRowFrame]
+                        + attributionFrames).map { ScreenFrame($0) }
                 ))
+                let stack = cornerStack(foot: foot, laid)
                 // Decision 382: the legend, the overview map and the
                 // buttons end on the status bar's trailing line, and the
                 // buttons stand on the bottom row (``HUDMargins``).
@@ -1261,14 +1277,15 @@ struct MapView: View {
                         // Decision 1074 (CURRENT-PLACE-NAME): nearest station,
                         // street or place name under the camera focus, clear of
                         // the tutorial overlay, legend, tools and minimap.
-                        if session.tutorial == nil, let currentPlace {
+                        if session.tutorial == nil, stack.showsPlace, let currentPlace {
                             CurrentPlacePill(
                                 place: currentPlace,
                                 language: session.language,
                                 accessibilityID: "map.currentPlace"
                             )
+                            .onGeometryChange(for: CGSize.self) { $0.size } action: { currentPlaceSize = $0 }
                         }
-                        if miniMap?.isShown(beside: projection.visibleRegion) ?? false {
+                        if stack.showsMiniMap, miniMap?.isShown(beside: projection.visibleRegion) ?? false {
                             // Decision 568: not while a new line is picked,
                             // where the pill went over it.
                             // Decision 116: the whole map, small; it gives
@@ -1315,12 +1332,11 @@ struct MapView: View {
                 // otherwise just above the band, and the panel ends
                 // higher (``MapCornerRow/panelRaise(underPanel:inBand:)``).
                 if buttonsUnderPanel {
-                    let below: CGFloat = rowInBand ? safeArea.bottom + 1 : screenEdges.bottom + 2
+                    let below: CGFloat = rowInBand ? safeArea.bottom + 1 : screenEdges.bottom + CGFloat(MapCornerRow.bandGap) + laid.rowLift
                     let reach: CGFloat = min(CGFloat(MapCornerRow.reach - MapCornerRow.height), rowInBand || realWorld == nil ? below : 0)
                     // Decision 382: on the panel's trailing line above it.
                     // Decision 892: beside a phone's tools column.
-                    let rowEnd: CGFloat = bandEnd ?? CGFloat(viewport.width) - screenEdges.trailing
-                        - (trailingColumn > 0 ? trailingColumn : CGFloat(HUDMargins.edge))
+                    let rowEnd: CGFloat = bandEnd ?? laid.rowEndAboveBand
                     cornerButtons(camera: projection, limit: zoomLimit, place: .underPanel, compactReach: reach)
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.mapArea)) } action: { cornerRowFrame = $0 }
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen.mapCornerRowFrame = $0 }
@@ -1331,6 +1347,26 @@ struct MapView: View {
                         .ambientHidden(screen.ambient != nil)
                 }
             }
+    }
+
+    /// Decision 2575: what of the corner's stack fits over the buttons' row
+    /// of a phone on its side, its foot `foot` above the map's; all of it
+    /// elsewhere.
+    private func cornerStack(foot: CGFloat, _ laid: Laid) -> MapCornerStack {
+        guard buttonsUnderPanel else { return MapCornerStack(showsPlace: true, showsMiniMap: true) }
+        let global = laid.proxy.frame(in: .global)
+        let small = showsOverviewMap && (miniMap?.isShown(beside: laid.projection.visibleRegion) ?? false)
+            ? miniMap.map { MiniMap.size(of: $0.region, longestSide: MiniMapView.longestSide) } : nil
+        let inTutorial = session.tutorial != nil
+        return MapCornerStack.fitting(
+            foot: laid.viewport.height - Double(foot) - HUDMargins.edge,
+            trailing: Double(laid.rowEndAboveBand) - (trailingColumn > 0 ? HUDMargins.edge : 0),
+            button: inTutorial ? nil : MapCornerStack.button,
+            place: inTutorial || currentPlace == nil ? nil
+                : ScreenSize(width: Double(currentPlaceSize.width), height: Double(currentPlaceSize.height)),
+            miniMap: small,
+            above: [screen.statusBarFrame, screen.topRowFrame].map { ScreenFrame($0.offsetBy(dx: -global.minX, dy: -global.minY)) }
+        )
     }
 
     /// What follows the corners, and the marks over the map.
@@ -1346,6 +1382,9 @@ struct MapView: View {
         return content
             .onChange(of: buttonsUnderPanel && rowInBand, initial: true) { _, inBand in
                 screen.mapRowInBand = inBand
+            }
+            .onChange(of: laid.rowLift, initial: true) { _, lift in
+                screen.mapRowLift = lift
             }
             .onChange(of: session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines).foldsLegend, initial: true) { _, folds in
                 legendFoldsWhileDrawing = folds

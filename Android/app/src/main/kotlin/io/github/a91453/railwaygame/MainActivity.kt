@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyEdgeToEdgeCutoutWindow()
+        AndroidMotionPolicy.watch(this)
         val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         // Decision 2564: `--ez portrait true`, ignored in release builds.
         allowPortraitForTest = ScreenOrientationPolicy.allowsPortraitForTest(

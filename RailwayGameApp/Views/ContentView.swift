@@ -700,7 +700,7 @@ struct ContentView: View {
                 coverWidth: Double((compactHeight ? max(dockSize.width, 1) : 0) + trailingPanelOrCard),
                 viewportWidth: Double(hudSize.width), besideCover: true, tutorialRuns: session.tutorial != nil
             ) == .underPanel
-            let rowRaise = CGFloat(MapCornerRow.panelRaise(underPanel: buttonsUnderPanel, inBand: screen.mapRowInBand))
+            let rowRaise = CGFloat(MapCornerRow.panelRaise(underPanel: buttonsUnderPanel, inBand: screen.mapRowInBand, lift: Double(screen.mapRowLift)))
             let panelBottom = strip + margin + rowRaise
             // Decision 226: on a phone held sideways the tools are a column,
             // not a dock along the bottom; the map keeps its height.
@@ -778,6 +778,7 @@ struct ContentView: View {
             Color.clear
                 .overlay(alignment: .topLeading) {
                     StatusPill(session: session, launcher: launcher)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen.statusBarFrame = $0 }
                         .padding([.top, .leading, .trailing], margin)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pillDepth = $0 }
                 }
@@ -855,6 +856,8 @@ struct ContentView: View {
                                 .transition(.card(from: .top, reduceMotion: reduceMotion))
                             }
                         }
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen.topRowFrame = $0 }
+                        .onDisappear { screen.topRowFrame = .zero }
                         .frame(maxWidth: rowWidth, alignment: .leading)
                         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: row)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stripHeight = $0 }
@@ -2009,6 +2012,14 @@ final class GameScreenState {
     /// room in the credits' band, as the map measured it: where they did
     /// not, the panel ends above them.
     var mapRowInBand = false
+    /// Decision 2575: how far above the credits' band a credit taller than
+    /// it moved that row: the panel ends as much higher.
+    var mapRowLift: CGFloat = 0
+    /// Decision 2575: where the status bar and the row under it (the layer
+    /// strip, the next step, the follow bar) stand on the screen, empty
+    /// while they do not show: the map's corner keeps short of them.
+    var statusBarFrame: CGRect = .zero
+    var topRowFrame: CGRect = .zero
     /// Decision 892: where that row stands on the screen (global
     /// coordinates), empty while it does not show: the station master's
     /// bubble keeps short of it.

@@ -184,4 +184,55 @@ class FirstFiveMinCoachTest {
             FirstFiveMinCoach.parse(" SET_HEADWAY ,unknown,follow_in_3d,,set_headway"),
         )
     }
+
+    // ---- decision 2575: a hint never asks for what the player cannot do
+
+    private fun money(cash: Long, loan: Long = 0L, unlimited: Boolean = false) = WorldEconomySummary(
+        balanceCents = cash, unlimitedFunds = unlimited, managementMode = true, loanCents = loan,
+        todayRevenueCents = 0L, todayCostCents = 0L, yesterdayRevenueCents = 0L, yesterdayCostCents = 0L,
+        ridersInTransit = 0L, waitingTotal = 0L, todayFareTrips = 0L, yesterdayFareTrips = 0L,
+        lineCount = 0, passengerStationCount = 0, depotCount = 0, trainCount = 0,
+    )
+
+    private fun line(cost: Long, owned: Boolean = false, affordable: Boolean = false) = BuyableLineSummary(
+        key = "k$cost", code = "", defaultName = "", colorRgb = 0, stationCount = 2, trackLengthMetres = 1L, costCents = cost,
+        isOwned = owned, isAffordable = affordable, isElevated = false, isLightRail = false, isUnderground = false,
+        initialTrains = 1, carsPerTrain = 1, defaultHeadwayMinutes = 10,
+    )
+
+    @Test fun aLineIsInReach_onCashOrWhatTheBankStillLends() {
+        fun can(economy: WorldEconomySummary?, vararg lines: BuyableLineSummary) = FirstFiveMinCoach.canBuyALine(economy, lines.toList(), 1_000L)
+        assertTrue("not read yet", can(null, line(5_000L)))
+        assertTrue("no list yet", can(money(0L)))
+        assertTrue(can(money(0L, unlimited = true), line(5_000L)))
+        assertTrue(can(money(500L), line(1_500L)))
+        assertFalse(can(money(500L), line(1_501L)))
+        assertFalse("the loan is used up", can(money(500L, loan = 1_000L), line(501L)))
+        assertTrue("the cheapest counts", can(money(500L, loan = 1_000L), line(9_000L), line(400L, affordable = true)))
+        assertFalse("one already owned is not for sale", can(money(500L, loan = 1_000L), line(400L, owned = true, affordable = true), line(9_000L)))
+    }
+
+    @Test fun withNoLineInReach_theCoachPointsToTheFinances_andComesBack() {
+        val broke = CoachContext(isRealMap = true, canBuyALine = false)
+        assertEquals(CoachStep.CHECK_FINANCE, FirstFiveMinCoach.current(emptySet(), broke))
+        assertEquals("nothing is marked done", emptySet<CoachStep>(), FirstFiveMinCoach.complete(emptySet(), broke))
+        assertEquals(CoachStep.BUY_FIRST_LINE, FirstFiveMinCoach.current(setOf(CoachStep.CHECK_FINANCE), broke.copy(canBuyALine = true)))
+        assertNull("with a line running it is the day that counts", FirstFiveMinCoach.current(
+            setOf(CoachStep.SET_HEADWAY), CoachContext(isRealMap = true, ownedLines = 1, canBuyALine = false),
+        ))
+    }
+
+    /** No card holds the game or another card: each can be closed, whatever the state, and then the next may come. */
+    @Test fun noStepEverBlocks() {
+        for (real in listOf(false, true)) for (lines in 0..1) for (trains in 0..1) for (is3D in listOf(false, true)) for (day in 1..2) for (can in listOf(false, true)) {
+            val context = CoachContext(isRealMap = real, ownedLines = lines, activeTrains = trains, is3DActive = is3D, gameDay = day, canBuyALine = can)
+            var done = emptySet<CoachStep>()
+            var shown = 0
+            while (true) {
+                val step = FirstFiveMinCoach.current(done, context) ?: break
+                done = FirstFiveMinCoach.dismiss(done, step)
+                assertTrue(++shown <= CoachStep.COUNT)
+            }
+        }
+    }
 }
