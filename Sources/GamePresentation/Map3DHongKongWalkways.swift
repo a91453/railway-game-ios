@@ -27,8 +27,8 @@ import GameCore
 // - The stairs, ramps, escalators and lifts that land the bridges are the
 //   closest detail (``Target/close``): drawn only close up.
 //
-// Decision 2579: a landmark clears its own ground of a slope's face
-// (``Map3DHongKongClearing``).
+// Decision 2579: a landmark clears its own ground of a slope's face and of
+// its own deck, surveyed as a footbridge (``Map3DHongKongClearing``).
 //
 // The faces, walls and bridges are the city in full (``Target/near``):
 // drawn only near, and none in a block built simplified, so the far view
@@ -53,8 +53,11 @@ extension Map3DScene.Builder {
         /// a cutting.
         var slopeTriangles = 0
         var slopeTrianglesOnRoads = 0
-        /// Decision 2579: the walls round what a landmark cuts out of a slope.
+        /// Decision 2579: the walls round what a landmark cuts out of a slope,
+        /// and the bridges' lines and landings that are a landmark's own.
         var clearedWalls = 0
+        var clearedLines = 0
+        var clearedLandings = 0
         /// Retaining wall pieces drawn, and those left out beside a road
         /// (decision 1182's walls), in a cutting, a building or over the
         /// track, and the wall lines too long to be a straight wall.
@@ -329,6 +332,11 @@ extension Map3DScene.Builder {
     /// The bridges' lines whose middle lies in the region.
     mutating func addHongKongFootbridges(_ data: HKFootbridges, frame: RealWorldFrame, clearance: Map3DTrackClearance.Grid) {
         for line in data.lineNumbers(in: region, frame: frame) {
+            // Decision 2579: a landmark's own deck is not drawn again.
+            if state.hongKongClearings.leavesOut(bridge: data.lineBridges[line], of: data) {
+                state.hongKongWalkways.clearedLines += 1
+                continue
+            }
             let bridge = data.bridges[data.lineBridges[line]]
             let range = data.lineVertices[line]
             let middleOnGrid = HKFootbridges.middle(of: data.vertices[range])
@@ -399,6 +407,10 @@ extension Map3DScene.Builder {
     mutating func addHongKongLandings(_ data: HKFootbridges, frame: RealWorldFrame, clearance: Map3DTrackClearance.Grid) {
         for number in data.landingNumbers(in: region, frame: frame) {
             let landing = data.landings[number]
+            if state.hongKongClearings.leavesOut(bridge: landing.bridge, of: data) {
+                state.hongKongWalkways.clearedLandings += 1
+                continue
+            }
             let bridge = data.bridges[landing.bridge]
             let footOnGrid = (e: Double(landing.easting) / 100, n: Double(landing.northing) / 100)
             let foot = hongKongPlace(easting: footOnGrid.e, northing: footOnGrid.n, frame: frame)

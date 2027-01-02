@@ -436,6 +436,7 @@ The E500 locomotive and the Chu-Kuang coaches look like the real ones, cream abo
 The EMU3000, the push-pull Tze-Chiang's E1000, the R100 and R200, the Breezy Blue and the Kaohsiung light rail's two trains look like the real ones, and the E200's cab has rounded corners.	EMU3000形、プッシュプル自強号のE1000形、R100形・R200形、藍皮解憂号、高雄ライトレールの2形式を実車に合わせて作り直し、E200形の運転台の角を丸くしました。
 The English line and station names are compiled by {0}.	英語の路線名と駅名は{0}がまとめたものです。
 The First Line	最初の路線
+The Former Marine Police Headquarters in Tsim Sha Tsui joins Hong Kong's 3D map, with its colonnaded main building, signal tower, terraces and red-brick fire station.	香港の3D地図に尖沙咀の旧水上警察本部が加わりました。列柱の並ぶ本館、信号塔、段々のテラス、赤れんがの消防署がそろっています。
 The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals.	福岡市地下鉄の空港線・箱崎線・七隈線の3路線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走ります。
 The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
