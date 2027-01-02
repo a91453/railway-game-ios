@@ -259,7 +259,10 @@ internal object RunSpacingEngine {
                 if (at == null || at >= minOf(reach, left)) break
                 for (other in sweeps) {
                     val theirs = ways.getOrPut(other.train.id) { way(world, other.train) }
-                    if (reversed(traversal) in other.traversals) {
+                    // Decision 2606: not for a train standing without a
+                    // service, which would never clear it, as [heldUp] lets
+                    // it through: it stood here for good.
+                    if (other.train.execution != null && reversed(traversal) in other.traversals) {
                         // Short of all the track its way shares with that
                         // one's, the other way round.
                         val shared = mine.order.firstOrNull { theirs.starts[reversed(it)] != null }

@@ -256,7 +256,11 @@ extension GameWorld {
             ahead: for traversal in mine.order where !mine.body.contains(traversal) {
                 guard let at = mine.starts[traversal], at < min(reach, left) else { break }
                 for other in sweeps {
-                    if other.traversals.contains(traversal.reversed) {
+                    // Decision 2606: not for a train standing without a
+                    // service, which would never clear it, as
+                    // ``heldUp(_:within:near:)`` lets it through: it stood
+                    // here for good, and waited for no train it could name.
+                    if other.train.execution != nil, other.traversals.contains(traversal.reversed) {
                         // Short of all the track its way shares with that
                         // one's, the other way round.
                         let theirs = way(of: other.train)

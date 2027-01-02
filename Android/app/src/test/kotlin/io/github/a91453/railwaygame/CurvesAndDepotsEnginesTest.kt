@@ -1096,7 +1096,7 @@ class CurvesAndDepotsEnginesTest {
             "Depot.swift" to "a1a6ff86b20675765ace8730c4c7ec3c28c80316d474e252141607baedc8a53a",
             "TandemDepot.swift" to "eeb8998036688398311d370cfca0ba6303c9b248c0a89aa45f3c234d9d7c776a",
             "RunDepot.swift" to "1983ad8f62d7c51e69945b6aef87bab9278ff7a4047045d8fa46b8d8f34a3ec3",
-            "RunSpacing.swift" to "ecb20ac5880f693036302c3869853f9e34f02f63cb565b6a4ab64d0b01883363",
+            "RunSpacing.swift" to "44bf0262be4c107ff1733ca124f01fc420962b5e4322ae294f486ecae75eb551",
         )
         for ((file, sha) in locks) {
             val source = StringsAndWiringTestSources.repositoryFile("Sources/GameCore/Railway/$file").readText()
