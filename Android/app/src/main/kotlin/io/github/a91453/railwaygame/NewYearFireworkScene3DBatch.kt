@@ -91,6 +91,14 @@ internal class NewYearFireworkScene3DBatch {
     val isDrawable: Boolean
         get() = indexCount > 0 && isSpan(minX, maxX) && isSpan(minY, maxY) && isSpan(minZ, maxZ)
 
+    /** Decision 2568: center and half-extents for Filament's `Box.setCenter` / `Box.setHalfExtent` without touching Filament in JVM tests. */
+    val centerX: Float get() = 0.5f * (minX + maxX)
+    val centerY: Float get() = 0.5f * (minY + maxY)
+    val centerZ: Float get() = 0.5f * (minZ + maxZ)
+    val halfExtentX: Float get() = 0.5f * (maxX - minX)
+    val halfExtentY: Float get() = 0.5f * (maxY - minY)
+    val halfExtentZ: Float get() = 0.5f * (maxZ - minZ)
+
     private fun isSpan(from: Float, to: Float) = (to - from).isFinite() && to > from
 
     private val cues = Array(MOST_CUES) { BoomDispatchCue() }

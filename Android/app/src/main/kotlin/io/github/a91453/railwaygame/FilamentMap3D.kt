@@ -857,8 +857,8 @@ internal val FireworkPattern.boomStyle: FireworkBoomStyle
  * register as an object and the app dies. Nor would they change this one.
  */
 internal fun Box.enclose(batch: NewYearFireworkScene3DBatch) {
-    setCenter(0.5f * (batch.minX + batch.maxX), 0.5f * (batch.minY + batch.maxY), 0.5f * (batch.minZ + batch.maxZ))
-    setHalfExtent(0.5f * (batch.maxX - batch.minX), 0.5f * (batch.maxY - batch.minY), 0.5f * (batch.maxZ - batch.minZ))
+    setCenter(batch.centerX, batch.centerY, batch.centerZ)
+    setHalfExtent(batch.halfExtentX, batch.halfExtentY, batch.halfExtentZ)
 }
 
 /**

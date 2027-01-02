@@ -1,7 +1,6 @@
 package io.github.a91453.railwaygame
 
 import android.media.AudioManager
-import com.google.android.filament.Box
 import java.io.File
 import java.io.IOException
 import java.time.LocalDateTime
@@ -185,26 +184,27 @@ class NewYearFireworkWiringTest {
         assertEquals(NewYearFireworkScene3DBatch.FRAMES, vertices.size)
     }
 
-    /** Decision 2568: the box is Filament's own, and holds every corner. */
+    /** Decision 2568: the box center/half-extents passed to Filament hold every corner (pure Kotlin so JDK 17 JVM tests never load Filament's Java 21 `Box` bytecode). */
     @Test
     fun theBoxGivenToFilament_isRoundEverySpark() {
         val map = MapModel()
-        val box = Box()
         var seen = 0
         for (frame in 0 until 300) {
             val batch = map.frame(midnight + frame * 33L) ?: continue
             seen += 1
             assertTrue(batch.isDrawable)
-            box.enclose(batch)
             for (vertex in 0 until batch.vertexCount) {
                 val at = vertex * GameCoreNative.VERTEX_3D_BYTES
-                assertTrue(abs(batch.vertices.getFloat(at) - box.centerX) <= box.halfExtentX + 0.01f)
-                assertTrue(abs(batch.vertices.getFloat(at + 4) - box.centerY) <= box.halfExtentY + 0.01f)
-                assertTrue(abs(batch.vertices.getFloat(at + 8) - box.centerZ) <= box.halfExtentZ + 0.01f)
+                assertTrue(abs(batch.vertices.getFloat(at) - batch.centerX) <= batch.halfExtentX + 0.01f)
+                assertTrue(abs(batch.vertices.getFloat(at + 4) - batch.centerY) <= batch.halfExtentY + 0.01f)
+                assertTrue(abs(batch.vertices.getFloat(at + 8) - batch.centerZ) <= batch.halfExtentZ + 0.01f)
             }
         }
         assertTrue(seen > 100)
         assertFalse("nothing to draw", NewYearFireworkScene3DBatch().isDrawable)
+        val filament = File(StringsAndWiringTestSources.mainDir(), "kotlin/io/github/a91453/railwaygame/FilamentMap3D.kt").readText()
+        assertTrue(filament.contains("setCenter(batch.centerX, batch.centerY, batch.centerZ)"))
+        assertTrue(filament.contains("setHalfExtent(batch.halfExtentX, batch.halfExtentY, batch.halfExtentZ)"))
     }
 
     /**
