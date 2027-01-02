@@ -2,16 +2,23 @@ package io.github.a91453.railwaygame
 
 import androidx.annotation.StringRes
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
 // Decision 2007: the storage tab's one way to decision 1996's 3D packs and
@@ -265,6 +272,47 @@ class MapPackDownloadControls(
 )
 
 /**
+ * Decision 2568: the connections one fetch of a list has open, so that another
+ * thread can break them off: a thread that reads one does not see that its
+ * coroutine was cancelled until the host says something more.
+ */
+internal class PackListRequest {
+    private val open = ArrayList<HttpURLConnection>()
+    private var isBrokenOff = false
+
+    private fun opened(connection: HttpURLConnection) {
+        synchronized(open) {
+            if (!isBrokenOff) {
+                open += connection
+                return
+            }
+        }
+        // A redirect followed after the player cancelled.
+        throw PackFetchException(RegionalPackInstallProblem.CANCELLED)
+    }
+
+    /** Ends what is being read, and lets nothing more be asked. Not for the main thread: it closes sockets. */
+    fun breakOff() {
+        val left = synchronized(open) {
+            isBrokenOff = true
+            open.toList().also { open.clear() }
+        }
+        for (connection in left) connection.disconnect()
+    }
+
+    companion object {
+        /** The fetch that the work on this thread is for; none for a pack's own file, which its coordinator cancels. */
+        val current = ThreadLocal<PackListRequest?>()
+
+        /** [connection], known to the fetch it is for. */
+        fun track(connection: URLConnection): URLConnection {
+            (connection as? HttpURLConnection)?.let { current.get()?.opened(it) }
+            return connection
+        }
+    }
+}
+
+/**
  * Decision 2007: the downloads of the launch maps, 2D and 3D, for the storage
  * tab to start, follow and cancel. Make one for the app, as its two coordinators
  * ask; they have one [ledger], so that the two layers together cannot fill the
@@ -287,7 +335,7 @@ class MapPackDownloadHub internal constructor(
     sceneManifestUrl: String? = null,
     basemapManifestUrl: String? = null,
     space: StorageSpaceProbe = StatFsStorageSpaceProbe(basemapRoot),
-    transport: PackHttpTransport = RegionalPackTransport(),
+    transport: PackHttpTransport = RegionalPackTransport(HttpsPackTransport { url: URL -> PackListRequest.track(url.openConnection()) }),
     headroomBytes: Long = RegionalM3daPackCoordinator.HEADROOM_BYTES,
     ledger: PackSpaceReservationLedger = PackSpaceReservationLedger(),
     private val playAssetDelivery: PlayAssetPackDeliverySource? = null,
@@ -298,7 +346,7 @@ class MapPackDownloadHub internal constructor(
         /** Read and set holding [runs]. */
         var isCancelled = false
 
-        /** Cancels the pack being fetched. */
+        /** Cancels the list or the pack being fetched. */
         var cancelPack: () -> Unit = {}
     }
 
@@ -482,6 +530,7 @@ class MapPackDownloadHub internal constructor(
      * Cancels [layer] of [region], and no other; `false` when it is not under way.
      * The state says so at once, though a silent host may keep the download from
      * ending for 30 seconds more. One already being put in its place ends as installed.
+     * Decision 2568: while the list is being fetched, that ends at once and its connection is closed.
      */
     fun cancel(region: LaunchStorageRegion, layer: MapPackLayer): Boolean {
         val key = Key(region, layer)
@@ -739,6 +788,31 @@ class MapPackDownloadHub internal constructor(
     }
 
     /**
+     * Decision 2568: what [load] says of the list, for as long as [run] is wanted. Cancelled, this
+     * ends with a [CancellationException] at once, and so does the run: the fetch is no child of it,
+     * and is broken off behind it.
+     */
+    private suspend fun <T> askForList(run: Run, load: suspend () -> T): T {
+        val waiting = currentCoroutineContext().job
+        synchronized(runs) {
+            if (run.isCancelled) waiting.cancel() else run.cancelPack = { waiting.cancel() }
+        }
+        waiting.ensureActive()
+        val request = PackListRequest()
+        val asking = scope.async(Dispatchers.IO + PackListRequest.current.asContextElement(request)) { load() }
+        try {
+            return asking.await()
+        } finally {
+            synchronized(runs) { run.cancelPack = {} }
+            if (!asking.isCompleted) {
+                asking.cancel()
+                // Of no scope: it has to be done also when [scope] is what ended, and nobody waits for it.
+                CoroutineScope(Dispatchers.IO).launch { request.breakOff() }
+            }
+        }
+    }
+
+    /**
      * Begins a pack of [run]'s, unless the player has cancelled meanwhile: `false`
      * then. [settled] waits for the end of an older download of it.
      */
@@ -764,7 +838,7 @@ class MapPackDownloadHub internal constructor(
     private suspend fun downloadBasemap(coordinator: RegionalBasemapPackCoordinator, key: Key, run: Run): RegionDownloadUiState {
         val map = key.region.basemap
         if (!isPadBacked(key.region)) {
-            val list = coordinator.loadManifest()
+            val list = askForList(run) { coordinator.loadManifest() }
             if (list is RegionalBasemapManifestResult.Failed && coordinator.manifest.value == null) {
                 return RegionDownloadUiState.Failed(list.problem.errorKind(list.httpStatus))
             }
@@ -817,7 +891,7 @@ class MapPackDownloadHub internal constructor(
 
     private suspend fun downloadScenes(coordinator: RegionalM3daPackCoordinator, key: Key, run: Run): RegionDownloadUiState {
         if (!isPadBacked(key.region)) {
-            val list = coordinator.loadManifest()
+            val list = askForList(run) { coordinator.loadManifest() }
             if (list is RegionalManifestResult.Failed && coordinator.manifest.value == null) {
                 return RegionDownloadUiState.Failed(list.problem.errorKind(list.httpStatus))
             }

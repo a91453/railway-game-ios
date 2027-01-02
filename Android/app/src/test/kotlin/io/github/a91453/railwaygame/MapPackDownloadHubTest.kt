@@ -4,6 +4,8 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URL
@@ -14,15 +16,20 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,7 +90,7 @@ class MapPackDownloadHubTest {
 
     private val hop = HttpsPackTransport { url ->
         asked += url.toString()
-        URL("http", "127.0.0.1", server.address.port, "/${url.host}${url.file}").openConnection()
+        PackListRequest.track(URL("http", "127.0.0.1", server.address.port, "/${url.host}${url.file}").openConnection())
     }
 
     private fun HttpExchange.give(bytes: ByteArray) {
@@ -491,6 +498,101 @@ class MapPackDownloadHubTest {
             assertEquals(RegionDownloadUiState.Cancelled, hub.state(hongKong, scene))
             assertEquals(listOf(SCENES), asked)
         }
+    }
+
+    /**
+     * A 200 whose body never comes, until it is disconnected by another thread, as on Android. The
+     * JDK's own [java.net.HttpURLConnection] waits there for the reader, so it cannot stand in.
+     */
+    private class SilentAnswer(url: URL, private val reading: CountDownLatch) : HttpURLConnection(url) {
+        private val gone = CountDownLatch(1)
+
+        override fun getInputStream() = object : InputStream() {
+            override fun read(): Int {
+                reading.countDown()
+                gone.await(20, TimeUnit.SECONDS)
+                throw IOException("Socket closed")
+            }
+        }
+
+        override fun connect() = Unit
+        override fun usingProxy() = false
+        override fun getResponseCode() = HTTP_OK
+        override fun disconnect() = gone.countDown()
+    }
+
+    /** Decision 2568: a host that says nothing holds neither the run nor the connection, before its answer or within it. */
+    @Test
+    fun cancelledWhileTheHostIsSilentOnTheList_theRunAndTheRequestEnd_andItCanBeTriedAgain() {
+        offerScenes(RegionalM3daPack.HONG_KONG to hongKongPack)
+        offerBasemaps("hongkong" to hongKongMap)
+        for ((layer, path) in listOf(scene to "packs.example/scenes", basemap to "packs.example/basemaps")) {
+            for (isAnswerBegun in listOf(false, true)) {
+                val what = "$layer, answer begun: $isAnswerBegun"
+                val good = answers.getValue(path)
+                val waiting = CountDownLatch(1)
+                val hold = CountDownLatch(1).also { holds += it }
+                answers[path] = {
+                    waiting.countDown()
+                    hold.await(20, TimeUnit.SECONDS)
+                }
+                val own = CoroutineScope(SupervisorJob())
+                val reading = AtomicInteger()
+                val silent = AtomicBoolean(isAnswerBegun)
+                val host = HttpsPackTransport { url -> PackListRequest.track(SilentAnswer(url, waiting)) }
+                val transport = PackHttpTransport { url ->
+                    reading.incrementAndGet()
+                    try {
+                        val response = RegionalPackTransport(if (silent.getAndSet(false)) host else hop).open(url)
+                        PackHttpResponse(response.status, response.contentLength, response.body, response.location) {
+                            response.close()
+                            reading.decrementAndGet()
+                        }
+                    } catch (e: IOException) {
+                        reading.decrementAndGet()
+                        throw e
+                    }
+                }
+                val hub = MapPackDownloadHub(sceneRoot, basemapRoot, own, SCENES, BASEMAPS, space, transport)
+                assertTrue(what, hub.start(hongKong, layer))
+                waiting.reached()
+                eventually { reading.get() == 1 }
+                assertTrue(what, hub.cancel(hongKong, layer))
+                assertEquals(what, RegionDownloadUiState.Cancelled, hub.state(hongKong, layer))
+                assertTrue(what, hub.state(hongKong, layer).isRetryable)
+                // Nothing of it goes on, though the host has still said nothing: not the wait, and not the request.
+                val jobs = own.coroutineContext.job
+                assertTrue(what, runBlocking { withTimeoutOrNull(5_000) { while (jobs.children.any()) delay(5); true } } == true)
+                assertEquals(what, 0, reading.get())
+                assertEquals(what, 1L, hold.count)
+                assertEquals(what, RegionDownloadUiState.Cancelled, hub.state(hongKong, layer))
+
+                answers[path] = good
+                assertEquals(what, RegionDownloadUiState.Installed, hub.startAndAwait(hongKong, layer))
+                own.cancel()
+                sceneRoot.deleteRecursively()
+                basemapRoot.deleteRecursively()
+            }
+        }
+    }
+
+    /** Decision 2568: one player's word ends one fetch, though both layers ask at the same time. */
+    @Test
+    fun cancellingOneLayersList_leavesTheOthers() {
+        offerScenes(RegionalM3daPack.HONG_KONG to hongKongPack)
+        offerBasemaps("hongkong" to hongKongMap)
+        val list = """{"version":1,"folders":[{"directory":"hongkong","basemap":{${fields("cdn.example/hongkong", hongKongMap)}}}]}""".toByteArray()
+        val (sceneWaiting, _) = serveHeld("packs.example/scenes", ByteArray(100), sent = 20)
+        val (mapWaiting, mapHold) = serveHeld("packs.example/basemaps", list, sent = 20)
+        val hub = hub()
+        assertTrue(hub.start(hongKong, scene))
+        assertTrue(hub.start(hongKong, basemap))
+        sceneWaiting.reached()
+        mapWaiting.reached()
+        assertTrue(hub.cancel(hongKong, scene))
+        mapHold.countDown()
+        assertEquals(RegionDownloadUiState.Installed, hub.await(hongKong, basemap))
+        assertEquals(RegionDownloadUiState.Cancelled, hub.state(hongKong, scene))
     }
 
     @Test

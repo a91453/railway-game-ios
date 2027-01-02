@@ -87,6 +87,12 @@ internal class NewYearFireworkScene3DBatch {
     var maxZ = 0f
         private set
 
+    /** Decision 2568: whether there is a spark to draw, in a box that is one: finite, and of some size each way. */
+    val isDrawable: Boolean
+        get() = indexCount > 0 && isSpan(minX, maxX) && isSpan(minY, maxY) && isSpan(minZ, maxZ)
+
+    private fun isSpan(from: Float, to: Float) = (to - from).isFinite() && to > from
+
     private val cues = Array(MOST_CUES) { BoomDispatchCue() }
 
     /** How many shells are to be heard of since the last [update]. */
@@ -186,7 +192,7 @@ internal class NewYearFireworkScene3DBatch {
             // the sky. It goes out by growing small, its face as the light is.
             val radius = sparks[at + 3] / 2 * sqrt(light)
             // `!`: what is not a number is left out as well.
-            if (!(radius > 0f) || !(distance(x - eye.x, y - eye.y, z - eye.z) <= range)) continue
+            if (!(radius > 0f) || !radius.isFinite() || !(distance(x - eye.x, y - eye.y, z - eye.z) <= range)) continue
             val hot = WHITE_HOT * light
             write(into, x, y, z, radius, colour(sparks[at + 4], sparks[at + 5], sparks[at + 6], hot))
             grow(x, y, z, radius)

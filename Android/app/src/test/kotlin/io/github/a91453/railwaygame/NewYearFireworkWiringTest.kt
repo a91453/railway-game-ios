@@ -1,6 +1,8 @@
 package io.github.a91453.railwaygame
 
 import android.media.AudioManager
+import com.google.android.filament.Box
+import java.io.File
 import java.io.IOException
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -181,6 +183,44 @@ class NewYearFireworkWiringTest {
         }
         assertEquals(1, batches.size)
         assertEquals(NewYearFireworkScene3DBatch.FRAMES, vertices.size)
+    }
+
+    /** Decision 2568: the box is Filament's own, and holds every corner. */
+    @Test
+    fun theBoxGivenToFilament_isRoundEverySpark() {
+        val map = MapModel()
+        val box = Box()
+        var seen = 0
+        for (frame in 0 until 300) {
+            val batch = map.frame(midnight + frame * 33L) ?: continue
+            seen += 1
+            assertTrue(batch.isDrawable)
+            box.enclose(batch)
+            for (vertex in 0 until batch.vertexCount) {
+                val at = vertex * GameCoreNative.VERTEX_3D_BYTES
+                assertTrue(abs(batch.vertices.getFloat(at) - box.centerX) <= box.halfExtentX + 0.01f)
+                assertTrue(abs(batch.vertices.getFloat(at + 4) - box.centerY) <= box.halfExtentY + 0.01f)
+                assertTrue(abs(batch.vertices.getFloat(at + 8) - box.centerZ) <= box.halfExtentZ + 0.01f)
+            }
+        }
+        assertTrue(seen > 100)
+        assertFalse("nothing to draw", NewYearFireworkScene3DBatch().isDrawable)
+    }
+
+    /**
+     * Decision 2568: in Filament 1.82.0 the native halves of these say they give a `Box` and give
+     * none, which ends the app in ART. No JVM test can run them, so nothing may call them.
+     */
+    @Test
+    fun noneOfFilamentsBrokenBoxCalls_isUsed() {
+        val files = File(StringsAndWiringTestSources.mainDir(), "kotlin").walkTopDown()
+            .filter { it.extension == "kt" && "com.google.android.filament" in it.readText() }.toList()
+        assertTrue(files.any { it.name == "FilamentMap3D.kt" })
+        val broken = Regex("""(?i)(\w*box|bounds)\s*(\(\s*\))?\s*\??\.\s*set\s*\(|\.\s*unionSelf\s*\(|\.\s*translateTo\s*\(|\bBox\s*\.\s*transform\s*\(""")
+        for (file in files) assertNull(file.name, broken.find(file.readText())?.value)
+        for (call in listOf("fireworkBox.set(", "mesh.bounds.set(", "Box().set(", "a.unionSelf(b)", "a.translateTo(", "Box.transform(")) {
+            assertNotNull(call, broken.find(call))
+        }
     }
 
     @Test
@@ -490,7 +530,11 @@ class NewYearFireworkWiringTest {
 
         // Each frame writes into them and makes none.
         val show = body("private fun showFireworks(")
-        assertTrue(show.contains("fireworkMesh ?: makeFireworks(batch.indices)"))
+        assertTrue(show.contains("fireworkMesh ?: makeFireworks(batch)"))
+        // Decision 2568: the mesh's own box, and never an empty one to build with, nor a map already gone.
+        assertTrue(show.contains("mesh.bounds.enclose(batch)") && show.contains("setAxisAlignedBoundingBox(instance, mesh.bounds)"))
+        assertTrue(make.contains("Box().apply { enclose(first) }"))
+        assertTrue(show.trimStart().substringAfter("{").trimStart().startsWith("if (destroyed) return"))
         assertTrue(show.contains("setBufferAt(engine, 0, batch.vertices)"))
         assertTrue(show.contains("0, batch.indexCount,"))
         assertTrue(show.contains("?: return hideFireworks()"))
