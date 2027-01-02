@@ -92,6 +92,17 @@ public enum Map3DRoadPresentation {
         return 0
     }
 
+    /// Decision 2570: clip `z` of a vertex of `layer` after the depth push,
+    /// operation for operation as `map3dApplyRoadDepthBias`. Never less than
+    /// `z`: a vertex between the eye and the near plane (`0 < w < near`, where
+    /// Reversed-Z already has `z > w`) is left as it is, not clamped down to
+    /// `w`, which would sink the whole of a long road quad.
+    public static func biasedClipZ(z: Float, w: Float, layer: Float) -> Float {
+        let push = depthPushMetres(layer: layer, eyeDistance: w)
+        guard push > 0, w > 0, z > 0, z < w else { return z }
+        return min(w, z + z * (push / max(w, 1)))
+    }
+
     /// Smoothstep blend factor (0 = crisp paint, 1 = blended into asphalt)
     /// for a pixel spanning `pixelMetres` world metres on the road surface.
     public static func markingFade(pixelMetres: Float) -> Float {
