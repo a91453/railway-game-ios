@@ -109,6 +109,8 @@ internal object RealLineAcquisitionOffers {
         val shared: Boolean = false, val clearing: Boolean = false, val besideThrough: Boolean = false,
         /** Decision 2305: laid onto the track the two lines share or refused (`onlyOnSharedTrack`), or in the lane beside it (`besideHost`). */
         val onlyOnSharedTrack: Boolean = false, val besideHost: Boolean = false,
+        /** Decision 2549: whether a line's fast trains get the tracks of their own it is declared with (`laysExpressPairs`). */
+        val expressPairs: Boolean = true,
     )
 
     data class Inputs(

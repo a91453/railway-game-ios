@@ -568,7 +568,8 @@ internal object OverseasMapsEngine {
 
     val overseasCorridors = mapOf(
         "jrwest:HRK" to listOf(
-            RealLineLane(beside = "jrwest:A", offset = -20.0),
+            // Decision 2549: its nearer track 21 m off, 5 m clear of the JR Kyoto Line's fast track.
+            RealLineLane(beside = "jrwest:A", offset = -26.0),
             RealLineLane(beside = "jrwest:O", offset = 25.0),
             // Decision 2416: along the Hanwa Line it runs on that line's track (`SharedCorridorSpec.HARUKA_ON_HANWA`).
             RealLineLane(beside = "jrwest:S", offset = 30.0, turnCosine = 0.5),

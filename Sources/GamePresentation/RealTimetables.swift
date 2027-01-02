@@ -433,6 +433,10 @@ public struct RealLineRuns: Sendable, Equatable {
     /// Kaohsiung Circular Light Rail), its runs going round it each way,
     /// its last stop followed by its first.
     public var ring = false
+    /// Decision 2549: the trains of the fast lane that stand for the night
+    /// on its own tracks, by the station: how many there face the line's
+    /// last stop, and how many its first.
+    public internal(set) var expressOvernight: [String: [Int]] = [:]
 
     /// Decision 1336: the timetable with each run of no lane on the lane
     /// `lane` names for its kind (``Run/kind``, the empty name for a run
@@ -596,7 +600,17 @@ public struct RealLineRuns: Sendable, Equatable {
         let overnight: [String: Int]
         let tracks: [String: Int]?
         let loop: Bool?
+        let expressOvernight: [String: [Int]]?
         let runs: [Run]
+    }
+
+    /// Decision 2549: its runs but those of the fast lane, for a line laid
+    /// without that lane's tracks.
+    func withoutExpresses() -> RealLineRuns {
+        var copy = self
+        copy.runs.removeAll { $0.lane == .express }
+        copy.expressOvernight = [:]
+        return copy
     }
 
     private init(file: File) throws {
@@ -607,6 +621,7 @@ public struct RealLineRuns: Sendable, Equatable {
         overnight = file.overnight
         tracks = file.tracks ?? [:]
         ring = file.loop ?? false
+        expressOvernight = file.expressOvernight ?? [:]
         runs = try file.runs.map { run in
             let calls = try run.calls.map { call -> Call in
                 guard call.count == 3, case .name(let station) = call[0], case .second(let arrival) = call[1], case .second(let departure) = call[2],

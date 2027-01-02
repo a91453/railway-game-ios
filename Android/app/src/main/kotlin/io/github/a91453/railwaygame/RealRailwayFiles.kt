@@ -166,6 +166,8 @@ internal class RealRailwayJson(private val bytes: ByteArray) {
 /** A line's real trains (`RealLineRuns`): its stations, each day's runs and where the trains stand at midnight. */
 internal class RealLineRuns(
     val stops: List<String>, val overnight: Map<String, Int>, val tracks: Map<String, Int>, val ring: Boolean, val runs: List<Run>,
+    /** Decision 2549: the trains of the fast lane that stand for the night on its own tracks, by the station: how many there face the line's last stop, and how many its first. */
+    val expressOvernight: Map<String, List<Int>> = emptyMap(),
 ) {
     /** A train's calls: at the station `stops[at[i]]` from `times[2 * i]` to `times[2 * i + 1]`, seconds past midnight. */
     class Run(
@@ -189,7 +191,7 @@ internal class RealLineRuns(
     /** Every run as the game runs it on the line. */
     fun calls(): List<Call> = runs.map { it.call(stops.lastIndex) }
 
-    fun with(tracks: Map<String, Int>) = RealLineRuns(stops, overnight, tracks, ring, runs)
+    fun with(tracks: Map<String, Int>) = RealLineRuns(stops, overnight, tracks, ring, runs, expressOvernight)
 
     companion object {
         /** `RealLineRuns.branchLines(data:)`: the lines of `tra_branch_runs.json` by their network. */
@@ -224,6 +226,7 @@ internal class RealLineRuns(
             val names = HashMap<String, String>()
             var stops = emptyList<String>()
             var overnight = emptyMap<String, Int>()
+            var expressOvernight = emptyMap<String, List<Int>>()
             var tracks = emptyMap<String, Int>()
             var ring = false
             var runs = emptyList<RawRun>()
@@ -232,6 +235,7 @@ internal class RealLineRuns(
                     "id", "network", "after", "through", "to" -> textOrNull()?.let { names[member] = it }
                     "stops" -> stops = list(::text)
                     "overnight" -> overnight = map(::int)
+                    "expressOvernight" -> expressOvernight = map { list(::int) }
                     "tracks" -> tracks = map(::int)
                     "loop" -> ring = boolean()
                     "runs" -> runs = list { run() }
@@ -257,7 +261,7 @@ internal class RealLineRuns(
                     throw RealRailwayFileException("Train ${run.train}'s way, lane or passes do not fit the line")
                 }
                 Run(run.train, at, run.times, run.days, run.positioning, way, passes, run.kind, lane)
-            })
+            }, expressOvernight)
         }
 
         private fun RealRailwayJson.run(): RawRun {

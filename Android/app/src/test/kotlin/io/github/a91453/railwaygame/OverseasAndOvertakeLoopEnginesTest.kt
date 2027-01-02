@@ -23,7 +23,7 @@ class OverseasAndOvertakeLoopEnginesTest {
 
     @Test fun swiftSources() {
         fun source(name: String) = hash(StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/$name.swift").readBytes())
-        assertEquals("68e2e01ec908c7a0776273182b83b007c2074920e66ed2e626ee468cb45d37f0", source("OverseasMaps"))
+        assertEquals("f789d9151e4ac650b4df5bd4a4d7ac613917114d0f4872b066e5e3db58acd3a8", source("OverseasMaps"))
         assertEquals("8dedec1b4518777730ad8129c6adcffd0642fb6fe096f3976aa41b17249dffa1", source("OvertakeLoopPrioritySpec"))
     }
 
@@ -118,8 +118,9 @@ class OverseasAndOvertakeLoopEnginesTest {
         // Decision 2386: Nankai's Airport Line shares the Main Line's Izumisano; with that put back, every row is as it was.
         // Decision 2416: Haruka has no lane of its own beside the Hanwa Line; with that put back too.
         val haruka = text.substringAfter("jrwest HRK ")
-        assertEquals(listOf("jrwest:A -20.0 0.8 false", "jrwest:O 25.0 0.8 false", "jrwest:S 30.0 0.5 false"), haruka.lines().drop(1).take(3))
-        val before = text.replace(haruka, haruka.replaceFirst("jrwest:S 30.0 0.5 false", "jrwest:R 35.0 0.92 false\njrwest:S 30.0 0.5 false"))
+        assertEquals(listOf("jrwest:A -26.0 0.8 false", "jrwest:O 25.0 0.8 false", "jrwest:S 30.0 0.5 false"), haruka.lines().drop(1).take(3))
+        // Decision 2549: and 6 m further off the JR Kyoto Line; with that put back too.
+        val before = text.replace(haruka, haruka.replaceFirst("jrwest:A -26.0", "jrwest:A -20.0").replaceFirst("jrwest:S 30.0 0.5 false", "jrwest:R 35.0 0.92 false\njrwest:S 30.0 0.5 false"))
             .replace("南海空港線 nankai:NK ", "南海空港線 - ")
         assertEquals("83ea4f58f5e21ec90627de531b3344340253b3e7641c1f6b5932502ca91cbf6b", hash(before.encodeToByteArray()))
     }

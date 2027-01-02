@@ -12,10 +12,8 @@ import GameCore
 // tracks, and the line's whole layout as the purchase builds it
 // (``QuadTrackLaying``).
 //
-// No real line is declared four-track yet (``QuadTrackSpec/declared``
-// is empty): every line sold lays and runs as before, bit for bit. The
-// second stage (B) declares the real lines and lays them along their
-// real ways.
+// Decision 2549 declares the first real one, the JR Kyoto and Kobe Lines
+// (`RealLineQuadExpressPair.swift`); every other line is laid as before.
 //
 // Which side the fast trains run is never fixed here: a line's
 // ``ExpressSide`` says it (outside, as JR West's Kyoto and Kobe Lines; or
@@ -274,9 +272,8 @@ struct QuadTrackSpec: Hashable, Sendable {
     /// The cross-section between its stations.
     var plain: QuadCrossSection { .of(.through, express: express) }
 
-    /// The real lines' four-track stretches. None in the first part of
-    /// the second stage: every line is laid as before.
-    static let declared: [QuadTrackSpec] = []
+    /// The real lines' four-track stretches (decision 2549).
+    static let declared: [QuadTrackSpec] = [.kyotoKobe]
 
     /// Stretches a test lays in place of ``declared`` (bound with
     /// `QuadTrackSpec.$injected.withValue`); `nil` in the game.

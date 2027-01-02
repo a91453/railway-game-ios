@@ -100,7 +100,10 @@ internal object RealLineAcquisitionLaying {
     data class Junctions(
         val seconds: List<Second>, val islands: List<Island>, val crossovers: List<Crossover>,
         val forced: List<Double>, val turnouts: List<Turnout> = emptyList(), val throat: ThroatTrack? = null,
+        val express: Express? = null,
     )
+    /** Decision 2549: a line's fast trains' tracks, and the loops they run into at its first stop and its last. */
+    data class Express(val pair: QuadExpressPair, val first: Stations.Span, val last: Stations.Span)
     data class Connections(
         val fromEnd: Boolean = false, val leavesThrough: Boolean = false,
         val first: Pair<Double, Double>? = null, val last: Pair<Double, Double>? = null,
@@ -115,10 +118,12 @@ internal object RealLineAcquisitionLaying {
         if (if (legs.isEmpty()) !input.line.isDoubleTrack else legs.none { it >= 2 }) return emptyList()
         val ramp = input.ramp
         val spans = positions.map { it.station }
+        // Decision 2549: past its fast track's turnout too.
+        val lead = if (input.quad == null) 0.0 else GAP
         val start = connections.first?.first ?: if (connections.leavesThrough || connections.fromEnd) {
             spans.first().start
-        } else spans.first().endInclusive + GAP
-        val end = connections.last?.first ?: (spans.last().start - GAP)
+        } else spans.first().endInclusive + GAP + lead
+        val end = connections.last?.first ?: (spans.last().start - GAP - lead)
         val out = connections.first?.second ?: if (connections.fromEnd || input.line.id == "keihan:KH") GAP else ramp
         if (end - start <= 2 * ramp + GAP) return null
         val runs = mutableListOf<IntRange>()
@@ -343,7 +348,34 @@ internal object RealLineAcquisitionLaying {
                 position.zone.start - 16 * METRE, position.zone.endInclusive + 16 * METRE))
             ThroatTrack(i, join, rise, low, high)
         }
-        return Junctions(seconds, islands, crossovers, forced, yards, throat)
+        val express = input.quad?.let { expressPair(it, input, positions, seconds) ?: return null }
+        return Junctions(seconds, islands, crossovers, forced, yards, throat, express)
+    }
+
+    private fun expressPair(
+        quad: QuadTrackSpec, input: Stations.LayoutInput, positions: List<Stations.Position>, seconds: List<Second>,
+    ): Express? {
+        val second = seconds.singleOrNull() ?: return null
+        val first = positions.first().loops.filter { it.loop.offset > 0 }.maxByOrNull { it.loop.offset } ?: return null
+        val last = positions.last().loops.filter { it.loop.offset < 0 }.minByOrNull { it.loop.offset } ?: return null
+        val pair = QuadExpressPair.of(
+            quad, input.line.stops, positions.map { it.station }, second.a, second.b,
+            QuadExpressPair.Arrival(first.range.endInclusive, first.loop.offset), QuadExpressPair.Arrival(last.range.start, last.loop.offset), GAP, input.ramp,
+        ) ?: return null
+        return Express(pair, first, last)
+    }
+
+    /** Decision 2549: the track of its fast trains going [up] the way, or down it, outside the line's second track or [main], and the nodes of [main] it is laid by. */
+    private fun expressPlan(main: Geometry.TrackPlan, junctions: Junctions, up: Boolean): Pair<Geometry.TrackPlan, List<Int>>? {
+        val pair = junctions.express?.pair ?: return null
+        val indices = pair.beside(main.distances, up) ?: return null
+        val leaves = if (up) indices.first() else indices.last()
+        return main.beside(indices, indices.map { node ->
+            if (node == leaves) return@map 0.0
+            val distance = main.distances[node]
+            val out = pair.out(up, distance)
+            if (up) -OFFSET - islandOut(junctions.islands, distance) - out else out
+        }, true) to indices
     }
 
     data class Parallel(val plan: Geometry.TrackPlan, val indices: List<Int>, val start: Build.NodeAt?, val end: Build.NodeAt?)
@@ -398,7 +430,19 @@ internal object RealLineAcquisitionLaying {
         return Build.Piece(coordinates, curves, distances, TrackProfileStructure.AUTOMATIC, together, ground, start, end)
     }
 
-    data class Tracks(val pieces: List<Build.Piece>, val platforms: List<Build.Platform>)
+    data class Tracks(
+        val pieces: List<Build.Piece>, val platforms: List<Build.Platform>,
+        /** Decision 2549: by the stop, the piece a fast track runs into there. */
+        val expressEnds: Map<Int, Int> = emptyMap(),
+    ) {
+        /** The platforms its stopping trains stand at. */
+        val stopping get() = platforms.filter { pieces[it.at.piece].lane != LineRunsEngine.RunLane.EXPRESS && expressEnds[it.stop] != it.at.piece }
+
+        /** The platform its fast trains going [up] the way stand at there. */
+        fun express(stop: Int, up: Boolean) = platforms.firstOrNull {
+            it.stop == stop && (pieces[it.at.piece].run { lane == LineRunsEngine.RunLane.EXPRESS && this.up == up } || expressEnds[stop] == it.at.piece)
+        }
+    }
 
     fun zigzagPositions(input: Stations.LayoutInput, z: Geometry.Zigzag): List<Stations.Position> {
         val length = input.line.platformLength(input.real)
@@ -605,7 +649,11 @@ internal object RealLineAcquisitionLaying {
         leavesThrough: Boolean, extra: List<Double>, grade: Double, rise: Geometry.Rise,
         details: Details = Details(), relay: (List<Geometry.GradeLimit>) -> Geometry.Rise?,
     ): Tracks? {
-        val forced = listOf(0.0, path.length) + positions.flatMap { it.forced } + junctions.forced + extra
+        val line = listOf(0.0, path.length) + positions.flatMap { it.forced } + junctions.forced + extra
+        // Decision 2549: a node the line has there already, but for the rounding, is that one.
+        val forced = junctions.express?.pair?.forced.orEmpty().fold(line) { nodes, at ->
+            if (nodes.any { kotlin.math.abs(it - at) < QuadExpressPair.SAME_NODE }) nodes else nodes + at
+        }
         val close = positions.flatMap { p -> p.loops.map { it.range } } + details.besideFolds
         val marks = forced + details.folds.flatMap { listOf(it.turnout, it.tail, it.onward) } +
             listOfNotNull(details.crossing?.first, details.corridor?.from, details.corridor?.to) +
@@ -619,7 +667,8 @@ internal object RealLineAcquisitionLaying {
         var seconds = parallel(main)
         val gentler = mutableListOf<Geometry.GradeLimit>()
         for (attempt in 0 until 4) {
-            val steep = main.steep(grade) + if (seconds.any { it == null }) emptyList() else seconds.filterNotNull().flatMap { it.plan.steep(grade) }
+            val steep = main.steep(grade) + if (seconds.any { it == null }) emptyList() else seconds.filterNotNull().flatMap { it.plan.steep(grade) } +
+                listOf(true, false).flatMap { expressPlan(main, junctions, it)?.first?.steep(grade).orEmpty() }
             if (steep.isEmpty()) break
             profile = relay(gentler + steep) ?: break
             gentler.addAll(steep)
@@ -661,6 +710,7 @@ internal object RealLineAcquisitionLaying {
             platform(track.stop, pieces.lastIndex, positions[track.stop].zone.start)
             indices.mapIndexed { local, node -> node to Build.NodeAt(pieces.lastIndex, local) }.toMap()
         }.orEmpty()
+        val loopsLaid = mutableMapOf<Stations.Span, Triple<Int, Geometry.TrackPlan, ClosedRange<Double>>>()
         for ((i, p) in positions.withIndex()) for (loop in p.loops) {
             val both = junctions.throat?.stop == i
             val tail = p.scissors?.join?.second?.let { it > 0 } == true
@@ -700,6 +750,25 @@ internal object RealLineAcquisitionLaying {
             )
             pieces.add(plan.piece(start?.first, end?.first, true))
             platform(i, pieces.lastIndex, zone.start)
+            if (loop === junctions.express?.first || loop === junctions.express?.last) loopsLaid[loop] = Triple(pieces.lastIndex, plan, zone)
+        }
+        // Decision 2549: each fast track a piece of its own, off the first track past one end and into the other's
+        // outermost loop, at the end of its platform.
+        val expressEnds = mutableMapOf<Int, Int>()
+        junctions.express?.let { express ->
+            for (up in listOf(false, true)) {
+                val (plan, beside) = expressPlan(main, junctions, up) ?: return null
+                val into = if (up) express.last else express.first
+                val (loop, its, zone) = loopsLaid[into] ?: return null
+                val node = (if (up) its.distances.indexOfLast { it < zone.start + 1 } else its.distances.indexOfFirst { it > zone.endInclusive - 1 })
+                    .takeIf { it >= 0 } ?: return null
+                val turnout = Build.NodeAt(0, if (up) beside.first() else beside.last())
+                val platform = Build.NodeAt(loop, node)
+                expressEnds[if (up) positions.lastIndex else 0] = loop
+                for (stop in express.pair.platformStops) platform(stop, pieces.size, positions[stop].zone.start)
+                pieces.add(plan.reaching(its.nodes[node], into.range.start + its.distances[node], up)
+                    .piece(if (up) turnout else platform, if (up) platform else turnout, true).copy(lane = LineRunsEngine.RunLane.EXPRESS, up = up))
+            }
         }
         for (c in junctions.crossovers) {
             val a = main.index(c.low) ?: return null
@@ -745,7 +814,7 @@ internal object RealLineAcquisitionLaying {
             p.scissors?.let { minOf(p.at, it.span.start)..maxOf(p.at, it.span.endInclusive) }
         }
         if (throats.isNotEmpty()) prune(pieces, 0..seconds.size, throats)
-        return Tracks(pieces, platforms)
+        return Tracks(pieces, platforms, expressEnds)
     }
 
     /** Decision 2386: how far on it is held at that height, till its second track lies beside its first. */

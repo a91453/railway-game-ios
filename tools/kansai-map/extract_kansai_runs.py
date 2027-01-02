@@ -47,6 +47,7 @@ sys.path.insert(0, HERE)
 import kansai_contracts as kc  # noqa: E402  (puts tools/map_pack_common on the path)
 import hanwa_overtake_diagram as hanwa  # noqa: E402
 import pack_manifest  # noqa: E402
+import shinkaisoku  # noqa: E402
 
 STAGED = os.path.join(HERE, "staged")
 DECISION = 1262
@@ -80,7 +81,7 @@ GAME_CALL = 11
 # and not taken (`SERVICE`'s note): the Hanshin Namba Line's 10 legs want
 # 15 to 27 s more each (176 s, 17.6: 18), the Kintetsu Namba and Nara
 # Line's 23 from 12 s fewer to 18 more (317 s, 13.8: 14).
-GAME_RUN = {"hanshin:HS": 6, "jrwest:A": 2, "keihan:KH": 5, "nankai:NK": 6}
+GAME_RUN = {"hanshin:HS": 6, "jrwest:A": 5, "keihan:KH": 5, "nankai:NK": 6}
 
 # Each line's day, by `<system>:<line>`. Every number is this project's
 # estimate unless its note names `kansai_lines.json`'s grade.
@@ -355,6 +356,8 @@ LINE_RECOVERY = {"hanshin:HS": {"大阪梅田": 300, "元町": 220}}
 # Shin-Osaka, Osaka or Tennoji, which counted alone would lay them one
 # track: a change of timetable, not of the line a player has bought.
 TRACKS_AT_LEAST = {"sanyoshinkansen:SYK": {"新神戶": 3, "新大阪": 3},
+                   # Decision 2549: the five it had, one more than stand there for the night.
+                   "jrwest:A": {"京都": 5, "神戶": 5},
                    "jrwest:HRK": {"新大阪": 2, "大阪": 2, "天王寺": 2}, "jrwest:R": {"天王寺": 5, "和歌山": 5}}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "
@@ -605,7 +608,28 @@ def with_positioning(tool, text, key, empty):
         idle, stuck = branch.play(line["runs"], day, start)
         if stuck or collections.Counter({s: len(t) for s, t in idle.items() if t}) != start:
             sys.exit(f"{key}: weekday {day}: its sets do not begin and end the day at {dict(start)}")
-    # One run a line, as the tool writes them.
+    return serialized(data)
+
+
+def with_special_rapids(text, key="jrwest:A"):
+    """`metro_runs.json`'s `text` with the special rapid trains of `key`
+    (decision 2549, `shinkaisoku.py`), on tracks of their own, added to its
+    stopping trains, whose runs, sets and tracks stay as they are; refused
+    where a set is missing."""
+    data = json.loads(text)
+    line = next(line for line in data["lines"] if line["id"] == key)
+    first = next(run["calls"] for run in line["runs"] if [call[0] for call in run["calls"]] == line["stops"])
+    fast = shinkaisoku.runs(line["stops"], [b[2] - a[2] for a, b in zip(first, first[1:])])
+    wrong = shinkaisoku.problems(fast)
+    if wrong:
+        sys.exit("\n".join(f"{key}: {problem}" for problem in wrong))
+    line["runs"] = sorted(line["runs"] + fast, key=lambda run: run["calls"][0][2])
+    line["expressOvernight"] = shinkaisoku.overnight()
+    return serialized(data)
+
+
+def serialized(data):
+    """`metro_runs.json` of `data`, one run a line, as the tool writes it."""
     parts = []
     for line in data["lines"]:
         head = json.dumps({k: v for k, v in line.items() if k != "runs"}, ensure_ascii=False, separators=(",", ":"))
@@ -632,7 +656,7 @@ def runs(pack, lines=RUN_LINES, out=None):
     # first train the same way reaches it.
     tool.OUT_BEFORE_FIRST = True
     tool.MAX_END_OVERNIGHT = dict(getattr(tool, "MAX_END_OVERNIGHT", {}), **MAX_END_OVERNIGHT)
-    tool.OVERNIGHT_AT = dict(hanwa.OVERNIGHT)
+    tool.OVERNIGHT_AT = dict(hanwa.OVERNIGHT, **{"jrwest:A": shinkaisoku.LOCAL_OVERNIGHT})
     tool.TRACKS_AT_LEAST = dict(tool.TRACKS_AT_LEAST, **TRACKS_AT_LEAST)
     tool.GAME_DWELL_LINES = set(GAME_DWELL_LINES)
     # Decision 1693: the lines whose times hold the game's station already.
@@ -652,6 +676,8 @@ def runs(pack, lines=RUN_LINES, out=None):
         text = f.read()
     if "jrwest:HRK" in lines:
         text = with_positioning(tool, text, "jrwest:HRK", hanwa.positioning())
+    if "jrwest:A" in lines:
+        text = with_special_rapids(text)
     head, rest = text.split(',"lines":[', 1)
     head = json.dumps({
         "source": "Trips laid out from headways this project estimated and times between stations worked out from "

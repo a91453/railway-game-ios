@@ -264,9 +264,11 @@ class SettingsTests(unittest.TestCase):
         # two ends' trains still leave at the same seconds, and the day
         # has as many trips as before. The sets are the tool's count from
         # those times: two, four and four more than the staged times took.
-        self.assertEqual(er.GAME_RUN, {"hanshin:HS": 6, "jrwest:A": 2, "keihan:KH": 5, "nankai:NK": 6})
+        # JR Kyoto–Kobe's 3 s more a leg since decision 2549, whose special
+        # rapid trains (`test_shinkaisoku.py`) are not of these trips.
+        self.assertEqual(er.GAME_RUN, {"hanshin:HS": 6, "jrwest:A": 5, "keihan:KH": 5, "nankai:NK": 6})
         runs = {l["id"]: l for l in er.read(BUNDLED, "metro_runs.json")["lines"]}
-        for key, more, way, trips, sets in (("jrwest:A", 13, 5536, 306, 26), ("keihan:KH", 16, 5464, 326, 32),
+        for key, more, way, trips, sets in (("jrwest:A", 16, 5632, 306, 26), ("keihan:KH", 16, 5464, 326, 32),
                                             ("nankai:NK", 17, 5858, 250, 28)):
             system, lid = key.split(":")
             self.assertEqual(er.SERVICE[key]["game"], er.GAME_CALL + er.GAME_RUN[key], key)
@@ -287,7 +289,7 @@ class SettingsTests(unittest.TestCase):
                 self.assertEqual([b - a for a, b in zip(trip[1::2], trip[3::2])], hop[::-1], key)
             self.assertEqual([trip[1] for trip in out], [trip[1] for trip in back], key)
             line = runs[key]
-            self.assertEqual(len([r for r in line["runs"] if r["type"] != "回送"]), trips, key)
+            self.assertEqual(len([r for r in line["runs"] if r["type"] not in ("回送", "新快速")]), trips, key)
             self.assertEqual(sum(line["overnight"].values()), sets, key)
 
     def test_decision_1723_s_sanyo_shinkansen(self):
@@ -535,9 +537,10 @@ class RemadeTests(unittest.TestCase):
                 self.assertEqual(list(was["lines"]), list(now["lines"]), name)
                 changed |= {f"{name[:-len('_times.json')]}:{key}" for key in now["lines"] if was["lines"][key] != now["lines"][key]}
         self.assertEqual(changed, set(before))
-        # As they were: 24, 28 and 24 sets.
+        # As they were: 24, 28 and 24 sets, but JR Kyoto–Kobe's, whose
+        # stopping trains' 26 stand where decision 2549 says.
         lines = {l["id"]: l for l in er.read(self.pack, "metro_runs.json")["lines"]}
-        self.assertEqual([sum(lines[key]["overnight"].values()) for key in sorted(before)], [24, 28, 24])
+        self.assertEqual([sum(lines[key]["overnight"].values()) for key in sorted(before)], [26, 28, 24])
 
     def test_decision_1723_changed_one_line_and_no_other(self):
         # The pack made with the Sanyo Shinkansen's day as it was before

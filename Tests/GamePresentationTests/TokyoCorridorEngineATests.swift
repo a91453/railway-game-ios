@@ -273,7 +273,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
         }
         XCTAssertEqual(said, [
             "hkmtr:AEL beside hkmtr:TCL 25.0": 0.8, "hkmtr:DRL beside hkmtr:TCL -45.0": 0.8,
-            "jrwest:HRK beside jrwest:A -20.0": 0.8, "jrwest:HRK beside jrwest:O 25.0": 0.8,
+            "jrwest:HRK beside jrwest:A -26.0": 0.8, "jrwest:HRK beside jrwest:O 25.0": 0.8,
             "jrwest:HRK beside jrwest:S 30.0": 0.5, "nankai:NKA beside jrwest:S 25.0": 0.5,
         ])
         // Haruka runs on the Hanwa Line's own track (decision 2416); where it
@@ -499,13 +499,14 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// to an island beside the Kansai Airport Line at Rinku Town and the
     /// airport. The Haruka's moved with decision 2236, which lays it level at
     /// 10 m on Sky Gate Bridge R and brings its viaduct down to it, and with
-    /// decision 2459, which lays it over the JR Kyoto Line at Senrioka; the
-    /// other two are as they were.
+    /// decision 2459, which lays it over the JR Kyoto Line at Senrioka, and
+    /// with decision 2549, which lays it 6 m further off that line's drawing,
+    /// clear of its fast tracks; the other two are as they were.
     func testKansaisStoreysAndLanesAreLaidAsBefore() throws {
         try laidAsBefore(
             RealLineDualGroundTests.game(.kansai, flat: false, everything: true),
             [
-                ("jrwest:HRK", "e6e6a9bc5fedc032"),
+                ("jrwest:HRK", "9b8646655c603156"),
                 ("nankai:NKA", "183b371f701715ff"),
                 ("osakametro:M", "5b9bbfe04b4b850d"),
                 ("tokaidoshinkansen:TK", "456724fc9bd591f"),

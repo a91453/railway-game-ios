@@ -21,8 +21,8 @@ import Map3DTrackLayout
 // than the grade.
 //
 // Nothing here is reached by a line sold: it lays only under
-// ``QuadMainTracks/enabled`` (a test's flag), and no real line declares
-// four tracks (``QuadTrackSpec/declared`` is empty).
+// ``QuadMainTracks/enabled`` (a test's flag). Decision 2549 lays the real
+// line that declares four tracks another way (``QuadExpressPair``).
 //
 // Neither reference lays four tracks: native.
 

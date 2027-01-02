@@ -22,9 +22,9 @@ import GameCore
 // none are written here: a position reaches the guard as a survey sample
 // (``QuadExtensionSurvey``), and a field still to be surveyed is `nil`.
 //
-// Nothing here is reached by a line sold: ``QuadTrackSpec/declared`` is
-// still empty and the corridor is test data (``QuadExtensionCorridor/onSale``
-// is `false`).
+// Nothing here is reached by a line sold: the corridor is test data
+// (``QuadExtensionCorridor/onSale`` is `false`). The line decision 2549 sells
+// on four tracks is Kyoto to Kobe's alone.
 //
 // Neither reference lays four tracks: native.
 

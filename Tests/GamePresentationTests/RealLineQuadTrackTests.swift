@@ -66,8 +66,10 @@ final class RealLineQuadTrackTests: XCTestCase {
             TrackSegmentSpec(from: "P", to: "A", tracks: 1), TrackSegmentSpec(from: "A", to: "D", tracks: 4), TrackSegmentSpec(from: "D", to: "Q", tracks: 2),
         ])
         XCTAssertEqual(single.issues(stops: stops, quad: .some(spec)), [.quadMeetsSingle(at: "A")])
-        // Every line sold keeps its profile: no line is four-track yet.
-        XCTAssertEqual(QuadTrackSpec.declared, [])
+        // Every line sold keeps its profile but the JR Kyoto and Kobe Lines
+        // (decision 2549).
+        XCTAssertEqual(QuadTrackSpec.declared.map(\.line), ["jrwest:A"])
+        XCTAssertEqual(QuadTrackSpec.declared(of: "jrwest:A"), .kyotoKobe)
         XCTAssertNil(QuadTrackSpec.declared(of: "jrkyushu:NP"))
     }
 

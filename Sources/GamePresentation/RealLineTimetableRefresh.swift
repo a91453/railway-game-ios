@@ -493,6 +493,10 @@ extension RealLineTimetableRefresh {
         // the one for that line's, five of its trains stood in each other's
         // way from six in the morning all day.
         guard RealLineLaying.standsAside(on: realLine, in: world), !RealLineLaying.hasItsOwnHineno(realLine, in: world) else { return nil }
+        // Decision 2549: and a line bought before its fast trains' own tracks
+        // (or laid without them, ``RealLineLaying/laysExpressPairs``): their
+        // runs have no track there to pass the stopping trains on.
+        guard QuadTrackSpec.declared(of: realLine) == nil || line.runs.contains(where: { $0.lane == .express }) else { return nil }
         let standing = entries(of: realLine, in: railways).filter {
             stands(line, on: $0.real, system: site.system, network: site.network, in: world, railways: railways, frame: frame)
         }

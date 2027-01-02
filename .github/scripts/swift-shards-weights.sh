@@ -152,6 +152,7 @@ KansaiEveryLineTests:74
 KansaiHanwaKankuClearanceTests:81
 KansaiHanwaKankuDayTests:248
 KansaiHanwaKankuTests:104
+KansaiQuadTrackTests:110
 KansaiRailwaysDayTests:719
 KansaiRailwaysTests:6
 KansaiShinOsakaTests:354

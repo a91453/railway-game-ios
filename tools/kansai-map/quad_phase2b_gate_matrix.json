@@ -182,6 +182,7 @@
     "D6": "QuadLayoutParityTests",
     "D7": "QuadCarPosesTests",
     "D8": "Map3DQuadAcceptanceHarnessTests",
-    "E1": "QuadExtensionsTests"
+    "E1": "QuadExtensionsTests",
+    "expressPair": "KansaiQuadTrackTests"
   }
 }

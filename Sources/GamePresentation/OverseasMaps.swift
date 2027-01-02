@@ -1295,7 +1295,9 @@ extension RealBranchLine {
     /// was; Nankai's Airport Line does since decision 2049.
     static let overseasCorridors: [String: [RealLineLane]] = [
         "jrwest:HRK": [
-            RealLineLane(beside: "jrwest:A", offset: -20),
+            // Decision 2549: its nearer track 21 m off, 5 m clear of the
+            // JR Kyoto Line's fast track, which stands 16 m off at stations.
+            RealLineLane(beside: "jrwest:A", offset: -26),
             RealLineLane(beside: "jrwest:O", offset: 25),
             // Decision 2416: along the Hanwa Line it runs on that line's
             // track; its lane there, 35 m off (decision 1781), is for a map

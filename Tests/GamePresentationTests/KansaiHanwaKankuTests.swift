@@ -257,7 +257,7 @@ final class KansaiHanwaKankuClearanceTests: XCTestCase {
         XCTAssertGreaterThan(rZ - oZ, 3.5, "Hanwa deck above cutting Loop Line")
         XCTAssertGreaterThan(rZ - hrkZ, 3.5, "Hanwa deck above cutting Haruka")
 
-        // Oyamazaki (~34.892°N): Haruka runs SE of JR Kyoto (-20 m) and clears
+        // Oyamazaki (~34.892°N): Haruka runs SE of JR Kyoto (-26 m) and clears
         // Hankyu Kyoto Line grade-separated where they cross (3D clearance).
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         let oyamazaki = WorldVector(frame.worldPosition(latitude: 34.892, longitude: 135.680))

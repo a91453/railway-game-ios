@@ -116,6 +116,8 @@ internal object RealLineAcquisitionStations {
          * it, has platforms and a way out of its own there (iOS `hasNoRoomForAirportLine(_:at:)`).
          */
         val noRoomAt: String? = null,
+        /** Decision 2549: the line's four-track stretch, where its fast trains' own pair of tracks is laid. */
+        val quad: QuadTrackSpec? = null,
     ) {
         /** Its crossovers at Izumisano are the Airport Line's (decision 2386). */
         val turnsBackBetween get() = line.turnsBackBetween && (line.id != "nankai:NK" || noRoomAt == null)
@@ -191,6 +193,7 @@ internal object RealLineAcquisitionStations {
                 val offsets = endSides(i, count).take(count).map { it.offset } + 0.0
                 return offsets.min()..offsets.max()
             }
+            QuadTrackSpec.declared(line.id)?.stations?.firstOrNull { it.name == names[i] }?.let { return it.extent }
             val second = if (!between(i)) 0.0 else (if (data.island) 11 else 5) * METRE
             val sides = loops(i).orEmpty()
             val left = second + (sides.filter { it.second }.maxOfOrNull { -it.offset } ?: 0.0)

@@ -22,7 +22,13 @@ internal object RealLineAcquisitionPlanning {
     data class Timetable(
         val calls: List<Call>, val overnight: Map<String, Int>, val riders: Map<String, Long>,
         val signals: Set<String> = emptySet(), val joined: List<Call>? = null, val stagesAtNamba: Boolean = false,
+        /** Decision 2549: [RealLineRuns.expressOvernight]. */
+        val expressOvernight: Map<String, List<Int>> = emptyMap(),
     ) {
+        /** Decision 2549: its runs but those of the fast lane, for a line laid without that lane's tracks. */
+        fun withoutExpresses() = copy(calls = calls.filter { it.run.lane != LineRunsEngine.RunLane.EXPRESS }, expressOvernight = emptyMap(),
+            joined = joined?.filter { it.run.lane != LineRunsEngine.RunLane.EXPRESS })
+
         fun dailyRiders(line: Engine.RealBranchLine): Long = minOf(
             LineAcquisitionEngine.MAXIMUM_DAILY_RIDERS,
             line.stops.drop(if (line.paysForFirstStop) 0 else 1).filterNot { it in signals }.sumOf { riders[it] ?: 0L },
@@ -54,6 +60,7 @@ internal object RealLineAcquisitionPlanning {
     fun starts(
         line: Engine.RealBranchLine, real: Boolean, demand: Map<String, Int>, positions: List<Stations.Position>,
         platforms: List<Build.Platform>, yards: List<Yard>, elsewhere: List<Build.Start>, name: (Int) -> String,
+        expresses: List<Build.Start> = emptyList(),
     ): List<Build.Start>? {
         val starts = elsewhere.toMutableList()
         val length = (line.cars - 1) * TrainLengthEngine.carPitch(line.trainType, real)
@@ -102,6 +109,7 @@ internal object RealLineAcquisitionPlanning {
             if (count > tracks.size) return null
             for (platform in tracks.take(count)) starts.add(Build.Start("", platform.at, forward))
         }
+        starts += expresses
         val tandem = starts.indices.filter { starts[it].slot != null }
         val sorted = tandem.map { starts[it] }.sortedByDescending { it.slot }
         for ((index, start) in tandem.zip(sorted)) starts[index] = start
@@ -482,7 +490,10 @@ internal object RealLineAcquisitionPlanning {
             line.stops.indexOf("大阪").takeIf { line.id == "jrwest:O" && it >= 0 }) ?: return null
         val order = ring?.order ?: stations.indices.toList()
         val service = line.copy(stops = order.map { line.stops[it] })
-        val islands = line.islandStations(geo.islands)
+        val quad = QuadTrackSpec.declared(line.id)?.takeIf {
+            options.expressPairs && !options.joining && it.laysExpressPair(line.stops) && !isHemmedIn(it, world) { Geometry.trace(line, points, geo.traces ?: return@isHemmedIn null) }
+        }
+        val islands = quad?.localIslands ?: line.islandStations(geo.islands)
         val real = Engine.realTracks(line.runsID)
         val data = order.map { i ->
             val s = stations[i]
@@ -493,7 +504,8 @@ internal object RealLineAcquisitionPlanning {
                 realEnds = s.ends?.let { project(it.first) to project(it.second) },
                 island = options.islands && line.stops[i] in islands, throat = throat)
         }
-        val timetable = if (ring == null) geo.timetable else geo.timetable.copy(calls = geo.timetable.calls.map { call ->
+        val runs = if (quad == null) geo.timetable.withoutExpresses() else geo.timetable
+        val timetable = if (ring == null) runs else runs.copy(calls = runs.calls.map { call ->
             val run = call.run
             val way = if (!ring.turned) run.way else when (run.way) {
                 EmptyRunPlatRingDirection.INNER -> EmptyRunPlatRingDirection.OUTER
@@ -505,7 +517,7 @@ internal object RealLineAcquisitionPlanning {
         })
         val input = Stations.LayoutInput(service, data, world.realCarLengths, world.blockSections,
             timetable.calls.any { it.run.passes.isNotEmpty() }, joined = options.joining, legs = Stations.trackLegs(service),
-            noRoomAt = line.roomForAirportLine?.takeIf { (lines, _) -> world.acquisitions.any { it.realLine in lines } }?.second)
+            noRoomAt = line.roomForAirportLine?.takeIf { (lines, _) -> world.acquisitions.any { it.realLine in lines } }?.second, quad = quad)
         val zigzag = if (line.id != "afr:AFR_ALISHAN") null else {
             if (data.any { it.tracks > 2 }) return null
             val turns = line.stops.indices.filter { it in 1 until line.stops.lastIndex &&
@@ -534,8 +546,12 @@ internal object RealLineAcquisitionPlanning {
             Build.Stop(station.display, point.plan, existing?.id, geo.demand(point.plan))
         }
         val laysStations = !options.joining || line.id in setOf("hanshin:HSN", "kintetsu:A")
-        val (path, moved) = if (options.whereItStood || !laysStations || ring != null || zigzag != null) original to emptyList()
+        val (shared, moved) = if (options.whereItStood || !laysStations || ring != null || zigzag != null) original to emptyList()
             else Geometry.sharedEnds(original, layout, stops, world, options.besideThrough)
+        // Decision 2549: and its four tracks clear of another line's piers.
+        val path = quad?.let { QuadAside.DECLARED[it.line] }.orEmpty().fold(shared) { way, aside ->
+            aside.moved(way, frame.worldPosition(aside.latitude, aside.longitude))
+        }
         if (options.besideThrough && moved.none { it in 1 until stops.lastIndex }) return null
         val sections = if (line.id == "vr:KJA" && line.stops.toSet().containsAll(listOf("羅瓦涅米", "凱米耶爾維"))) {
             val short = Laying.End(path.nearest(frame.worldPosition(66.50644, 25.75578)).along, true)
@@ -561,6 +577,26 @@ internal object RealLineAcquisitionPlanning {
         val joined = join(world, drawing, geo, frame, traced) ?: return null
         return joined.copy(carried = geo.carried(joined.path))
     }
+
+    /**
+     * Decision 2549 (iOS `isHemmedIn`): whether a line of the company's laid in a lane beside that of [spec] stands where
+     * its fast tracks go: a Haruka bought while its lane was nearer. The line is then laid on two tracks, as it was.
+     */
+    fun isHemmedIn(spec: QuadTrackSpec, world: GameWorld, drawn: () -> Geometry.Path?): Boolean {
+        val beside = OverseasMapsEngine.overseasCorridors.filterValues { lanes -> lanes.any { it.beside == spec.line } }.keys
+        val edges = world.acquisitions.filter { it.realLine in beside }.flatMap { it.track.orEmpty() }
+        if (edges.isEmpty()) return false
+        val way = drawn() ?: return false
+        // A lane's line passes over from one side to the other now and then; one in the way has one of its two tracks there all along.
+        val away = edges.mapNotNull { edge ->
+            world.network.geometry(edge)?.let { way.nearest(it.location(it.length / 2).position.plan.let { p -> CatalogWorldVector(p.x.toDouble(), p.y.toDouble()) }).away }
+        }.filter { it <= LANE_REACH }
+        val inTheWay = away.count { it < QuadExpressPair.ROOM }
+        return 4 * inTheWay > away.size - inTheWay
+    }
+
+    /** `RealLineLaying.laneReach`. */
+    private const val LANE_REACH = 40 * Engine.METRE
 
     enum class Problem { MISSING_DATA, OWNED, NEEDS_HOST, OUTSIDE, STATIONS, LAND, SECOND_TRACK, GRADE, LOOPS, OVERNIGHT, BUILD }
     class Trial(private val plan: Build.Acquisition, before: GameWorld, private val purchase: Build.Purchase) {
@@ -638,7 +674,11 @@ internal object RealLineAcquisitionPlanning {
             hasHost = line.after != null, hasPlatformEnds = geo.stations.values.any { it.ends != null },
             hasTrackLeft = RealLineAcquisitionRebuild.left(world, line) != null, sharesIslands = geo.islands.isNotEmpty(),
         )
-        return offer(world, line, environment, inputs, Offers.Options(realDepots = environment.laysRealDepots, whereItStood = whereItStood)) { drawing(world, line, geo, it) }
+        val options = Offers.Options(realDepots = environment.laysRealDepots, whereItStood = whereItStood)
+        val laid = offer(world, line, environment, inputs, options) { drawing(world, line, geo, it) }
+        // Decision 2549: a line whose fast trains' own tracks do not fit here is laid on two, its stopping trains only.
+        if (laid.acquisition != null || QuadTrackSpec.declared(line.id)?.laysExpressPair(line.stops) != true) return laid
+        return offer(world, line, environment, inputs, options.copy(expressPairs = false)) { drawing(world, line, geo, it) }.takeIf { it.acquisition != null } ?: laid
     }
 
     fun offer(
@@ -790,7 +830,14 @@ internal object RealLineAcquisitionPlanning {
             layDepots(d, junctions.turnouts, pieces, selected.second) ?: return@laidOffer failure(Problem.OVERNIGHT)
         if (line.isRing && yards.isEmpty()) return@laidOffer failure(Problem.OVERNIGHT)
         val staged = joinedStarts(world, d, yards, stops) ?: return@laidOffer failure(Problem.OVERNIGHT)
-        val starts = starts(service, input.real, staged.timetable.overnight, positions, tracks.platforms, yards, staged.elsewhere, d.trainName)
+        val expresses = d.timetable.expressOvernight.toSortedMap().flatMap { (name, counts) ->
+            // Decision 2549: one to a fast track's platform, facing the way its trains run, and at an end to the one it runs into.
+            listOf(true, false).zip(counts).filter { it.second > 0 }.map { (up, count) ->
+                val at = tracks.express(service.stops.indexOf(name), up)?.at?.takeIf { count == 1 } ?: return@laidOffer failure(Problem.OVERNIGHT)
+                Build.Start("", at, up)
+            }
+        }
+        val starts = starts(service, input.real, staged.timetable.overnight, positions, tracks.stopping, yards, staged.elsewhere, d.trainName, expresses)
             ?: return@laidOffer failure(Problem.OVERNIGHT)
         val plan = Build.Acquisition(
             line.id, pieces, d.before + stops, tracks.platforms.map { it.copy(stop = it.stop + d.before.size) },

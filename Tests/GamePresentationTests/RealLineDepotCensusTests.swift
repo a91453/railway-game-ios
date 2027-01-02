@@ -175,7 +175,9 @@ final class RealLineDepotCensusTests: XCTestCase {
         // Keihan Main Line 32 (28) and the Nankai Main Line 28 (24).
         // 244 since decision 1746: the Haruka takes 5 sets (6).
         // 247 since decision 2416: the Hanwa Line 28 (26), the Haruka 6.
-        case .kansai: expected = (16, 7, 247)
+        // 255 since decision 2549: JR Kyoto–Kobe's special rapids bring 8
+        // sets of their own (34).
+        case .kansai: expected = (16, 7, 255)
         case .rovaniemi: return XCTFail("outside this census")
         }
         XCTAssertEqual(ids.count, expected.lines, label)
@@ -208,7 +210,9 @@ final class RealLineDepotCensusTests: XCTestCase {
             let key = try XCTUnwrap(world.acquisition(of: id)?.line, id)
             let line = try XCTUnwrap(world.line(id: key), id)
             let runs = try timetable(id, in: railways)
-            XCTAssertEqual(line.assignedTrains.count, runs.overnight.values.reduce(0, +), id)
+            let express = runs.expressOvernight.values.joined().reduce(0, +)
+            XCTAssertEqual(express, id == "jrwest:A" ? 8 : 0, id)
+            XCTAssertEqual(line.assignedTrains.count, runs.overnight.values.reduce(0, +) + express, id)
             sets += line.assignedTrains.count
             let sites = RealLineDepotSite.bought(with: id, onRealTracks: false)
             let names = line.depots.compactMap { world.station(id: $0)?.name }
