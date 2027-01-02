@@ -1275,15 +1275,12 @@ struct SettingsView: View {
     private var garageSection: some View {
         let language = DisplayLanguage.app
         Section {
-            Picker(selection: $collectionPage) {
-                ForEach(FerryCollection.Page.allCases, id: \.self) { page in
-                    Text(verbatim: page.title(in: language)).tag(page)
-                }
-            } label: {
-                Text(verbatim: FerryCollection.name(in: language))
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("settings.collectionPage")
+            FittingSegments(
+                label: FerryCollection.name(in: language),
+                choices: FerryCollection.Page.allCases.map { page in (page, page.title(in: language)) },
+                selection: $collectionPage,
+                identifier: "settings.collectionPage"
+            )
             switch collectionPage {
             case .trains:
                 Button {

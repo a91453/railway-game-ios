@@ -130,6 +130,10 @@ public struct TutorialCardPlacement: Equatable, Sendable {
     /// band of the map free: the open card; not the folded one
     /// (``folded``), as wide as its words.
     public var narrows = true
+    /// Decision 2572: the band along the bottom that a real-world map's
+    /// credit has (``MapCreditLayout/band``), `0` on a blank map: the card
+    /// stands over it, never on it.
+    public var creditsBand: Double = 0
     /// Where the card stands now, in the screen's coordinates: its top
     /// leading corner is tried first, so the card stays put while it
     /// changes size or the places to tap move, unless somewhere else
@@ -227,6 +231,14 @@ public struct TutorialCardPlacement: Equatable, Sendable {
         return placement
     }
 
+    /// This placement over a map with a credit along its bottom
+    /// (``creditsBand``).
+    public func over(creditsBand: Double) -> TutorialCardPlacement {
+        var placement = self
+        placement.creditsBand = creditsBand
+        return placement
+    }
+
     /// The card's frame in `bounds`, which may have its origin elsewhere
     /// than the screen's coordinates (a layout's bounds), given how it
     /// measures: its size for a proposed size. A card that measures wider
@@ -238,7 +250,8 @@ public struct TutorialCardPlacement: Equatable, Sendable {
             return Size(width: min(size.width, proposed.width), height: size.height)
         }
         let margin = Self.margin
-        let available = bounds.insetBy(dx: min(margin, bounds.width / 4), dy: min(margin, bounds.height / 4))
+        var available = bounds.insetBy(dx: min(margin, bounds.width / 4), dy: min(margin, bounds.height / 4))
+        available.height = max(0, available.height - creditsBand)
         let width = min(maxWidth, available.width)
         let tallest = min(maxHeight, available.height)
         var size = measured(Size(width: width, height: tallest))

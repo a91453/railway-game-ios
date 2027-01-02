@@ -60,6 +60,24 @@ enum Theme {
     /// Something is wrong: a negative balance, a failed action (4.85:1,
     /// 6.89:1).
     static let error = dynamic(light: 0xC62828, dark: 0xFF8080)
+    // Decision 2572: a label in its own colour on a light tint of it, up to
+    // 16 % (``MapSurfaceContrast/strongestTint``), on a card or on the glass
+    // over the map. ``primary`` and the three above fall under 4.5:1 there.
+    /// Android's `accentTealOnTint`.
+    static let primaryOnTint = dynamic(light: 0x095E54, dark: 0x45D3C0)
+    static let successOnTint = dynamic(light: 0x165C28, dark: 0x60DC99)
+    static let warningOnTint = dynamic(light: 0x6F4809, dark: 0xFEBB7E)
+    static let errorOnTint = dynamic(light: 0xA81E1E, dark: 0xFF9C9C)
+
+    /// A label in `rgb`, a colour that is data, on a tint of it
+    /// (``MapSurfaceContrast/ink(onTintOf:panel:isDark:opacity:)``).
+    static func onTint(of rgb: UInt32) -> Color {
+        dynamic(
+            light: UInt32(MapSurfaceContrast.ink(onTintOf: Int(rgb), panel: 0xFFFFFF, isDark: false)),
+            dark: UInt32(MapSurfaceContrast.ink(onTintOf: Int(rgb), panel: 0x111F2C, isDark: true))
+        )
+    }
+
     /// Text and icons on ``error`` (5.62:1 light, 7.76:1 dark).
     static let onError = dynamic(light: 0xFFFFFF, dark: 0x0A121A)
 
@@ -299,8 +317,16 @@ extension View {
 
     /// Glass behind this view, in `shape`, for the controls that float over
     /// the map: Liquid Glass, reacting to touches when `interactive`.
+    /// Decision 2572: under the words a veil of ``Theme/panel``, a point
+    /// inside the glass's own bright edge, so they read over snow and over
+    /// an unlit night alike (``MapSurfaceContrast``).
     func glassBackground(in shape: some Shape, interactive: Bool = false) -> some View {
-        glassEffect(.regular.interactive(interactive), in: shape)
+        background {
+            shape.fill(Theme.panel.opacity(MapSurfaceContrast.veilOpacity))
+                .padding(1)
+                .allowsHitTesting(false)
+        }
+        .glassEffect(.regular.interactive(interactive), in: shape)
     }
 
     /// ``glassBackground(in:interactive:)`` in a rounded rectangle of

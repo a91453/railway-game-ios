@@ -410,6 +410,28 @@ public struct MapStageHUD: Equatable, Hashable, Sendable {
     /// under the clock, which a narrow window has no room beside.
     public var companyBarHasOwnRow: Bool { mode == .portraitPhone }
 
+    /// Decision 2572: and where it does not fit between the corners: on a
+    /// small phone on its side with larger text, the row was wider than the
+    /// screen and both its ends were cut off. `safeWidth` is the map's,
+    /// `bar` and `corner` what the bar and the clock's corner take
+    /// (`bar` is `0` before it is measured).
+    public func companyBarHasOwnRow(safeWidth: Double, bar: Double, corner: Double) -> Bool {
+        if companyBarHasOwnRow { return true }
+        guard bar > 0, safeWidth > 0 else { return false }
+        return 2 * HUDMargins.edge + Self.mapButtonWidth + Self.topRowGap + bar + Self.topRowGap + corner > safeWidth
+    }
+
+    /// The least between the top row's three parts.
+    public static let topRowGap: Double = 8
+    /// The button back to the 2D map at the usual text size (measured on an
+    /// iPhone SE on its side, decision 2572: 80.5, and 96 at the largest).
+    public static let mapButtonWidth: Double = 80
+    /// The least the clock's corner takes at the usual text size: its words
+    /// on two lines (measured there: 160 with some room, 205 on one line);
+    /// and beside the speed while a vehicle is followed.
+    public static let clockCornerWidth: Double = 150
+    public static let joinedClockCornerWidth: Double = 280
+
     // MARK: The top middle (decision 2558)
 
     /// Where the place the map looks towards ("往○○") is named.

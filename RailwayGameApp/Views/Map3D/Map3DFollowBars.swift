@@ -1037,6 +1037,12 @@ struct Map3DAircraftFlightCardView: View {
         card.livery?.swiftUIColor ?? Theme.primary
     }
 
+    /// ``accentColor`` for words on a tint of it: a pale livery's did not
+    /// read (decision 2572).
+    private var accentInk: Color {
+        card.livery.map { Theme.onTint(of: $0.hexRGB) } ?? Theme.primaryOnTint
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 6) {
@@ -1055,7 +1061,7 @@ struct Map3DAircraftFlightCardView: View {
                 }
                 Text(verbatim: card.shortPhaseText)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(accentColor)
+                    .foregroundStyle(accentInk)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
                     .background(accentColor.opacity(0.16), in: Capsule())
@@ -1084,7 +1090,7 @@ struct Map3DAircraftFlightCardView: View {
             HStack(spacing: 8) {
                 Image(systemName: card.state.flight.santa != nil ? "gift.fill" : "airplane")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(accentColor)
+                    .foregroundStyle(accentInk)
                     .frame(width: 28, height: 28)
                     .background(accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .accessibilityHidden(true)

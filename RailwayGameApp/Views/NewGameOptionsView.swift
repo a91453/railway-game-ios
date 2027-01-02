@@ -32,15 +32,12 @@ struct NewGameOptionsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker(selection: difficulty) {
-                        ForEach(NewGameOptions.Difficulty.allCases, id: \.self) { level in
-                            Text(verbatim: level.title(in: language)).tag(level)
-                        }
-                    } label: {
-                        Text(verbatim: language.text("Difficulty", "難度"))
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("newGameOptions.difficulty")
+                    FittingSegments(
+                        label: language.text("Difficulty", "難度"),
+                        choices: NewGameOptions.Difficulty.allCases.map { level in (level, level.title(in: language)) },
+                        selection: difficulty,
+                        identifier: "newGameOptions.difficulty"
+                    )
                     LabeledContent(
                         language.text("Starting cash", "起始資金"),
                         value: launcher.newGameOptions.funds == .unlimited ? "∞" : launcher.newGameOptions.startingBalance.compactTextWithReference(in: language)
@@ -50,15 +47,12 @@ struct NewGameOptionsView: View {
                 }
                 // Decision 258: simple rules unless chosen realistic.
                 Section {
-                    Picker(selection: options.rules) {
-                        ForEach(NewGameRules.allCases, id: \.self) { rules in
-                            Text(verbatim: rules.title(in: language)).tag(rules)
-                        }
-                    } label: {
-                        Text(verbatim: language.text("Rules", "規則"))
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("newGameOptions.rules")
+                    FittingSegments(
+                        label: language.text("Rules", "規則"),
+                        choices: NewGameRules.allCases.map { rules in (rules, rules.title(in: language)) },
+                        selection: options.rules,
+                        identifier: "newGameOptions.rules"
+                    )
                 } header: {
                     Text(verbatim: language.text("Rules", "規則"))
                 } footer: {
@@ -86,15 +80,12 @@ struct NewGameOptionsView: View {
                 }
                 // Decision 200: a managed game that pays for nothing.
                 Section {
-                    Picker(selection: options.funds) {
-                        ForEach(NewGameOptions.Funds.allCases, id: \.self) { funds in
-                            Text(verbatim: funds.title(in: language)).tag(funds)
-                        }
-                    } label: {
-                        Text(verbatim: language.text("Funds", "資金"))
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("newGameOptions.funds")
+                    FittingSegments(
+                        label: language.text("Funds", "資金"),
+                        choices: NewGameOptions.Funds.allCases.map { funds in (funds, funds.title(in: language)) },
+                        selection: options.funds,
+                        identifier: "newGameOptions.funds"
+                    )
                 } header: {
                     Text(verbatim: language.text("Funds", "資金"))
                 } footer: {
@@ -108,15 +99,12 @@ struct NewGameOptionsView: View {
                     language: language, modifiers: options.worldRules, economyDepth: options.economyDepth, screen: "newGameOptions"
                 )
                 Section {
-                    Picker(selection: disruption) {
-                        ForEach(NewGameOptions.Disruption.allCases, id: \.self) { level in
-                            Text(verbatim: level.title(in: language)).tag(level)
-                        }
-                    } label: {
-                        Text(verbatim: language.text("Holidays, weather and typhoons", "假日、天氣與颱風"))
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("newGameOptions.disruption")
+                    FittingSegments(
+                        label: language.text("Holidays, weather and typhoons", "假日、天氣與颱風"),
+                        choices: NewGameOptions.Disruption.allCases.map { level in (level, level.title(in: language)) },
+                        selection: disruption,
+                        identifier: "newGameOptions.disruption"
+                    )
                 } header: {
                     Text(verbatim: language.text("Disruptions", "干擾事件"))
                 } footer: {
@@ -146,15 +134,12 @@ struct NewGameOptionsView: View {
                 }
                 Section {
                     // Decision 198: real-world maps only; a blank map is flat.
-                    Picker(selection: options.ground) {
-                        ForEach(NewGameOptions.Ground.allCases, id: \.self) { ground in
-                            Text(verbatim: ground.title(in: language)).tag(ground)
-                        }
-                    } label: {
-                        Text(verbatim: language.text("Terrain", "地形"))
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("newGameOptions.ground")
+                    FittingSegments(
+                        label: language.text("Terrain", "地形"),
+                        choices: NewGameOptions.Ground.allCases.map { ground in (ground, ground.title(in: language)) },
+                        selection: options.ground,
+                        identifier: "newGameOptions.ground"
+                    )
                 } header: {
                     Text(verbatim: language.text("Terrain (real-world maps)", "地形（實景地圖）"))
                 } footer: {

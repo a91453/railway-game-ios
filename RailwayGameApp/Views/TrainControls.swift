@@ -306,7 +306,7 @@ struct TrainControls: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(session.isFollowing(train.id) ? Theme.primary.opacity(0.14) : Theme.chip)
-                        .foregroundStyle(session.isFollowing(train.id) ? Theme.primary : Theme.textPrimary)
+                        .foregroundStyle(session.isFollowing(train.id) ? Theme.primaryOnTint : Theme.textPrimary)
                         .clipShape(Capsule())
                     }
                     // 12 points above and below it: within the card's 8 and

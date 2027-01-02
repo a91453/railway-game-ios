@@ -587,6 +587,7 @@ struct Map3DPreviewScreen: View {
             driving: driving != nil,
             driver: driver,
             hud: hud,
+            mapWidth: screenWidth,
             // Decision 1840: in the dock's camera row while it shows.
             // Decision 2303: nor while building, where they pushed what
             // stands under this row into the building bar.
@@ -3314,6 +3315,8 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     let driving: Bool
     let driver: Map3DDriverHUD?
     let hud: MapStageHUD
+    /// How wide the map is, for ``barHasOwnRow``.
+    let mapWidth: CGFloat
     let showsLookButtons: Bool
     /// Decision 2303: while building, what a command did stands over the
     /// building bar instead.
@@ -3342,6 +3345,18 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     /// (``MapView``) follows it.
     @AppStorage(MapAmbienceSettings.frameRateKey) private var showsFrameRate = false
 
+    /// The company bar's width, its own wherever it stands.
+    @State private var barWidth: CGFloat = 0
+    @ScaledMetric(relativeTo: .footnote) private var clockCorner = CGFloat(MapStageHUD.clockCornerWidth)
+    @ScaledMetric(relativeTo: .footnote) private var joinedClockCorner = CGFloat(MapStageHUD.joinedClockCornerWidth)
+
+    /// Decision 2572: under the clock where it does not fit beside it.
+    private var barHasOwnRow: Bool {
+        hud.companyBarHasOwnRow(
+            safeWidth: Double(mapWidth), bar: Double(barWidth), corner: Double(joinsClockToSpeed ? joinedClockCorner : clockCorner)
+        )
+    }
+
     /// The row's middle on a phone on its side is the driving strip's, or a
     /// flight's card's, while there is one.
     private var middleIsTaken: Bool {
@@ -3356,6 +3371,9 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                 Map3DAheadLabelUnderBar(session: session, state: edgeLabels, language: language, showsMessages: showsMessages)
             }
         }
+        .onGeometryChange(for: CGFloat.self) {
+            CGFloat(MapStageHUD.quantizedLength(Double($0.size.width)))
+        } action: { barWidth = $0 }
     }
 
     var body: some View {
@@ -3409,7 +3427,7 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                         .transition(.card(from: .top, reduceMotion: reduceMotion))
                     Spacer(minLength: 8)
                 }
-                if !hud.companyBarHasOwnRow, !middleIsTaken {
+                if !barHasOwnRow, !middleIsTaken {
                     companyBarOverAheadLabel
                     Spacer(minLength: 8)
                 }
@@ -3451,9 +3469,12 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                     Map3DStatsButton(state: stats)
                 }
             }
-            if hud.companyBarHasOwnRow, !middleIsTaken {
+            if barHasOwnRow, !middleIsTaken {
                 companyBarOverAheadLabel
                     .padding(.top, 8)
+                    .onAppear { edgeLabels.isUnderBarRow = verticalSizeClass == .compact }
+                    .onChange(of: verticalSizeClass) { edgeLabels.isUnderBarRow = verticalSizeClass == .compact }
+                    .onDisappear { edgeLabels.isUnderBarRow = false }
             }
             if compassPlace == .ownRow {
                 // Before the banner, so a message does not move it.

@@ -361,15 +361,12 @@ struct EconomyPanel: View {
     /// year or all its closed years.
     private var trendSection: some View {
         Section {
-            Picker(selection: $trendRange) {
-                ForEach(FinanceTrendRange.allCases, id: \.self) { range in
-                    Text(verbatim: range.displayName(in: session.language)).tag(range)
-                }
-            } label: {
-                Text(verbatim: session.language.text("Range", "範圍"))
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("economy.trend.range")
+            FittingSegments(
+                label: session.language.text("Range", "範圍"),
+                choices: FinanceTrendRange.allCases.map { range in (range, range.displayName(in: session.language)) },
+                selection: $trendRange,
+                identifier: "economy.trend.range"
+            )
             // Decision 471: the charts drawn again only when what they are
             // made from changes, not at every tick.
             let source = FinanceHistory.Source(trendRange, world: session.world)

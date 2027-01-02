@@ -143,11 +143,13 @@ struct MapQuickLayerStrip: View {
                 // long name gets smaller rather than be cut.
                 .minimumScaleFactor(0.6)
                 .frame(height: nameHeight)
+                // Clear of the frame round it when on.
+                .padding(.horizontal, 2)
         }
         .accessibilityShowsLargeContentViewer {
             Label(title, systemImage: symbol)
         }
-        .foregroundStyle(isOn ? Theme.primary : Theme.textSecondary)
+        .foregroundStyle(isOn ? Theme.primaryOnTint : Theme.textSecondary)
         .frame(width: CGFloat(MapTopRow.cellWidth))
         .frame(minHeight: 44)
         .background(isOn ? Theme.primary.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))

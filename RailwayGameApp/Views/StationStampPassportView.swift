@@ -166,7 +166,7 @@ struct StationStampPassportView: View {
                     if let activeRegion {
                         Text(verbatim: activeRegion.title(in: language))
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(Theme.primary)
+                            .foregroundStyle(Theme.primaryOnTint)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Theme.primary.opacity(0.12), in: Capsule())
@@ -473,7 +473,7 @@ private struct ExplorationMissionRow: View {
                 if progress.isCompleted {
                     Text(verbatim: ExplorationBounty.completedLabel(in: language))
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Theme.success)
+                        .foregroundStyle(Theme.successOnTint)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Theme.success.opacity(0.14), in: Capsule())

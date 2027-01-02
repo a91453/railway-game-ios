@@ -1,0 +1,2 @@
+en: Words on buttons and cards over the map read clearly on any map, and long choices are no longer cut off in narrow windows.
+zh: 地圖上按鈕和卡片的字，不管地圖多亮多暗都看得清楚；視窗比較窄時，長的選項也不會被截掉。

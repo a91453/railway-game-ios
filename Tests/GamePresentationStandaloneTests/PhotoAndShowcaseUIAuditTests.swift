@@ -79,7 +79,7 @@ final class PhotoAndShowcaseUIAuditTests: XCTestCase {
             XCTAssertFalse(text.contains(".buttonStyle(.borderedProminent)"), file)
         }
         let chip = try declaration("private func categoryChip(", in: source("Map3D/Map3DPhotoMode.swift"))
-        XCTAssertTrue(chip.contains(".foregroundStyle(active ? Theme.onPrimary : Theme.primary)"))
+        XCTAssertTrue(chip.contains(".foregroundStyle(active ? Theme.onPrimary : Theme.primaryOnTint)"))
         let strip = try declaration("private func dioramaStrip(", in: source("Map3D/TrainShowcaseScreen.swift"))
         XCTAssertTrue(strip.contains("Capsule().fill(selected ? Theme.primary :"))
         XCTAssertTrue(strip.contains(".foregroundStyle(selected ? Theme.onPrimary : Color.primary)"))

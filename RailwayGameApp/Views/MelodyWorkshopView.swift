@@ -174,15 +174,12 @@ struct MelodyWorkshopView: View {
     // MARK: - Top Tab Bar & Feedback
 
     private func hubTabPicker(in language: DisplayLanguage) -> some View {
-        Picker(selection: $selectedTab) {
-            ForEach(MelodyWorkshopHubText.Tab.allCases, id: \.self) { tab in
-                Text(verbatim: tab.title(in: language)).tag(tab)
-            }
-        } label: {
-            Text(verbatim: language.text("Sound Hub", "聲音中樞"))
-        }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("melody.hub.tabs")
+        FittingSegments(
+            label: language.text("Sound Hub", "聲音中樞"),
+            choices: MelodyWorkshopHubText.Tab.allCases.map { tab in (tab, tab.title(in: language)) },
+            selection: $selectedTab,
+            identifier: "melody.hub.tabs"
+        )
     }
 
     private func feedbackBanner(_ banner: (text: String, isError: Bool)) -> some View {
@@ -222,15 +219,12 @@ struct MelodyWorkshopView: View {
 
     private func composeContent(in language: DisplayLanguage) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker(selection: $composeKind) {
-                ForEach(ComposeKind.allCases, id: \.self) { kind in
-                    Text(verbatim: kind.title(in: language)).tag(kind)
-                }
-            } label: {
-                Text(verbatim: language.text("Compose length", "編曲小節數"))
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("melody.compose.kind")
+            FittingSegments(
+                label: language.text("Compose length", "編曲小節數"),
+                choices: ComposeKind.allCases.map { kind in (kind, kind.title(in: language)) },
+                selection: $composeKind,
+                identifier: "melody.compose.kind"
+            )
 
             HStack(spacing: 8) {
                 Text(verbatim: PlayerMelodySynth.Timbre.settingTitle(in: language))
