@@ -142,6 +142,7 @@ enum Map3DSurveyedGrounds {
         Map3DDaigoji.ground,
         Map3DShimogamoShrine.ground,
         Map3DHKTinHauTempleCausewayBay.ground,
+        Map3DHKYauMaTeiTheatre.ground,
     ]
 }
 

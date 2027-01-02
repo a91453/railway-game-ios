@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-hau-wong-temple-kowloon-city: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-hau-wong-temple-kowloon-city" : {
+      "hash" : "b4533baaf368e6fd",
+      "triangles" : 5524
+    },
+    "hk-landmark-hau-wong-temple-kowloon-city-far" : {
+      "hash" : "649e3b14c42760b6",
+      "triangles" : 2412
+    }
+  }
+}

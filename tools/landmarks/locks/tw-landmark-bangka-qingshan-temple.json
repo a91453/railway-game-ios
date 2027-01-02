@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-bangka-qingshan-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-bangka-qingshan-temple" : {
+      "hash" : "076b5c87aa7aa57a",
+      "triangles" : 5472
+    },
+    "tw-landmark-bangka-qingshan-temple-far" : {
+      "hash" : "0953e8134e35a79c",
+      "triangles" : 2258
+    }
+  }
+}
