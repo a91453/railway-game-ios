@@ -1,0 +1,2 @@
+en: Trains no longer stop for good behind an idle train, and no longer wait without end for a platform when the depot is full.
+zh: 列車不會再被停著沒有班次的列車一直擋住，機廠停滿時也不會一直等月台。

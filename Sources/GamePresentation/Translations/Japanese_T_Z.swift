@@ -1109,6 +1109,7 @@ Trains just right	列車がちょうど良い
 Trains keep their speed through curves, every train costs the same, and there is no weather or building materials.	列車はカーブでも減速せず、どの列車も同じ価格で、天気や建設資材はありません。
 Trains leave in pairs: the second {0} min after the first.	列車は2本1組で発車します：2本目は1本目の{0}分後です。
 Trains leave one after another, evenly apart.	列車は均等な間隔で次々に発車します。
+Trains no longer stop for good behind an idle train, and no longer wait without end for a platform when the depot is full.	運用のない停車中の列車に、後続の列車がずっと止められることがなくなりました。車両基地が満車のときも、ホームが空くのをいつまでも待ち続けません。
 Trains now light up their destination on LED boards.	列車に LED の行先表示が点くようになりました。
 Trains of a line bought after 04:00 wait where they are for the next morning and are no longer marked stuck; neither are trains standing at a platform overnight.	4:00以降に買収した路線の列車はその場で翌朝の始発を待ち、「立ち往生」と表示されなくなりました。夜間にホームで待機する列車も同様です。
 Trains on lines	運用中の列車
