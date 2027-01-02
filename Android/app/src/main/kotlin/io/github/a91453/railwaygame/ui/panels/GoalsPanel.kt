@@ -65,7 +65,7 @@ import io.github.a91453.railwaygame.ui.components.AlongFloatingCard
 import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongMeterBar
-import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import java.io.File
@@ -191,7 +191,7 @@ internal fun GoalsPanelLeaf(props: GoalsPanelProps, onClose: () -> Unit) {
             subtitle = stringResource(R.string.panel_goals_subtitle),
             onClose = onClose,
         )
-        AlongUnderlineTabs(
+        AlongSegmentedTabs(
             tabs = listOf(
                 stringResource(R.string.goals_tab_overview),
                 stringResource(R.string.goals_tab_career),

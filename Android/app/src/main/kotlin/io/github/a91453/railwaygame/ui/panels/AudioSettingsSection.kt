@@ -33,6 +33,7 @@ import io.github.a91453.railwaygame.AudioEngine
 import io.github.a91453.railwaygame.LocalAudioEngine
 import io.github.a91453.railwaygame.MusicSettings
 import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.ui.components.AlongSwitchMark
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlin.math.roundToInt
 
@@ -168,14 +169,6 @@ private fun SoundSwitchRow(title: String, subtitle: String, on: Boolean, titleSt
             Text(title, color = c.textPrimary, style = titleStyle)
             Text(subtitle, color = c.textTertiary, style = AlongTheme.typography.microLabel)
         }
-        Text(
-            text = stringResource(if (on) R.string.toggle_on else R.string.toggle_off),
-            color = if (on) c.accentTealOnTint else c.textTertiary,
-            style = AlongTheme.typography.chipLabel,
-            modifier = Modifier
-                .background(if (on) c.accentTeal.copy(alpha = 0.20f) else c.surfaceCard, shape)
-                .border(1.dp, if (on) c.accentTeal else c.divider, shape)
-                .padding(horizontal = 9.dp, vertical = 5.dp),
-        )
+        AlongSwitchMark(isOn = on)
     }
 }

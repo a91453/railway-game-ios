@@ -62,7 +62,7 @@ import io.github.a91453.railwaygame.PostcardMapStyle
 import io.github.a91453.railwaygame.PostcardPicture
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
-import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedTabs
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import java.io.File
 import kotlin.math.roundToInt
@@ -250,7 +250,7 @@ private fun PostcardLook(dark: Boolean, onChange: (Boolean) -> Unit) {
             color = AlongTheme.colors.textSecondary,
             style = AlongTheme.typography.chipLabel,
         )
-        AlongUnderlineTabs(
+        AlongSegmentedTabs(
             tabs = listOf(stringResource(R.string.postcard_light), stringResource(R.string.postcard_dark)),
             selectedIndex = if (dark) 1 else 0,
             onSelect = { onChange(it == 1) },

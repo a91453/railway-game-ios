@@ -36,8 +36,8 @@ import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongHudIconTile
 import io.github.a91453.railwaygame.ui.components.AlongMetricTile
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedTabs
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
-import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.alongHudSafeInsets
 import io.github.a91453.railwaygame.ui.components.alongSheetSafeInsets
 import io.github.a91453.railwaygame.ui.components.CtaStyle
@@ -326,7 +326,7 @@ fun SettingsAppearanceModalScreen(
                     )
                 }
 
-                AlongUnderlineTabs(
+                AlongSegmentedTabs(
                     tabs = listOf("顯示與風格", "地圖畫面", "音效通知", "關於"),
                     selectedIndex = 0,
                     accentColor = c.accentTeal,

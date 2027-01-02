@@ -50,7 +50,7 @@ import io.github.a91453.railwaygame.ui.components.AlongAdaptiveRow
 import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongHudIconTile
 import io.github.a91453.railwaygame.ui.components.AlongMeterBar
-import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
@@ -177,7 +177,7 @@ internal fun PassportPanelLeaf(props: PassportPanelProps, onClose: () -> Unit) {
             ),
             onClose = onClose,
         )
-        AlongUnderlineTabs(
+        AlongSegmentedTabs(
             tabs = tabs.map {
                 stringResource(
                     when (it) {

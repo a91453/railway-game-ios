@@ -355,6 +355,7 @@ class AccessibleLayoutPolicyTest {
         "ui/panels/OperationalPanels.kt",
         "ui/panels/LinesPanelSections.kt",
         "ui/components/AlongComponents.kt",
+        "ui/components/AlongSegmentedControl.kt",
     )
 
     @Test
@@ -431,10 +432,12 @@ class AccessibleLayoutPolicyTest {
         val tile = body("ui/components/AlongComponents.kt", "AlongHudIconTile")
         assertTrue(tile.contains("isActive: Boolean? = null"))
         assertTrue(tile.contains("if (saysSelection) selected = lit"))
-        for (fn in listOf("RenderTierTile", "ThemeSwatchTile")) {
-            val text = body("ui/panels/InteractivePanels.kt", fn)
-            assertTrue(fn, text.contains(".selectable(") && text.contains("role = Role.RadioButton"))
-        }
+        val choice = body("ui/panels/InteractivePanels.kt", "RenderTierTile")
+        assertTrue(choice.contains(".selectable(") && choice.contains("role = Role.RadioButton"))
+        // Decision 2564: the theme, the 3D quality and the street traffic.
+        val segments = body("ui/components/AlongSegmentedControl.kt", "AlongSegmentedControl")
+        assertTrue(segments.contains(".selectable(") && segments.contains("role: Role = Role.RadioButton"))
+        assertTrue("48 dp each way", segments.contains("val least = MIN_TOUCH_TARGET_DP.roundToPx()") && segments.contains("minHeight = least"))
         assertEquals(2, Regex("""\.selectableGroup\(\)""").findAll(body("ui/panels/InteractivePanels.kt", "AdaptiveChoiceTiles")).count())
         assertTrue(body("GameScreen.kt", "TrainListRow").contains(".semantics { selected = isFollowed }"))
         val finance = body("ui/panels/OperationalPanels.kt", "FinanceStatusPillLeaf")

@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,9 +29,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -67,6 +62,7 @@ import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.actionLabelMaxLines
 import io.github.a91453.railwaygame.isLargeFontScale
 import io.github.a91453.railwaygame.touchTargetFor
+import io.github.a91453.railwaygame.ui.theme.AlongGlassFill
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import io.github.a91453.railwaygame.ui.theme.inkOn
 
@@ -250,45 +246,57 @@ fun BoxScope.SimulatedDeviceCutoutOverlay(
 }
 
 /**
- * Corner-16dp floating panel with hairline border and layered elevation,
- * adapted to AlongTheme light/dark tokens.
+ * Corner-16dp floating panel, a glass surface ([alongGlass]), adapted to AlongTheme light/dark
+ * tokens. [backgroundColor] fills it with one colour instead.
  */
 @Composable
 fun AlongFloatingCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(AlongTheme.dimens.cornerCard),
-    backgroundColor: Color = AlongTheme.colors.surfaceCard,
+    backgroundColor: Color? = null,
     borderColor: Color = AlongTheme.colors.borderSubtle,
     shadowElevation: Dp = 8.dp,
     contentPadding: PaddingValues = PaddingValues(14.dp),
     content: @Composable BoxScope.() -> Unit,
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.alongGlass(
+            shape = shape,
+            fill = backgroundColor?.let(::AlongGlassFill) ?: AlongTheme.colors.glassCard,
+            elevation = shadowElevation,
+            borderColor = borderColor,
+        ),
         shape = shape,
-        color = backgroundColor,
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = shadowElevation,
+        // The glass is drawn by the modifier; the Surface clips, and keeps a finger off the map under it.
+        color = Color.Transparent,
     ) {
         Box(modifier = Modifier.padding(contentPadding), content = content)
     }
 }
 
-/** Compact floating HUD capsule used in top status & budget strips. */
+/**
+ * Compact floating HUD capsule used in top status & budget strips: a true capsule of glass, as
+ * iOS's. One that holds 48 dp touch targets needs no vertical [contentPadding]; one of several
+ * lines takes a rounded [shape]. [backgroundColor] fills it with one colour instead.
+ */
 @Composable
 fun AlongHudPill(
     modifier: Modifier = Modifier,
-    backgroundColor: Color = AlongTheme.colors.surfaceHud,
+    shape: Shape = CircleShape,
+    backgroundColor: Color? = null,
     borderColor: Color = AlongTheme.colors.borderSubtle,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
     content: @Composable () -> Unit,
 ) {
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(AlongTheme.dimens.cornerControl),
-        color = backgroundColor,
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = 6.dp,
+        modifier = modifier.alongGlass(
+            shape = shape,
+            fill = backgroundColor?.let(::AlongGlassFill) ?: AlongTheme.colors.glassHud,
+            elevation = 6.dp,
+            borderColor = borderColor,
+        ),
+        shape = shape,
+        color = Color.Transparent,
     ) {
         Box(modifier = Modifier.padding(contentPadding), contentAlignment = Alignment.Center) {
             content()
@@ -340,9 +348,9 @@ fun AlongTouchTargetBox(
 }
 
 /**
- * Tactile floating icon button with >=48dp hit target (decision 1406), crisp clipped silhouette
- * (avoiding square bounding-box halo artifacts inside sheets/cards), optional
- * subtle teal highlight ring, S-Pen/mouse hover feedback, and red badge.
+ * Tactile icon button with >=48dp hit target (decision 1406), a rounded square or [circular]:
+ * glass over the map, or flat inside sheets and cards ([elevated] off). Optional subtle teal
+ * highlight ring, S-Pen/mouse hover feedback, and red badge.
  *
  * Decision 1955: [isActive] is null for a plain button. A tile that opens a panel or keeps a
  * mode passes true or false, and TalkBack says whether it is chosen unless [saysSelection] is off.
@@ -364,8 +372,8 @@ fun AlongHudIconTile(
     val c = AlongTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
-    val shape = if (circular) CircleShape else RoundedCornerShape(12.dp)
-    val baseBg = if (elevated) c.surfaceHud else c.surfaceInset
+    val shape = if (circular) CircleShape else RoundedCornerShape(AlongTheme.dimens.cornerControl)
+    val baseBg = if (elevated) c.surfaceHud.copy(alpha = 1f) else c.surfaceInset
     val lit = isActive == true
     val bg = when {
         lit -> c.accentTeal.copy(alpha = if (c.isDark) 0.24f else 0.14f).compositeOver(baseBg)
@@ -381,7 +389,7 @@ fun AlongHudIconTile(
         hovered -> c.accentTeal.copy(alpha = 0.72f)
         else -> c.borderSubtle
     }
-    val borderWidth = if (lit || hovered) 1.5.dp else 1.dp
+    val borderWidth = if (lit || hovered) 1.5.dp else if (elevated) AlongTheme.dimens.hairline else 1.dp
     val hitSize = touchTargetFor(tileSize)
 
     Box(
@@ -403,18 +411,19 @@ fun AlongHudIconTile(
         contentAlignment = Alignment.Center,
     ) {
         if (elevated) {
-            Surface(
+            Box(
                 modifier = Modifier
                     .size(tileSize)
-                    .clip(shape),
-                shape = shape,
-                color = bg,
-                border = BorderStroke(borderWidth, border),
-                shadowElevation = 4.dp,
+                    .alongGlass(
+                        shape = shape,
+                        fill = if (lit || hovered) AlongGlassFill(bg) else c.glassHud,
+                        elevation = 4.dp,
+                        borderColor = border,
+                        borderWidth = borderWidth,
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AlongGlyphIcon(glyph = glyph, tint = fg, size = 18.dp)
-                }
+                AlongGlyphIcon(glyph = glyph, tint = fg, size = 18.dp)
             }
         } else {
             Box(
@@ -681,7 +690,7 @@ fun AlongActionButton(
     Surface(
         modifier = modifier
             .defaultMinSize(minHeight = MIN_TOUCH_TARGET_DP)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(AlongTheme.dimens.cornerControl))
             .then(if (enabled) Modifier.alongPointerHover(interactionSource) else Modifier)
             .clickable(
                 enabled = enabled,
@@ -690,7 +699,7 @@ fun AlongActionButton(
                 indication = null,
                 onClick = onClick,
             ),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(AlongTheme.dimens.cornerControl),
         color = bg,
         border = BorderStroke(if (enabled && hovered) 1.5.dp else 1.dp, border),
     ) {
@@ -715,68 +724,24 @@ fun AlongActionButton(
     }
 }
 
-/** Railway Teal underline tab bar with crisp active indicator. */
+/** Decision 2564: a panel's tabs, as a segmented control; more than fit in a row scroll sideways. */
 @Composable
-fun AlongUnderlineTabs(
+fun AlongSegmentedTabs(
     tabs: List<String>,
     selectedIndex: Int,
     modifier: Modifier = Modifier,
     accentColor: Color = AlongTheme.colors.accentTeal,
     onSelect: (Int) -> Unit = {},
 ) {
-    val c = AlongTheme.colors
-    Column(modifier = modifier.fillMaxWidth()) {
-        // Decision 1406: tabs scroll sideways instead of clipping at large font scales,
-        // and each tab is at least 48 dp tall and wide.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            tabs.forEachIndexed { index, title ->
-                val selected = index == selectedIndex
-                Column(
-                    modifier = Modifier
-                        .width(IntrinsicSize.Max)
-                        .sizeIn(minWidth = MIN_TOUCH_TARGET_DP, minHeight = MIN_TOUCH_TARGET_DP)
-                        .selectable(
-                            selected = selected,
-                            role = Role.Tab,
-                            onClick = { onSelect(index) },
-                        )
-                        .padding(top = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Bottom,
-                ) {
-                    Text(
-                        text = title,
-                        color = if (selected) accentColor else c.textTertiary,
-                        style = AlongTheme.typography.cardTitle.copy(
-                            fontSize = 13.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        ),
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(2.5.dp)
-                            .background(if (selected) accentColor else Color.Transparent, RoundedCornerShape(2.dp)),
-                    )
-                }
-            }
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(c.divider),
-        )
-    }
+    AlongSegmentedControl(
+        labels = tabs,
+        selectedIndex = selectedIndex,
+        modifier = modifier,
+        role = Role.Tab,
+        scrolls = true,
+        accentColor = accentColor,
+        onSelect = onSelect,
+    )
 }
 
 /** Visual coupled train consist diagram (cab + motor + passenger cars) for Dispatch/Fleet views. */

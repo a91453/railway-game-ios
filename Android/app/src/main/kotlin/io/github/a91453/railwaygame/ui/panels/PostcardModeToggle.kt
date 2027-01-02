@@ -14,7 +14,7 @@ import io.github.a91453.railwaygame.NetworkRecords
 import io.github.a91453.railwaygame.PostcardMapStyle
 import io.github.a91453.railwaygame.PostcardPosterMap
 import io.github.a91453.railwaygame.WorldRegionInfo
-import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedTabs
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
 internal fun PostcardModeToggle(style: PostcardMapStyle, language: AdvisorLanguage, onChange: (PostcardMapStyle) -> Unit) {
     Column {
         Text(text = PostcardMapStyle.choiceTitle(language), color = AlongTheme.colors.textSecondary, style = AlongTheme.typography.chipLabel)
-        AlongUnderlineTabs(
+        AlongSegmentedTabs(
             tabs = PostcardMapStyle.entries.map { it.title(language) },
             selectedIndex = style.ordinal,
             onSelect = { onChange(PostcardMapStyle.entries[it]) },

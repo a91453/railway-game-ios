@@ -111,7 +111,7 @@ class Map3DTrafficDensityTest {
         assertTrue("TrafficDensitySettingsSection(density = trafficDensity, onChange = onTrafficDensityChange)" in panels)
         val section = StringsAndWiringTestSources.source("ui/panels/TrafficDensitySettings.kt")
         for (name in names + "settings_traffic_density_sub") assertTrue(name, "R.string.$name" in section)
-        assertTrue("selectableGroup()" in section)
+        assertTrue("AlongSegmentedControl(" in section)
         val screen = StringsAndWiringTestSources.source("GameScreen.kt")
         for (way in listOf(
             "miniMapPrefs?.loadTrafficDensity() ?: Map3DTrafficDensity.NORMAL", "miniMapPrefs?.saveTrafficDensity(density)",

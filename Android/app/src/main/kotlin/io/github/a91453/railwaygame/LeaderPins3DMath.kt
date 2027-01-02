@@ -723,6 +723,12 @@ data class OsmAttributionPlacement(val startMarginDp: Float, val topMarginDp: Fl
 /** The credit's touch box height, dp (the 48 dp least touch target), which the pins keep clear of. */
 const val OSM_ATTRIBUTION_HEIGHT_DP: Float = 48f
 
+/** Decision 2564: how much lower an alert at the top starts so that the credit's words, mid-height in their box, stay in sight, dp. */
+const val MAP_CREDIT_ROW_DP: Float = 40f
+
+/** Decision 2564: the start edge's column under the credit (the compass, the photo button), which such an alert stays beside, dp. */
+const val MAP_TOP_START_COLUMN_DP: Float = 68f
+
 fun resolveOsmAttributionPlacement(
     layoutMode: HudLayoutMode,
     narrowTopLayout: NarrowTopHudLayout,

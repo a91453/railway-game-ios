@@ -39,6 +39,7 @@ import io.github.a91453.railwaygame.FreePlaySwitchRefusal
 import io.github.a91453.railwaygame.HudLayoutMode
 import io.github.a91453.railwaygame.InsolvencyBannerState
 import io.github.a91453.railwaygame.InsolvencyGuard
+import io.github.a91453.railwaygame.MAP_CREDIT_ROW_DP
 import io.github.a91453.railwaygame.NarrowTopHudLayout
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.formatCompactMoney
@@ -57,13 +58,14 @@ import java.util.Locale
  * large font scales, and verbatim iOS trilingual strings from `strings_insolvency.xml`.
  */
 
-/** Top margin placing [InsolvencyBanner] cleanly beneath the active HUD top bar. */
+/** Top margin placing [InsolvencyBanner] cleanly beneath the active HUD top bar, and on the 3D map its credit (decision 2564). */
 internal fun resolveInsolvencyBannerTopPadding(
     layoutMode: HudLayoutMode,
     narrowTopLayout: NarrowTopHudLayout,
     maxWidth: Dp,
     fontScale: Float,
-): Dp = when (layoutMode) {
+    belowMapCredit: Boolean = false,
+): Dp = (if (belowMapCredit) MAP_CREDIT_ROW_DP.dp else 0.dp) + when (layoutMode) {
     HudLayoutMode.TABLET_FOLDABLE_DOCK -> if (maxWidth >= 900.dp) 68.dp else 112.dp
     HudLayoutMode.PHONE_LANDSCAPE_RAIL -> 62.dp
     HudLayoutMode.NARROW_BOTTOM_SHEET -> when (narrowTopLayout) {

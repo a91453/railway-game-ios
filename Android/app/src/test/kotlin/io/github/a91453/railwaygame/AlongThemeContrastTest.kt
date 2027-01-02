@@ -9,6 +9,7 @@ import io.github.a91453.railwaygame.ui.theme.TEXT_MIN_CONTRAST
 import io.github.a91453.railwaygame.ui.theme.TransitLineColors
 import io.github.a91453.railwaygame.ui.theme.contrastRatio
 import io.github.a91453.railwaygame.ui.theme.inkOn
+import io.github.a91453.railwaygame.ui.theme.overAnyMap
 import io.github.a91453.railwaygame.ui.theme.tagInk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -56,6 +57,53 @@ class AlongThemeContrastTest {
                 "amber" to c.accentAmberText, "gold" to c.accentGoldText, "teal for tints" to c.accentTealOnTint,
             )
             for ((text, ink) in inks) assertReads("${name(c)}: $text on the $surface", ink, ground)
+        }
+    }
+
+    /** Decision 2564: the glass lets the map through, so each text is read over the lightest and the darkest one. */
+    @Test
+    fun textOnTheGlass_readsOverAnyMap() {
+        for (c in palettes) for ((glass, fill) in listOf("HUD" to c.glassHud, "card" to c.glassCard)) {
+            assertTrue("${name(c)} $glass is see-through", fill.top.alpha < 1f && fill.bottom.alpha < 1f)
+            val inks = listOf(
+                "primary" to c.textPrimary, "secondary" to c.textSecondary, "tertiary" to c.textTertiary, "teal" to c.accentTeal,
+                "red" to c.statusRed, "green" to c.statusGreen, "orange" to c.statusOrange,
+                "amber" to c.accentAmberText, "gold" to c.accentGoldText,
+            )
+            val grounds = fill.overAnyMap()
+            assertEquals(4, grounds.size)
+            for (ground in grounds) {
+                for ((text, ink) in inks) assertReads("${name(c)}: $text on the $glass", ink, ground)
+                // The coach's pills, a dock button, the chosen camera place.
+                for (alpha in listOf(0.10f, 0.14f, 0.16f, 0.18f, 0.20f)) {
+                    val tinted = c.accentTeal.copy(alpha = alpha).compositeOver(ground)
+                    assertReads("${name(c)}: teal at $alpha on the $glass", c.accentTealOnTint, tinted)
+                    assertReads("${name(c)}: secondary at $alpha on the $glass", c.textSecondary, tinted)
+                }
+            }
+        }
+    }
+
+    /** Decision 2564: the place's name and the map's credit, written on the map. */
+    @Test
+    fun theMapsCredit_readsOverAnyMap() {
+        for (c in palettes) for (map in listOf(Color.White, Color.Black)) {
+            val ground = c.mapCaption.compositeOver(map)
+            assertReads("${name(c)}: credit", c.textSecondary, ground)
+            assertReads("${name(c)}: place", c.textPrimary, ground)
+        }
+    }
+
+    /** Decision 2564: the chosen segment's label, whatever colour a line gives it, and the others'. */
+    @Test
+    fun aSegmentsLabel_reads() {
+        for (c in palettes) {
+            val thumb = (if (c.isDark) c.surfaceChip else c.surfaceCard).copy(alpha = 1f)
+            for (r in 0..255 step 51) for (g in 0..255 step 51) for (b in 0..255 step 51) {
+                assertReads("${name(c)} $r $g $b", c.tagInk(Color(r, g, b), alpha = 0f), thumb)
+            }
+            assertEquals("teal is left as it is", c.accentTeal, c.tagInk(c.accentTeal, alpha = 0f))
+            assertReads("${name(c)}: not chosen", c.textSecondary, c.surfaceInset)
         }
     }
 

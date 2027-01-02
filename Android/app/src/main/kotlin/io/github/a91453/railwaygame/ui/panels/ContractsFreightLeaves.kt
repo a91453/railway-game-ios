@@ -207,7 +207,7 @@ private fun WorldRulesControls(
                 is WorldRuleControl.Switch -> InteractiveSwitchRow(
                     title = control.label,
                     subtitle = null,
-                    pillText = if (control.isOn) on else off,
+                    stateText = if (control.isOn) on else off,
                     isOn = control.isOn,
                     onToggle = { control.rules?.let(onRules) },
                 )
@@ -307,7 +307,7 @@ internal fun StationFreightLeaf(stationId: Long, stationName: String, economy: W
             InteractiveSwitchRow(
                 title = control.expressTitle,
                 subtitle = null,
-                pillText = stringResource(if (isExpress) R.string.toggle_on else R.string.toggle_off),
+                stateText = stringResource(if (isExpress) R.string.toggle_on else R.string.toggle_off),
                 isOn = isExpress,
                 onToggle = { editing.request(express, stationName) },
             )
@@ -350,7 +350,7 @@ internal fun LineFreightLeaf(line: LineSummary) {
             else -> InteractiveSwitchRow(
                 title = control.title,
                 subtitle = null,
-                pillText = stringResource(if (isFreight) R.string.toggle_on else R.string.toggle_off),
+                stateText = stringResource(if (isFreight) R.string.toggle_on else R.string.toggle_off),
                 isOn = isFreight,
                 enabled = control.change != null,
                 onToggle = { control.change?.let { editing.request(it, line.name) } },

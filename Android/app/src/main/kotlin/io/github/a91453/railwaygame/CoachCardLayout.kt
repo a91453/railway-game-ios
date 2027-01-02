@@ -20,6 +20,7 @@ data class CoachCardPlacement(
 
 /** Under this much room, in dp of 1× text, the button goes under the text. */
 private val COACH_SIDE_BY_SIDE_MIN_DP: Dp = 300.dp
+private val COACH_MIN_WIDTH_DP: Dp = 240.dp
 private val COACH_MIN_HEIGHT_DP: Dp = 96.dp
 
 /**
@@ -56,9 +57,15 @@ fun resolveCoachCardPlacement(
             }
         }
         HudLayoutMode.PHONE_LANDSCAPE_RAIL -> {
-            // The small map is 120 dp at most, and collapsed while a train is followed.
-            start = 12.dp + (if (isFollowingTrain) FOLLOW_CARD_MAX_WIDTH_DP else 120.dp) + 8.dp
             end = 76.dp
+            // The small map is 120 dp at most; while a train is followed it is a 48 dp button beside the train's card.
+            start = if (isFollowingTrain) {
+                val besideTrain = 12.dp + FOLLOW_CARD_MAX_WIDTH_DP + 8.dp
+                // In the narrowest windows the words need the room more than the button's clear edge.
+                minOf(besideTrain + 56.dp, maxWidth - end - COACH_MIN_WIDTH_DP).coerceAtLeast(besideTrain)
+            } else {
+                12.dp + 120.dp + 8.dp
+            }
             bottom = 12.dp + if (map2D) MINI_MAP_2D_BOTTOM_START_RESERVE_DP else 0.dp
             top = if (large) 76.dp else 64.dp
         }

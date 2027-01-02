@@ -133,9 +133,9 @@ import io.github.a91453.railwaygame.ui.components.AlongHudPill
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
 import io.github.a91453.railwaygame.ui.components.AlongMeterBar
 import io.github.a91453.railwaygame.ui.components.AlongMetricTile
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedTabs
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
-import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.InsolvencyCountdownPill
 import io.github.a91453.railwaygame.ui.components.LineDiagramView
 import io.github.a91453.railwaygame.ui.components.LocalLiveSignalAlerts
@@ -242,12 +242,13 @@ fun FinanceStatusPillLeaf(
         pluralStringResource(R.plurals.finance_capsule_summary_fmt, it.lineCount, it.lineCount, it.passengerStationCount)
     }
     val description = listOfNotNull(stringResource(R.string.tool_finance), cashText, countdownDescription, networkText).joinToString(", ")
-    val shape = RoundedCornerShape(AlongTheme.dimens.cornerControl)
+    // Decision 2564: tinted it is not see-through, or a debt's red would not read over a bright map.
+    val ground = c.surfaceHud.copy(alpha = 1f)
     val bg = when {
         // Lighter by day, so that a debt's red still reads on it.
-        active -> c.accentTeal.copy(alpha = if (c.isDark) 0.16f else 0.12f).compositeOver(c.surfaceHud)
-        hovered -> c.accentTeal.copy(alpha = 0.08f).compositeOver(c.surfaceHud)
-        else -> c.surfaceHud
+        active -> c.accentTeal.copy(alpha = if (c.isDark) 0.16f else 0.12f).compositeOver(ground)
+        hovered -> c.accentTeal.copy(alpha = 0.08f).compositeOver(ground)
+        else -> null
     }
     val border = when {
         active -> c.accentTeal
@@ -259,7 +260,6 @@ fun FinanceStatusPillLeaf(
         modifier = modifier
             // Decision 1406: the pill opens the finance panel, so it is a 48 dp target.
             .heightIn(min = MIN_TOUCH_TARGET_DP)
-            .clip(shape)
             .alongPointerHover(interactionSource)
             .semantics {
                 contentDescription = description
@@ -268,7 +268,7 @@ fun FinanceStatusPillLeaf(
             .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
         backgroundColor = bg,
         borderColor = border,
-        contentPadding = PaddingValues(horizontal = if (compact) 9.dp else 11.dp, vertical = 6.dp),
+        contentPadding = PaddingValues(horizontal = if (compact) 14.dp else 16.dp, vertical = 6.dp),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp),
@@ -368,7 +368,7 @@ fun FinancePanelLeaf(
                 allowedKinds = FINANCE_FEEDBACK_KINDS,
                 onDismiss = financeWrite.onDismissFeedback,
             )
-            AlongUnderlineTabs(
+            AlongSegmentedTabs(
                 tabs = listOf(
                     stringResource(R.string.finance_tab_overview),
                     stringResource(R.string.finance_tab_fares),
@@ -1034,7 +1034,7 @@ private fun LineDetailContent(
             AlongStatusBadge(text = statusLabel, tone = statusTone)
         }
 
-        AlongUnderlineTabs(
+        AlongSegmentedTabs(
             tabs = listOf(
                 stringResource(R.string.line_tab_overview),
                 stringResource(R.string.line_tab_diagram),

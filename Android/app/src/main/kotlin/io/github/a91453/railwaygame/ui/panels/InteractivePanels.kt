@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -57,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -131,15 +131,16 @@ import io.github.a91453.railwaygame.ui.components.AlongAdaptiveRow
 import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedControl
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedTabs
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
+import io.github.a91453.railwaygame.ui.components.AlongSwitchMark
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
-import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
-import io.github.a91453.railwaygame.ui.theme.SlateCockpitDarkColors
 import io.github.a91453.railwaygame.ui.theme.tagInk
 import kotlinx.coroutines.flow.StateFlow
 import java.net.URLEncoder
@@ -1060,7 +1061,7 @@ fun SettingsSavesPanelContent(
             onClose = onClose,
         )
 
-        AlongUnderlineTabs(
+        AlongSegmentedTabs(
             tabs = listOf(
                 stringResource(R.string.settings_tab_display),
                 stringResource(R.string.settings_tab_saves),
@@ -1077,82 +1078,60 @@ fun SettingsSavesPanelContent(
                 color = c.textSecondary,
                 style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
             )
-            AdaptiveChoiceTiles(columns = policy.choiceTileColumns) { tileModifier ->
-                ThemeSwatchTile(
-                    title = stringResource(R.string.theme_system),
-                    subtitle = stringResource(R.string.theme_system_sub),
-                    swatchBg = Color(0xFFEEF1F6),
-                    swatchSplitRight = Color(0xFF111F2C),
-                    swatchAccent = Color(0xFF0D766A),
-                    selected = themePreference == ThemePreference.SYSTEM,
-                    onClick = { onThemePreferenceChange(ThemePreference.SYSTEM) },
-                    modifier = tileModifier,
-                )
-                ThemeSwatchTile(
-                    title = stringResource(R.string.theme_light),
-                    subtitle = stringResource(R.string.theme_light_sub),
-                    swatchBg = Color(0xFFEEF1F6),
-                    swatchSplitRight = null,
-                    swatchAccent = Color(0xFF0D766A),
-                    selected = themePreference == ThemePreference.LIGHT,
-                    onClick = { onThemePreferenceChange(ThemePreference.LIGHT) },
-                    modifier = tileModifier,
-                )
-                ThemeSwatchTile(
-                    title = stringResource(R.string.theme_dark),
-                    subtitle = stringResource(R.string.theme_dark_sub),
-                    swatchBg = Color(0xFF111F2C),
-                    swatchSplitRight = null,
-                    swatchAccent = SlateCockpitDarkColors.accentTeal,
-                    selected = themePreference == ThemePreference.DARK,
-                    onClick = { onThemePreferenceChange(ThemePreference.DARK) },
-                    modifier = tileModifier,
-                )
-            }
+            ChoiceWithNote(
+                labels = ThemePreference.entries.map { choice ->
+                    stringResource(
+                        when (choice) {
+                            ThemePreference.SYSTEM -> R.string.theme_system
+                            ThemePreference.LIGHT -> R.string.theme_light
+                            ThemePreference.DARK -> R.string.theme_dark
+                        },
+                    )
+                },
+                selectedIndex = themePreference.ordinal,
+                note = stringResource(
+                    when (themePreference) {
+                        ThemePreference.SYSTEM -> R.string.theme_system_sub
+                        ThemePreference.LIGHT -> R.string.theme_light_sub
+                        ThemePreference.DARK -> R.string.theme_dark_sub
+                    },
+                ),
+                onSelect = { onThemePreferenceChange(ThemePreference.entries[it]) },
+            )
 
             Text(
                 text = stringResource(R.string.settings_render_tier_heading),
                 color = c.textSecondary,
                 style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
             )
-            AdaptiveChoiceTiles(columns = policy.choiceTileColumns) { tileModifier ->
-                RenderTierTile(
-                    title = stringResource(R.string.tier_auto),
-                    subtitle = stringResource(R.string.tier_auto_sub),
-                    selected = renderTier == RenderTier3D.AUTO,
-                    onClick = { onRenderTierChange(RenderTier3D.AUTO) },
-                    modifier = tileModifier,
-                )
-                RenderTierTile(
-                    title = stringResource(R.string.tier_balanced),
-                    subtitle = stringResource(R.string.tier_balanced_sub),
-                    selected = renderTier == RenderTier3D.BALANCED,
-                    onClick = { onRenderTierChange(RenderTier3D.BALANCED) },
-                    modifier = tileModifier,
-                )
-                RenderTierTile(
-                    title = stringResource(R.string.tier_low_power),
-                    subtitle = stringResource(R.string.tier_low_power_sub),
-                    selected = renderTier == RenderTier3D.LOW_POWER,
-                    onClick = { onRenderTierChange(RenderTier3D.LOW_POWER) },
-                    modifier = tileModifier,
-                )
-            }
+            ChoiceWithNote(
+                labels = RenderTier3D.entries.map { choice ->
+                    stringResource(
+                        when (choice) {
+                            RenderTier3D.AUTO -> R.string.tier_auto
+                            RenderTier3D.BALANCED -> R.string.tier_balanced
+                            RenderTier3D.LOW_POWER -> R.string.tier_low_power
+                        },
+                    )
+                },
+                selectedIndex = renderTier.ordinal,
+                note = stringResource(
+                    when (renderTier) {
+                        RenderTier3D.AUTO -> R.string.tier_auto_sub
+                        RenderTier3D.BALANCED -> R.string.tier_balanced_sub
+                        RenderTier3D.LOW_POWER -> R.string.tier_low_power_sub
+                    },
+                ),
+                onSelect = { onRenderTierChange(RenderTier3D.entries[it]) },
+            )
 
             TrafficDensitySettingsSection(density = trafficDensity, onChange = onTrafficDensityChange)
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(c.surfaceInset, RoundedCornerShape(12.dp))
-                    .border(1.dp, c.divider, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            SourcesCard {
                 InteractiveSwitchRow(
                     title = stringResource(R.string.setting_clay_overview_title),
                     subtitle = stringResource(R.string.setting_clay_overview_sub),
-                    pillText = if (clayOverview) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                    stateText = if (clayOverview) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
                     isOn = clayOverview,
                     onToggle = { onClayOverviewChange(!clayOverview) },
                 )
@@ -1160,7 +1139,7 @@ fun SettingsSavesPanelContent(
                 InteractiveSwitchRow(
                     title = stringResource(R.string.setting_festive_decorations_title),
                     subtitle = stringResource(R.string.setting_festive_decorations_sub),
-                    pillText = if (festiveDecorations) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                    stateText = if (festiveDecorations) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
                     isOn = festiveDecorations,
                     onToggle = { onFestiveDecorationsChange(!festiveDecorations) },
                 )
@@ -1168,7 +1147,7 @@ fun SettingsSavesPanelContent(
                 InteractiveSwitchRow(
                     title = stringResource(R.string.setting_telemetry_title),
                     subtitle = stringResource(R.string.setting_telemetry_sub),
-                    pillText = if (showDevTelemetry) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                    stateText = if (showDevTelemetry) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
                     isOn = showDevTelemetry,
                     onToggle = { onShowDevTelemetryChange(!showDevTelemetry) },
                 )
@@ -1176,7 +1155,7 @@ fun SettingsSavesPanelContent(
                 InteractiveSwitchRow(
                     title = stringResource(R.string.setting_opengl_compat_title),
                     subtitle = stringResource(R.string.setting_opengl_compat_sub),
-                    pillText = if (preferOpenGL3D) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                    stateText = if (preferOpenGL3D) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
                     isOn = preferOpenGL3D,
                     onToggle = { onPreferOpenGL3DChange(!preferOpenGL3D) },
                 )
@@ -1184,7 +1163,7 @@ fun SettingsSavesPanelContent(
                 InteractiveSwitchRow(
                     title = stringResource(R.string.setting_legacy_2d_title),
                     subtitle = stringResource(R.string.setting_legacy_2d_sub),
-                    pillText = if (legacy2DEnabled) stringResource(R.string.mode_2d) else stringResource(R.string.mode_3d),
+                    stateText = if (legacy2DEnabled) stringResource(R.string.mode_2d) else stringResource(R.string.mode_3d),
                     isOn = legacy2DEnabled,
                     onToggle = { onLegacy2DChange(!legacy2DEnabled) },
                 )
@@ -2355,13 +2334,13 @@ private fun SourcesCard(content: @Composable () -> Unit) {
     val c = AlongTheme.colors
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(AlongTheme.dimens.cornerControl),
         color = c.surfaceInset,
         border = BorderStroke(1.dp, c.divider),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             content()
         }
@@ -2770,105 +2749,16 @@ private fun RenderTierTile(
     }
 }
 
+/** Decision 2564: a segmented choice, and what the chosen one does in a line under it. */
 @Composable
-private fun ThemeSwatchTile(
-    title: String,
-    subtitle: String,
-    swatchBg: Color,
-    swatchSplitRight: Color?,
-    swatchAccent: Color,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val c = AlongTheme.colors
-    val policy = rememberPanelLayoutPolicy()
-    val interactionSource = remember { MutableInteractionSource() }
-    val hovered by interactionSource.collectIsHoveredAsState()
-    val shape = RoundedCornerShape(10.dp)
-    Surface(
-        modifier = modifier
-            .heightIn(min = MIN_TOUCH_TARGET_DP)
-            .clip(shape)
-            .alongPointerHover(interactionSource)
-            // Decision 1955: one of a group, said as chosen or not.
-            .selectable(
-                selected = selected,
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.RadioButton,
-                onClick = onClick,
-            ),
-        shape = shape,
-        color = when {
-            selected -> c.surfaceChip
-            hovered -> c.accentTeal.copy(alpha = 0.08f).compositeOver(c.surfaceInset)
-            else -> c.surfaceInset
-        },
-        border = BorderStroke(
-            if (selected || hovered) 1.5.dp else 1.dp,
-            when {
-                selected -> c.accentTeal
-                hovered -> c.accentTeal.copy(alpha = 0.65f)
-                else -> c.divider
-            },
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 32.dp, height = 16.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(swatchBg, RoundedCornerShape(4.dp))
-                        .border(1.dp, c.borderStrong, RoundedCornerShape(4.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (swatchSplitRight != null) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .fillMaxWidth(0.5f)
-                                .background(swatchSplitRight),
-                        )
-                    }
-                    Box(Modifier.size(width = 14.dp, height = 4.dp).background(swatchAccent, RoundedCornerShape(2.dp)))
-                }
-                if (selected) {
-                    Box(
-                        modifier = Modifier
-                            .size(14.dp)
-                            .clip(CircleShape)
-                            .background(c.accentTeal, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.onAccentTeal, size = 9.dp)
-                    }
-                }
-            }
-            Text(
-                text = title,
-                color = c.textPrimary,
-                style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
-                maxLines = policy.titleMaxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = subtitle,
-                color = c.textTertiary,
-                style = AlongTheme.typography.microLabel.copy(fontSize = 9.sp, lineHeight = 11.sp),
-                maxLines = policy.bodyMaxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+private fun ChoiceWithNote(labels: List<String>, selectedIndex: Int, note: String, onSelect: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        AlongSegmentedControl(labels = labels, selectedIndex = selectedIndex, onSelect = onSelect)
+        Text(
+            text = note,
+            color = AlongTheme.colors.textTertiary,
+            style = AlongTheme.typography.microLabel,
+        )
     }
 }
 
@@ -2877,7 +2767,7 @@ internal fun InteractiveSwitchRow(
     title: String,
     /** `null` where a longer text stands under the row instead. */
     subtitle: String?,
-    pillText: String,
+    stateText: String,
     isOn: Boolean,
     enabled: Boolean = true,
     onToggle: () -> Unit,
@@ -2893,6 +2783,7 @@ internal fun InteractiveSwitchRow(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
+            .semantics { stateDescription = stateText }
             .toggleable(
                 value = isOn,
                 interactionSource = interactionSource,
@@ -2928,18 +2819,6 @@ internal fun InteractiveSwitchRow(
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .background(if (isOn) c.accentTeal.copy(alpha = 0.20f) else c.surfaceCard, shape)
-                .border(1.dp, if (isOn || hovered) c.accentTeal else c.divider, shape)
-                .padding(horizontal = 9.dp, vertical = 5.dp),
-        ) {
-            Text(
-                text = pillText,
-                color = if (isOn) c.accentTealOnTint else c.textTertiary,
-                style = AlongTheme.typography.chipLabel,
-                maxLines = 1,
-            )
-        }
+        AlongSwitchMark(isOn = isOn, enabled = enabled)
     }
 }

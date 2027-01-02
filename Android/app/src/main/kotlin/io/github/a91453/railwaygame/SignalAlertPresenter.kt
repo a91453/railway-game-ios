@@ -365,7 +365,8 @@ internal object SignalAlertPresenter {
     /**
      * Computes non-overlapping top HUD capsule placement across portrait phones,
      * landscape rails, tablets, foldables, large font scales, open side panels,
-     * and simultaneous insolvency banners. Pure math (dp floats, zero Compose dependency).
+     * and simultaneous insolvency banners. Decision 2564: on the 3D map ([belowMapCredit])
+     * it is under the map's credit, which has to stay in sight. Pure math (dp floats, zero Compose dependency).
      */
     fun resolveCapsulePlacement(
         layoutMode: HudLayoutMode,
@@ -375,6 +376,8 @@ internal object SignalAlertPresenter {
         insolvencyBannerVisible: Boolean,
         hasOpenSidePanel: Boolean,
         sidePanelWidthDp: Float,
+        belowMapCredit: Boolean = false,
+        startColumnDp: Float = MAP_TOP_START_COLUMN_DP,
     ): SignalAlertCapsulePlacement {
         val largeFont = isLargeFontScale(fontScale)
         val baseTop = when (layoutMode) {
@@ -399,11 +402,12 @@ internal object SignalAlertPresenter {
                 if (hasOpenSidePanel) (sidePanelWidthDp + 76f).coerceAtMost((maxWidthDp * 0.60f).coerceAtLeast(68f)) else 68f
             HudLayoutMode.NARROW_BOTTOM_SHEET -> 16f
         }
-        val availableWidth = (maxWidthDp - 16f - endPadding).coerceAtLeast(160f)
+        val startPadding = if (belowMapCredit) startColumnDp else 16f
+        val availableWidth = (maxWidthDp - startPadding - endPadding).coerceAtLeast(160f)
         val maxWidth = minOf(if (largeFont) 420f else 380f, availableWidth)
         return SignalAlertCapsulePlacement(
-            topPaddingDp = baseTop + insolvencyClearance,
-            startPaddingDp = 16f,
+            topPaddingDp = baseTop + (if (belowMapCredit) MAP_CREDIT_ROW_DP else 0f) + insolvencyClearance,
+            startPaddingDp = startPadding,
             endPaddingDp = endPadding,
             maxWidthDp = maxWidth,
         )
