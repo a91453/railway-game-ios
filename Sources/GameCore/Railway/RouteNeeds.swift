@@ -246,6 +246,13 @@ extension GameWorld {
     /// double-track legs or short shared terminal/crossover throats whose
     /// opposing stretches fit within ``approachReach``.
     ///
+    /// Decision 2565: or more than ``crossingSharedTrack`` of the network's
+    /// single track (``singleTrack(memo:)``), on any line. Decision 1752
+    /// lowered the length on a single line only (``isSingleLine(_:length:memo:)``),
+    /// and the Taitung Line, double for more than half its way, is none: an
+    /// express out of Yuli for Fuli set off at one bound for Yuli with 12 km
+    /// between them, and the two stood face to face at Dongzhu for good.
+    ///
     /// A candidate standing on that train's route is let go, as
     /// ``followerCutOff(by:routeStretches:memo:)`` lets it (the train waits
     /// for it there), but for decision 1601 not one standing on the berth
@@ -276,6 +283,7 @@ extension GameWorld {
         var path: TrackCover?
         var kept: [[TrackResource]]?
         var reach: Int64?
+        var singles: Set<TrackEdgeID>?
         var lastPlace = -1
         for place in places {
             if place == lastPlace { continue }
@@ -288,13 +296,16 @@ extension GameWorld {
             // of it: the two would meet between loops.
             if reach == nil {
                 reach = crossesAtLoops(candidate) && runsOnSingleTrack(candidate, along: stretches, memo: &memo) ? Self.crossingSharedTrack : Self.approachReach
+                if crossesAtLoops(candidate) { singles = singleTrack(memo: &memo.paths) }
             }
             var opposingLength: Int64 = 0
+            var onSingleTrack: Int64 = 0
             for stretch in entry.envelopes.stretches where opposingTraversals.contains(stretch.traversal) {
                 opposingLength &+= stretch.to - stretch.from
-                if opposingLength > reach! { break }
+                if let singles, singles.contains(stretch.traversal.edge) { onSingleTrack &+= stretch.to - stretch.from }
+                if opposingLength > reach! || onSingleTrack > Self.crossingSharedTrack { break }
             }
-            guard opposingLength > reach! else { continue }
+            guard opposingLength > reach! || onSingleTrack > Self.crossingSharedTrack else { continue }
             let route = entry.cover
             if standing == nil { standing = occupied(candidate) }
             if standing!.contains(where: route.contains), !standsOnTheBerth(of: other, candidate) { continue }

@@ -169,7 +169,7 @@ class RailwayRoutingCoreEnginesTest {
         val locks = mapOf(
             "RailwayNetwork.swift" to "9243203a712a2107d5ec92b91cf2760daf2d29e5a70da95c014eb5c8c3d0ad38",
             "RouteFollowing.swift" to "a86156414adcebcc9d26f0f63e28ceef427c155de1a33351178276003bacf42d",
-            "RouteNeeds.swift" to "174c9e3546064ec69bcbddc883150cb52990a9650df09caa5867534cf212e8ab",
+            "RouteNeeds.swift" to "814e93ee7a46add590c252cdfde120079783bb8219af607ba5aee571e45235f1",
             "RouteResources.swift" to "d3681f65d88ab1e7584f71141f866c7d1226e84fa26b97625b955df307543b9c",
         )
         assertEquals(4, locks.size)
@@ -1504,6 +1504,37 @@ class RailwayRoutingCoreEnginesTest {
         assertTrue(RouteNeedsEngine.standsOnTheBerth(follower, cand))
         val stretches = RouteNeedsEngine.routeStretches(bigNet, cand).stretches
         assertEquals(TrainID.of(1), RouteNeedsEngine.opposingApproachCutOff(world, cand, stretches, memo))
+
+        // Decision 2565: 8.6 km shared the other way, less than approachReach, but more than 4 km of it single track.
+        val longNet = RailwayNetworkEngine.RailwayNetwork()
+        val nodes = listOf(0L, 900_000L, 1_400_000L, 1_500_000L).mapIndexed { i, x -> longNet.addNode(WorldCoordinate(x, 0L, 0L), next = i + 2L) }
+        val (f0, f1, f2) = nodes.zipWithNext().mapIndexed { i, (from, to) ->
+            val geometry = TrackGeometry.of(longNet.node(from)!!.position, longNet.node(to)!!.position)!!
+            longNet.addEdge(from, to, TrackClearanceCurve.Straight, TrackProfile.UNIFORM, TrackProfileStructure.SURFACE, geometry = geometry, next = i + 2L)
+        }
+        val coming = follower.copy(
+            position = TrainCorePosition(TrackTraversal(f0, TrackEdgeDirection.FORWARD), 1000L),
+            movement = TrainCoreMovement(rate = 100L, cursor = 0, edges = listOf(f1, f2), end = 50_000L),
+            reservation = listOf(TrackResource.Node(nodes[0])),
+        )
+        val leaving = cand.copy(
+            position = TrainCorePosition(TrackTraversal(f2, TrackEdgeDirection.BACKWARD), 50_000L),
+            movement = TrainCoreMovement(rate = 100L, cursor = 0, edges = listOf(f1), end = 400_000L),
+        )
+        val longWorld = makeWorld(longNet, listOf(coming, leaving), trafficControl = true, blockSections = true, stationCount = 1)
+        fun cutOff(crosses: Boolean, single: Set<TrackEdgeID>) = RouteNeedsEngine.opposingApproachCutOff(
+            longWorld,
+            leaving,
+            RouteNeedsEngine.routeStretches(longNet, leaving).stretches,
+            RouteNeedsEngine.DirectionMemo(),
+            object : RouteNeedsEngine.Ops {
+                override fun crossesAtLoops(candidate: Train) = crosses
+                override fun singleTrack(paths: RouteNeedsEngine.PathMemo) = single
+            },
+        )
+        assertEquals(TrainID.of(1), cutOff(crosses = true, single = setOf(f0, f1, f2)))
+        assertNull(cutOff(crosses = true, single = setOf(f0)))
+        assertNull(cutOff(crosses = false, single = setOf(f0, f1, f2)))
 
         // followerWaitsInTheWay & keptStanding
         val envelopes = RouteFollowingEngine.authorityEnvelopes(world, follower)
