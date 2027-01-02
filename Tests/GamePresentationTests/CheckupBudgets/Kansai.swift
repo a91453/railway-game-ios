@@ -139,7 +139,10 @@ extension TimetableCheckupBudgets {
         // Decision 2439: 11 → 13 not sent and +16 → +18, since visitors from
         // outside are shared out by one unit (decision 2167) and trains dwell
         // longer; late (57) and late out of a depot (16) stay below.
-        "kansai jrwest:R+jrwest:S simple": .init(notSent: 13, late: 60, lateOutOfDepot: 17, peakGapMinutes: 18),
+        // Decision 2565: tightened from 13 / 60 / 17 / +18 to what is
+        // measured; `main` was already this good, and 2565 changes nothing
+        // here.
+        "kansai jrwest:R+jrwest:S simple": .init(notSent: 1, late: 4, lateOutOfDepot: 2, peakGapMinutes: 2),
         "kansai jrwest:R+jrwest:S+jrwest:HRK realistic": .init(notSent: 1, late: 35, lateOutOfDepot: 13, peakGapMinutes: 19),
         // 京阪本線・鴨東線 (366 runs) with 京阪中之島線 (222, none late):
         // the Main Line's runs leave five to eleven minutes late from
