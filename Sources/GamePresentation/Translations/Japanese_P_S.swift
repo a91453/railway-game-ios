@@ -187,6 +187,7 @@ Previous Spot	前の見どころ
 Price	価格
 Price {0}	価格 {0}
 Price {0} · on the books at {1}	売却額 {0} · 簿価 {1}
+Prices are in New Taiwan dollars (NT$); the US$ figures are a rough guide.	金額は台湾ドル（NT$）で表示しています。US$の金額はおおよその目安です。
 Prices are shown in {0} ({1}) at a fixed reference rate; switch back to {2} in Settings.	金額は固定の参考レートで{0}（{1}）に換算して表示されます。設定で{2}に戻せます。
 Primary school	小学校
 Privacy Policy	プライバシーポリシー
@@ -899,7 +900,7 @@ Sight	名所
 Sights	観光地
 Sightseeing and night trains now welcome you aboard as they set off. Seasonal specials add Hong Kong and Rovaniemi, and View now takes you straight there.	観光列車と夜行列車が最初の駅を出ると、歓迎のメッセージが表示されます。季節の観光臨時列車に香港とロヴァニエミが加わり、「今すぐ見に行く」ですぐに行けます。
 Sightseeing chime	観光地のチャイム
-Sightseeing train: calling at a station within 800 m of a sight adds {0} to it, so more tourists come.	観光列車：名所から800 m以内の駅に停車すると星が{0}増え、観光客が増えます。
+Sightseeing train: calling at a station within 800 m of a sight adds {0} to it, so more tourists come.	観光列車：名所から800 m以内の駅に停車すると、その名所に{0}が加わり、訪れる観光客が増えます。
 Sign a term loan for {0}?	{0}の定期借入を契約しますか？
 Sign and Borrow {0}	契約して{0}を借り入れ
 Sign in to Game Center	Game Centerにサインイン

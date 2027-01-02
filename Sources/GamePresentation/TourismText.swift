@@ -272,7 +272,7 @@ extension GameWorld {
     /// `stars` hundredths as a count of stars: "0.5 stars", "1 star".
     static func starsCount(_ stars: Int, in language: DisplayLanguage) -> String {
         let number = StationMasterAdvice.starsText(stars).dropLast()
-        return language.text("\(number) \(stars == 100 ? "star" : "stars")", "\(number) 星")
+        return stars == 100 ? language.text("1 star", "1 星") : language.text("\(number) stars", "\(number) 星")
     }
 
     /// What the train catalog says under a sightseeing type (decision 286),

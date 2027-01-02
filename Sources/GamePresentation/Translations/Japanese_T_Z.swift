@@ -63,7 +63,7 @@ Taipei World Trade Center Exhibition Hall 1	台北世界貿易センター展示
 Taipei Zoo	台北市立動物園
 Taipei building permit map	台北市建築執照套絵図
 Taipei garbage truck stops and routes	台北市ごみ収集車の停車地点と経路
-Taipei on the 3D map: new models of Taipei Main Station, the Presidential Office, Chiang Kai-shek Memorial Hall and its gate, the Grand Hotel and the Red House.	3Dマップの台北に新しいモデル：台北駅、総統府、中正紀念堂と自由広場の門、圓山大飯店、西門紅楼。
+Taipei on the 3D map: new models of Taipei Main Station, the Presidential Office, Chiang Kai-shek Memorial Hall and its gate, the Grand Hotel and the Red House.	3Dマップの台北に新しいモデル：台北駅、総統府、中正紀念堂と自由広場の門、円山大飯店、西門紅楼。
 Taipei religious buildings 3D models	台北市宗教建築3Dモデル
 Taipei temple models	台北の寺廟モデル
 Taipei usage permit summaries	台北市使用執照摘要
@@ -414,6 +414,7 @@ The 3D game menu no longer rebuilds while open, dark-mode contrast and VoiceOver
 The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
 The 3D map gains Hong Kong's Blue House, Heritage Museum and Cross Bay Link, Japan's Kasugataisha Shrine, Kimiidera Temple and Miyazaki Shrine, and Rovaniemi's city library.	3D地図に、香港の藍屋（ブルーハウス）・香港文化博物館・将軍澳跨湾大橋、日本の春日大社・紀三井寺・宮崎神宮、そしてロヴァニエミ市立図書館が加わりました。
 The 3D map gains Nara's Yakushiji Temple and Toshodaiji Temple, Kaohsiung's Sanfong Temple and Hong Kong's Kom Tong Hall, and a finer Lappia Hall in Rovaniemi.	3D地図に、奈良の薬師寺と唐招提寺、高雄の三鳳宮、香港の甘棠第（コム・トン・ホール）が加わり、ロヴァニエミのラッピア・ホールもより細かい模型になりました。
+The 3D map is steadier and uses less memory, so the game is less likely to close when you leave the app, open the Train Garage or the 3D city full screen, or take photos for a long time.	3Dマップが安定し、メモリの使用量も減りました。ほかのアプリに切り替えたとき、車庫や3D都市を全画面で開いたとき、長時間撮影したときに、ゲームが突然終了しにくくなっています。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
 The 3D map opens much faster on real-world maps, such as the high-speed rail demo, and uses less memory.	実在の地図（高速鉄道のデモなど）で3Dマップが開くまでの時間が大幅に短くなり、メモリの使用量も減りました。
 The 3D map stutters less and uses less memory.	3D マップのカクつきが減り、メモリーの使用量も少なくなりました。
@@ -506,6 +507,7 @@ The Taichung Metro's Taichung City Hall station has its own 3D model, wave-shape
 The Taichung Metro's Wenhua Senior High School, Wenxin Yinghua, Shui-an Temple and Wenxin Forest Park stations and Taiwan Railway's Wuquan Station have their own 3D models.	台中MRTの文華高中駅・文心桜花駅・水安宮駅・文心森林公園駅と、台鉄の五権駅が、専用の3Dモデルになりました。
 The Taiwan High Speed Rail 700T has a new 3D model, with a rounded nose, a black front mask and wind shields beside the pantographs.	台湾高鉄700Tの3Dモデルを一新しました。丸みのある先頭部、黒い前面、パンタグラフ両脇の防風カバーを再現しています。
 The Taiwan High Speed Rail demo is now the same line as the one you can buy, with the same stations, real depots and real day of trains.	台湾高速鉄道のデモが、買収できる路線と同じ路線になりました。駅も、実在の車両基地も、1日のダイヤも同じです。
+The Taiwan High Speed Rail demo now uses the line's three real depots too. With Traffic control off, a full depot no longer leaves trains stuck at platforms, and through trains no longer cross to the opposite platform.	台湾高速鉄道のデモも、実在する3か所の車両基地を使うようになりました。運行管理がオフのとき、車両基地が満杯でも列車がホームで詰まらず、途中駅で列車が反対側のホームへ渡ることもなくなりました。
 The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: buy it from Nangang to Zuoying with its viaducts, depots, land along the way and the real day of trains; it pays a monthly upkeep once bought.	リアルルールの台湾のゲームで台湾高速鉄道を買収できます。南港〜左営の高架橋、車両基地、沿線の土地、実際の1日分のダイヤをまとめて買い、以後は毎月維持費がかかります。
 The Taiwan High Speed Rail you buy now comes with its three real depots, where they stand and with their real tracks: Wuri Depot, Yanchao Main Workshop and Zuoying Depot.	新しく購入する台湾高速鉄道に、実際の位置と線路どおりの車両基地が3か所そろいました。烏日車両基地、燕巣総合工場、左営車両基地です。
 The Taiwan High Speed Rail you buy runs 700T trains, and on high-speed lines you build yourself every other train is an N700ST in Taiwan High Speed Rail colours.	買収した台湾高速鉄道はすべて700Tで走ります。自分で建設した高速線では、1本おきに台湾高速鉄道塗装のN700STが走ります。
@@ -1170,8 +1172,8 @@ Tsunoshima Bridge	角島大橋
 Tsuruga → Minami-Imajo AC/DC dead section	敦賀 → 南今庄 交直デッドセクション
 Tsutenkaku Tower	通天閣
 Tunnel	トンネル
-Tunnel {0} m	トンネル {0} m
 Tunnel lights dimmed	トンネル消灯中
+Tunnel {0} m	トンネル {0} m
 Tunnels	トンネル
 Turn Left	左に曲がる
 Turn On Roads and Buses	道路とバスをオンにする
@@ -1512,7 +1514,6 @@ Winter event: {0} done. The Christmas livery is yours to keep.	冬イベント�
 Wisteria Violet	ウィステリアバイオレット
 With Low Power Mode on, the High Quality 3D map now draws a little less while it cannot keep up, instead of dropping frames.	低電力モードがオンのとき、高画質の3D地図は描画が追いつかない間だけ少し描写を抑え、コマ落ちしにくくなりました。
 With Santa	そりの上
-With the largest text on a small phone, the game menu button is no longer cut off. On iPad, the name of the place ahead no longer shows through the bar at the top.	小さい画面のスマートフォンで文字を最大にしても、メニューボタンが切れなくなりました。iPadでは、上部のバーと奥の地名が重ならなくなりました。
 With Traffic control on, a train takes its whole route before it leaves, so two trains never share a track at once. Trains may wait for the route ahead to clear, and a busy line carries fewer trains. Turn it on or off under Whole network at the top of the Lines panel.	「運行管理」がオンだと、列車は発車前に経路全体を確保するので、2本の列車が同時に同じ線路に入ることはありません。前方の経路が空くまで列車が待つことがあり、混んだ路線では走れる本数が減ります。オンとオフは「路線」パネル上部の「路線網全体」で切り替えます。
 With a change	乗り換え
 With a passing loop	待避線1か所付き
@@ -1522,6 +1523,7 @@ With block signals on, a train behind one ending its run now takes a free platfo
 With realistic rules, a Japan game that owns the Kyushu Shinkansen can buy the Sanyo Shinkansen from Hakata to Kokura: its sixteen-car trains run into the Kyushu Shinkansen's platforms at Hakata.	リアルルールの日本地図では、九州新幹線を持っていれば山陽新幹線（博多〜小倉）を買収できます。16両の列車が博多で九州新幹線のホームに入ります。
 With realistic rules, the Kagoshima tram no longer jams beside its depot at night, and its first trams of the morning leave on time.	リアルルールで鹿児島市電が夜間に車庫の出入口で詰まらなくなり、早朝の始発も定刻に発車します。
 With realistic rules, the Sanyo Shinkansen on the Japan map now runs from Hakata through Yamaguchi to Shin-Iwakuni.	リアルルールの日本地図で、山陽新幹線が博多から山口県を経て新岩国まで延びました。
+With the largest text on a small phone, the game menu button is no longer cut off. On iPad, the name of the place ahead no longer shows through the bar at the top.	小さい画面のスマートフォンで文字を最大にしても、メニューボタンが切れなくなりました。iPadでは、上部のバーと奥の地名が重ならなくなりました。
 Within 800 m: {0} residents · {1} jobs	800 m以内：住民{0}人 · 就業{1}人
 Within a walk of the sight and the station.	名所と駅の両方に歩いて行ける場所です。
 Within {0} days, have a station within 800 m of the airport send {1} passenger trains a day for {2} days in a row, on a line that also calls where {3} people live within 800 m.	{0}日以内に、空港から800m以内の駅から1日{1}本の旅客列車を{2}日続けて出します。その路線は、800m以内に{3}人が住む駅にも停まる必要があります。

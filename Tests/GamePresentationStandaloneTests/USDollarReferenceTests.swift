@@ -38,5 +38,7 @@ final class USDollarReferenceTests: XCTestCase {
     func testTheCurrencyIsSaidOnceInEnglish() {
         XCTAssertEqual(Money.currencyNoteText(in: .english), "Prices are in New Taiwan dollars (NT$); the US$ figures are a rough guide.")
         XCTAssertNil(Money.currencyNoteText(in: .traditionalChinese))
+        // Japanese shows the US$ figures too, so it says so, in Japanese (decision 2615).
+        XCTAssertEqual(Money.currencyNoteText(in: .japanese, currency: .twd), "金額は台湾ドル（NT$）で表示しています。US$の金額はおおよその目安です。")
     }
 }

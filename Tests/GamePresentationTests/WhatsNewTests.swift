@@ -128,6 +128,10 @@ final class WhatsNewTests: XCTestCase {
         XCTAssertEqual(Set(all).count, all.count, "a line added twice")
     }
 
+    /// Kanji Japanese writes in a newer form: one left in a Japanese
+    /// sentence is Chinese.
+    private static let chineseForms = Set("臺灣區權國學會經圖變轉實廣驛鐵寶觀樓澤濱舊發號氣體點樣壓對圓爐遲邊總縣單雙關數當黃戰條來與從將專")
+
     /// Every line waiting in `WhatsNewNext/` has its Japanese already
     /// (decision 2284), under its exact English: without it a player reading
     /// Japanese would see the whole card of the next build in English.
@@ -135,8 +139,6 @@ final class WhatsNewTests: XCTestCase {
         let folder = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/GamePresentation/WhatsNewNext", isDirectory: true)
-        // Kanji Japanese writes in a newer form: one left here is Chinese.
-        let chineseForms = Set("臺灣區權國學會經圖變轉實廣驛鐵寶觀樓澤濱舊發號氣體點樣壓對圓爐遲邊總縣單雙關數當黃戰條來與從將專")
         for kind in ["new", "fixed"] {
             let files = try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent(kind).path)
             for file in files where file.hasSuffix(".txt") {
@@ -149,17 +151,34 @@ final class WhatsNewTests: XCTestCase {
                     }
                     let japanese = DisplayLanguage.japanese.text(english, "")
                     XCTAssertTrue(japanese.unicodeScalars.contains { (0x3041...0x30FA).contains($0.value) }, "\(file): \(japanese)")
-                    XCTAssertEqual(japanese.filter(chineseForms.contains), "", "\(file): \(japanese)")
+                    XCTAssertEqual(japanese.filter(Self.chineseForms.contains), "", "\(file): \(japanese)")
                 }
             }
         }
     }
 
-    /// The newest entry has a Japanese translation for every item and fix.
+    /// Every line of the builds from 149 on has its own Japanese in the
+    /// table, under its exact English (decision 2615). Comparing the text
+    /// with the English was not enough: a line without a translation fits a
+    /// short open key ("{0} on {1}") and comes out as half-cut English.
     func testTheNewestEntryHasJapaneseTranslations() throws {
         let newest = try XCTUnwrap(WhatsNew.entries.first)
-        for line in newest.items + newest.fixes {
-            XCTAssertNotEqual(line.text(in: .japanese), line.english, "missing Japanese for: \(line.english)")
+        let recent = WhatsNew.entries.filter { (Int($0.id.split(separator: "-").last ?? "") ?? 0) >= 149 }
+        XCTAssertGreaterThanOrEqual(recent.count, 20)
+        XCTAssertEqual(recent.first?.id, newest.id)
+        for entry in recent {
+            for line in entry.items + entry.fixes {
+                guard TranslationTable.japanese.has(DisplayTextTemplate(stringLiteral: line.english)) else {
+                    XCTFail("\(entry.id) has no Japanese in Translations/Japanese_*.swift: \(line.english)")
+                    continue
+                }
+                let japanese = line.text(in: .japanese)
+                XCTAssertEqual(japanese.filter(Self.chineseForms.contains), "", "\(entry.id): \(japanese)")
+                // An older line may be place names alone, without kana.
+                if entry.id == newest.id {
+                    XCTAssertTrue(japanese.unicodeScalars.contains { (0x3041...0x30FA).contains($0.value) }, "\(entry.id): \(japanese)")
+                }
+            }
         }
     }
 

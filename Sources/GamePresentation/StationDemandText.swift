@@ -66,7 +66,9 @@ extension StationDemand {
     /// "10,000 trips a day"; "每日 10,000 人次".
     public static func tripsText(_ trips: Int64, in language: DisplayLanguage) -> String {
         let count = trips.groupedText
-        return language.text("\(count) \(trips == 1 ? "trip" : "trips") a day", "每日 \(count) 人次")
+        return trips == 1
+            ? language.text("1 trip a day", "每日 1 人次")
+            : language.text("\(count) trips a day", "每日 \(count) 人次")
     }
 }
 

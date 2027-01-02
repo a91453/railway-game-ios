@@ -1,0 +1,2 @@
+en: Music turns down while the onboard announcement speaks, and the game's sounds start again more reliably after a call. In Japanese, dates and train names no longer end in a stray "両".
+zh: 車內廣播播報時音樂會自動變小聲，接完電話後遊戲聲音更能自己恢復。日文介面的日期和車名後面不再多出「両」。

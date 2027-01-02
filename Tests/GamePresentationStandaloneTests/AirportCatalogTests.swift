@@ -156,6 +156,12 @@ final class AirportCatalogTests: XCTestCase {
         for name in ["domestic", "cross-strait", "Penghu", "Kinmen", "Tokyo Haneda", "others"] {
             XCTAssertTrue(english.contains(name), "\(name): \(english)")
         }
+        // Decision 2615: Japanese says each place with its own count, not "Penghu両".
+        let japanese = try XCTUnwrap(day.destinationsText(in: .japanese))
+        let busiest = try XCTUnwrap(day.departures.first { $0.destination.englishName == "Penghu" })
+        XCTAssertTrue(japanese.contains("（\(busiest.flights.groupedText)）"), japanese)
+        XCTAssertTrue(japanese.contains("その他（"), japanese)
+        XCTAssertFalse(japanese.contains("両、") || japanese.contains("両。"), japanese)
         // An airport that lists none says nothing.
         var plain = try GameWorld(bounds: WorldBounds(width: 131_072, height: 65_536), economy: GameEconomy(balance: 1_000_000))
         plain.setAirports([Airport(id: 1, name: "機場", englishName: "Airport", point: PlanPoint(x: 31_000, y: 26_768), dailyPassengers: 16_000, dailyFlights: 150)])

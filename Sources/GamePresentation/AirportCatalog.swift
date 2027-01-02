@@ -490,9 +490,14 @@ extension AirportDay {
             .prefix(4).map(\.element)
         guard !named.isEmpty else { return kinds }
         let others = departures.reduce(Int64(0)) { $0 + $1.flights } - named.reduce(Int64(0)) { $0 + $1.flights }
-        var parts = named.map { language.text("\($0.destination.englishName) \($0.flights.groupedText)", "\($0.destination.name) \($0.flights.groupedText) 班") }
+        // The place's own name first, then the count in brackets: a bare
+        // "name count" has no words for a table to know it by (decision 2615).
+        var parts = named.map { departure in
+            let place = language.text(departure.destination.englishName, departure.destination.name)
+            return language.text("\(place) (\(departure.flights.groupedText))", "\(place) \(departure.flights.groupedText) 班")
+        }
         if others > 0 {
-            parts.append(language.text("others \(others.groupedText)", "其他 \(others.groupedText) 班"))
+            parts.append(language.text("others (\(others.groupedText))", "其他 \(others.groupedText) 班"))
         }
         return kinds + language.text(" Flights leaving today: ", "今天飛往：") + parts.joined(separator: language.text(", ", "、")) + language.text(".", "。")
     }

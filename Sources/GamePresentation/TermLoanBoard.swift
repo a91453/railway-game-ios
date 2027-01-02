@@ -148,7 +148,7 @@ public struct TermLoanBoard: Equatable, Sendable {
 
     /// "2 years" or "2 年".
     public static func yearsText(_ years: Int64, in language: DisplayLanguage) -> String {
-        language.text("\(years) \(years == 1 ? "year" : "years")", "\(years) 年")
+        years == 1 ? language.text("1 year", "1 年") : language.text("\(years) years", "\(years) 年")
     }
 }
 

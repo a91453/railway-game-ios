@@ -34,7 +34,7 @@ extension TranslationTable {
  Comes down: {0}.	撤去：{0}。
  Crossovers join the second track to the track at both ends.	2本目は両端で渡り線により線路とつながりました。
  Crossovers join the two tracks at both ends.	両端の渡り線で2本の線路がつながります。
- Flights leaving today: 	今日の行き先：
+ Flights leaving today: 	今日の出発便：
  It draws crowds from {0}:00 to {1}.	{0}:00〜{1}に人出が多くなります。
  It has no line: give it one in its train card, or move it, and try again.	路線がありません：列車カードで路線を割り当てるか移動させてから、もう一度試してください。
  It needs track of its own gauge: lay some first, choosing {0} in the track tool.	専用の軌間の線路が必要です：先に線路ツールで「{0}」を選んで敷いてください。
@@ -186,12 +186,15 @@ extension TranslationTable {
 1 save from your other device needs a newer version of the game: update the app to get it.	別の端末のセーブ1件は新しいバージョンのゲームが必要です。アプリをアップデートすると同期できます。
 1 save is waiting to go up to iCloud; it goes when you are online.	1件のセーブがiCloudへのアップロード待ちです。オンラインになるとアップロードされます。
 1 save, or import one from a file	セーブデータ1件、ファイルから読み込みも可
+1 section	1区間
 1 side platform	相対式ホーム 1面1線
+1 star	星1個
 1 stop · tap the line's next station	1駅 · 路線の次の駅をタップ
 1 stop · {0} points	1駅 · {0}点
 1 train	1編成
 1 train can wait at the line's ends at once. Once it leaves, add more with Add a Train.	起終点に一度に停められるのは1本だけです。発車したら「列車を増発」で追加してください。
 1 transfer	乗り換え1回
+1 trip a day	1日1人
 1 year	1年
 1,067 mm (Taiwan Railway, Japanese lines)	1,067 mm（台鉄、日本の在来線）
 1,435 mm (metro, light rail, mini-Shinkansen)	1,435 mm（地下鉄、ライトレール、ミニ新幹線）
@@ -587,6 +590,7 @@ extension TranslationTable {
 {0} seats · domestic flights and the islands	{0}席 · 国内線と離島便
 {0} seats · short hops to the small islands	{0}席 · 離島への短距離便
 {0} seconds	{0}秒
+{0} sections	{0}区間
 {0} shares the single track between {1} and {2} with {3}, with no place to pass: a train may turn back early at {4}. A passing loop lets them pass.	{0}は{1}〜{2}間の単線を{3}と共用し、行き違う場所がありません：列車が{4}で早めに折り返すことがあります。待避線を造ると行き違えます。
 {0} short	{0}手前
 {0} short of the price.	価格まであと{0}足りません。
@@ -597,6 +601,7 @@ extension TranslationTable {
 {0} sidings and a depot here. Choose it as a line's depot on the line panel.	ここに留置線{0}本と車両基地。路線パネルで路線の車両基地に選んでください。
 {0} stands at {1} with no line. Give it {2} instead of buying another.	{0}は路線なしで{1}に停まっています。新たに買わずに{2}に割り当てましょう。
 {0} stands here	{0}が停車中
+{0} stars	星{0}個
 {0} starts in {1} day{2}: about {3}% more passengers on every line. Add trains or cars before it.	{1}日後に{0}が始まります：全路線で乗客が約{3}%増えます。前もって増発・増結しましょう。
 {0} starts in {1} day{2}: about ×{3} tourists at the sights. Add trains before it.	{1}日後に{0}が始まります：観光地の観光客が約×{3}になります。前もって増発しましょう。
 {0} starts in {1} day{2}: {3}% more passengers at {4}.{5} Add trains before it.	{1}日後に{0}が始まります：{4}で乗客が{3}%増えます。{5}前もって増発しましょう。
@@ -630,6 +635,7 @@ extension TranslationTable {
 {0} trains can wait at the line's ends at once. Once they leave, add more with Add a Train.	起終点に一度に停められるのは{0}本までです。発車したら「列車を増発」で追加してください。
 {0} trains carry {1} riders a day each: the fares don't come to twice what the trains cost to keep (staff, energy, maintenance). Take some trains off the line, or use shorter ones.	列車{0}本がそれぞれ1日{1}人を運んでいます：運賃収入が列車の維持費（人件費、エネルギー、保守）の2倍に届きません。路線から列車を何本か外すか、短い列車にしてください。
 {0} transfers	乗り換え{0}回
+{0} trips a day	1日{0}人
 {0} turns round at its ends again.	{0}は再び両端で折り返します。
 {0} turns round at {1}.	{0}は{1}で折り返します。
 {0} type{1} of train on show · {2} · visitors {3}	展示中の列車{0}種 · {2} · 来館者{3}
@@ -646,7 +652,7 @@ extension TranslationTable {
 {0} while you drive the train	運転時は{0}
 {0} will no longer be an outside connection	{0}は外部接続駅ではなくなります
 {0} would have no way along its stops: no line runs over a depot's sidings.	{0}が停車駅間を通れなくなります：路線は車両基地の留置線を走れません。
-{0} {1}	{0}両
+{0} years	{0}年
 {0} {1} (now {2})	{0} {1}（現在 {2}）
 {0} {1} ({2})	{0}{1}日（{2}）
 {0} {1} a day	{0} 1日{1}人

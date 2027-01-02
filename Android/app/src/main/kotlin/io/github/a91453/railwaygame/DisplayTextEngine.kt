@@ -1682,9 +1682,8 @@ internal object DisplayTextEngine {
 
     /**
      * Calendar clock text (`GameTime.calendarText(in:)`).
-     * Note: in Swift 6.4.4 `.japanese`, interpolated literals route through
-     * `TranslationTable.translate(String)` where `PatternIndex` rejects `"{0} {1}"`
-     * (no letters in literal words), keeping `"$dateText $hhmm"`.
+     * The date is in its language already and only the space differs, so Swift
+     * asks no translation table either (decision 2615): `"$dateText $hhmm"`.
      */
     fun gameTimeCalendarText(time: GameTime, language: DisplayLanguage): String {
         val minuteOfDay = (time.minute % MINUTES_PER_DAY + MINUTES_PER_DAY) % MINUTES_PER_DAY
