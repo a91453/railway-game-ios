@@ -52,6 +52,7 @@ static void *world_of(jlong handle) { return (void *)(intptr_t)handle; }
 
 static jlong load(JNIEnv *env, jclass type, jbyteArray save) {
     (void)type;
+    if (save == NULL) return 0;
     jsize length = (*env)->GetArrayLength(env, save);
     jbyte *bytes = (*env)->GetByteArrayElements(env, save, NULL);
     if (bytes == NULL) return 0;
@@ -112,20 +113,34 @@ static jdoubleArray anchor(JNIEnv *env, jclass type, jlong world) {
 // are written straight into its memory.
 static jint trains(JNIEnv *env, jclass type, jlong world, jobject buffer) {
     (void)type;
+    if (buffer == NULL) return 0;
     double *out = (*env)->GetDirectBufferAddress(env, buffer);
     jlong capacity = (*env)->GetDirectBufferCapacity(env, buffer);
-    if (out == NULL || capacity < 0) return 0;
-    return rg_world_trains(world_of(world), out, (int32_t)(capacity / (jlong)(RG_TRAIN_STRIDE * sizeof(double))));
+    if ((*env)->ExceptionCheck(env) || out == NULL || capacity < 0) return 0;
+    jlong slots = capacity / (jlong)(RG_TRAIN_STRIDE * sizeof(double));
+    int32_t train_capacity = slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)slots;
+    return rg_world_trains(world_of(world), out, train_capacity);
 }
 
 static jdoubleArray tracks(JNIEnv *env, jclass type, jlong world) {
     (void)type;
     int64_t needed = rg_world_tracks(world_of(world), NULL, 0);
-    double *values = malloc((size_t)(needed > 0 ? needed : 1) * sizeof(double));
-    if (values == NULL) return NULL;
-    rg_world_tracks(world_of(world), values, needed);
-    jdoubleArray result = (*env)->NewDoubleArray(env, (jsize)needed);
-    if (result != NULL) (*env)->SetDoubleArrayRegion(env, result, 0, (jsize)needed, values);
+    if (needed < 0 || needed > INT32_MAX || (uint64_t)needed > SIZE_MAX / sizeof(double)) {
+        return (*env)->NewDoubleArray(env, 0);
+    }
+    if (needed == 0) return (*env)->NewDoubleArray(env, 0);
+    double *values = malloc((size_t)needed * sizeof(double));
+    if (values == NULL) return (*env)->NewDoubleArray(env, 0);
+    int64_t written = rg_world_tracks(world_of(world), values, needed);
+    jdoubleArray result = NULL;
+    if (written >= 0 && written <= needed) {
+        result = (*env)->NewDoubleArray(env, (jsize)written);
+        if (result != NULL && written > 0) {
+            (*env)->SetDoubleArrayRegion(env, result, 0, (jsize)written, values);
+        }
+    } else {
+        result = (*env)->NewDoubleArray(env, 0);
+    }
     free(values);
     return result;
 }
@@ -143,7 +158,7 @@ static jbyteArray station(JNIEnv *env, jclass type, jlong world, jint index, jdo
     char name[256] = "";
     jdouble values[3] = {0, 0, 0};
     int32_t kind = rg_world_station(world_of(world), index, &values[0], &values[1], name, sizeof name);
-    if (kind == 0 || (*env)->GetArrayLength(env, place) < 3) return NULL;
+    if (kind == 0 || place == NULL || (*env)->GetArrayLength(env, place) < 3) return NULL;
     values[2] = kind;
     (*env)->SetDoubleArrayRegion(env, place, 0, 3, values);
     jsize length = 0;
@@ -155,10 +170,13 @@ static jbyteArray station(JNIEnv *env, jclass type, jlong world, jint index, jdo
 
 static jint trains_3d(JNIEnv *env, jclass type, jlong world, jobject buffer) {
     (void)type;
+    if (buffer == NULL) return 0;
     float *out = (*env)->GetDirectBufferAddress(env, buffer);
     jlong capacity = (*env)->GetDirectBufferCapacity(env, buffer);
-    if (out == NULL || capacity < 0) return 0;
-    return rg_world_trains_3d(world_of(world), out, (int32_t)(capacity / (jlong)(RG_TRAIN_3D_STRIDE * sizeof(float))));
+    if ((*env)->ExceptionCheck(env) || out == NULL || capacity < 0) return 0;
+    jlong slots = capacity / (jlong)(RG_TRAIN_3D_STRIDE * sizeof(float));
+    int32_t train_capacity = slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)slots;
+    return rg_world_trains_3d(world_of(world), out, train_capacity);
 }
 
 static jintArray scene_mesh_counts(JNIEnv *env, jclass type, jlong world, jfloat center_x, jfloat center_z, jfloat radius) {
@@ -177,30 +195,42 @@ static jboolean scene_mesh_copy(
     jobject vertex_buffer, jobject index_buffer
 ) {
     (void)type;
+    if (vertex_buffer == NULL || index_buffer == NULL) return JNI_FALSE;
     void *verts = (*env)->GetDirectBufferAddress(env, vertex_buffer);
     jlong vert_bytes = (*env)->GetDirectBufferCapacity(env, vertex_buffer);
+    if ((*env)->ExceptionCheck(env) || verts == NULL || vert_bytes < 0) return JNI_FALSE;
     uint32_t *inds = (*env)->GetDirectBufferAddress(env, index_buffer);
     jlong ind_bytes = (*env)->GetDirectBufferCapacity(env, index_buffer);
-    if (verts == NULL || inds == NULL || vert_bytes < 0 || ind_bytes < 0) return JNI_FALSE;
+    if ((*env)->ExceptionCheck(env) || inds == NULL || ind_bytes < 0) return JNI_FALSE;
+    jlong vert_slots = vert_bytes / (jlong)RG_VERTEX_3D_BYTES;
+    int32_t vert_cap = vert_slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)vert_slots;
+    jlong ind_slots = ind_bytes / (jlong)sizeof(uint32_t);
+    int32_t ind_cap = ind_slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)ind_slots;
     int32_t vc = 0, ic = 0;
     int32_t ok = rg_world_scene_mesh(
         world_of(world), center_x, center_z, radius,
-        verts, (int32_t)(vert_bytes / RG_VERTEX_3D_BYTES),
-        inds, (int32_t)(ind_bytes / (jlong)sizeof(uint32_t)),
+        verts, vert_cap,
+        inds, ind_cap,
         &vc, &ic
     );
-    return ok != 0 && vc <= (int32_t)(vert_bytes / RG_VERTEX_3D_BYTES) && ic <= (int32_t)(ind_bytes / (jlong)sizeof(uint32_t));
+    return (ok != 0 && vc >= 0 && ic >= 0 && vc <= vert_cap && ic <= ind_cap) ? JNI_TRUE : JNI_FALSE;
 }
 
 static jfloatArray tunnels_3d(JNIEnv *env, jclass type, jlong world, jfloat center_x, jfloat center_z, jfloat radius) {
     (void)type;
     int64_t count = rg_world_tunnels_3d(world_of(world), center_x, center_z, radius, NULL, 0);
-    if (count < 0 || count > INT32_MAX) return NULL;
-    float *numbers = malloc((size_t)(count > 0 ? count : 1) * sizeof(float));
+    if (count < 0 || count > INT32_MAX || (uint64_t)count > SIZE_MAX / sizeof(float)) return NULL;
+    if (count == 0) return (*env)->NewFloatArray(env, 0);
+    float *numbers = malloc((size_t)count * sizeof(float));
     if (numbers == NULL) return NULL;
-    rg_world_tunnels_3d(world_of(world), center_x, center_z, radius, numbers, count);
-    jfloatArray result = (*env)->NewFloatArray(env, (jsize)count);
-    if (result != NULL) (*env)->SetFloatArrayRegion(env, result, 0, (jsize)count, numbers);
+    int64_t written = rg_world_tunnels_3d(world_of(world), center_x, center_z, radius, numbers, count);
+    jfloatArray result = NULL;
+    if (written >= 0 && written <= count) {
+        result = (*env)->NewFloatArray(env, (jsize)written);
+        if (result != NULL && written > 0) {
+            (*env)->SetFloatArrayRegion(env, result, 0, (jsize)written, numbers);
+        }
+    }
     free(numbers);
     return result;
 }
@@ -208,12 +238,18 @@ static jfloatArray tunnels_3d(JNIEnv *env, jclass type, jlong world, jfloat cent
 static jfloatArray tunnel_openings(JNIEnv *env, jclass type, jlong world) {
     (void)type;
     int64_t count = rg_world_tunnel_openings(world_of(world), NULL, 0);
-    if (count < 0 || count > INT32_MAX) return NULL;
-    float *numbers = malloc((size_t)(count > 0 ? count : 1) * sizeof(float));
+    if (count < 0 || count > INT32_MAX || (uint64_t)count > SIZE_MAX / sizeof(float)) return NULL;
+    if (count == 0) return (*env)->NewFloatArray(env, 0);
+    float *numbers = malloc((size_t)count * sizeof(float));
     if (numbers == NULL) return NULL;
-    rg_world_tunnel_openings(world_of(world), numbers, count);
-    jfloatArray result = (*env)->NewFloatArray(env, (jsize)count);
-    if (result != NULL) (*env)->SetFloatArrayRegion(env, result, 0, (jsize)count, numbers);
+    int64_t written = rg_world_tunnel_openings(world_of(world), numbers, count);
+    jfloatArray result = NULL;
+    if (written >= 0 && written <= count) {
+        result = (*env)->NewFloatArray(env, (jsize)written);
+        if (result != NULL && written > 0) {
+            (*env)->SetFloatArrayRegion(env, result, 0, (jsize)written, numbers);
+        }
+    }
     free(numbers);
     return result;
 }
@@ -232,11 +268,18 @@ static jint set_suppressed_stations(JNIEnv *env, jclass type, jlong world, jdoub
 static jfloatArray suppressed_station_rails(JNIEnv *env, jclass type, jlong world) {
     (void)type;
     int32_t count = rg_world_suppressed_station_rails(world_of(world), NULL, 0);
-    float *heights = malloc((size_t)(count > 0 ? count : 1) * sizeof(float));
+    if (count < 0 || (size_t)count > SIZE_MAX / sizeof(float)) return NULL;
+    if (count == 0) return (*env)->NewFloatArray(env, 0);
+    float *heights = malloc((size_t)count * sizeof(float));
     if (heights == NULL) return NULL;
-    rg_world_suppressed_station_rails(world_of(world), heights, count);
-    jfloatArray result = (*env)->NewFloatArray(env, count);
-    if (result != NULL) (*env)->SetFloatArrayRegion(env, result, 0, count, heights);
+    int32_t written = rg_world_suppressed_station_rails(world_of(world), heights, count);
+    jfloatArray result = NULL;
+    if (written >= 0 && written <= count) {
+        result = (*env)->NewFloatArray(env, (jsize)written);
+        if (result != NULL && written > 0) {
+            (*env)->SetFloatArrayRegion(env, result, 0, (jsize)written, heights);
+        }
+    }
     free(heights);
     return result;
 }
@@ -256,15 +299,20 @@ static jlongArray economy_summary(JNIEnv *env, jclass type, jlong world) {
 static jfloatArray stations_scene_pos(JNIEnv *env, jclass type, jlong world) {
     (void)type;
     int32_t count = rg_world_station_count(world_of(world));
-    if (count <= 0) return (*env)->NewFloatArray(env, 0);
+    if (count < 0 || count > INT32_MAX / 3) return NULL;
+    if (count == 0) return (*env)->NewFloatArray(env, 0);
     int32_t floats_needed = count * 3;
+    if ((size_t)floats_needed > SIZE_MAX / sizeof(float)) return NULL;
     float *raw = malloc((size_t)floats_needed * sizeof(float));
     if (raw == NULL) return NULL;
     int32_t written = rg_world_stations_scene_pos(world_of(world), raw, floats_needed);
-    int32_t actual_floats = written * 3;
-    jfloatArray result = (*env)->NewFloatArray(env, (jsize)actual_floats);
-    if (result != NULL && actual_floats > 0) {
-        (*env)->SetFloatArrayRegion(env, result, 0, (jsize)actual_floats, raw);
+    jfloatArray result = NULL;
+    if (written >= 0 && written <= count) {
+        int32_t actual_floats = written * 3;
+        result = (*env)->NewFloatArray(env, (jsize)actual_floats);
+        if (result != NULL && actual_floats > 0) {
+            (*env)->SetFloatArrayRegion(env, result, 0, (jsize)actual_floats, raw);
+        }
     }
     free(raw);
     return result;
@@ -312,24 +360,28 @@ static jlongArray line_stops(JNIEnv *env, jclass type, jlong world, jint line_in
     if (rg_world_line_info(world_of(world), line_index, meta, RG_LINE_INFO_STRIDE, NULL, 0, NULL, 0) < 0) {
         return NULL;
     }
-    int32_t stop_count = (int32_t)meta[3];
-    if (stop_count <= 0) return (*env)->NewLongArray(env, 0);
+    int64_t raw_stops = meta[3];
+    if (raw_stops < 0 || raw_stops > INT32_MAX / RG_LINE_STOP_STRIDE) return NULL;
+    int32_t stop_count = (int32_t)raw_stops;
+    if (stop_count == 0) return (*env)->NewLongArray(env, 0);
     int32_t cap = stop_count * RG_LINE_STOP_STRIDE;
+    if ((size_t)cap > SIZE_MAX / sizeof(int64_t)) return NULL;
     int64_t *raw = calloc((size_t)cap, sizeof(int64_t));
     if (raw == NULL) return NULL;
     int32_t written = rg_world_line_stops(world_of(world), line_index, raw, cap, stop_count);
-    int32_t total = written * RG_LINE_STOP_STRIDE;
-    jlong *vals = total > 0 ? malloc((size_t)total * sizeof(jlong)) : NULL;
-    if (total > 0 && vals == NULL) {
-        free(raw);
-        return NULL;
+    jlongArray result = NULL;
+    if (written >= 0 && written <= stop_count) {
+        int32_t total = written * RG_LINE_STOP_STRIDE;
+        jlong *vals = total > 0 ? malloc((size_t)total * sizeof(jlong)) : NULL;
+        if (total == 0 || vals != NULL) {
+            for (int32_t i = 0; i < total; i++) vals[i] = (jlong)raw[i];
+            result = (*env)->NewLongArray(env, (jsize)total);
+            if (result != NULL && total > 0) {
+                (*env)->SetLongArrayRegion(env, result, 0, (jsize)total, vals);
+            }
+            free(vals);
+        }
     }
-    for (int32_t i = 0; i < total; i++) vals[i] = (jlong)raw[i];
-    jlongArray result = (*env)->NewLongArray(env, (jsize)total);
-    if (result != NULL && total > 0) {
-        (*env)->SetLongArrayRegion(env, result, 0, (jsize)total, vals);
-    }
-    free(vals);
     free(raw);
     return result;
 }
@@ -360,21 +412,23 @@ static jboolean station_detail(
 static jintArray station_lines(JNIEnv *env, jclass type, jlong world, jint station_index) {
     (void)type;
     int32_t total_lines = rg_world_line_count(world_of(world));
-    if (total_lines <= 0) return (*env)->NewIntArray(env, 0);
+    if (total_lines < 0 || (size_t)total_lines > SIZE_MAX / sizeof(int32_t)) return NULL;
+    if (total_lines == 0) return (*env)->NewIntArray(env, 0);
     int32_t *raw = calloc((size_t)total_lines, sizeof(int32_t));
     if (raw == NULL) return NULL;
     int32_t written = rg_world_station_lines(world_of(world), station_index, raw, total_lines);
-    jint *vals = written > 0 ? malloc((size_t)written * sizeof(jint)) : NULL;
-    if (written > 0 && vals == NULL) {
-        free(raw);
-        return NULL;
+    jintArray result = NULL;
+    if (written >= 0 && written <= total_lines) {
+        jint *vals = written > 0 ? malloc((size_t)written * sizeof(jint)) : NULL;
+        if (written == 0 || vals != NULL) {
+            for (int32_t i = 0; i < written; i++) vals[i] = (jint)raw[i];
+            result = (*env)->NewIntArray(env, (jsize)written);
+            if (result != NULL && written > 0) {
+                (*env)->SetIntArrayRegion(env, result, 0, (jsize)written, vals);
+            }
+            free(vals);
+        }
     }
-    for (int32_t i = 0; i < written; i++) vals[i] = (jint)raw[i];
-    jintArray result = (*env)->NewIntArray(env, (jsize)written);
-    if (result != NULL && written > 0) {
-        (*env)->SetIntArrayRegion(env, result, 0, (jsize)written, vals);
-    }
-    free(vals);
     free(raw);
     return result;
 }
@@ -386,18 +440,19 @@ static jlongArray station_arrivals(JNIEnv *env, jclass type, jlong world, jint s
     int64_t *raw = calloc((size_t)cap, sizeof(int64_t));
     if (raw == NULL) return NULL;
     int32_t written = rg_world_station_arrivals(world_of(world), station_index, raw, cap, clamped);
-    int32_t total = written * RG_STATION_ARRIVAL_STRIDE;
-    jlong *vals = total > 0 ? malloc((size_t)total * sizeof(jlong)) : NULL;
-    if (total > 0 && vals == NULL) {
-        free(raw);
-        return NULL;
+    jlongArray result = NULL;
+    if (written >= 0 && written <= clamped) {
+        int32_t total = written * RG_STATION_ARRIVAL_STRIDE;
+        jlong *vals = total > 0 ? malloc((size_t)total * sizeof(jlong)) : NULL;
+        if (total == 0 || vals != NULL) {
+            for (int32_t i = 0; i < total; i++) vals[i] = (jlong)raw[i];
+            result = (*env)->NewLongArray(env, (jsize)total);
+            if (result != NULL && total > 0) {
+                (*env)->SetLongArrayRegion(env, result, 0, (jsize)total, vals);
+            }
+            free(vals);
+        }
     }
-    for (int32_t i = 0; i < total; i++) vals[i] = (jlong)raw[i];
-    jlongArray result = (*env)->NewLongArray(env, (jsize)total);
-    if (result != NULL && total > 0) {
-        (*env)->SetLongArrayRegion(env, result, 0, (jsize)total, vals);
-    }
-    free(vals);
     free(raw);
     return result;
 }
@@ -405,12 +460,12 @@ static jlongArray station_arrivals(JNIEnv *env, jclass type, jlong world, jint s
 static jbyteArray save_world(JNIEnv *env, jclass type, jlong world) {
     (void)type;
     int64_t needed = rg_world_save(world_of(world), NULL, 0);
-    if (needed <= 0) return NULL;
+    if (needed <= 0 || needed > INT32_MAX) return NULL;
     uint8_t *buf = malloc((size_t)needed);
     if (buf == NULL) return NULL;
     int64_t written = rg_world_save(world_of(world), buf, needed);
     jbyteArray result = NULL;
-    if (written > 0) {
+    if (written > 0 && written <= needed && written <= INT32_MAX) {
         result = (*env)->NewByteArray(env, (jsize)written);
         if (result != NULL) {
             (*env)->SetByteArrayRegion(env, result, 0, (jsize)written, (const jbyte *)buf);
@@ -530,12 +585,12 @@ static jint line_set_headway(JNIEnv *env, jclass type, jlong world, jint line_in
 static jbyteArray suspended_export(JNIEnv *env, jclass type, jlong world) {
     (void)type;
     int64_t needed = rg_world_suspended_export(world_of(world), NULL, 0);
-    if (needed <= 0) return NULL;
+    if (needed <= 0 || needed > INT32_MAX) return NULL;
     uint8_t *buf = malloc((size_t)needed);
     if (buf == NULL) return NULL;
     int64_t written = rg_world_suspended_export(world_of(world), buf, needed);
     jbyteArray result = NULL;
-    if (written > 0 && written <= needed) {
+    if (written > 0 && written <= needed && written <= INT32_MAX) {
         result = (*env)->NewByteArray(env, (jsize)written);
         if (result != NULL) {
             (*env)->SetByteArrayRegion(env, result, 0, (jsize)written, (const jbyte *)buf);

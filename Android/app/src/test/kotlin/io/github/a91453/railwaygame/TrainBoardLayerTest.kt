@@ -8,6 +8,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /** Decision 2376: which signs are drawn and with what, without Filament. */
 class TrainBoardLayerTest {
@@ -305,5 +307,44 @@ class TrainBoardLayerTest {
         println("$count stations: at most $most triangles, $parted shown in parts")
         assertTrue("$most", most <= 300)
         assertTrue(TrainBoardMesh.box().indexCount / 3 == 10)
+    }
+
+    /** Decision 2592 (AUD-06): submitting work after executor shutdown must never throw RejectedExecutionException. */
+    @Test
+    fun submittingAfterExecutorShutdownDoesNotThrowRejectedExecutionException() {
+        val shutdownHand = Hand()
+        val pool = Executors.newSingleThreadExecutor()
+        val shutdownLayer = TrainBoardLayer(shutdownHand, pool).also { it.glyphs = glyphs }
+        pool.shutdownNow()
+        val mat = floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, -10f, 0f, 0f, 1f)
+        repeat(3) {
+            shutdownLayer.offer(1, mat, front, says("台中"), isOwnEnd = false)
+            shutdownLayer.step(eye, hidesOwnEnds = false, seconds = 0.0, reduceMotion = false, lights = 1f)
+        }
+        assertEquals("sign stays mounted with plain face", 1, shutdownLayer.shown)
+        assertEquals("no letters uploaded while worker is shut down", 0, shutdownHand.uploads)
+        assertTrue(shutdownHand.lettered.isEmpty())
+
+        // If a submission is rejected once and the worker later accepts, the key is not stuck in `asked`.
+        var reject = true
+        val retryHand = Hand()
+        val retryQueue = ArrayDeque<Runnable>()
+        val retryLayer = TrainBoardLayer(retryHand, Executor { task ->
+            if (reject) throw RejectedExecutionException("shutting down")
+            retryQueue.add(task)
+        }).also { it.glyphs = glyphs }
+
+        retryLayer.offer(1, mat, front, says("高雄"), isOwnEnd = false)
+        retryLayer.step(eye, hidesOwnEnds = false, seconds = 0.0, reduceMotion = false, lights = 1f)
+        assertTrue(retryQueue.isEmpty())
+
+        reject = false
+        retryLayer.offer(1, mat, front, says("高雄"), isOwnEnd = false)
+        retryLayer.step(eye, hidesOwnEnds = false, seconds = 0.0, reduceMotion = false, lights = 1f)
+        assertEquals("rejected key was rolled back and retried cleanly", 1, retryQueue.size)
+        retryQueue.removeFirst().run()
+        retryLayer.offer(1, mat, front, says("高雄"), isOwnEnd = false)
+        retryLayer.step(eye, hidesOwnEnds = false, seconds = 0.0, reduceMotion = false, lights = 1f)
+        assertEquals(1, retryHand.uploads)
     }
 }

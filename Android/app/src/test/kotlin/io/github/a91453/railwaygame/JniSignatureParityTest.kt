@@ -147,4 +147,57 @@ class JniSignatureParityTest {
         assertTrue(android in 0 until jni.indexOf("static jbyteArray json_bytes("))
         assertTrue(jni.lastIndexOf("#endif") > jni.indexOf("JNI_OnLoad"))
     }
+
+    /** Decision 2592 (AUD-05): JNI array/buffer wrappers guard bounds, multiplication overflow, NULL buffers, and pending exceptions. */
+    @Test
+    fun nativeBufferAndArrayWrappers_guardBoundsOverflowAndExceptions() {
+        fun bodyOf(signaturePrefix: String): String {
+            val start = jni.indexOf(signaturePrefix)
+            assertTrue("missing $signaturePrefix", start >= 0)
+            val end = jni.indexOf("\n}\n", start)
+            assertTrue("unclosed $signaturePrefix", end > start)
+            return jni.substring(start, end)
+        }
+
+        val saveWorld = bodyOf("static jbyteArray save_world(")
+        assertTrue("save_world guards needed <= 0 || needed > INT32_MAX", saveWorld.contains("needed <= 0 || needed > INT32_MAX"))
+        assertTrue(
+            "save_world guards written bounds against heap over-read",
+            saveWorld.contains("written > 0 && written <= needed && written <= INT32_MAX"),
+        )
+
+        val suspendedExport = bodyOf("static jbyteArray suspended_export(")
+        assertTrue("suspended_export guards needed <= 0 || needed > INT32_MAX", suspendedExport.contains("needed <= 0 || needed > INT32_MAX"))
+        assertTrue(
+            "suspended_export guards written <= INT32_MAX",
+            suspendedExport.contains("written > 0 && written <= needed && written <= INT32_MAX"),
+        )
+
+        val tracks = bodyOf("static jdoubleArray tracks(")
+        assertTrue("tracks guards needed < 0 || needed > INT32_MAX", tracks.contains("needed < 0 || needed > INT32_MAX"))
+        assertTrue("tracks guards malloc multiplication overflow", tracks.contains("SIZE_MAX / sizeof(double)"))
+        assertTrue("tracks validates second-call written count", tracks.contains("written >= 0 && written <= needed"))
+
+        val suppressed = bodyOf("static jfloatArray suppressed_station_rails(")
+        assertTrue("suppressed_station_rails guards count < 0", suppressed.contains("count < 0"))
+        assertTrue("suppressed_station_rails guards malloc multiplication overflow", suppressed.contains("SIZE_MAX / sizeof(float)"))
+        assertTrue("suppressed_station_rails validates second-call written count", suppressed.contains("written >= 0 && written <= count"))
+
+        val stationsPos = bodyOf("static jfloatArray stations_scene_pos(")
+        assertTrue("stations_scene_pos guards count * 3 overflow", stationsPos.contains("count < 0 || count > INT32_MAX / 3"))
+        assertTrue("stations_scene_pos validates written count", stationsPos.contains("written >= 0 && written <= count"))
+
+        for (prefix in listOf("static jint trains(", "static jint trains_3d(")) {
+            val fn = bodyOf(prefix)
+            assertTrue("$prefix guards buffer == NULL", fn.contains("if (buffer == NULL) return 0;"))
+            assertTrue("$prefix checks JNI exception", fn.contains("(*env)->ExceptionCheck(env)"))
+            assertTrue("$prefix clamps slot capacity to INT32_MAX", fn.contains("slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)slots"))
+        }
+
+        val meshCopy = bodyOf("static jboolean scene_mesh_copy(")
+        assertTrue("scene_mesh_copy guards NULL buffers", meshCopy.contains("if (vertex_buffer == NULL || index_buffer == NULL) return JNI_FALSE;"))
+        assertEquals("scene_mesh_copy checks JNI exception after each buffer lookup", 2, Regex("""\(\*env\)->ExceptionCheck\(env\)""").findAll(meshCopy).count())
+        assertTrue("scene_mesh_copy clamps vertex slots to INT32_MAX", meshCopy.contains("vert_slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)vert_slots"))
+        assertTrue("scene_mesh_copy clamps index slots to INT32_MAX", meshCopy.contains("ind_slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)ind_slots"))
+    }
 }
