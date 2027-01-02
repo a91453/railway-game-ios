@@ -403,13 +403,18 @@ internal class StationCutawayRenderer private constructor(
     private fun setupSurface() {
         uiHelper.renderCallback = object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
-                swapChain?.let(engine::destroySwapChain)
+                if (destroyed) return
+                swapChain?.let {
+                    engine.destroySwapChain(it)
+                    engine.flushAndWait()
+                }
                 swapChain = engine.createSwapChain(surface, uiHelper.swapChainFlags)
                 surfaceView.display?.let { displayHelper.attach(renderer, it) }
                 resized(surfaceView.width, surfaceView.height)
             }
 
             override fun onDetachedFromSurface() {
+                if (destroyed) return
                 displayHelper.detach()
                 swapChain?.let {
                     engine.destroySwapChain(it)
@@ -418,7 +423,10 @@ internal class StationCutawayRenderer private constructor(
                 swapChain = null
             }
 
-            override fun onResized(width: Int, height: Int) = resized(width, height)
+            override fun onResized(width: Int, height: Int) {
+                if (destroyed) return
+                resized(width, height)
+            }
         }
         uiHelper.attachTo(surfaceView)
     }
@@ -459,7 +467,11 @@ internal class StationCutawayRenderer private constructor(
         engine.destroyScene(scene)
         engine.destroyCameraComponent(cameraEntity)
         EntityManager.get().destroy(cameraEntity)
-        swapChain?.let(engine::destroySwapChain)
+        swapChain?.let {
+            engine.destroySwapChain(it)
+            engine.flushAndWait()
+        }
+        swapChain = null
         engine.destroy()
         clearActiveProbe()
     }

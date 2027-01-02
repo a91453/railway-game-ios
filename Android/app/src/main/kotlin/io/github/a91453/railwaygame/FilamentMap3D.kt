@@ -84,6 +84,7 @@ import java.nio.ByteOrder
 import java.util.ArrayDeque
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -1207,9 +1208,9 @@ private class FilamentTaipeiController(
     private val screenDoors = ScreenDoorLayer(upload = ::makeScreenDoors, drop = ::dropScreenDoors)
 
     /** Decision 2376: the trains' lit destination signs, on the cars that carry them. */
-    private val boardWork: ExecutorService by lazy { Executors.newSingleThreadExecutor { Thread(it, "train boards").apply { isDaemon = true } } }
+    private var boardWork: ExecutorService? = null
     private val boardHand = TrainBoardHand()
-    private val trainBoards = TrainBoardLayer(boardHand) { boardWork.execute(it) }
+    private val trainBoards = TrainBoardLayer(boardHand, ::submitBoardWork)
     /** How far the city's lights were on as the last frame was lit. */
     private var boardLights = 0f
     private var trainBoardSays: Map<Long, TrainBoardSays> = emptyMap()
@@ -1537,6 +1538,7 @@ private class FilamentTaipeiController(
     private var startWallNanos = System.nanoTime()
 
     private val layoutListener = AndroidViewWidget.OnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+        if (destroyed) return@OnLayoutChangeListener
         val w = right - left
         val h = bottom - top
         if (w > 0 && h > 0 && (w != viewportWidth || h != viewportHeight)) {
@@ -1641,7 +1643,12 @@ private class FilamentTaipeiController(
             landReadsAir = material.hasParameter("ownAir")
             airMaterial = loadAirMaterial(context)
             matCity = initMaterialInstance(rough = NightStreets3D.DRY_ROUGHNESS, metal = 0.0f, refl = NightStreets3D.DRY_REFLECTANCE)
-            matRoad = initMaterialInstance(rough = NightStreets3D.DRY_ROUGHNESS, metal = 0.0f, refl = NightStreets3D.DRY_REFLECTANCE)
+            // Decision 2592 (AUD-09): Filament turns polygon offset round for its reversed depth;
+            // a conservative negative offset pulls roads gently towards the eye to stop distant Z-fighting
+            // on both Vulkan and OpenGL ES 3.0 without clipping near geometry.
+            matRoad = initMaterialInstance(rough = NightStreets3D.DRY_ROUGHNESS, metal = 0.0f, refl = NightStreets3D.DRY_REFLECTANCE).apply {
+                setPolygonOffset(NightStreets3D.ROAD_POLYGON_OFFSET_SLOPE, NightStreets3D.ROAD_POLYGON_OFFSET_CONSTANT)
+            }
             matTrain = initMaterialInstance(rough = 0.42f, metal = 0.12f, refl = 0.55f)
 
             // Load real GamePresentation Taipei landmarks & studio train car models
@@ -1652,6 +1659,8 @@ private class FilamentTaipeiController(
             setupInputGestures()
             setupSurface()
         } catch (t: Throwable) {
+            boardWork?.shutdownNow()
+            boardWork = null
             VulkanFallbackPolicy.abandonFailedScene(
                 destroyEngine = { engine.destroy() },
                 clearProbe = ::clearActiveProbe,
@@ -2416,11 +2425,25 @@ private class FilamentTaipeiController(
     }
 
     /** Decision 2376: looks for the places of [mesh]'s signs off the main thread; until they are known it has none. */
-    private fun measureSigns(mesh: GpuMesh, packed: PackedMesh3D, isCab: Boolean) = boardWork.execute {
+    private fun measureSigns(mesh: GpuMesh, packed: PackedMesh3D, isCab: Boolean) {
+        if (destroyed) return
+        submitBoardWork {
+            try {
+                mesh.signs = TrainBoardAnchors.of(packed, isCab)
+            } catch (e: Exception) {
+                Log.w(TAG, "No places for the destination signs of ${packed.name}", e)
+            }
+        }
+    }
+
+    /** Decision 2592 (AUD-06): lazily spins up [boardWork] only while alive and swallows shutdown races. */
+    private fun submitBoardWork(task: Runnable) {
+        if (destroyed) return
+        val work = boardWork ?: Executors.newSingleThreadExecutor { Thread(it, "train boards").apply { isDaemon = true } }.also { boardWork = it }
         try {
-            mesh.signs = TrainBoardAnchors.of(packed, isCab)
-        } catch (e: Exception) {
-            Log.w(TAG, "No places for the destination signs of ${packed.name}", e)
+            work.execute(task)
+        } catch (_: RejectedExecutionException) {
+            // Shutting down concurrently with destroy(); ignore late destination-board work.
         }
     }
 
@@ -3703,7 +3726,11 @@ private class FilamentTaipeiController(
     private fun setupSurface() {
         uiHelper.renderCallback = object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
-                swapChain?.let { engine.destroySwapChain(it) }
+                if (destroyed) return
+                swapChain?.let {
+                    engine.destroySwapChain(it)
+                    engine.flushAndWait()
+                }
                 swapChain = engine.createSwapChain(surface, uiHelper.swapChainFlags)
                 framePacer.noteMotion(System.nanoTime())
                 attachedDisplayId = Display.INVALID_DISPLAY
@@ -3715,6 +3742,7 @@ private class FilamentTaipeiController(
             }
 
             override fun onDetachedFromSurface() {
+                if (destroyed) return
                 displayHelper.detach()
                 attachedDisplayId = Display.INVALID_DISPLAY
                 swapChain?.let {
@@ -3725,6 +3753,7 @@ private class FilamentTaipeiController(
             }
 
             override fun onResized(width: Int, height: Int) {
+                if (destroyed) return
                 updateViewportAndProjection(width, height)
                 syncDisplayIfChanged()
             }
@@ -4858,7 +4887,9 @@ private class FilamentTaipeiController(
         displayHelper.detach()
 
         // Decision 2376: the signs before the cars they hang on.
-        boardWork.shutdownNow()
+        // Decision 2592 (AUD-06): only shut down boardWork if it was ever created.
+        boardWork?.shutdownNow()
+        boardWork = null
         trainBoards.clear()
         boardHand.release()
         destroyEntityIfAlive(landmarkEntity)
@@ -4926,7 +4957,11 @@ private class FilamentTaipeiController(
         engine.destroyScene(scene)
         engine.destroyCameraComponent(cameraEntity)
         EntityManager.get().destroy(cameraEntity)
-        swapChain?.let { engine.destroySwapChain(it) }
+        swapChain?.let {
+            engine.destroySwapChain(it)
+            engine.flushAndWait()
+        }
+        swapChain = null
         engine.destroy()
         clearActiveProbe()
     }

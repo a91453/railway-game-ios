@@ -401,6 +401,55 @@ class Map3DStreetLightEngineTest {
         assertTrue("const int SURF_ROAD               = 2;" in material)
     }
 
+    /** Decision 2592 (AUD-06): corrupt or out-of-bounds vertex/index values never throw IndexOutOfBoundsException. */
+    @Test fun moveRoadsLast_handlesOutOfBoundsAndCorruptIndicesSafely() {
+        val vertices = ByteBuffer.allocateDirect(6 * GameCoreNative.VERTEX_3D_BYTES).order(ByteOrder.nativeOrder())
+        // First 3 vertices are road (surface code 2); next 3 are plain land (surface code 0).
+        for (v in 0 until 3) vertices.put(v * GameCoreNative.VERTEX_3D_BYTES + 32, 2.toByte())
+        for (v in 3 until 6) vertices.put(v * GameCoreNative.VERTEX_3D_BYTES + 32, 0.toByte())
+
+        fun intBuf(vararg values: Int) = ByteBuffer.allocateDirect(values.size * 4).order(ByteOrder.nativeOrder()).apply {
+            for (v in values) putInt(v)
+        }
+
+        // Negative, out-of-range, and Int32-multiplication-overflowing vertex indices must not crash.
+        val corruptOnly = intBuf(-1, 0, 1, 6, 7, 8, Int.MIN_VALUE, 0, 1, Int.MAX_VALUE, 0, 1, 60_000_000, 0, 1, 120_000_000, 0, 1)
+        assertEquals(0, NightStreets3D.moveRoadsLast(vertices, corruptOnly, 18))
+
+        // Mixed: valid road triangle followed by an out-of-bounds triangle still moves the valid road last.
+        val mixed = intBuf(0, 1, 2, 999, 1000, 1001)
+        assertEquals(3, NightStreets3D.moveRoadsLast(vertices, mixed, 6))
+        assertEquals(listOf(999, 1000, 1001, 0, 1, 2), (0 until 6).map { mixed.getInt(it * 4) })
+
+        // indexCount larger than buffer capacity or negative/tiny counts must clamp safely.
+        val shortIndices = intBuf(0, 1, 2)
+        assertEquals(3, NightStreets3D.moveRoadsLast(vertices, shortIndices, 99))
+        assertEquals(0, NightStreets3D.moveRoadsLast(vertices, shortIndices, -6))
+        assertEquals(0, NightStreets3D.moveRoadsLast(vertices, shortIndices, 2))
+
+        // Empty or too-short vertex buffers must return 0 safely.
+        val emptyVerts = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
+        val tinyVerts = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder())
+        assertEquals(0, NightStreets3D.moveRoadsLast(emptyVerts, shortIndices, 3))
+        assertEquals(0, NightStreets3D.moveRoadsLast(tinyVerts, shortIndices, 3))
+
+        // Zero `!!` in NightStreets3D.kt.
+        assertFalse("NightStreets3D must not use !!", StringsAndWiringTestSources.source("NightStreets3D.kt").contains("!!"))
+    }
+
+    /** Decision 2592 (AUD-09): Android matRoad applies a conservative negative polygon offset against distant Z-fighting. */
+    @Test fun roadMaterialUsesConservativeNegativePolygonOffset() {
+        assertTrue(NightStreets3D.ROAD_POLYGON_OFFSET_SLOPE.isFinite())
+        assertTrue(NightStreets3D.ROAD_POLYGON_OFFSET_CONSTANT.isFinite())
+        assertTrue("negative slope pulls road slightly towards eye", NightStreets3D.ROAD_POLYGON_OFFSET_SLOPE in -2f..-0.25f)
+        assertTrue("negative constant pulls road slightly towards eye", NightStreets3D.ROAD_POLYGON_OFFSET_CONSTANT in -2f..-0.25f)
+        val map = StringsAndWiringTestSources.source("FilamentMap3D.kt")
+        assertTrue(
+            "matRoad must set polygon offset at creation",
+            map.contains("setPolygonOffset(NightStreets3D.ROAD_POLYGON_OFFSET_SLOPE, NightStreets3D.ROAD_POLYGON_OFFSET_CONSTANT)"),
+        )
+    }
+
     @Test fun theDaysOfRainAreGameCores() {
         fun save(world: String) = """{"version":131,"world":{"lines":[1,2],$world"stations":[]}}""".toByteArray()
         val places = listOf(

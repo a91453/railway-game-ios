@@ -3,6 +3,7 @@ package io.github.a91453.railwaygame
 import io.github.a91453.railwaygame.Map3DTrainBoardLOD.Point
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
 
 /** Decision 2376: what a train's signs say: of [region]'s languages, [service] and the station of [names]. */
 internal data class TrainBoardSays(
@@ -219,11 +220,15 @@ internal class TrainBoardLayer<M : Any>(private val hand: Hand<M>, private val w
         val glyphs = glyphs ?: return null
         val key = meshKey(text, isFullColour)
         if (asked.add(key)) {
-            worker.execute {
-                val line = glyphs.layout(text)
-                if (line.rectangles.isNotEmpty()) {
-                    made += key to TrainBoardMesh.letters(line, if (isFullColour) TrainBoardMesh.WHITE else TrainBoardMesh.AMBER)
+            try {
+                worker.execute {
+                    val line = glyphs.layout(text)
+                    if (line.rectangles.isNotEmpty()) {
+                        made += key to TrainBoardMesh.letters(line, if (isFullColour) TrainBoardMesh.WHITE else TrainBoardMesh.AMBER)
+                    }
                 }
+            } catch (_: RejectedExecutionException) {
+                asked.remove(key)
             }
         }
         return null
