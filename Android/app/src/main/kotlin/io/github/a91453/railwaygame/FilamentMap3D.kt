@@ -851,6 +851,17 @@ internal val FireworkPattern.boomStyle: FireworkBoomStyle
     }
 
 /**
+ * Decision 2568: makes this the box round [batch]'s sparks. Never by `Box.set`,
+ * `unionSelf`, `translateTo` or `transform`: Filament 1.82.0 declares their native
+ * halves to give a `Box`, and they give none, so ART reads what is left in a
+ * register as an object and the app dies. Nor would they change this one.
+ */
+internal fun Box.enclose(batch: NewYearFireworkScene3DBatch) {
+    setCenter(batch.centerX, batch.centerY, batch.centerZ)
+    setHalfExtent(batch.halfExtentX, batch.halfExtentY, batch.halfExtentZ)
+}
+
+/**
  * Decision 2027: whether the map shows the New Year fireworks on this frame,
  * with what, and which booms it gives. No Filament in it, so the JVM tests walk
  * it. Whether there are any at all is asked once a second; the rest of the year
@@ -937,7 +948,7 @@ internal class NewYearFireworkMapShow(
             mayBeHeard = true
             onBoom(FireworkBoom(cue.pattern.boomStyle, cue.triggerTimeSec, cue.distanceMetres, cue.pan, cue.intensity))
         }
-        return takeIf { it.indexCount > 0 }
+        return takeIf { it.isDrawable }
     }
 
     /** The fireworks are out of sight for another reason than their end: what is on its way is not heard. */
@@ -1423,7 +1434,6 @@ private class FilamentTaipeiController(
     private val fireworks = NewYearFireworkMapShow(takeCelebration = takeOpeningShow, onBoom = onFireworkBoom)
     private var fireworkEntity = 0
     private var fireworkMesh: GpuMesh? = null
-    private val fireworkBox = Box()
     private var fireworkTriangles = 0
     val hasLand: Boolean get() = corridorEntity != 0
 
@@ -3731,6 +3741,7 @@ private class FilamentTaipeiController(
 
     /** Decision 2027: this frame's sparks as [eye] sees them, under the same limits as the sleigh ([mayFlySleigh]). */
     private fun showFireworks(frame: WorldFrame?, eye: SpeedSense3D.Eye, frameTimeNanos: Long) {
+        if (destroyed) return
         val batch = fireworks.step(
             festiveDecorationsEnabled = festiveDecorations,
             reduceMotion = !ValueAnimator.areAnimatorsEnabled(),
@@ -3743,18 +3754,15 @@ private class FilamentTaipeiController(
             camera = eye,
             tier = rideQuality.tier,
         ) ?: return hideFireworks()
-        fireworkBox.set(
-            0.5f * (batch.minX + batch.maxX), 0.5f * (batch.minY + batch.maxY), 0.5f * (batch.minZ + batch.maxZ),
-            0.5f * (batch.maxX - batch.minX), 0.5f * (batch.maxY - batch.minY), 0.5f * (batch.maxZ - batch.minZ),
-        )
-        val mesh = fireworkMesh ?: makeFireworks(batch.indices)
+        val mesh = fireworkMesh ?: makeFireworks(batch)
+        mesh.bounds.enclose(batch)
         mesh.vertexBuffer.setBufferAt(engine, 0, batch.vertices)
         val rm = engine.renderableManager
         val instance = rm.getInstance(fireworkEntity)
         rm.setGeometryAt(
             instance, 0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, 0, batch.indexCount,
         )
-        rm.setAxisAlignedBoundingBox(instance, fireworkBox)
+        rm.setAxisAlignedBoundingBox(instance, mesh.bounds)
         if (fireworkTriangles == 0) scene.addEntity(fireworkEntity)
         fireworkTriangles = batch.indexCount / 3
         // The sky moves though the camera rests; a panel, heat and power saving still hold the rate down.
@@ -3762,18 +3770,19 @@ private class FilamentTaipeiController(
     }
 
     /** Made once, with room for the most sparks; its buffers go with [loadedMeshes]. */
-    private fun makeFireworks(indices: ByteBuffer): GpuMesh {
+    private fun makeFireworks(first: NewYearFireworkScene3DBatch): GpuMesh {
         val vb = buildVertexBuffer(NewYearFireworkScene3DBatch.MOST_VERTICES)
         val ib = IndexBuffer.Builder()
             .indexCount(NewYearFireworkScene3DBatch.MOST_INDICES)
             .bufferType(IndexBuffer.Builder.IndexType.UINT)
             .build(engine)
-        ib.setBuffer(engine, indices)
-        val mesh = GpuMesh(vb, ib, fireworkBox, NewYearFireworkScene3DBatch.MOST_INDICES / 3).also(loadedMeshes::add)
+        ib.setBuffer(engine, first.indices)
+        // Its own box, written anew each frame; never an empty one, which Filament will not build with.
+        val mesh = GpuMesh(vb, ib, Box().apply { enclose(first) }, NewYearFireworkScene3DBatch.MOST_INDICES / 3).also(loadedMeshes::add)
         fireworkMesh = mesh
         fireworkEntity = EntityManager.get().create()
         RenderableManager.Builder(1)
-            .boundingBox(fireworkBox)
+            .boundingBox(mesh.bounds)
             .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib)
             .material(0, matCity)
             .castShadows(false)
@@ -4865,6 +4874,9 @@ private class FilamentTaipeiController(
         for (e in flowPosts) destroyEntityIfAlive(e)
         destroyEntityIfAlive(sleighEntity)
         destroyEntityIfAlive(fireworkEntity)
+        fireworkEntity = 0
+        fireworkMesh = null
+        fireworkTriangles = 0
         streetTraffic.release()
         corridorGpuMesh?.let {
             engine.destroyVertexBuffer(it.vertexBuffer)
