@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-tin-hau-temple-causeway-bay: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-tin-hau-temple-causeway-bay" : {
+      "hash" : "f0b91fe0035b7372",
+      "triangles" : 5490
+    },
+    "hk-landmark-tin-hau-temple-causeway-bay-far" : {
+      "hash" : "e705f082693f2e91",
+      "triangles" : 2414
+    }
+  }
+}
