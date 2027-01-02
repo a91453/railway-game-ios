@@ -14,8 +14,46 @@ public struct PostcardSpot: Hashable, Sendable, Codable, Identifiable {
     public let recommendedEV: PhotoExposureBias
     public let title: RailPassportText
     public let tip: RailPassportText
+    /// Decision 2586: which passport volume this postcard belongs to (1 for the
+    /// initial catalogue; 2+ for later volumes).
+    public let volume: Int
 
     public var id: String { landmarkID }
+
+    public init(landmarkID: String, region: StationPassportRegion, stampID: String, vantage: PhotoPostcardSightline.Vantage,
+                recommendedLens: PhotoLensPreset, recommendedTimeOfDay: PostcardTimeOfDay, recommendedEV: PhotoExposureBias,
+                title: RailPassportText, tip: RailPassportText, volume: Int = PostcardCatalogue.defaultVolume) {
+        self.landmarkID = landmarkID
+        self.region = region
+        self.stampID = stampID
+        self.vantage = vantage
+        self.recommendedLens = recommendedLens
+        self.recommendedTimeOfDay = recommendedTimeOfDay
+        self.recommendedEV = recommendedEV
+        self.title = title
+        self.tip = tip
+        self.volume = volume
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case landmarkID, region, stampID, vantage, recommendedLens, recommendedTimeOfDay, recommendedEV, title, tip, volume
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            landmarkID: try container.decode(String.self, forKey: .landmarkID),
+            region: try container.decode(StationPassportRegion.self, forKey: .region),
+            stampID: try container.decode(String.self, forKey: .stampID),
+            vantage: try container.decode(PhotoPostcardSightline.Vantage.self, forKey: .vantage),
+            recommendedLens: try container.decode(PhotoLensPreset.self, forKey: .recommendedLens),
+            recommendedTimeOfDay: try container.decode(PostcardTimeOfDay.self, forKey: .recommendedTimeOfDay),
+            recommendedEV: try container.decode(PhotoExposureBias.self, forKey: .recommendedEV),
+            title: try container.decode(RailPassportText.self, forKey: .title),
+            tip: try container.decode(RailPassportText.self, forKey: .tip),
+            volume: try container.decodeIfPresent(Int.self, forKey: .volume) ?? PostcardCatalogue.defaultVolume
+        )
+    }
 }
 
 /// Decision 2318: when a postcard looks its best. Advice alone: a picture
@@ -59,19 +97,39 @@ public struct RailPassportText: Hashable, Sendable, Codable {
 }
 
 public enum PostcardCatalogue {
+    /// Decision 2586: the first volume's number, and the default when none is named.
+    public static let defaultVolume = 1
+
     // MARK: - Finding one
+
+    /// The passport volumes present in the catalogue, in ascending order.
+    public static let volumes: [Int] = Array(Set(spots.map(\.volume))).sorted()
 
     public static func spot(landmarkID: String) -> PostcardSpot? { byLandmark[landmarkID] }
 
     /// In the catalogue's order.
     public static func spots(in region: StationPassportRegion) -> [PostcardSpot] { byRegion[region] ?? [] }
 
+    /// Every postcard of `volume`, in the catalogue's order.
+    public static func spots(inVolume volume: Int) -> [PostcardSpot] { byVolume[volume] ?? [] }
+
+    /// Every postcard of `region` in `volume`, in the catalogue's order.
+    public static func spots(in region: StationPassportRegion, volume: Int) -> [PostcardSpot] {
+        (byRegion[region] ?? []).filter { $0.volume == volume }
+    }
+
     /// The postcards that count for a city stamp, in the catalogue's order.
     public static func spots(stampID: String) -> [PostcardSpot] { byStamp[stampID] ?? [] }
+
+    /// The postcards of `volume` that count for a city stamp, in the catalogue's order.
+    public static func spots(stampID: String, volume: Int) -> [PostcardSpot] {
+        (byStamp[stampID] ?? []).filter { $0.volume == volume }
+    }
 
     private static let byLandmark = Dictionary(spots.map { ($0.landmarkID, $0) }, uniquingKeysWith: { first, _ in first })
     private static let byRegion = Dictionary(grouping: spots, by: \.region)
     private static let byStamp = Dictionary(grouping: spots, by: \.stampID)
+    private static let byVolume = Dictionary(grouping: spots, by: \.volume)
 
     // MARK: - The postcards
 

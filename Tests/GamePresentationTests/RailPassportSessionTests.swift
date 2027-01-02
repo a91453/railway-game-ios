@@ -103,4 +103,29 @@ final class RailPassportSessionTests: XCTestCase {
         XCTAssertEqual(launcher.keepPostcards(picture(["taipei-101"]), of: session)?.status, .written)
         XCTAssertEqual(launcher.railPassport.postcards, ["taipei-101"])
     }
+
+    func testCompletedVol1WithFutureVol2IDsDoesNotRetriggerPassportCompleted() throws {
+        let launcher = launcher(), (session, stations) = try game()
+        let fullStations = Dictionary(uniqueKeysWithValues: RailPassportStampCatalogue.stamps.map { stamp in
+            (stamp.id, Set((0..<stamp.requiredStationStops).map { "S\($0)" }))
+        })
+        var seededStations = fullStations
+        seededStations["vol2:hiking:pingxi"] = ["十分", "平溪"]
+        let seeded = RailPassportProgress(
+            stations: seededStations,
+            postcards: Set(PostcardCatalogue.spots.map(\.id)).union(["vol2-landmark-pingxi"])
+        )
+        XCTAssertEqual(launcher.railPassportStore.save(seeded).status, .written)
+
+        launcher.openRailPassport(for: session)
+        XCTAssertTrue(RailPassportEngine.isVolumeCompleted(1, in: launcher.railPassport))
+        XCTAssertEqual(launcher.railPassport.stations["vol2:hiking:pingxi"], ["十分", "平溪"])
+        XCTAssertTrue(launcher.railPassport.postcards.contains("vol2-landmark-pingxi"))
+
+        // Calling at new Vol. 1 stations after Vol. 1 is already complete must not retrigger passportCompleted.
+        launcher.noteRailPassportCalls(at: stations, of: session, railways: try XCTUnwrap(session.railways))
+        XCTAssertNil(session.message)
+        XCTAssertEqual(launcher.railPassportStore.load().progress.stations["vol2:hiking:pingxi"], ["十分", "平溪"])
+        XCTAssertTrue(launcher.railPassportStore.load().progress.postcards.contains("vol2-landmark-pingxi"))
+    }
 }

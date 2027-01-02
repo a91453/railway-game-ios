@@ -14,17 +14,69 @@ public struct RailPassportStamp: Hashable, Sendable, Codable, Identifiable {
     public let unlockHint: RailPassportText
     /// What the passport gains when it is unlocked.
     public let rewardText: RailPassportText
+    /// Decision 2586: which passport volume this stamp belongs to (1 for the
+    /// initial 15 city stamps; 2+ for later volumes).
+    public let volume: Int
+
+    public init(id: String, region: StationPassportRegion, frameShape: StationPassportFrame, requiredStationStops: Int,
+                requiredPostcards: Int, name: RailPassportText, unlockHint: RailPassportText, rewardText: RailPassportText,
+                volume: Int = RailPassportStampCatalogue.defaultVolume) {
+        self.id = id
+        self.region = region
+        self.frameShape = frameShape
+        self.requiredStationStops = requiredStationStops
+        self.requiredPostcards = requiredPostcards
+        self.name = name
+        self.unlockHint = unlockHint
+        self.rewardText = rewardText
+        self.volume = volume
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, region, frameShape, requiredStationStops, requiredPostcards, name, unlockHint, rewardText, volume
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(String.self, forKey: .id),
+            region: try container.decode(StationPassportRegion.self, forKey: .region),
+            frameShape: try container.decode(StationPassportFrame.self, forKey: .frameShape),
+            requiredStationStops: try container.decode(Int.self, forKey: .requiredStationStops),
+            requiredPostcards: try container.decode(Int.self, forKey: .requiredPostcards),
+            name: try container.decode(RailPassportText.self, forKey: .name),
+            unlockHint: try container.decode(RailPassportText.self, forKey: .unlockHint),
+            rewardText: try container.decode(RailPassportText.self, forKey: .rewardText),
+            volume: try container.decodeIfPresent(Int.self, forKey: .volume) ?? RailPassportStampCatalogue.defaultVolume
+        )
+    }
 }
 
 public enum RailPassportStampCatalogue {
+    /// Decision 2586: the first volume's number, and the default when none is named.
+    public static let defaultVolume = 1
+
     // MARK: - Finding one
+
+    /// The passport volumes present in the catalogue, in ascending order.
+    public static let volumes: [Int] = Array(Set(stamps.map(\.volume))).sorted()
 
     public static func stamp(id: String) -> RailPassportStamp? { byID[id] }
 
     /// In the catalogue's order.
-    public static func stamps(in region: StationPassportRegion) -> [RailPassportStamp] { stamps.filter { $0.region == region } }
+    public static func stamps(in region: StationPassportRegion) -> [RailPassportStamp] { byRegion[region] ?? [] }
+
+    /// Every stamp of `volume`, in the catalogue's order.
+    public static func stamps(inVolume volume: Int) -> [RailPassportStamp] { byVolume[volume] ?? [] }
+
+    /// Every stamp of `region` in `volume`, in the catalogue's order.
+    public static func stamps(in region: StationPassportRegion, volume: Int) -> [RailPassportStamp] {
+        (byRegion[region] ?? []).filter { $0.volume == volume }
+    }
 
     private static let byID = Dictionary(stamps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    private static let byRegion = Dictionary(grouping: stamps, by: \.region)
+    private static let byVolume = Dictionary(grouping: stamps, by: \.volume)
 
     // MARK: - Checking the tables
 
@@ -32,14 +84,16 @@ public enum RailPassportStampCatalogue {
     public enum Problem: Hashable, Sendable {
         case repeatedStamp(String)
         case repeatedPostcard(String)
-        /// A stamp nothing has to be done for.
+        /// A stamp nothing has to be done for, or with a negative requirement.
         case freeStamp(String)
-        /// A stamp that asks for more postcards than its city has.
+        /// A stamp that asks for more postcards than its city has in its volume.
         case tooFewPostcards(String)
-        /// A postcard whose stamp there is none of, or one of another region.
+        /// A postcard whose stamp there is none of, or one of another region or volume.
         case strayPostcard(String)
         /// An empty line in one of the languages.
         case missingText(String)
+        /// A stamp or postcard whose volume number is less than 1.
+        case invalidVolume(String)
     }
 
     /// Whether every stamp can be unlocked and every postcard counts for one.
@@ -47,20 +101,25 @@ public enum RailPassportStampCatalogue {
 
     static func problems(stamps: [RailPassportStamp] = stamps, postcards: [PostcardSpot] = PostcardCatalogue.spots) -> [Problem] {
         var found: [Problem] = []
-        var regions: [String: StationPassportRegion] = [:]
+        var stampMeta: [String: (region: StationPassportRegion, volume: Int)] = [:]
         func isMissing(_ texts: [RailPassportText]) -> Bool {
             texts.contains { text in DisplayLanguage.allCases.contains { text.text(in: $0).allSatisfy(\.isWhitespace) } }
         }
         for stamp in stamps {
-            if regions.updateValue(stamp.region, forKey: stamp.id) != nil { found.append(.repeatedStamp(stamp.id)) }
-            if stamp.requiredStationStops < 1 { found.append(.freeStamp(stamp.id)) }
-            if postcards.count(where: { $0.stampID == stamp.id }) < stamp.requiredPostcards { found.append(.tooFewPostcards(stamp.id)) }
+            if stampMeta.updateValue((stamp.region, stamp.volume), forKey: stamp.id) != nil { found.append(.repeatedStamp(stamp.id)) }
+            if stamp.volume < 1 { found.append(.invalidVolume(stamp.id)) }
+            if stamp.requiredStationStops < 1 || stamp.requiredPostcards < 0 { found.append(.freeStamp(stamp.id)) }
+            if postcards.count(where: { $0.stampID == stamp.id && $0.volume == stamp.volume }) < stamp.requiredPostcards {
+                found.append(.tooFewPostcards(stamp.id))
+            }
             if isMissing([stamp.name, stamp.unlockHint, stamp.rewardText]) { found.append(.missingText(stamp.id)) }
         }
         var seen = Set<String>()
         for postcard in postcards {
             if !seen.insert(postcard.id).inserted { found.append(.repeatedPostcard(postcard.id)) }
-            if regions[postcard.stampID] != postcard.region { found.append(.strayPostcard(postcard.id)) }
+            if postcard.volume < 1 { found.append(.invalidVolume(postcard.id)) }
+            let expected = stampMeta[postcard.stampID]
+            if expected?.region != postcard.region || expected?.volume != postcard.volume { found.append(.strayPostcard(postcard.id)) }
             if isMissing([postcard.title, postcard.tip]) { found.append(.missingText(postcard.id)) }
         }
         return found

@@ -60,19 +60,30 @@ public struct RailPassportStampStatus: Hashable, Sendable, Codable, Identifiable
     public var isUnlocked: Bool { stationStops >= requiredStationStops && postcards >= requiredPostcards }
 }
 
-/// Decision 2318: how much of a region, or of the whole passport, is done.
+/// Decision 2318: how much of a region, or of a passport volume, is done.
+/// Decision 2586: an empty set (`totalStamps + totalPostcards == 0`, such as an
+/// unpopulated volume or a region with no items in a volume) is never complete
+/// and reports `0%` / `0.0` rather than `100%`.
 public struct RailPassportCompletion: Hashable, Sendable, Codable {
     public let unlockedStamps: Int
     public let totalStamps: Int
     public let postcards: Int
     public let totalPostcards: Int
 
-    public var isComplete: Bool { unlockedStamps == totalStamps && postcards == totalPostcards }
+    public var isComplete: Bool {
+        (totalStamps + totalPostcards) > 0 && unlockedStamps == totalStamps && postcards == totalPostcards
+    }
 
-    /// Stamps and postcards alike, rounded down: 100 only when all are done.
+    /// Stamps and postcards alike, from 0 to 1; 0 when the set is empty.
+    public var share: Double {
+        let total = totalStamps + totalPostcards
+        return total > 0 ? Double(unlockedStamps + postcards) / Double(total) : 0
+    }
+
+    /// Stamps and postcards alike, rounded down: 100 only when all are done; 0 when empty.
     public var percent: Int {
         let total = totalStamps + totalPostcards
-        return total > 0 ? (unlockedStamps + postcards) * 100 / total : 100
+        return total > 0 ? (unlockedStamps + postcards) * 100 / total : 0
     }
 }
 
@@ -234,10 +245,26 @@ public enum RailPassportEngine {
 
     // MARK: - How far it is
 
+    /// Decision 2586: every passport volume present in the catalogues, ascending.
+    public static var volumes: [Int] {
+        volumes(stamps: RailPassportStampCatalogue.stamps, postcards: PostcardCatalogue.spots)
+    }
+
+    static func volumes(stamps: [RailPassportStamp], postcards: [PostcardSpot]) -> [Int] {
+        Array(Set(stamps.map(\.volume)).union(postcards.map(\.volume))).sorted()
+    }
+
     public static func status(of stamp: RailPassportStamp, in progress: RailPassportProgress) -> RailPassportStampStatus {
         RailPassportStampStatus(id: stamp.id, stationStops: progress.stations[stamp.id]?.count ?? 0,
                                 requiredStationStops: stamp.requiredStationStops,
-                                postcards: PostcardCatalogue.spots(stampID: stamp.id).count { progress.postcards.contains($0.id) },
+                                postcards: PostcardCatalogue.spots(stampID: stamp.id, volume: stamp.volume).count { progress.postcards.contains($0.id) },
+                                requiredPostcards: stamp.requiredPostcards)
+    }
+
+    static func status(of stamp: RailPassportStamp, in progress: RailPassportProgress, postcards: [PostcardSpot]) -> RailPassportStampStatus {
+        RailPassportStampStatus(id: stamp.id, stationStops: progress.stations[stamp.id]?.count ?? 0,
+                                requiredStationStops: stamp.requiredStationStops,
+                                postcards: postcards.count { $0.stampID == stamp.id && $0.volume == stamp.volume && progress.postcards.contains($0.id) },
                                 requiredPostcards: stamp.requiredPostcards)
     }
 
@@ -246,37 +273,92 @@ public enum RailPassportEngine {
         RailPassportStampCatalogue.stamps.map { status(of: $0, in: progress) }
     }
 
-    /// How much of `region` is done; of the whole passport for `nil`.
-    public static func completion(of region: StationPassportRegion? = nil, in progress: RailPassportProgress) -> RailPassportCompletion {
-        let stamps = region.map(RailPassportStampCatalogue.stamps(in:)) ?? RailPassportStampCatalogue.stamps
-        let spots = region.map(PostcardCatalogue.spots(in:)) ?? PostcardCatalogue.spots
+    /// Every stamp's in `volume`, in the catalogue's order.
+    public static func statuses(inVolume volume: Int, in progress: RailPassportProgress) -> [RailPassportStampStatus] {
+        RailPassportStampCatalogue.stamps(inVolume: volume).map { status(of: $0, in: progress) }
+    }
+
+    /// How much of `region` in `volume` is done; of the whole `volume` for `nil`.
+    /// Defaults to ``RailPassportStampCatalogue/defaultVolume`` (Vol. 1) so later
+    /// volumes never lower an earlier volume's completion denominator.
+    public static func completion(of region: StationPassportRegion? = nil,
+                                  inVolume volume: Int = RailPassportStampCatalogue.defaultVolume,
+                                  in progress: RailPassportProgress) -> RailPassportCompletion {
+        let stamps = region.map { RailPassportStampCatalogue.stamps(in: $0, volume: volume) }
+            ?? RailPassportStampCatalogue.stamps(inVolume: volume)
+        let spots = region.map { PostcardCatalogue.spots(in: $0, volume: volume) }
+            ?? PostcardCatalogue.spots(inVolume: volume)
         return RailPassportCompletion(unlockedStamps: stamps.count { status(of: $0, in: progress).isUnlocked }, totalStamps: stamps.count,
                                       postcards: spots.count { progress.postcards.contains($0.id) }, totalPostcards: spots.count)
+    }
+
+    static func completion(of region: StationPassportRegion? = nil,
+                           inVolume volume: Int = RailPassportStampCatalogue.defaultVolume,
+                           in progress: RailPassportProgress,
+                           stamps: [RailPassportStamp],
+                           postcards: [PostcardSpot]) -> RailPassportCompletion {
+        let volumeStamps = stamps.filter { $0.volume == volume && (region == nil || $0.region == region) }
+        let volumeSpots = postcards.filter { $0.volume == volume && (region == nil || $0.region == region) }
+        return RailPassportCompletion(
+            unlockedStamps: volumeStamps.count { status(of: $0, in: progress, postcards: postcards).isUnlocked },
+            totalStamps: volumeStamps.count,
+            postcards: volumeSpots.count { progress.postcards.contains($0.id) },
+            totalPostcards: volumeSpots.count
+        )
+    }
+
+    /// Whether every stamp and postcard of `volume` is done.
+    public static func isVolumeCompleted(_ volume: Int, in progress: RailPassportProgress) -> Bool {
+        completion(inVolume: volume, in: progress).isComplete
+    }
+
+    static func isVolumeCompleted(_ volume: Int, in progress: RailPassportProgress,
+                                  stamps: [RailPassportStamp], postcards: [PostcardSpot]) -> Bool {
+        completion(inVolume: volume, in: progress, stamps: stamps, postcards: postcards).isComplete
     }
 
     // MARK: - What is new
 
     /// What `after` has that `before` had not, in the order to show it
     /// (``Update/events``), the stamps and postcards in the catalogues'.
+    /// Region and passport completions are evaluated per volume (decision 2586)
+    /// so adding a later volume neither regresses an earlier volume's completion
+    /// nor retriggers its celebration.
     public static func events(from before: RailPassportProgress, to after: RailPassportProgress) -> [RailPassportEvent] {
+        events(from: before, to: after, stamps: RailPassportStampCatalogue.stamps, postcards: PostcardCatalogue.spots)
+    }
+
+    static func events(from before: RailPassportProgress, to after: RailPassportProgress,
+                       stamps: [RailPassportStamp], postcards: [PostcardSpot]) -> [RailPassportEvent] {
         guard before != after else { return [] }
         var events: [RailPassportEvent] = []
-        for stamp in RailPassportStampCatalogue.stamps {
+        for stamp in stamps {
             let new = (after.stations[stamp.id] ?? []).subtracting(before.stations[stamp.id] ?? [])
             events += new.sorted().map { .stationVisited(stampID: stamp.id, station: $0) }
         }
-        for spot in PostcardCatalogue.spots where after.postcards.contains(spot.id) && !before.postcards.contains(spot.id) {
+        for spot in postcards where after.postcards.contains(spot.id) && !before.postcards.contains(spot.id) {
             events.append(.postcardTaken(landmarkID: spot.id))
         }
-        for stamp in RailPassportStampCatalogue.stamps
-        where status(of: stamp, in: after).isUnlocked && !status(of: stamp, in: before).isUnlocked {
+        for stamp in stamps
+        where status(of: stamp, in: after, postcards: postcards).isUnlocked
+            && !status(of: stamp, in: before, postcards: postcards).isUnlocked {
             events.append(.stampUnlocked(stampID: stamp.id))
         }
-        for region in StationPassportRegion.allCases
-        where completion(of: region, in: after).isComplete && !completion(of: region, in: before).isComplete {
-            events.append(.regionCompleted(region))
+        let volumes = volumes(stamps: stamps, postcards: postcards)
+        for region in StationPassportRegion.allCases {
+            if volumes.contains(where: { volume in
+                completion(of: region, inVolume: volume, in: after, stamps: stamps, postcards: postcards).isComplete
+                    && !completion(of: region, inVolume: volume, in: before, stamps: stamps, postcards: postcards).isComplete
+            }) {
+                events.append(.regionCompleted(region))
+            }
         }
-        if completion(in: after).isComplete, !completion(in: before).isComplete { events.append(.passportCompleted) }
+        if volumes.contains(where: { volume in
+            isVolumeCompleted(volume, in: after, stamps: stamps, postcards: postcards)
+                && !isVolumeCompleted(volume, in: before, stamps: stamps, postcards: postcards)
+        }) {
+            events.append(.passportCompleted)
+        }
         return events
     }
 }
