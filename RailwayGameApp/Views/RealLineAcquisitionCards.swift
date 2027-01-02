@@ -687,15 +687,12 @@ struct AirRoutesPage: View {
                     .foregroundStyle(index == 2 && !card.flies ? Theme.warning : Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Picker(selection: Binding(get: { card.frequency }, set: { session.setAirRouteFrequency(card.id, to: $0) })) {
-                ForEach(AirRouteFrequency.allCases, id: \.self) { frequency in
-                    Text(verbatim: frequency.name(in: language)).tag(frequency)
-                }
-            } label: {
-                Text(verbatim: language.text("Flights", "班數"))
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("air.frequency")
+            FittingSegments(
+                label: language.text("Flights", "班數"),
+                choices: AirRouteFrequency.allCases.map { frequency in (frequency, frequency.name(in: language)) },
+                selection: Binding(get: { card.frequency }, set: { session.setAirRouteFrequency(card.id, to: $0) }),
+                identifier: "air.frequency"
+            )
             // Decision 1277: only the sizes its airports' runways take.
             Picker(selection: Binding(get: { card.size }, set: { if $0 != card.size { resizing = (card.id, $0) } })) {
                 ForEach(card.sizes, id: \.self) { size in
@@ -831,15 +828,12 @@ struct AirRouteOfferSheet: View {
                     ))
                 }
                 Section {
-                    Picker(selection: $frequency) {
-                        ForEach(AirRouteFrequency.allCases, id: \.self) { frequency in
-                            Text(verbatim: frequency.name(in: language)).tag(frequency)
-                        }
-                    } label: {
-                        Text(verbatim: language.text("Flights", "班數"))
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("air.offer.frequency")
+                    FittingSegments(
+                        label: language.text("Flights", "班數"),
+                        choices: AirRouteFrequency.allCases.map { frequency in (frequency, frequency.name(in: language)) },
+                        selection: $frequency,
+                        identifier: "air.offer.frequency"
+                    )
                 } header: {
                     Text(verbatim: language.text("Flights", "班數"))
                 }

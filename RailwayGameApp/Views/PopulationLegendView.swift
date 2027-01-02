@@ -687,7 +687,7 @@ struct PopulationLegendView: View {
             Button(action: onTogglePlay) {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryOnTint)
                     .frame(width: 32, height: 32)
                     .background(Theme.primary.opacity(0.14), in: Circle())
                     // Drawn small, touched over a finger's 44 points.

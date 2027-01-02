@@ -1599,7 +1599,7 @@ struct CameraSpotsSheet: View {
                                             .padding(.horizontal, 6)
                                             .padding(.vertical, 2)
                                             .background(Theme.primary.opacity(0.12), in: Capsule())
-                                            .foregroundStyle(Theme.primary)
+                                            .foregroundStyle(Theme.primaryOnTint)
                                     }
                                     Text(verbatim: spot.guideNote(in: language))
                                         .font(.caption)
@@ -1662,7 +1662,7 @@ struct CameraSpotsSheet: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(active ? Theme.primary : Theme.primary.opacity(0.10), in: Capsule())
-            .foregroundStyle(active ? Theme.onPrimary : Theme.primary)
+            .foregroundStyle(active ? Theme.onPrimary : Theme.primaryOnTint)
             // Decision 1941: drawn as small as before, touched over 44.
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())

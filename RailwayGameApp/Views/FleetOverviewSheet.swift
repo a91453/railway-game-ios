@@ -371,7 +371,7 @@ struct FleetOverviewSheet: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Theme.primary.opacity(0.14))
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryOnTint)
                         .clipShape(Capsule())
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -571,7 +571,7 @@ struct FleetOverviewSheet: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(isFollowing ? Theme.primary.opacity(0.14) : Theme.chip)
-                        .foregroundStyle(isFollowing ? Theme.primary : Theme.textPrimary)
+                        .foregroundStyle(isFollowing ? Theme.primaryOnTint : Theme.textPrimary)
                         .clipShape(Capsule())
                     }
                     .buttonStyle(Self.followStyle)

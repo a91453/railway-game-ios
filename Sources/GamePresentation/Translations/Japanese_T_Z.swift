@@ -1523,6 +1523,7 @@ Wong Tai Sin Temple	黄大仙祠
 Word is the line finally made money today! My father's generation used to say a railway only lives as long as people ride it.	今日、この線がついに黒字になったそうだ！父の世代はよく言っていた。鉄道は人が乗る限り生きている、とな。
 Word is the line made money today. In my day nobody asked if it paid, only whether it came. Both matter, I suppose.	今日、路線が黒字になったそうだ。わしらのころは儲かるかなんて誰も聞かなかった。来るかどうかだけだった。まあ、どっちも大事なんだろうな。
 Word is the railway made money today! The town keeps growing, and the hardest days are finally behind us.	今日、鉄道が黒字になったそうです！町はどんどん大きくなって、いちばん苦しい時期はやっと過ぎました。
+Words on buttons and cards over the map read clearly on any map, and long choices are no longer cut off in narrow windows.	地図上のボタンやカードの文字が、明るい地図でも暗い地図でも読みやすくなりました。狭い画面でも、長い選択肢が途中で切れません。
 Work on a line from Hsinchu into the hills began in 1944 and stopped with the war. Hsinchu to Zhudong was laid in 1947, the first branch line built in Taiwan after the war, to bring out timber, cement and coal; in 1951 it reached Neiwan and took its name. Lay it again, Hsinchu to Neiwan: through Zhudong, past Hexing's wooden station, to Neiwan's old street in the hills, and fill its trains with visitors.	新竹から山あいへ向かう鉄道は1944年に着工し、戦争で中断しました。1947年に新竹〜竹東が開通し、戦後の台湾で最初に造られた支線として木材・セメント・石炭を運び出します。1951年に内湾まで延びて、その名が付きました。新竹から内湾まで、もう一度敷きましょう。竹東を通り、木造の合興駅を過ぎて、山あいの内湾老街まで。列車を観光客でいっぱいにしましょう。
 Worked out from whole minutes. Walks between platforms in one station aren't counted.	分単位の概算です。同じ駅内のホーム間の徒歩は含みません。
 Working out its trips…	旅客数を計算中…

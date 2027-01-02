@@ -896,3 +896,89 @@ private struct SimulatedTransitMapBackdrop: View {
         .alongTheme(.slateCockpit)
 }
 #endif
+
+// MARK: - A few choices
+
+/// Decision 2572: the system's segmented picker while every choice's words
+/// fit their segment, else a row for each choice (``SegmentFit``), as the
+/// Android app's `AlongSegmentedControl`: nothing is cut in a narrow panel,
+/// a long language or at a large text size. Not in a `ViewThatFits`.
+struct FittingSegments<Value: Hashable>: View {
+    /// What is chosen, for VoiceOver.
+    let label: String
+    let choices: [(value: Value, title: String)]
+    @Binding var selection: Value
+    /// The picker's; a stacked choice has it with its place after it.
+    let identifier: String
+    /// The width offered, the same however the choices are laid out.
+    @State private var width: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// The segmented control's own font, which keeps its size.
+    private static var segmentFont: UIFont { .systemFont(ofSize: 13, weight: .semibold) }
+
+    private var arrangement: SegmentFit.Arrangement {
+        SegmentFit.arrange(
+            labels: choices.map { Double(($0.title as NSString).size(withAttributes: [.font: Self.segmentFont]).width) },
+            available: Double(width), isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+        )
+    }
+
+    var body: some View {
+        Group {
+            switch arrangement {
+            case .row:
+                Picker(selection: $selection) {
+                    ForEach(choices, id: \.value) { choice in
+                        Text(verbatim: choice.title).tag(choice.value)
+                    }
+                } label: {
+                    Text(verbatim: label)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier(identifier)
+            case .stacked:
+                VStack(spacing: 2) {
+                    ForEach(Array(choices.enumerated()), id: \.element.value) { index, choice in
+                        row(choice.title, isChosen: choice.value == selection) { selection = choice.value }
+                            .accessibilityIdentifier("\(identifier).\(index)")
+                    }
+                }
+                .padding(3)
+                .background(Theme.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text(verbatim: label))
+                .accessibilityIdentifier(identifier)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { width = $0 }
+    }
+
+    private func row(_ title: String, isChosen: Bool, choose: @escaping () -> Void) -> some View {
+        Button(action: choose) {
+            HStack(spacing: 8) {
+                Text(verbatim: title)
+                    .font(.subheadline.weight(isChosen ? .semibold : .regular))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: "checkmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.primary)
+                    .opacity(isChosen ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(isEnabled ? Theme.textPrimary : Theme.textSecondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(isChosen ? Theme.panel : Color.clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        // Each row is its own button in a form's one cell.
+        .buttonStyle(.borderless)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+}

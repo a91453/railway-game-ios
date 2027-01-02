@@ -208,7 +208,7 @@ struct InspectorView: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(following ? Theme.primary.opacity(0.14) : Theme.chip)
-            .foregroundStyle(following ? Theme.primary : Theme.textPrimary)
+            .foregroundStyle(following ? Theme.primaryOnTint : Theme.textPrimary)
             .clipShape(Capsule())
             .fixedSize()
             .frame(minHeight: Self.chipRow)
@@ -822,15 +822,12 @@ struct TrackUpgradeControls: View {
         switch session.trackUpgrade {
         case .doubleTrack?:
             VStack(alignment: .leading, spacing: 6) {
-                Picker(selection: $session.trackUpgradeSide) {
-                    ForEach(PlatformTrackSide.allCases, id: \.self) { side in
-                        Text(verbatim: session.trackUpgradeSideText(side)).tag(side)
-                    }
-                } label: {
-                    Text(verbatim: language.text("Second track", "第二條軌道"))
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("inspector.track.doubleSide")
+                FittingSegments(
+                    label: language.text("Second track", "第二條軌道"),
+                    choices: PlatformTrackSide.allCases.map { side in (side, session.trackUpgradeSideText(side)) },
+                    selection: $session.trackUpgradeSide,
+                    identifier: "inspector.track.doubleSide"
+                )
                 Picker(selection: $session.trackUpgradeWholeRun) {
                     Text(verbatim: language.text("To the switches", "到兩端道岔")).tag(true)
                     Text(verbatim: language.text("This piece only", "只有這一段")).tag(false)

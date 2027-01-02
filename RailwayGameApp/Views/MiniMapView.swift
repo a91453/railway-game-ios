@@ -1416,7 +1416,7 @@ private struct NetworkOverviewMap: View {
                 .foregroundStyle(Theme.textSecondary)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
-                .background(Palette.markerFill.opacity(0.8), in: RoundedRectangle(cornerRadius: 3))
+                .background(Palette.markerFill.opacity(MapSurfaceContrast.veilOpacity), in: RoundedRectangle(cornerRadius: 3))
                 .padding(.leading, 6)
                 .padding(.bottom, 3)
                 // Clear of the zoom buttons.
@@ -1607,7 +1607,7 @@ private struct NetworkOverviewCanvas: View, Equatable {
                 let size = name.measure(in: CGSize(width: projection.size.width, height: projection.size.height))
                 // A plate under it, to be read over a layer's dark colours.
                 let plate = CGRect(x: label.point.x, y: label.point.y - size.height / 2, width: size.width, height: size.height)
-                context.fill(Path(roundedRect: plate.insetBy(dx: -2, dy: 0), cornerRadius: 3), with: .color(Palette.markerFill.opacity(0.75)))
+                context.fill(Path(roundedRect: plate.insetBy(dx: -2, dy: 0), cornerRadius: 3), with: .color(Palette.markerFill.opacity(MapSurfaceContrast.veilOpacity)))
                 context.draw(name, at: CGPoint(x: label.point.x, y: label.point.y), anchor: .leading)
             }
         }

@@ -235,6 +235,9 @@ private extension View {
 @Observable
 final class Map3DCompassEdgeLabelsState {
     var labels: Map3DCompassEdgeLabels = .empty
+    /// Decision 2572: the company bar's own row on a phone on its side
+    /// reaches the middle of the edges; the two there stand under it.
+    var isUnderBarRow = false
 }
 
 /// Decision 1648 (`YEO-2`) & Decision 1662: mirrors the 3D camera's world-space
@@ -377,6 +380,7 @@ struct Map3DCompassEdgeLabelsOverlay: View {
                     }
                 }
                 .padding(.horizontal, CGFloat(HUDMargins.edge))
+                .padding(.top, state.isUnderBarRow ? 96 : 0)
                 Spacer(minLength: 0)
             }
             .allowsHitTesting(false)
@@ -446,7 +450,7 @@ struct Map3DBuildingCardOverlay: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: card.isDemolitionPreview ? "exclamationmark.triangle.fill" : card.category.symbolName)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(accentColor)
+                    .foregroundStyle(accentInk)
                     .frame(width: 28, height: 28)
                     .background(accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .accessibilityHidden(true)
@@ -459,7 +463,7 @@ struct Map3DBuildingCardOverlay: View {
                             .lineLimit(1)
                         Text(verbatim: card.categoryLabel)
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(accentColor)
+                            .foregroundStyle(accentInk)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(accentColor.opacity(0.14), in: Capsule())
@@ -481,7 +485,7 @@ struct Map3DBuildingCardOverlay: View {
                     if let notice = card.demolitionNotice {
                         Text(verbatim: notice)
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Palette.metroRed)
+                            .foregroundStyle(Theme.errorOnTint)
                             .lineLimit(2)
                     }
 
@@ -499,7 +503,7 @@ struct Map3DBuildingCardOverlay: View {
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
                                     .background(accentColor.opacity(0.16), in: Capsule())
-                                    .foregroundStyle(accentColor)
+                                    .foregroundStyle(accentInk)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityIdentifier("map3D.buildingCard.station")
@@ -516,7 +520,7 @@ struct Map3DBuildingCardOverlay: View {
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
                                     .background(Theme.primary.opacity(0.16), in: Capsule())
-                                    .foregroundStyle(Theme.primary)
+                                    .foregroundStyle(Theme.primaryOnTint)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityIdentifier("map3D.buildingCard.editBus")
@@ -552,9 +556,17 @@ struct Map3DBuildingCardOverlay: View {
         }
     }
 
+    /// The card's colour, of its edge and its tints; words and signs take
+    /// ``accentInk`` (decision 2572: the blue was 2.2:1 on its own tint).
     private var accentColor: Color {
-        card.isDemolitionPreview ? Palette.metroRed : Color(red: 0.20, green: 0.68, blue: 0.92)
+        card.isDemolitionPreview ? Theme.error : Palette.rgb(Int(Self.blue))
     }
+
+    private var accentInk: Color {
+        card.isDemolitionPreview ? Theme.errorOnTint : Theme.onTint(of: Self.blue)
+    }
+
+    private static let blue: UInt32 = 0x33ADEB
 }
 
 /// Decision 1615: the card of a spot tapped inside an open cutaway
@@ -570,7 +582,7 @@ struct Map3DCutawayCardOverlay: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "cube.transparent")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryOnTint)
                     .frame(width: 28, height: 28)
                     .background(Theme.primary.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .accessibilityHidden(true)
@@ -589,7 +601,7 @@ struct Map3DCutawayCardOverlay: View {
                                 .accessibilityHidden(true)
                             Text(verbatim: card.statusTitle)
                                 .font(.caption2.weight(.semibold))
-                                .foregroundStyle(statusColor)
+                                .foregroundStyle(statusInk)
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -628,6 +640,14 @@ struct Map3DCutawayCardOverlay: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var statusInk: Color {
+        switch card.status {
+        case .nominal: Theme.successOnTint
+        case .watch: Theme.warningOnTint
+        case .congested: Theme.errorOnTint
+        }
     }
 
     private var statusColor: Color {
@@ -2027,7 +2047,7 @@ struct Map3DBuildBar: View {
             } label: {
                 Text(verbatim: language.text("Assign to a Line", "配屬路線"))
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryOnTint)
                     .padding(.horizontal, 10)
                     .frame(minHeight: 30)
                     .background(Theme.primary.opacity(0.14), in: Capsule())

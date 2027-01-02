@@ -373,15 +373,12 @@ struct TrainShowcaseScreen: View {
             if exhibit == nil {
                 dioramaStrip(language)
             }
-            Picker(selection: $light) {
-                ForEach(Map3DShowcase.Light.allCases, id: \.self) { light in
-                    Text(verbatim: light.name(in: language)).tag(light)
-                }
-            } label: {
-                Text(verbatim: language.text("Time of Day", "時段"))
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("trainShowcase.light")
+            FittingSegments(
+                label: language.text("Time of Day", "時段"),
+                choices: Map3DShowcase.Light.allCases.map { light in (light, light.name(in: language)) },
+                selection: $light,
+                identifier: "trainShowcase.light"
+            )
             HStack(spacing: 8) {
                 Picker(selection: $far) {
                     Text(verbatim: language.text("Near", "近景")).tag(false)

@@ -105,7 +105,7 @@ struct AppleMapBackground: UIViewRepresentable {
     /// The band along the bottom of the map view, above the home
     /// indicator, where Apple's logo and legal link and the credit are:
     /// the map's buttons stay above it.
-    static let attributionHeight: CGFloat = 30
+    static let attributionHeight = CGFloat(MapCreditLayout.band)
 
     func makeUIView(context: Context) -> FollowingMapView {
         let map = FollowingMapView()
@@ -255,6 +255,11 @@ final class FollowingMapView: MKMapView, MKMapViewDelegate {
     /// them, so they are looked for a few levels down), and the credit.
     /// Where none is found, the corners where they go.
     private func attributionFrames() -> [CGRect] {
+        markFrames() + (credit.isHidden ? [] : [credit.frame])
+    }
+
+    /// MapKit's own two, without the credit.
+    private func markFrames() -> [CGRect] {
         let bandTop = bounds.height - layoutMargins.bottom - 40
         var frames: [CGRect] = []
         func look(in view: UIView, depth: Int) {
@@ -276,15 +281,13 @@ final class FollowingMapView: MKMapView, MKMapViewDelegate {
                 CGRect(x: bounds.width - layoutMargins.right - 96, y: top, width: 100, height: height),
             ]
         }
-        if !credit.isHidden {
-            frames.append(credit.frame)
-        }
         return frames
     }
 
     /// MapKit may put its logo and legal link in place after its last
     /// layout, once the map has drawn.
     func mapViewDidFinishRenderingMap(_ mapView: MKMapView, fullyRendered: Bool) {
+        placeCredit()
         reportAttribution()
         // Settled: MapKit may have moved more times while it loaded a new
         // style than it is asked again for one view.
@@ -491,17 +494,22 @@ final class FollowingMapView: MKMapView, MKMapViewDelegate {
         return (square, StationDotsRenderer(overlay: square, dots: dots, middle: look.theme.casing))
     }
 
-    /// The credit in the middle of the band at the bottom, clear of
-    /// Apple's logo on the left and legal link on the right; it can be
+    /// The credit in the middle of the room between Apple's logo on the
+    /// left and legal link on the right (decision 2572: wherever a phone's
+    /// tools column has moved them); it can be
     /// tapped anywhere up the band.
     private func placeCredit() {
         guard !credit.isHidden else { return }
-        let size = credit.textSize(width: bounds.width * 0.45 - 8)
+        let lane = MapCreditLayout.lane(
+            width: Double(bounds.width), leading: Double(layoutMargins.left), trailing: Double(layoutMargins.right),
+            marks: markFrames().map { Double($0.minX)...Double($0.maxX) }
+        )
+        let size = credit.textSize(width: CGFloat(lane.upperBound - lane.lowerBound) - 8)
         let width = size.width + 8
         let height = size.height + 2
         let bottom = bounds.height - layoutMargins.bottom
         credit.place(
-            text: CGRect(x: (bounds.width - width) / 2, y: bottom - height, width: width, height: height),
+            text: CGRect(x: CGFloat(lane.lowerBound + lane.upperBound) / 2 - width / 2, y: bottom - height, width: width, height: height),
             bandTop: bottom - AppleMapBackground.attributionHeight + 6,
             bandBottom: bottom + 6
         )
@@ -555,16 +563,15 @@ final class MapCreditButton: UIButton {
 
     init(alignment: NSTextAlignment) {
         super.init(frame: .zero)
-        label.font = .preferredFont(forTextStyle: .caption2)
-        label.adjustsFontForContentSizeCategory = true
-        label.maximumContentSizeCategory = .extraExtraExtraLarge
         // On as many lines as its words need, never cut short: the
         // licences ask for the credit whole (98.1, beside the tools column).
         label.numberOfLines = 0
         label.lineBreakMode = .byWordWrapping
         label.textAlignment = alignment
-        label.textColor = .secondaryLabel
-        label.backgroundColor = UIColor.systemBackground.withAlphaComponent(0.7)
+        // Decision 2572: the system's grey on a 70 % ground was 2.5:1 over
+        // a dark map and 3.4:1 over a white one.
+        label.textColor = UIColor(Theme.textSecondary)
+        label.backgroundColor = UIColor(Theme.panel).withAlphaComponent(MapSurfaceContrast.veilOpacity)
         label.layer.cornerRadius = 4
         label.layer.masksToBounds = true
         label.isUserInteractionEnabled = false
@@ -574,6 +581,10 @@ final class MapCreditButton: UIButton {
         accessibilityHint = String(localized: "Shows the data sources and their licences")
         accessibilityIdentifier = "map.credit"
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
+        // The map view lays it out again at the new size.
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (credit: MapCreditButton, _) in
+            credit.superview?.setNeedsLayout()
+        }
     }
 
     @available(*, unavailable)
@@ -589,10 +600,28 @@ final class MapCreditButton: UIButton {
         }
     }
 
-    /// The words' size at the player's text size, at most `width` wide,
-    /// on more lines where one is too long.
+    /// The words' size at most `width` wide, on more lines where one is too
+    /// long: at the player's text size, or smaller where they would not fit
+    /// the band kept for them (``MapCreditLayout/fontSize(preferred:height:)``).
     func textSize(width: CGFloat) -> CGSize {
-        label.sizeThatFits(CGSize(width: max(1, width), height: .greatestFiniteMagnitude))
+        let room = CGSize(width: max(1, width), height: .greatestFiniteMagnitude)
+        let category = min(traitCollection.preferredContentSizeCategory, .extraExtraExtraLarge)
+        let font = UIFont.preferredFont(
+            forTextStyle: .caption2, compatibleWith: UITraitCollection(preferredContentSizeCategory: category)
+        )
+        // Measured apart from the label, which only takes the size chosen:
+        // this runs inside the map view's layout.
+        let words = text as NSString
+        let size = MapCreditLayout.fontSize(preferred: Double(font.pointSize)) { size in
+            let measured = words.boundingRect(
+                with: room, options: .usesLineFragmentOrigin, attributes: [.font: font.withSize(CGFloat(size))], context: nil
+            )
+            // And the 2 points the map view adds round the words.
+            return Double(measured.height.rounded(.up)) + 2
+        }
+        let chosen = font.withSize(CGFloat(size))
+        if label.font != chosen { label.font = chosen }
+        return label.sizeThatFits(room)
     }
 
     /// Puts the words at `text` and makes the button reach from `bandTop`

@@ -74,7 +74,7 @@ extension View {
                             required: required.map { TutorialCardPlacement.Frame($0) },
                             sites: sites.map { TutorialCardPlacement.Frame($0) },
                             map: map.map { TutorialCardPlacement.Frame($0) }
-                        )
+                        ).over(creditsBand: session.screenFacts.realWorldFrame == nil ? 0 : MapCreditLayout.band)
                     )
                 } else if firstLineGuide == .selfGuided {
                     FirstLineGuideRing(session: session, choice: .selfGuided, frameOf: frameOf)
@@ -536,7 +536,7 @@ private struct TutorialCard: View {
                 StationMasterAvatar(size: isCompact ? 24 : 28, mood: session.isTutorialStepDone ? .happy : .normal)
                 TutorialProgressLine(session: session, tutorial: tutorial, progressIdentifier: "tutorial.progress", fillsWidth: true)
                 .font(.caption.weight(.bold))
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(Theme.primaryOnTint)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(Theme.primary.opacity(0.14), in: Capsule())
@@ -549,7 +549,7 @@ private struct TutorialCard: View {
                 }
                 // 6 points round it: 8 before it, the card's edge after.
                 .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 32, height: 32)))
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(Theme.primaryOnTint)
                 .background(Theme.primary.opacity(0.14), in: Circle())
                 .accessibilityLabel(Text(verbatim: session.language.text("Minimize Tutorial", "收合教學")))
                 .accessibilityIdentifier("tutorial.fold")
@@ -604,7 +604,7 @@ private struct TutorialCard: View {
                         lantern
                         Text(verbatim: hint.text)
                             .font(.footnote.weight(.medium))
-                            .foregroundStyle(Theme.warning)
+                            .foregroundStyle(Theme.warningOnTint)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.horizontal, 10)
@@ -817,7 +817,7 @@ private struct FoldedTutorialCard: View {
                         Image(systemName: "chevron.up")
                             .font(.caption2.weight(.bold))
                     }
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryOnTint)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(Theme.primary.opacity(0.14), in: Capsule())
