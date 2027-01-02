@@ -188,6 +188,29 @@ public enum MapPackAtomicInstaller {
         return .blockedInsufficientSpace(shortfallBytes: needed - clampedFree)
     }
 
+    /// Decision 2613: how much room to free after a copy of `requiredBytes`
+    /// found the disk full: what the reserve is short of with `freeBytes`
+    /// left, or the copy itself where that says there is room.
+    public static func diskFullShortfall(city: OverseasMap, requiredBytes: Int64, freeBytes: Int64?) -> Int64 {
+        if case let .blockedInsufficientSpace(shortfall) = evaluateCopyAdmission(
+            city: city, requiredBytes: requiredBytes, freeBytes: freeBytes
+        ) {
+            return shortfall
+        }
+        return max(1, requiredBytes)
+    }
+
+    /// Decision 2613: the room an extra pack (no city's, so in no estimate)
+    /// must find beside the system's reserve.
+    public static let extraPackBytes: Int64 = 64 * 1_048_576
+
+    /// Decision 2613: whether there is room to fetch an extra pack; `true`
+    /// when the system does not say how much is free.
+    public static func admitsExtraPack(freeBytes: Int64?, policy: OfflineMapCachePolicy = .standard) -> Bool {
+        guard let freeBytes else { return true }
+        return freeBytes >= OfflineMapCacheBudgetEngine.saturatingSum([policy.osReserveFloorBytes, extraPackBytes])
+    }
+
     /// Stages a complete map pack directory into a sibling temporary directory
     /// next to `destination`, verifies every expected file exists with the
     /// listed byte size and passes `verifyFile`, and then atomically replaces

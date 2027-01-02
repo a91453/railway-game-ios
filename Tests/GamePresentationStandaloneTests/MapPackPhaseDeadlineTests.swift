@@ -193,33 +193,71 @@ final class MapPackPhaseDeadlineTests: XCTestCase {
         var watch = MapPackStallWatch(startedAt: 0)
         watch.noteProgress(0.37, at: 10)
         XCTAssertNil(watch.stall(now: 10 + 60))
-        XCTAssertNil(watch.stall(now: 10 + 899))
-        XCTAssertEqual(watch.stall(now: 10 + 900), MapPackStall(seconds: 900, percent: 37))
+        XCTAssertNil(watch.stall(now: 10 + 149))
+        XCTAssertEqual(watch.stall(now: 10 + 150), MapPackStall(seconds: 150, percent: 37))
     }
 
-    /// A download that says anything at all (the system unpacking it) is
-    /// not given up on.
-    func testALateDownloadThatSaysAnythingIsNotGivenUpOn() {
+    /// Decision 2613: what the system says besides progress. One that began
+    /// or ended moved, once for the same bytes; pauses never count, so one
+    /// that pauses and begins over and over still times out.
+    func testPausesAndRepeatedStartsDoNotHideAStall() {
         var watch = MapPackStallWatch(startedAt: 0)
-        watch.noteProgress(0.37, at: 0)
-        for minute in stride(from: 600.0, through: 6_000, by: 600) {
-            watch.noteActivity(at: minute)
-            XCTAssertNil(watch.stall(now: minute + 599), "\(minute)")
+        watch.noteProgress(0.31, at: 10)
+        for time in stride(from: 20.0, through: 150, by: 10) { watch.note(.paused, at: time) }
+        XCTAssertEqual(watch.lastMove, 10)
+        XCTAssertEqual(watch.stall(now: 160), MapPackStall(seconds: 150, percent: 31))
+        watch.note(.began, at: 100)
+        XCTAssertNil(watch.stall(now: 249))
+        for time in stride(from: 110.0, through: 240, by: 10) {
+            watch.note(.paused, at: time)
+            watch.note(.began, at: time)
+            watch.noteProgress(0.31, at: time)
         }
+        XCTAssertEqual(watch.stall(now: 250), MapPackStall(seconds: 150, percent: 31))
+        // All of it came: the system unpacks it, and has its own wait for that.
+        watch.note(.ended, at: 240)
+        XCTAssertNil(watch.stall(now: 389))
+        XCTAssertNotNil(watch.stall(now: 390))
+        // Further bytes, and a start counts again.
+        watch.noteProgress(0.32, at: 300)
+        watch.note(.began, at: 320)
+        XCTAssertEqual(watch.lastMove, 320)
     }
 
-    /// Back in the foreground after ten minutes away, a download at 1% is
-    /// given its minute again rather than stopped at once.
-    func testComingBackToTheForegroundStartsTheWaitAgain() {
+    /// Decision 2613: looking in on a download standing still does not start
+    /// its wait over, however often (an iPad stood at 31% that way).
+    func testComingBackDoesNotStartTheWaitOver() {
         var watch = MapPackStallWatch(startedAt: 0)
-        watch.noteProgress(0.01, at: 1)
-        XCTAssertNotNil(watch.stall(now: 601), "without the return it would stop")
-        watch.noteResumed(at: 601)
-        XCTAssertNil(watch.stall(now: 601 + 59))
-        XCTAssertEqual(watch.stall(now: 601 + 60), MapPackStall(seconds: 60, percent: 1))
-        // An earlier time does not take the wait back.
-        watch.noteResumed(at: 300)
-        XCTAssertEqual(watch.lastMove, 601)
+        watch.noteProgress(0.31, at: 10)
+        for time in stride(from: 30.0, through: 130, by: 20) { watch.noteResumed(at: time) }
+        XCTAssertEqual(watch.lastMove, 10)
+        XCTAssertNil(watch.stall(now: 159))
+        XCTAssertEqual(watch.stall(now: 160), MapPackStall(seconds: 150, percent: 31))
+        // At its start too.
+        var start = MapPackStallWatch(startedAt: 0)
+        start.noteResumed(at: 30)
+        XCTAssertNotNil(start.stall(now: 60))
+    }
+
+    /// Decision 1331 & 2613: what the system did while the app was away was
+    /// not heard, so a wait that ran out meanwhile is held open a moment for
+    /// it to say so: once, until the download comes further.
+    func testComingBackListensBeforeGivingUp() {
+        var watch = MapPackStallWatch(startedAt: 0)
+        watch.noteProgress(0.31, at: 10)
+        watch.noteResumed(at: 600)
+        XCTAssertNil(watch.stall(now: 614))
+        XCTAssertEqual(watch.stall(now: 615), MapPackStall(seconds: 605, percent: 31))
+        // Looking in again and again does not hold it open for ever.
+        watch.noteResumed(at: 605)
+        watch.noteResumed(at: 620)
+        XCTAssertNotNil(watch.stall(now: 620))
+        // A healthy one is heard of, and goes on.
+        watch.noteProgress(0.8, at: 621)
+        XCTAssertNil(watch.stall(now: 770))
+        watch.noteResumed(at: 900)
+        XCTAssertNil(watch.stall(now: 914), "held open once more since it came further")
+        XCTAssertNotNil(watch.stall(now: 915))
     }
 
     // MARK: - F4: cancelling the one downloading

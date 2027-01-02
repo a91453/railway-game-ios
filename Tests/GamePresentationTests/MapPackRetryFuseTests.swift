@@ -373,6 +373,50 @@ final class MapPackRetryFuseTests: XCTestCase {
         XCTAssertFalse(missingObs.isManifestServerMismatch)
     }
 
+    /// Decision 2613: -88404 has one clean retry a day by itself, whatever
+    /// version the stale manifest names, and two at the player's word; a
+    /// relaunch keeps the count, and a pack that came clears it.
+    func testAFailedFetchHasOneCleanRetryByItself() throws {
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let key = MapPackRetryFuse.Key.failedFetch(of: "kansai")
+        var fuse = MapPackRetryFuse()
+        XCTAssertEqual(fuse.claimRefetch(key: key, kind: .automatic, now: now), .allow)
+        XCTAssertEqual(fuse.claimRefetch(key: key, kind: .automatic, now: now.addingTimeInterval(300)), .blockAutomaticLimitReached)
+        XCTAssertEqual(fuse.records.map(\.automaticCount), [1], "a blocked one is not counted")
+
+        fuse = try JSONDecoder().decode(MapPackRetryFuse.self, from: JSONEncoder().encode(fuse))
+        XCTAssertEqual(fuse.claimRefetch(key: key, kind: .automatic, now: now.addingTimeInterval(3_600)), .blockAutomaticLimitReached)
+        XCTAssertEqual(fuse.claimRefetch(key: .failedFetch(of: "fukuoka"), kind: .automatic, now: now), .allow, "each pack its own")
+        for _ in 0 ..< MapPackRetryFuse.maxManualRefetches {
+            XCTAssertEqual(fuse.claimRefetch(key: key, kind: .manual, now: now.addingTimeInterval(60)), .allow)
+        }
+        XCTAssertEqual(fuse.claimRefetch(key: key, kind: .manual, now: now.addingTimeInterval(60)), .blockManualLimitReached)
+        XCTAssertNil(fuse.notice(target: "kansai", now: now.addingTimeInterval(61)), "the failure's own words say why")
+
+        var nextDay = fuse
+        XCTAssertEqual(nextDay.claimRefetch(key: key, kind: .automatic, now: now.addingTimeInterval(86_400)), .allow)
+        fuse.reset(target: "kansai")
+        XCTAssertEqual(fuse.claimRefetch(key: key, kind: .automatic, now: now.addingTimeInterval(400)), .allow)
+    }
+
+    /// Decision 2613: the iOS app asks the recovery rules and the fuse before
+    /// it removes anything after a failed fetch.
+    func testTheAppAsksBeforeItRemovesAPackItCouldNotFetch() throws {
+        let downloader = try String(
+            contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("RailwayGameApp/App/MapPackDownloader.swift"), encoding: .utf8
+        )
+        var rest = downloader[...]
+        for step in [
+            "MapPackRecovery.mayRemovePack(after: [initialText] + updateProblems)", "_ = removeCopies(target)",
+            "MapPackRecovery.mayRemovePack(after: [initialText, latestText] + updateProblems)", "claimFailedFetchRetry(target, kind:",
+            "_ = removeCopies(target)", "MapPackRecovery.mayRemovePack(after: [updateError]", "MapPackRecovery.stopsAsking(after: failure)",
+            "return forStorage ? .stalled : ending", "self.stalled = stalled || MapPackRecovery.isTerminal(text)",
+        ] {
+            rest = rest[try XCTUnwrap(rest.range(of: step), step).upperBound...]
+        }
+    }
+
     func testMismatchNoteIsTrilingual() {
         let zh = MapPackRetryFuse.mismatchNote(in: .traditionalChinese)
         let en = MapPackRetryFuse.mismatchNote(in: .english)

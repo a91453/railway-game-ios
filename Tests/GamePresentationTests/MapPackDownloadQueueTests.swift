@@ -110,18 +110,128 @@ final class MapPackDownloadQueueTests: XCTestCase {
             XCTAssertNil(moving.stall(now: second + 5), "\(second)")
         }
         var paused = MapPackStallWatch(startedAt: 0)
-        paused.noteActivity(at: 50)
+        paused.note(.ended, at: 50)
         XCTAssertNil(paused.stall(now: 100))
         XCTAssertNotNil(paused.stall(now: 110))
-        paused.noteActivity(at: 20)
+        paused.note(.began, at: 20)
         XCTAssertNotNil(paused.stall(now: 110), "an older word does not move it back")
+        // Decision 2613: a pause is no move.
+        paused.note(.paused, at: 100)
+        XCTAssertNotNil(paused.stall(now: 110))
         var past = MapPackStallWatch(startedAt: 0)
         past.noteProgress(0.03, at: 1)
-        XCTAssertNil(past.stall(now: 600), "past its start: the system may be unpacking it")
+        XCTAssertNil(past.stall(now: 150), "past its start: the system may be unpacking it")
         // Decision 1331: but not for ever.
         XCTAssertNotNil(past.stall(now: 1 + MapPackStallWatch.lateSeconds))
         XCTAssertEqual(MapPackStallWatch.seconds, 60)
         XCTAssertEqual(MapPackStallWatch.lowWater, 0.02)
+        XCTAssertEqual(MapPackStallWatch.lateSeconds, 150, "decision 2613")
+    }
+
+    // MARK: - Decision 2613: a fetch and its removal, one after the other
+
+    private final class Log: @unchecked Sendable {
+        private let lock = NSLock()
+        private var lines: [String] = []
+        func add(_ line: String) { lock.withLock { lines.append(line) } }
+        var all: [String] { lock.withLock { lines } }
+    }
+
+    /// A removal asked for while the pack is fetched deletes nothing until
+    /// the fetch has ended; a fetch asked for meanwhile waits for it in turn.
+    func testARemovalWaitsForTheFetchUnderWay() async {
+        let exclusion = MapPackExclusion<String>()
+        let log = Log()
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        let fetch = Task {
+            await exclusion.run("kansai") {
+                log.add("fetch begins")
+                for await _ in gate {}
+                log.add("fetch ends")
+            }
+        }
+        while !exclusion.isHeld("kansai") { await Task.yield() }
+        let removal = Task { await exclusion.run("kansai") { log.add("removed") } }
+        while exclusion.waiters(for: "kansai") < 1 { await Task.yield() }
+        let again = Task { await exclusion.run("kansai") { log.add("fetched again") } }
+        while exclusion.waiters(for: "kansai") < 2 { await Task.yield() }
+        // Another pack is not held up.
+        await exclusion.run("fukuoka") { log.add("other") }
+        XCTAssertFalse(log.all.contains("removed"))
+        open.finish()
+        await fetch.value
+        await removal.value
+        await again.value
+        XCTAssertEqual(log.all.filter { $0 != "other" }, ["fetch begins", "fetch ends", "removed", "fetched again"])
+        XCTAssertFalse(exclusion.isHeld("kansai"))
+        XCTAssertEqual(exclusion.waiters(for: "kansai"), 0)
+    }
+
+    /// Copies that could not be deleted are not a removal that went well,
+    /// nor is a pack the system kept one that is gone.
+    func testARemovalThatLeftSomethingIsSaidToHaveFailed() {
+        XCTAssertEqual(MapPackRemoval(systemRemoved: true, copyErrors: []), .done)
+        XCTAssertEqual(MapPackRemoval(systemRemoved: true, copyErrors: ["kansai: NSCocoaErrorDomain (513)"]), .copiesLeft)
+        XCTAssertEqual(MapPackRemoval(systemRemoved: false, copyErrors: []), .kept)
+        XCTAssertFalse(MapPackRemoval.done.failed)
+        XCTAssertTrue(MapPackRemoval.copiesLeft.failed)
+        XCTAssertTrue(MapPackRemoval.kept.failed)
+    }
+
+    /// The order of the iOS app's removal, which no Linux test can run.
+    func testTheAppTakesThePlayersWordBeforeItRemoves() throws {
+        let downloader = try String(
+            contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("RailwayGameApp/App/MapPackDownloader.swift"), encoding: .utf8
+        )
+        for (name, kind) in [("remove(_ city: OverseasMap)", "city"), ("remove(_ part: MapPackPart)", "part")] {
+            var rest = downloader[try XCTUnwrap(downloader.range(of: "static func \(name) async -> Bool {")).upperBound...]
+            for step in [
+                "MapPackChoices.set(\(kind), removed: true)", "cancelRunning(target)", "await exclusion.run(target)",
+                "guard isRemoved(target) else { return nil }", "try await removePack(\(kind).assetPackID", "removeCopies(target)",
+                "guard outcome != .kept else {", "MapPackChoices.set(\(kind), removed: false)", "noteRemoval(\(kind), failed: true)",
+            ] {
+                rest = rest[try XCTUnwrap(rest.range(of: step), "\(kind): \(step)").upperBound...]
+            }
+        }
+        XCTAssertTrue(downloader.contains("let outcome = await exclusion.run(target) { () async -> Outcome in"), "a fetch holds it too")
+    }
+
+    // MARK: - Decision 2613: what the app does by itself after a failure
+
+    /// A full disk and a cache the system may not write end the try at once
+    /// and remove nothing; a stale manifest may have its one clean retry.
+    func testWhatEndsAFetchAndWhatMayRemoveAPack() {
+        let stale = "ensure(kansai v3, latest=true): ASDErrorDomain (-88404) license"
+        for terminal in [
+            "ensure(kansai v3, latest=false): NSCocoaErrorDomain (640) no space",
+            "Error Domain=NSPOSIXErrorDomain Code=28 \"No space left on device\"",
+            MapPackTrouble.insufficientStorageText(shortfallBytes: 5),
+            "NSCocoaErrorDomain (513): you don't have permission to save Manifest.json",
+        ] {
+            XCTAssertTrue(MapPackRecovery.isTerminal(terminal), terminal)
+            XCTAssertTrue(MapPackRecovery.stopsAsking(after: terminal), terminal)
+            XCTAssertFalse(MapPackRecovery.mayRemovePack(after: [terminal]), terminal)
+            XCTAssertFalse(MapPackRecovery.mayRemovePack(after: [stale, terminal]), terminal)
+        }
+        XCTAssertFalse(MapPackRecovery.isTerminal(stale))
+        XCTAssertTrue(MapPackRecovery.mayRemovePack(after: [stale, stale]))
+        XCTAssertTrue(MapPackRecovery.stopsAsking(after: stale), "no longer every five minutes")
+        let offline = "NSURLErrorDomain (-1009) offline"
+        XCTAssertFalse(MapPackRecovery.isTerminal(offline))
+        XCTAssertFalse(MapPackRecovery.stopsAsking(after: offline), "asked again once there is a network")
+    }
+
+    /// A download that stopped at 31% is asked for again twice; one that
+    /// stood still at its start is not (decision 1288).
+    func testADownloadThatStoppedPastItsStartIsAskedForAgainAFewTimes() {
+        let late = MapPackStall(seconds: 150, percent: 31)
+        XCTAssertTrue(MapPackRecovery.asksAgain(after: late, retries: 0))
+        XCTAssertTrue(MapPackRecovery.asksAgain(after: late, retries: 1))
+        XCTAssertFalse(MapPackRecovery.asksAgain(after: late, retries: 2))
+        for percent in 0...2 {
+            XCTAssertFalse(MapPackRecovery.asksAgain(after: MapPackStall(seconds: 60, percent: percent), retries: 0))
+        }
     }
 
     // MARK: - MapPackErrorText

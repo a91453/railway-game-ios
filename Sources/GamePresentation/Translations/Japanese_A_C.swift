@@ -84,6 +84,7 @@ A line's chosen path runs along that track. Clear the line's path first.	路線�
 A loop outside each track and a platform between each loop and its track, so fast trains can pass stopping ones.	各線の外側に待避線を設け、待避線と本線の間にホーム。速い列車が各停を追い越せます。
 A managed company's city sets each station's ridership. Only free play can change it.	経営モードでは各駅の利用者数を都市が決めます。フリープレイでのみ変更できます。
 A managed company's ridership comes from the land round its stations.	経営モードの利用者は駅周辺の土地から生まれます。
+A map download that stops partway now tries again by itself within minutes, and no longer repeats over and over when your device is out of space.	地図のダウンロードが途中で止まっても、数分以内に自動でやり直します。端末の空き容量が足りないときに、ダウンロードを何度も繰り返すこともなくなりました。
 A map that downloads damaged is no longer treated as ready, and one stuck download no longer holds up the maps queued behind it.	壊れた状態でダウンロードされた地図を使用可能と見なさなくなり、1つのダウンロードが止まっても後ろに並ぶ地図を妨げなくなりました。
 A map whose new version is out now updates by itself, and Settings shows an Update button for it.	新しい版が出た地図は自動で更新され、設定に「更新」ボタンが表示されます。
 A map {0} by {1} is not supported.	{0}×{1}の地図には対応していません。

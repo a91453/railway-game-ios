@@ -126,6 +126,15 @@ public struct MapPackRetryFuse: Equatable, Codable, Sendable {
             )
         }
 
+        /// Decision 2613: a fetch of `target` that failed outright
+        /// (Commerce -88404, a broken cache), whatever version was asked
+        /// for: a stale manifest may name another one each time.
+        public static func failedFetch(of target: String) -> Key {
+            Key(target: target, version: 0, refusal: failedFetchTag)
+        }
+
+        fileprivate static let failedFetchTag = "fetchFailed"
+
         /// Canonical stable string tag for `refusal`.
         public static func refusalTag(_ refusal: MapPackDownloads.Refusal) -> String {
             switch refusal {
@@ -308,6 +317,15 @@ public struct MapPackRetryFuse: Equatable, Codable, Sendable {
         }
     }
 
+    /// Decision 2613: takes the one automatic (or manual) clean retry that
+    /// ``evaluate(key:observation:kind:now:)`` allows for `key`, and records
+    /// it before anything is removed, so one cut short counts too.
+    public mutating func claimRefetch(key: Key, kind: Kind, now: Date) -> Decision {
+        let decision = evaluate(key: key, kind: kind, now: now)
+        if decision.allowsRefetch { recordRefetch(key: key, kind: kind, now: now) }
+        return decision
+    }
+
     /// Records an F2 manifest-vs-server mismatch so subsequent launches and
     /// manual taps stay short-circuited for ``windowSeconds``. The first one
     /// of a target starts its wait for a check of the server; later ones do
@@ -396,10 +414,13 @@ public struct MapPackRetryFuse: Equatable, Codable, Sendable {
     /// the game only when a manifest really does not match (F2, or the
     /// server's `pack.json` is still not the app's after
     /// ``maxManualRefetches``); any other pack fetched that often says to try
-    /// tomorrow.
+    /// tomorrow. Decision 2613: nothing for a fetch that failed outright: its
+    /// own words say why, and Try Again still asks for it.
     public func notice(target: String, now: Date) -> Notice? {
         let nowRef = now.timeIntervalSinceReferenceDate
-        let active = records.filter { $0.key.target == target && Self.isActive($0, at: nowRef) }
+        let active = records.filter {
+            $0.key.target == target && $0.key.refusal != Key.failedFetchTag && Self.isActive($0, at: nowRef)
+        }
         if active.contains(where: \.manifestMismatch) { return .versionMismatch }
         let spent = active.filter { $0.manualCount >= Self.maxManualRefetches }
         if spent.isEmpty { return nil }

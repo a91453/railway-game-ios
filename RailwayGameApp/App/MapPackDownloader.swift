@@ -141,6 +141,8 @@ enum MapPackDownloader {
                     }
                     try? await removePack(id, from: AssetPackManager.shared)
                 }
+                // Decision 2613: nor the copies an earlier removal left.
+                await removeLeftCopies(.city(city))
             }
             for city in cities where city.supportsPartDownloads {
                 for part in city.parts where removedParts.contains(part.folder) {
@@ -149,6 +151,7 @@ enum MapPackDownloader {
                         continue
                     }
                     try? await removePack(part.assetPackID, from: AssetPackManager.shared)
+                    await removeLeftCopies(.part(part))
                 }
             }
             // Decision 858: what is on the device already is taken before
@@ -278,6 +281,12 @@ enum MapPackDownloader {
                 return
             }
             guard await waitForTurn(target) else { return }
+            // Decision 2613: nor into the system's reserve of free space.
+            guard MapPackAtomicInstaller.admitsExtraPack(freeBytes: availableDiskBytes()) else {
+                endTurn(target)
+                log.notice("map pack \(id, privacy: .public) not fetched: too little free space")
+                return
+            }
             do {
                 // One on the device that was refused may have a mended version.
                 try await ensure(target.fetchPackIDs, for: target, latest: isOnDevice(target))
@@ -559,6 +568,23 @@ enum MapPackDownloader {
         }
     }
 
+    /// Decision 2613: takes the one clean retry a day `target` has by itself
+    /// (two at the player's word) after its fetch failed outright, as with
+    /// Commerce -88404. Whether it may be removed and fetched whole.
+    private static func claimFailedFetchRetry(_ target: Target, kind: MapPackRetryFuse.Kind, now: Date = Date()) -> Bool {
+        let decision = retryFuseLock.withLock { _ -> MapPackRetryFuse.Decision in
+            var fuse = MapPackRetryFuse.load()
+            let decision = fuse.claimRefetch(key: .failedFetch(of: target.folderName), kind: kind, now: now)
+            fuse.save()
+            return decision
+        }
+        if !decision.allowsRefetch {
+            showFuseNotice(for: target, now: now)
+            log.notice("map pack \(target.assetPackID, privacy: .public) clean retry blocked by retry fuse: \(decision.logTag, privacy: .public)")
+        }
+        return decision.allowsRefetch
+    }
+
     /// Keeps that `target`, removed and fetched whole, was still refused, and
     /// has the settings say what the fuse makes of it. Decision 1828 (L3-01):
     /// one only short of today's copy budget is not counted against the pack.
@@ -675,7 +701,9 @@ enum MapPackDownloader {
             return false
         }
         if let city = target.city {
-            let admission = downloadAdmission(for: target, of: city, network: NetworkReachability.shared.latestKind ?? .wifi)
+            let admission = downloadAdmission(
+                for: target, of: city, network: NetworkReachability.shared.latestKind ?? .wifi, willDeleteBeforeDownload: true
+            )
             if case let .blockedInsufficientSpace(shortfallBytes) = admission {
                 log.notice("map pack \(target.assetPackID, privacy: .public) not removed: \(shortfallBytes) B short of room to fetch it again")
                 throw FetchError.insufficientStorage(shortfallBytes: shortfallBytes)
@@ -813,15 +841,21 @@ enum MapPackDownloader {
         }
     }
 
-    /// Decision 2580: whether there is room for `target`'s pack by its real
-    /// size, and a network. What is on the device of it counts as room, as it
-    /// goes before the pack is fetched whole again; it is measured only where
-    /// the pack does not fit without.
-    private static func downloadAdmission(
-        for target: Target, of city: OverseasMap, network: NetworkKind
-    ) -> MapPackAtomicInstaller.AdmissionVerdict {
+    /// How much is free where the app keeps its copies.
+    private static func availableDiskBytes() -> Int64? {
         let storageURL = copiesFolder?.deletingLastPathComponent() ?? URL(fileURLWithPath: NSHomeDirectory())
-        let freeBytes = MapPackAtomicInstaller.availableDiskBytes(at: storageURL)
+        return MapPackAtomicInstaller.availableDiskBytes(at: storageURL)
+    }
+
+    /// Decision 2580: whether there is room for `target`'s pack by its real
+    /// size, and a network. Decision 2613: what is on the device of it counts
+    /// as room only where it goes first (`willDeleteBeforeDownload`): an
+    /// update lies beside it until it is whole. It is measured only where the
+    /// pack does not fit without.
+    private static func downloadAdmission(
+        for target: Target, of city: OverseasMap, network: NetworkKind, willDeleteBeforeDownload: Bool
+    ) -> MapPackAtomicInstaller.AdmissionVerdict {
+        let freeBytes = availableDiskBytes()
         let requiredBytes = manifestBytes(for: target)
         func verdict(replacedBytes: Int64) -> MapPackAtomicInstaller.AdmissionVerdict {
             MapPackAtomicInstaller.evaluateDownloadAdmission(
@@ -834,7 +868,7 @@ enum MapPackDownloader {
             )
         }
         let beside = verdict(replacedBytes: 0)
-        guard case .blockedInsufficientSpace = beside else { return beside }
+        guard willDeleteBeforeDownload, case .blockedInsufficientSpace = beside else { return beside }
         return verdict(replacedBytes: replacedBytes(of: target))
     }
 
@@ -861,7 +895,7 @@ enum MapPackDownloader {
     private static func preflightDownloadAdmission(for target: Target) async throws {
         guard let city = target.city else { return }
         let network = await NetworkReachability.shared.currentKind()
-        switch downloadAdmission(for: target, of: city, network: network) {
+        switch downloadAdmission(for: target, of: city, network: network, willDeleteBeforeDownload: false) {
         case .allowed:
             return
         case .blockedOffline:
@@ -895,7 +929,7 @@ enum MapPackDownloader {
     private static let fetching = OSAllocatedUnfairLock(initialState: Fetching())
 
     /// What one try to fetch a target's pack came to.
-    private enum Outcome {
+    private enum Outcome: Equatable {
         /// Taken, or refused for good: nothing more to ask.
         case done
         /// MAP-PACK-UPDATE: an earlier version is read; the one the app
@@ -906,8 +940,16 @@ enum MapPackDownloader {
         /// Decision 1288: the download stood still at its start
         /// (``MapPackStallWatch``): not asked again until the player says
         /// so (Try Again), nor does it hold up the packs waiting behind it.
+        /// Decision 2613: nor one the app cannot mend by asking again: a full
+        /// disk, or the system's broken cache (``MapPackRecovery``).
         case stalled
+        /// Decision 2613: the download stood still past its start: asked
+        /// again by itself a few times, deleting nothing.
+        case stoodStill(MapPackStall)
     }
+
+    /// Decision 2613: a fetch of a pack and its removal, one after the other.
+    private static let exclusion = MapPackExclusion<Target>()
 
     // MARK: - Decision 1288: one pack asked of the system at a time
 
@@ -1075,6 +1117,7 @@ enum MapPackDownloader {
         Task.detached(priority: .userInitiated) {
             var seconds: UInt64 = 15
             var earlierTries = 0
+            var stallRetries = 0
             while true {
                 // Decision 1288: one pack asked of the system at a time; one
                 // taken out of the line (or removed) meanwhile stops here.
@@ -1087,6 +1130,8 @@ enum MapPackDownloader {
                         state.refetch.remove(target)
                         state.manualUpdate.remove(target)
                         state.refreshed.remove(target)
+                        // Decision 2613: a cancel is not kept for the next ask.
+                        state.cancelled.remove(target)
                     }
                     return
                 }
@@ -1098,7 +1143,11 @@ enum MapPackDownloader {
                         state.refreshed.remove(target) != nil
                     )
                 }
-                let outcome = await fetch(target, refetch: refetching, manualUpdate: updatingByPlayer, isRefresh: refreshing)
+                // Decision 2613: one the player is removing waits for that.
+                let outcome = await exclusion.run(target) { () async -> Outcome in
+                    guard !isRemoved(target) else { return .done }
+                    return await fetch(target, refetch: refetching, manualUpdate: updatingByPlayer, isRefresh: refreshing)
+                }
                 // Decision 1331: the turn is given back however the fetch ended.
                 // Decision 1341: a cancel is kept to the end of this try, so
                 // it is not tried again (0.6.0 (169) review).
@@ -1106,7 +1155,15 @@ enum MapPackDownloader {
                 endTurn(target)
                 let removed = isRemoved(target)
                 if outcome == .earlier { earlierTries += 1 }
-                let finished = outcome == .done || outcome == .stalled || earlierTries >= MapPackChoices.triesWhileEarlier
+                // Decision 2613: one that stood still past its start goes to
+                // the end of the line, a few times.
+                var asksAgain = false
+                if case let .stoodStill(stall) = outcome {
+                    asksAgain = MapPackRecovery.asksAgain(after: stall, retries: stallRetries)
+                    stallRetries += 1
+                }
+                let gaveUp = if case .stoodStill = outcome { !asksAgain } else { outcome == .stalled }
+                let finished = outcome == .done || gaveUp || earlierTries >= MapPackChoices.triesWhileEarlier
                 if removed || finished || cancelled {
                     // Asked again while it tried: once more, at once.
                     let stops = fetching.withLock { state -> Bool in
@@ -1128,6 +1185,7 @@ enum MapPackDownloader {
                     }
                     seconds = 15
                     earlierTries = 0
+                    stallRetries = 0
                     continue
                 }
                 if refreshing {
@@ -1161,8 +1219,11 @@ enum MapPackDownloader {
                 if pause.isCancelled {
                     seconds = 15
                     earlierTries = 0
+                    stallRetries = 0
                 } else {
                     seconds = min(seconds * 2, 300)
+                    // Decision 2613: the settings show it going on.
+                    if asksAgain, case .failed = status(of: target) { note(target, .downloading) }
                 }
             }
         }
@@ -1187,6 +1248,9 @@ enum MapPackDownloader {
         for target in targets {
             let current = status(of: target)
             let due = fetching.withLock { state -> Bool in
+                // Decision 2613: one being fetched now, or in the line, is
+                // not asked for twice over; one between two tries is.
+                guard !state.targets.contains(target) || state.pauses[target] != nil else { return false }
                 guard MapPackChoices.looksAgain(current, lastLook: state.lastLooks[target], now: now) else { return false }
                 state.lastLooks[target] = now
                 return true
@@ -1223,14 +1287,44 @@ enum MapPackDownloader {
     /// Whether it went.
     static func remove(_ city: OverseasMap) async -> Bool {
         guard isAvailable, !city.isCarried else { return false }
+        let target = Target.city(city)
+        // Decision 2613: the player's word first, so that nothing fetches or
+        // takes it from here on (nor at the next launch, if the app stops
+        // meanwhile: it is removed then).
+        let wasWanted = MapPackChoices.wanted().contains(city)
+        MapPackChoices.set(city, removed: true)
+        // Decision 1118: nor is it fetched at the next launch.
+        MapPackChoices.set(city, wanted: false)
         // Decision 1288: not fetched once its turn comes. Decision 1331:
         // nor goes on being fetched, holding the turn of those behind it.
-        if !leaveQueue(.city(city)) { cancelRunning(.city(city)) }
+        if !leaveQueue(target) { cancelRunning(target) }
         for part in city.parts where !leaveQueue(.part(part)) { cancelRunning(.part(part)) }
-        do {
-            try await removePack(city.assetPackID, from: AssetPackManager.shared)
-        } catch {
-            log.notice("map pack \(city.assetPackID, privacy: .public) not removed: \(String(describing: error), privacy: .public)")
+        // Decision 2613: then once the fetch under way has ended.
+        let outcome = await exclusion.run(target) { () async -> MapPackRemoval? in
+            guard isRemoved(target) else { return nil }
+            do {
+                try await removePack(city.assetPackID, from: AssetPackManager.shared)
+            } catch {
+                log.notice("map pack \(city.assetPackID, privacy: .public) not removed: \(String(describing: error), privacy: .public)")
+                return .kept
+            }
+            let errors = removeCopies(target)
+            resetRetryFuse(for: target)
+            // No longer read, before a fetch asked for since may take it.
+            MapPackDownloads.forgetBase(city)
+            return MapPackRemoval(systemRemoved: true, copyErrors: errors)
+        }
+        guard let outcome else {
+            log.notice("map pack \(city.assetPackID, privacy: .public) asked for again before its removal; kept")
+            return false
+        }
+        guard outcome != .kept else {
+            if isRemoved(target) {
+                MapPackChoices.set(city, removed: false)
+                MapPackChoices.set(city, wanted: wasWanted)
+                settleKept(target)
+                for part in city.parts { settleKept(.part(part)) }
+            }
             // Decision 1331: the settings say so.
             MapPackDownloads.noteRemoval(city, failed: true)
             return false
@@ -1240,26 +1334,30 @@ enum MapPackDownloader {
         // Decision 1331: one on the device that did not go is said so.
         var partsLeft: [(MapPackPart, String)] = []
         for part in city.parts {
-            do {
-                try await removePack(part.assetPackID, from: AssetPackManager.shared)
-            } catch {
-                let st = MapPackDownloads.status(part)
-                if st == .downloaded || st == .earlier || isOnDevice(.part(part)) {
-                    log.notice("map pack \(part.assetPackID, privacy: .public) not removed with city: \(String(describing: error), privacy: .public)")
-                    partsLeft.append((part, describeError(error)))
+            let problem = await exclusion.run(Target.part(part)) { () async -> String? in
+                guard isRemoved(.part(part)) else { return nil }
+                do {
+                    try await removePack(part.assetPackID, from: AssetPackManager.shared)
+                } catch {
+                    let st = MapPackDownloads.status(part)
+                    if st == .downloaded || st == .earlier || isOnDevice(.part(part)) {
+                        log.notice("map pack \(part.assetPackID, privacy: .public) not removed with city: \(String(describing: error), privacy: .public)")
+                        _ = removeCopies(.part(part))
+                        return describeError(error)
+                    }
                 }
+                resetRetryFuse(for: .part(part))
+                let errors = removeCopies(.part(part))
+                return errors.isEmpty ? nil : "copies: \(errors.joined(separator: "; "))"
             }
+            if let problem { partsLeft.append((part, problem)) }
         }
-        MapPackChoices.set(city, removed: true)
-        // Decision 1118: nor is it fetched at the next launch.
-        MapPackChoices.set(city, wanted: false)
+        // Decision 2613: asked for again while it went: it is being fetched.
+        guard isRemoved(target) else { return false }
         for part in city.parts {
             MapPackChoices.set(part, wanted: false)
             MapPackChoices.set(part, removed: false)
         }
-        Copier(city: city, manager: AssetPackManager.shared).removeCopies()
-        resetRetryFuse(for: .city(city))
-        for part in city.parts { resetRetryFuse(for: .part(part)) }
         MapPackDownloads.forget(city)
         MapPackDownloads.note(city, .removed)
         for part in city.parts {
@@ -1269,33 +1367,88 @@ enum MapPackDownloader {
             MapPackDownloads.note(part, .failed("remove: \(error)"))
             MapPackDownloads.noteRemoval(part, failed: true)
         }
-        MapPackDownloads.noteRemoval(city, failed: !partsLeft.isEmpty)
-        log.notice("map pack \(city.assetPackID, privacy: .public) removed by the player")
-        return partsLeft.isEmpty
+        let allGone = partsLeft.isEmpty && !outcome.failed
+        MapPackDownloads.noteRemoval(city, failed: !allGone)
+        log.notice("map pack \(city.assetPackID, privacy: .public) removed by the player\(allGone ? "" : ", not all of it", privacy: .public)")
+        return allGone
     }
 
     /// Decision 1229: removes a single optional prefecture part from the
     /// device without disturbing the base pack or sibling prefectures.
     static func remove(_ part: MapPackPart) async -> Bool {
         guard isAvailable, !part.city.isCarried else { return false }
-        if !leaveQueue(.part(part)) { cancelRunning(.part(part)) }
-        do {
-            try await removePack(part.assetPackID, from: AssetPackManager.shared)
-        } catch {
-            log.notice("map pack \(part.assetPackID, privacy: .public) not removed: \(String(describing: error), privacy: .public)")
+        let target = Target.part(part)
+        // Decision 2613: as for a city: the player's word, then the cancel,
+        // then the end of the fetch under way, then the removal.
+        let wasWanted = MapPackChoices.wantedParts().contains(part.folder)
+        MapPackChoices.set(part, removed: true)
+        MapPackChoices.set(part, wanted: false)
+        if !leaveQueue(target) { cancelRunning(target) }
+        let outcome = await exclusion.run(target) { () async -> MapPackRemoval? in
+            guard isRemoved(target) else { return nil }
+            do {
+                try await removePack(part.assetPackID, from: AssetPackManager.shared)
+            } catch {
+                log.notice("map pack \(part.assetPackID, privacy: .public) not removed: \(String(describing: error), privacy: .public)")
+                return .kept
+            }
+            let errors = removeCopies(target)
+            resetRetryFuse(for: target)
+            // No longer read, before a fetch asked for since may take it.
+            MapPackDownloads.forget(part)
+            if !isRemoved(target) { MapPackDownloads.note(part, .downloading) }
+            return MapPackRemoval(systemRemoved: true, copyErrors: errors)
+        }
+        guard let outcome else {
+            log.notice("map pack \(part.assetPackID, privacy: .public) asked for again before its removal; kept")
+            return false
+        }
+        guard outcome != .kept else {
+            if isRemoved(target) {
+                MapPackChoices.set(part, removed: false)
+                MapPackChoices.set(part, wanted: wasWanted)
+                settleKept(target)
+            }
             // Decision 1331: the settings say so.
             MapPackDownloads.noteRemoval(part, failed: true)
             return false
         }
-        MapPackDownloads.noteRemoval(part, failed: false)
-        MapPackChoices.set(part, removed: true)
-        MapPackChoices.set(part, wanted: false)
-        Copier(city: part.city, manager: AssetPackManager.shared, onlyFolder: part.folder).removeCopies()
-        resetRetryFuse(for: .part(part))
-        MapPackDownloads.forget(part)
+        // Decision 2613: asked for again while it went: it is being fetched.
+        guard isRemoved(target) else { return false }
         MapPackDownloads.note(part, .removed)
-        log.notice("map pack \(part.assetPackID, privacy: .public) removed by the player")
-        return true
+        MapPackDownloads.noteRemoval(part, failed: outcome.failed)
+        log.notice("map pack \(part.assetPackID, privacy: .public) removed by the player\(outcome.failed ? ", not its copies" : "", privacy: .public)")
+        return !outcome.failed
+    }
+
+    /// Decision 2613: deletes the app's own copies of `target` and logs what
+    /// could not be.
+    private static func removeCopies(_ target: Target) -> [String] {
+        guard let city = target.city else { return [] }
+        let errors = Copier(city: city, manager: AssetPackManager.shared, onlyFolder: target.folderName).removeCopies()
+        if !errors.isEmpty {
+            log.error("map pack \(target.assetPackID, privacy: .public) copies not removed: \(errors.joined(separator: "; "), privacy: .public)")
+        }
+        return errors
+    }
+
+    /// Decision 2613: at launch, the copies of a removed `target` (a city's
+    /// parts with it) that could not be deleted when it was removed.
+    private static func removeLeftCopies(_ target: Target) async {
+        var targets = [target]
+        if case let .city(city) = target { targets += city.parts.map { .part($0) } }
+        for target in targets {
+            await exclusion.run(target) {
+                if isRemoved(target) { _ = removeCopies(target) }
+            }
+        }
+    }
+
+    /// Decision 2613: how a target the system did not remove stands again: as
+    /// before, or, when its download was stopped for the removal, as one the
+    /// player cancelled.
+    private static func settleKept(_ target: Target) {
+        if status(of: target) == .downloading, !isAskedAgain(target) { settleCancelled(target) }
     }
 
     /// MAP-PACK-MANAGE: fetches `city`'s base pack at the player's word (one
@@ -1521,11 +1674,17 @@ enum MapPackDownloader {
                         stallWatch.withLock { $0.noteProgress(fraction, completedUnitCount: units, at: now) }
                         MapPackDownloader.noteProgress(target, (done + fraction * size) / total)
                     } else {
-                        stallWatch.withLock { $0.noteActivity(at: now) }
+                        // Decision 2613: a pause is no move.
+                        let event: MapPackStallWatch.Event = switch update {
+                        case .began: .began
+                        case .finished, .failed: .ended
+                        default: .paused
+                        }
+                        stallWatch.withLock { $0.note(event, at: now) }
                     }
                 }
             }
-            // Decision 1331: coming back to the foreground starts its wait again.
+            // Decision 1331: coming back to the foreground reaches its wait.
             let watchID = UUID()
             stallWatches.withLock { $0[watchID] = stallWatch }
             defer {
@@ -1541,7 +1700,8 @@ enum MapPackDownloader {
                 // so a line cut short still says it.
                 throw FetchError(
                     text: "ensure(\(shortID) v\(pack.version), latest=\(latest)): \(describeError(error)); manifest=[\(manifestSummary)]",
-                    stalled: error is MapPackStall || (error as? FetchError)?.stalled == true
+                    stalled: error is MapPackStall || (error as? FetchError)?.stalled == true,
+                    stall: error as? MapPackStall
                 )
             }
             done += size
@@ -1570,7 +1730,15 @@ enum MapPackDownloader {
                 if first { continuation.resume(with: result) }
             }
             let work = Task.detached(priority: .userInitiated) {
+                // Decision 2613: one call to the system for a pack at a time:
+                // one given up on is left a moment to end, or the cancel of it
+                // would meet this one's download.
+                await waitForEarlierCall(pack.id)
+                let call = UUID()
+                calls.withLock { _ = $0[pack.id, default: []].insert(call) }
+                defer { calls.withLock { _ = $0[pack.id]?.remove(call) } }
                 do {
+                    try Task.checkCancellation()
                     if #available(iOS 26.4, *) {
                         try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: latest)
                     } else {
@@ -1598,7 +1766,14 @@ enum MapPackDownloader {
                     do {
                         try await waitForScheduledDownload(pack, for: target, latest: latest, manager: manager)
                         if #available(iOS 26.4, *) {
-                            try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: false)
+                            do {
+                                try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: false)
+                            } catch where MapPackErrorClassifier.isAlreadyScheduled(error) {
+                                // Decision 2613: the system's downloader
+                                // scheduled it once more meanwhile.
+                                try await waitForScheduledDownload(pack, for: target, latest: latest, manager: manager)
+                                try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: false)
+                            }
                             // Decision 1597 (REVIEW-L55 P2-3): an earlier
                             // version left on the device is not taken as
                             // the newest asked for.
@@ -1635,6 +1810,20 @@ enum MapPackDownloader {
                 }
             }
         }
+    }
+
+    /// Decision 2613: the calls to the system for a pack's download that have
+    /// not ended, by the pack's ID.
+    private static let calls = OSAllocatedUnfairLock(initialState: [String: Set<UUID>]())
+
+    /// Decision 2613: waits for the earlier calls for the pack `id`, given up
+    /// on, to end: at most ten seconds, as one may never end.
+    private static func waitForEarlierCall(_ id: String) async {
+        for _ in 0 ..< 20 {
+            guard calls.withLock({ $0[id]?.isEmpty == false }), !Task.isCancelled else { return }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+        log.notice("map pack \(id, privacy: .public) an earlier call to the system has not ended; asking again")
     }
 
     /// Decision 1451: waits while the system's own scheduled download of
@@ -1778,14 +1967,21 @@ enum MapPackDownloader {
                 // player's word (Try Again, Update), it is removed and
                 // fetched whole once, at once.
                 if (initialError as? FetchError)?.stalled == true {
-                    guard refetch, !target.isCarried, try mayRemoveForRefetch(target) else {
-                        throw FetchError(text: ([initialText] + updateProblems).joined(separator: "; "), stalled: true)
+                    // Decision 2613: nor is anything removed for a full disk
+                    // or a cache the system may not write.
+                    guard refetch, !target.isCarried, MapPackRecovery.mayRemovePack(after: [initialText] + updateProblems),
+                          try mayRemoveForRefetch(target)
+                    else {
+                        throw FetchError(
+                            text: ([initialText] + updateProblems).joined(separator: "; "), stalled: true,
+                            stall: (initialError as? FetchError)?.stall
+                        )
                     }
                     log.notice("map pack \(target.assetPackID, privacy: .public) stood still; removing it and fetching it whole at the player's word")
                     refetched = true
                     try checkCancelled(target)
                     forgetForCleanRetry(target)
-                    Copier(city: city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                    _ = removeCopies(target)
                     note(target, .downloading)
                     restartProgress(target)
                     for id in ids {
@@ -1799,7 +1995,10 @@ enum MapPackDownloader {
                     } catch let cleanError {
                         try rethrowIfCancelled(cleanError)
                         let parts = ["initial: \(initialText)", "retry-clean: \(describeError(cleanError))"] + updateProblems
-                        throw FetchError(text: parts.joined(separator: "; "), stalled: (cleanError as? FetchError)?.stalled == true)
+                        throw FetchError(
+                            text: parts.joined(separator: "; "), stalled: (cleanError as? FetchError)?.stalled == true,
+                            stall: (cleanError as? FetchError)?.stall
+                        )
                     }
                 } else {
                     restartProgress(target)
@@ -1811,19 +2010,26 @@ enum MapPackDownloader {
                         try checkCancelled(target)
                         let latestText = describeError(latestError)
                         // REVIEW-L47: short-circuit `refetch` before side-effectful `take(..., expected: nil)`.
+                        // Decision 2613: never after a failure it cannot mend,
+                        // and otherwise once a day by itself (twice at the
+                        // player's word): the retry fuse says.
                         let shouldCleanRetry = !target.isCarried
+                            && MapPackRecovery.mayRemovePack(after: [initialText, latestText] + updateProblems)
                             && (refetch || !(hasUsablePack(target) || take(target, from: manager, expected: nil) == nil))
-                        guard shouldCleanRetry, try mayRemoveForRefetch(target) else {
+                        guard shouldCleanRetry, try mayRemoveForRefetch(target),
+                              claimFailedFetchRetry(target, kind: refetch ? .manual : .automatic)
+                        else {
                             throw FetchError(
                                 text: (["initial: \(initialText) | retry-latest: \(latestText)"] + updateProblems).joined(separator: "; "),
-                                stalled: (latestError as? FetchError)?.stalled == true
+                                stalled: (latestError as? FetchError)?.stalled == true,
+                                stall: (latestError as? FetchError)?.stall
                             )
                         }
                         log.notice("map pack \(target.assetPackID, privacy: .public) retry-latest failed: \(latestText, privacy: .public); clearing local records and retrying")
                         refetched = true
                         try checkCancelled(target)
                         forgetForCleanRetry(target)
-                        Copier(city: city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                        _ = removeCopies(target)
                         note(target, .downloading)
                         restartProgress(target)
                         for id in ids {
@@ -1840,7 +2046,8 @@ enum MapPackDownloader {
                             throw FetchError(
                                 text: (["initial: \(initialText) | retry-latest: \(latestText) | retry-clean: \(cleanText)"] + updateProblems)
                                     .joined(separator: "; "),
-                                stalled: (cleanError as? FetchError)?.stalled == true
+                                stalled: (cleanError as? FetchError)?.stalled == true,
+                                stall: (cleanError as? FetchError)?.stall
                             )
                         }
                     }
@@ -1944,12 +2151,19 @@ enum MapPackDownloader {
             case (nil, _), (.some(.damaged), _), (_, nil): break
             case let (_, .some(shortfallBytes)): throw FetchError.insufficientStorage(shortfallBytes: shortfallBytes)
             }
+            // Decision 2613: asking for the newest version found the disk full
+            // or the system's cache not to be written: a pack removed now
+            // could not be fetched back.
+            if taken.refusal != nil, !MapPackRecovery.mayRemovePack(after: [updateError].compactMap { $0 } + updateProblems) {
+                fuseBlocked = true
+                log.notice("map pack \(target.assetPackID, privacy: .public) not removed: it could not be fetched back")
+            }
             // MAP-PACK-UPDATE & Decision 1812 (F1/F2): at the player's word, a
             // pack the newest version of which did not come by asking, or that
             // was not taken, is removed and fetched whole — unless the retry
             // fuse blocks further refetches (F2 manifest mismatch or 2 manual
             // refetches already spent for this exact version/refusal in 24 h).
-            if refetch, !refetched, !keptForBudget, let currentRefusal = taken.refusal, !target.isCarried {
+            if refetch, !refetched, !keptForBudget, !fuseBlocked, let currentRefusal = taken.refusal, !target.isCarried {
                 let observation = refusalObservation(of: target)
                 let (fuseKey, fuseDecision) = evaluateRetryFuse(for: target, refusal: currentRefusal, observation: observation, kind: .manual)
                 if !fuseDecision.allowsRefetch {
@@ -2156,12 +2370,20 @@ enum MapPackDownloader {
                 return .done
             }
             log.notice("map pack \(target.assetPackID, privacy: .public) not fetched: \(String(describing: error), privacy: .public)")
-            let stalled = (error as? FetchError)?.stalled == true
+            let stall = (error as? FetchError)?.stall
             // Decision 1288: what asking for new versions said goes with it
             // (unless the error already carries it), codes first.
             let errorText = describeError(error)
             let problems = [errorText] + updateProblems.filter { !errorText.contains($0) }
             let failure = MapPackErrorText.codesFirst(problems.joined(separator: "; "))
+            // Decision 2613: a full disk and the system's broken cache end it
+            // too, rather than being asked again every five minutes.
+            let stalled = (error as? FetchError)?.stalled == true || MapPackRecovery.stopsAsking(after: failure)
+            let ending: Outcome = if let stall, !MapPackRecovery.stopsAsking(after: failure) {
+                .stoodStill(stall)
+            } else {
+                stalled ? .stalled : .failed
+            }
             // Decision 858: offline with another version of the pack on the
             // device, and no pack in the app: that one is read meanwhile
             // (taken once; asking again goes on).
@@ -2182,10 +2404,11 @@ enum MapPackDownloader {
                 ].compactMap { $0 }
                 noteWay(target, MapPackErrorText.codesFirst(parts.joined(separator: "; ")))
                 note(target, .earlier)
-                return stalled ? .stalled : .failed
+                // Decision 2613: nor is one short of room asked for again.
+                return forStorage ? .stalled : ending
             }
             note(target, .failed(failure))
-            return stalled ? .stalled : .failed
+            return ending
         }
     }
 
@@ -2365,6 +2588,9 @@ enum MapPackDownloader {
         /// Decision 2580: how much room the first file not copied for want
         /// of it was short of.
         private(set) var storageShortfallBytes: Int64?
+        /// Decision 2613: the pack folders whose files still to copy were
+        /// found to fit together.
+        private var admittedFolders: Set<String> = []
         /// Decision 1828 (L3-01): today's budget does not hold the new version
         /// whole: the copies there are stay, and are handed over as they are.
         private var keepsHeld = false
@@ -2498,6 +2724,8 @@ enum MapPackDownloader {
             let staging = root.deletingLastPathComponent()
                 .appendingPathComponent(MapPackCopyBudget.stagingName(run: MapPackDownloader.stagingRun))
             var counted = false
+            // Decision 2613: what a full disk was short of, if it comes to that.
+            var wantedBytes = expectedSizes[name] ?? 0
             defer {
                 if fileManager.fileExists(atPath: staging.path) {
                     try? fileManager.removeItem(at: staging)
@@ -2527,6 +2755,7 @@ enum MapPackDownloader {
                     // Decision 1828 (L3-01): a new version replaces every copy,
                     // so the budget must hold all of it before any goes.
                     let wholeBytes = Int64(incoming.count) + MapPackDownloads.baseBytes(listedIn: incoming)
+                    wantedBytes = wholeBytes
                     // Decision 2557 (P1-5): pre-check real disk capacity via
                     // OfflineMapCacheBudgetEngine.evaluateDownloadAdmission
                     // BEFORE staging or replacing anything; never delete an
@@ -2633,20 +2862,25 @@ enum MapPackDownloader {
                 // Decision 1828 (L3-01): replacing a copy begins an update of
                 // its folder, which the budget must hold whole.
                 let fileBytes = sourceSize ?? expectedSizes[name] ?? 0
-                let plannedBytes = existingSize == nil ? fileBytes : MapPackCopyBudget.bytesToUpdate(
+                let remainingBytes = MapPackCopyBudget.bytesToUpdate(
                     name, bytes: fileBytes, listed: expectedSizes, heldBytes: { size(of: MapPack.place(of: $0, root: own)) }
                 )
+                let plannedBytes = existingSize == nil ? fileBytes : remainingBytes
                 // Decision 2557 (P1-5): pre-check disk capacity before copying.
+                // Decision 2613: the first file of a folder for all of those
+                // still to copy, so a pack that does not fit is not begun.
+                wantedBytes = admittedFolders.contains(fileFolder) ? plannedBytes : remainingBytes
                 let freeBytes = MapPackAtomicInstaller.availableDiskBytes(at: root.deletingLastPathComponent())
                 let admission = MapPackAtomicInstaller.evaluateCopyAdmission(
                     city: city,
-                    requiredBytes: plannedBytes,
+                    requiredBytes: wantedBytes,
                     freeBytes: freeBytes,
                     isFullPack: false
                 )
                 if case let .blockedInsufficientSpace(shortfall) = admission {
                     return insufficientDiskSpace(path, shortfall: shortfall, held: existingSize == nil ? nil : destination)
                 }
+                admittedFolders.insert(fileFolder)
                 guard MapPackDownloader.canCopyBytes(plannedBytes, pack: fileFolder, manifestBytes: manifestBytes) else {
                     return outOfBudget(path, held: existingSize == nil ? nil : destination)
                 }
@@ -2668,6 +2902,15 @@ enum MapPackDownloader {
                     MapPackDownloader.recordCopiedBytes(written, pack: fileFolder)
                 }
                 try? fileManager.removeItem(at: staging)
+                // Decision 2613: the disk filled up all the same: the copy
+                // there is stays, and the pack is not taken for a broken one.
+                if MapPackErrorClassifier.isDiskFull(error) {
+                    let shortfall = MapPackAtomicInstaller.diskFullShortfall(
+                        city: city, requiredBytes: wantedBytes,
+                        freeBytes: MapPackAtomicInstaller.availableDiskBytes(at: root.deletingLastPathComponent())
+                    )
+                    return insufficientDiskSpace(path, shortfall: shortfall, held: existingSize == nil ? nil : destination)
+                }
                 if errors.count < 2 { errors.append("\(path): \(MapPackErrorText.codesFirst(String(describing: error)).prefix(160))") }
                 return nil
             }
@@ -2773,9 +3016,19 @@ enum MapPackDownloader {
     private struct FetchError: Error, CustomStringConvertible {
         let text: String
         /// Decision 1288: it ends a download that stood still at its start.
-        /// Decision 1331: or a call to the system given up on.
-        var stalled = false
+        /// Decision 1331: or a call to the system given up on. Decision
+        /// 2613: or it is of a full disk or a cache the system may not write,
+        /// which no other way of asking mends.
+        let stalled: Bool
+        /// Decision 2613: the download that stood still, where one did.
+        let stall: MapPackStall?
         var description: String { text }
+
+        init(text: String, stalled: Bool = false, stall: MapPackStall? = nil) {
+            self.text = text
+            self.stalled = stalled || MapPackRecovery.isTerminal(text)
+            self.stall = stall
+        }
 
         /// Decision 2580: it is not tried again by itself: the player frees
         /// some room first.
@@ -2809,8 +3062,9 @@ enum MapPackDownloader {
 
     /// Decision 1331: the app came back to the foreground. In the
     /// background the system may go on downloading without the app
-    /// hearing of it; each download under way starts its wait again, so
-    /// a healthy one is not given up on in the first seconds back.
+    /// hearing of it, so a healthy one is not given up on in the first
+    /// seconds back. Decision 2613: its wait is not started over
+    /// (``MapPackStallWatch/noteResumed(at:)``).
     static func appBecameActive() {
         let now = Date().timeIntervalSinceReferenceDate
         let watches = stallWatches.withLock { Array($0.values) }
