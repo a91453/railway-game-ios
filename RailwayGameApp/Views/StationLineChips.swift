@@ -15,6 +15,7 @@ struct StationLineChips: View {
     @Environment(GameScreenState.self) private var screen
     /// Decision 1258: the tags in the shared palette (``AlongTheme``).
     @Environment(\.alongTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Decision 216: redraws the tags when the line palette changes.
     @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
@@ -44,6 +45,7 @@ struct StationLineChips: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 // Decision 168: a high-speed line's tag carries a bolt.
                 if line.isHighSpeed {
                     Image(systemName: "bolt.fill")
@@ -61,9 +63,10 @@ struct StationLineChips: View {
             .frame(minHeight: 32)
             .background(theme.colors.surfaceChip, in: Capsule())
             .overlay(Capsule().strokeBorder(color, lineWidth: 2))
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        // Decision 2597: keep the 32 pt capsule visual while expanding the hit
+        // area to 44 pt inside the button style's body.
+        .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 44, height: 32)))
         .accessibilityLabel(Text(verbatim: line.isHighSpeed ? session.language.text("\(line.name), high-speed", "\(line.name)，高鐵") : line.name))
         .accessibilityHint(Text(verbatim: session.language.text("Opens the line.", "打開這條路線。")))
     }
@@ -79,12 +82,15 @@ struct StationLineChips: View {
                     .font(.caption.weight(.bold))
                 Text(verbatim: session.language.text("New line from here", "從這站開新路線"))
                     .font(.caption.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 10)
             .frame(minHeight: 32)
         }
-        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+        // Decision 2597: drawn 40 pt high (32 pt label + 4 pt style vertical padding),
+        // expanded to 44 pt inside the button style.
+        .buttonStyle(ThemeSelectableTouchTargetButtonStyle(isActive: false, size: CGSize(width: 44, height: 40)))
         .accessibilityIdentifier("station.newLine")
     }
 }

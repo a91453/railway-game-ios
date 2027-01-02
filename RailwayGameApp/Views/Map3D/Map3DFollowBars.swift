@@ -885,6 +885,7 @@ struct Map3DFlightWindow: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 ProgressView(value: window.progress)
                     .tint(Theme.primary)
                     .accessibilityLabel(Text(verbatim: language.text("Flight", "航程")))
@@ -893,6 +894,7 @@ struct Map3DFlightWindow: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             Text(verbatim: [window.remainingText, window.arrivalText].joined(separator: " · "))
                 .font(.subheadline.weight(.semibold).monospacedDigit())

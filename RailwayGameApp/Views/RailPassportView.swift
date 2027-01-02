@@ -250,7 +250,11 @@ private struct RailPassportStampRow: View {
 /// a row before it scrolled the list opened the row as it lifted.
 private struct RailPassportRowTap: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.onTapGesture { configuration.trigger() }
+        // Decision 2597: keep tap-only scroll safety while restoring button semantics for VoiceOver.
+        configuration.label
+            .onTapGesture { configuration.trigger() }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { configuration.trigger() }
     }
 }
 

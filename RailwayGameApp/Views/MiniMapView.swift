@@ -921,10 +921,12 @@ private struct NetworkOverviewMapPage: View {
             .fontWeight(.semibold)
             .padding(.horizontal, compact ? 4 : 6)
         }
-        .buttonStyle(ThemeSelectableButtonStyle(isActive: isOn))
-        .padding(.vertical, compact ? 5 : 0)
-        .contentShape(Rectangle())
-        .padding(.vertical, compact ? -5 : 0)
+        // Decision 2597: expand the compact button (34 pt drawn) to a 44 pt touch target
+        // inside the button style so hit-testing honours the expanded area.
+        .buttonStyle(ThemeSelectableTouchTargetButtonStyle(
+            isActive: isOn,
+            size: CGSize(width: 44, height: compact ? 34 : 44)
+        ))
         .accessibilityLabel(Text(verbatim: title))
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityShowsLargeContentViewer {

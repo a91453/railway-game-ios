@@ -786,6 +786,7 @@ private struct TrainCarsStepper: View {
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .frame(minWidth: 56)
                     .accessibilityIdentifier("\(identifier).count")
                 step(to: plan.target + 1, symbol: "plus", label: language.text("One car more", "多一節"), id: "more")
