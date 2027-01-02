@@ -43,11 +43,9 @@ enum Map3DHKUniversityHall {
             Map3DLandmarkTerrace([(28.997, 11.678, 9.8), (25.959, 17.266, 9.8), (15.961, 11.829, 9.8), (21.966, 0.786, 9.8)]),
             // Forecourt behind the stairs.
             Map3DLandmarkTerrace([(20.183, 4.108, 9.8), (15.979, 11.839, 9.8), (13.941, 10.73, 9.8), (18.145, 3, 9.8)]),
-            // Way out to the hillside, path.
-            Map3DLandmarkTerrace([(28.282, 12.951, 9.775), (36.575, 17.461, 15.628), (35.811, 18.866, 15.628), (27.518, 14.357, 9.775)], surface: .gravel),
-            // Way out to the hillside, walls.
-            Map3DLandmarkTerrace([(28.282, 12.951, 9.865), (36.575, 17.461, 15.718), (35.811, 18.866, 15.718), (27.518, 14.357, 9.865)], open: [1]),
-            // Way out to the hillside, underlay.
+            // Way out to the hillside, a stone path between walls.
+            Map3DLandmarkTerrace([(28.282, 12.951, 9.775), (36.575, 17.461, 15.628), (35.811, 18.866, 15.628), (27.518, 14.357, 9.775)], open: [1], surface: .stone),
+            // Way out to the hillside, the ground under it.
             Map3DLandmarkTerrace([(28.282, 12.951, 9.575), (36.575, 17.461, 15.428), (35.811, 18.866, 15.428), (27.518, 14.357, 9.575)], surface: .gravel),
         ],
         clearsProps: true)
