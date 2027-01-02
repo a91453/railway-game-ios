@@ -266,6 +266,9 @@ internal object DepotEngine {
     /** `PathMemo.RingBerths`. */
     data class RingBerthsQuery(val line: Long, val station: Long, val way: EmptyRunPlatRingDirection, val length: Long)
 
+    /** `PathMemo.LineAgainst` (decision 527 / 2576). */
+    data class LineAgainstQuery(val line: Long, val length: Long)
+
     /** `RunDepotQuery`. */
     data class RunDepotQuery(
         val train: Long,
@@ -291,6 +294,9 @@ internal object DepotEngine {
 
         /** `PathMemo.passingLoops`: by edge, whether it is on a passing loop. */
         val passingLoops: MutableMap<Long, Boolean> = HashMap()
+
+        /** `PathMemo.against`: by line and length, traversals only run the opposite way. */
+        val against: MutableMap<LineAgainstQuery, Set<InterlockingTraversal>> = HashMap()
         var depotSidings: DepotSidings? = null
         var answers: Answers? = null
         private val runIndexes: MutableMap<Long, EmptyRunPlatLineRunIndex> = HashMap()
@@ -335,6 +341,9 @@ internal object DepotEngine {
             avoiding: Set<Long>? = null,
             memo: Memo,
         ): EmptyRunPlatPath?
+
+        /** `oneWayAgainst(_:length:)` (decision 527 / 2576). */
+        fun oneWayAgainst(world: World, line: Line, length: Long): Set<InterlockingTraversal> = emptySet()
     }
 
     /** The rules of other Swift files the depot rules ask. */

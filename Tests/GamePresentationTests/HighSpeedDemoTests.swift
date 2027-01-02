@@ -132,18 +132,23 @@ final class HighSpeedDemoTests: XCTestCase {
             tracks.stations.map { world.station(id: $0)?.name },
             ["Nangang", "Taipei", "Banqiao", "Taoyuan", "Hsinchu", "Miaoli", "Taichung", "Changhua", "Yunlin", "Chiayi", "Tainan", "Zuoying"]
         )
-        XCTAssertEqual(world.stations.count, 15)
-        XCTAssertEqual(Set(world.stations.filter(\.isDepot).map(\.name)), ["Nangang Sidings", "Wuri Depot", "Zuoying Depot"])
+        XCTAssertEqual(world.stations.count, 16)
+        XCTAssertEqual(
+            Set(world.stations.filter(\.isDepot).map(\.name)),
+            ["Nangang Sidings", "Wuri Depot", "Yanchao Main Workshop", "Zuoying Depot"]
+        )
     }
 
-    /// Decisions 221 and 993: the depots stand where OpenStreetMap has the
-    /// real ones, every siding's platform within a kilometre of the real
-    /// yard, a siding for each set that stands there on the first night or
-    /// more.
+    /// Decisions 221, 993, 2548 and 2576: the depots stand where OpenStreetMap
+    /// has the real ones, every siding's platform within a kilometre of the
+    /// real yard, matching the bought line's real depots.
     func testItsDepotsStandWhereTheRealOnesDo() throws {
         let (world, _) = try Self.built.get()
         let real: [(name: String, latitude: Double, longitude: Double, sidings: Int)] = [
-            ("Nangang Sidings", 25.054325, 121.617250, 10), ("Wuri Depot", 24.093566, 120.624164, 10), ("Zuoying Depot", 22.696992, 120.318536, 30),
+            ("Nangang Sidings", 25.054325, 121.617250, 10),
+            ("Wuri Depot", 24.093566, 120.624164, 10),
+            ("Yanchao Main Workshop", 22.7675, 120.3462, 6),
+            ("Zuoying Depot", 22.696992, 120.318536, 21),
         ]
         for yard in real {
             let depot = try XCTUnwrap(world.stations.first { $0.name == yard.name })
@@ -155,7 +160,7 @@ final class HighSpeedDemoTests: XCTestCase {
                 XCTAssertLessThan((WorldVector(x: Double(at.x), y: Double(at.y)) - point).length / Self.metre, 1_000, yard.name)
             }
         }
-        XCTAssertEqual(try XCTUnwrap(world.lines.first).depots.count, 3)
+        XCTAssertEqual(try XCTUnwrap(world.lines.first).depots.count, 4)
     }
 
     func testItsStationsStandWhereTheRealOnesDo() throws {
@@ -361,9 +366,10 @@ final class HighSpeedDemoTests: XCTestCase {
         }
     }
 
-    /// At midnight every set stands in a depot (decision 221), on a siding
-    /// of its own: the real day's ten at the north end and thirty at the
-    /// south (`metro_runs.json`).
+    /// At midnight every set stands on a track of its own: ten in Nangang
+    /// Sidings, twenty-one in Zuoying Depot, six in Yanchao Main Workshop, and
+    /// the remaining three southern sets overflowing onto Zuoying's platforms
+    /// (decisions 221, 2548 and 2576), matching the bought line.
     func testEverySetStandsInADepotOnASidingOfItsOwn() throws {
         let world = try Self.built.get().world
         var edges: Set<TrackEdgeID> = [], standing: [String: Int] = [:]
@@ -371,11 +377,11 @@ final class HighSpeedDemoTests: XCTestCase {
             guard case .onEdge(let traversal, _)? = train.position, let station = world.stationsStoppedAt(by: train.id).first.flatMap({ world.station(id: $0) }) else {
                 XCTFail("\(train.name) stands nowhere"); continue
             }
-            XCTAssertTrue(station.isDepot, "\(train.name) at \(station.name)")
-            XCTAssertTrue(edges.insert(traversal.edge).inserted, "\(train.name): a siding of its own")
+            XCTAssertTrue(station.isDepot || station.name == "Zuoying", "\(train.name) at \(station.name)")
+            XCTAssertTrue(edges.insert(traversal.edge).inserted, "\(train.name): a track of its own")
             standing[station.name, default: 0] += 1
         }
-        XCTAssertEqual(standing, ["Nangang Sidings": 10, "Zuoying Depot": 30])
+        XCTAssertEqual(standing, ["Nangang Sidings": 10, "Zuoying Depot": 21, "Yanchao Main Workshop": 6, "Zuoying": 3])
     }
 
     /// Each way keeps to its own track (the author saw the sets of the two
@@ -560,7 +566,7 @@ final class HighSpeedDemoTests: XCTestCase {
         let tracks = try Self.built.get().tracks
         XCTAssertEqual(world.clock.now.minute, 7 * 60)
         XCTAssertEqual(world.clock.speed, .normal, "it runs at once, like the other demos")
-        XCTAssertEqual(world.stations.count, 15, "twelve and the three depots")
+        XCTAssertEqual(world.stations.count, 16, "twelve and the four depots")
         for line in world.lines {
             for (index, run) in line.runs.enumerated() where run.times[0].departure <= 7 * 3_600 {
                 XCTAssertEqual(line.runDays[index], 0, "\(line.name): the run leaving at \(run.times[0].departure / 60) min has gone")
@@ -614,7 +620,7 @@ final class HighSpeedDemoTests: XCTestCase {
         XCTAssertNil(launcher.session, "still on the start screen")
         await task?.value
         XCTAssertFalse(launcher.isOpeningHighSpeedDemo)
-        XCTAssertEqual(launcher.session?.world.stations.count, 15, "the game is open")
+        XCTAssertEqual(launcher.session?.world.stations.count, 16, "the game is open")
         XCTAssertEqual(launcher.session?.world.lines.first?.isHighSpeed, true)
         // Decision 313, later: its 3D map opens where the 2D map looks.
         Map3DOpenEveryStartTests.assertOpensWhereThe2DMapLooks(try XCTUnwrap(launcher.session?.world), "openHighSpeedDemo")

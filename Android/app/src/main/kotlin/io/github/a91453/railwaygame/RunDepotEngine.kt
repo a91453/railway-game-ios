@@ -559,10 +559,13 @@ internal object RunDepotEngine {
             val arrival = edges.mapNotNull { edge -> bound[edge]?.takeIf { it.station == station }?.arrival }.minOrNull() ?: continue
             val until = DepotEngine.runLeaving(world, train, station, now) ?: Long.MAX_VALUE
             if (until <= Math.subtractExact(arrival, DepotEngine.PLATFORM_CLEARANCE)) continue
-            val trip = DepotEngine.emptyRun(world, line, train, line.depots, memo = memo, context = context) ?: continue
-            // Decision 547: only with a siding for it (decision 280).
+            var trip = DepotEngine.emptyRun(world, line, train, line.depots, memo = memo, context = context) ?: continue
+            // Decision 547: only with a siding for it (decision 280);
+            // decision 2576: or the next depot with room when the nearest is full.
             val depot = trip.deadhead?.to
-            if (depot != null && !DepotEngine.depotHasRoom(world, depot, train, memo, context)) continue
+            if (depot != null && !DepotEngine.depotHasRoom(world, depot, train, memo, context)) {
+                trip = otherDepotRun(world, line, train, depot, memo, context) ?: continue
+            }
             return DepotEngine.Move(index, trip)
         }
         return null
@@ -823,7 +826,12 @@ internal object RunDepotEngine {
         return held
     }
 
-    /** Decision 556: the empty run of [train], in the way, into the soonest depot other than [full] with a siding (`otherDepotRun(of:for:besides:memo:)`). */
+    /**
+     * Decision 556: the empty run of [train] into the soonest depot other than
+     * [full] with a siding; under traffic control only when [train] is in the
+     * way, and (decision 2576) with traffic control off for any train whose
+     * nearest depot is full (`otherDepotRun(of:for:besides:memo:)`).
+     */
     fun otherDepotRun(
         world: DepotEngine.World,
         line: DepotEngine.Line,
@@ -832,9 +840,10 @@ internal object RunDepotEngine {
         memo: DepotEngine.Memo,
         context: DepotEngine.Context,
     ): EmptyTurnBackTrip? {
-        if (!world.isTrafficControlEnabled || !line.hasRuns) return null
+        if (!line.hasRuns) return null
         val others = line.depots.filter { it != full && DepotEngine.depotHasRoom(world, it, train, memo, context) }
-        if (others.isEmpty() || train.id !in trainsInTheWay(world, memo, context)) return null
+        if (others.isEmpty()) return null
+        if (world.isTrafficControlEnabled && train.id !in trainsInTheWay(world, memo, context)) return null
         return DepotEngine.emptyRun(world, line, train, others, memo = memo, context = context)
     }
 

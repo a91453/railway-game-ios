@@ -507,11 +507,22 @@ extension GameWorld {
            let way = onwardWay(after: straightPath, from: approach.0, to: train.timetable[after.stop].station, length: train.length, memo: &memo) {
             rejoining = (train.timetable[after.stop].station, Set(way.map(\.traversal)))
         }
-        if let found = freePlatformPath(path, from: start, toStation: id, for: train, among: beside, waits: waits, below: max(own, 1), cut: cut, across: straight, rejoining: rejoining, memo: &memo) {
+        // Decision 2576: a train continuing through an intermediate station
+        // keeps off track its line plans only the other way, even when a
+        // nearby depot or throat crossover lies within `platformApproach`
+        // (such as Wuri Depot's junction south of Taichung).
+        var against: Set<TrackTraversal>?
+        if rejoining != nil, let line = lines.first(where: { $0.trains.contains(train.id) }) {
+            let key = PathMemo.LineAgainst(line: line.id, length: train.length)
+            let known = memo.against[key] ?? oneWayAgainst(line, length: train.length)
+            memo.against[key] = known
+            if !known.isEmpty, !path.traversals.contains(where: known.contains) { against = known }
+        }
+        if let found = freePlatformPath(path, from: start, toStation: id, for: train, among: beside, waits: waits, below: max(own, 1), cut: cut, across: straight, rejoining: rejoining, against: against, memo: &memo) {
             return found
         }
         guard own > 1 else { return nil }
-        return freePlatformPath(path, from: start, toStation: id, for: train, among: all, waits: waits, below: own, cut: cut, rejoining: rejoining, memo: &memo)
+        return freePlatformPath(path, from: start, toStation: id, for: train, among: all, waits: waits, below: own, cut: cut, rejoining: rejoining, against: against, memo: &memo)
     }
 
     /// Decision 518: the way from `start` along the through track of station
@@ -564,7 +575,7 @@ extension GameWorld {
     private func freePlatformPath(
         _ path: TrainPath, from start: TrainPosition, toStation id: StationID, for train: Train, among berths: [Berth],
         waits: [TrackEdgeID: Int64], below own: Int64, cut: (index: Int, traversal: TrackTraversal, distance: Int64)?,
-        across: TrackEdgeID? = nil, rejoining: (next: StationID, way: Set<TrackTraversal>)? = nil, memo: inout PathMemo
+        across: TrackEdgeID? = nil, rejoining: (next: StationID, way: Set<TrackTraversal>)? = nil, against: Set<TrackTraversal>? = nil, memo: inout PathMemo
     ) -> TrainPath? {
         guard case .onEdge(let first, _) = start else { return nil }
         for limit in Set(waits.values).sorted() where limit < own {
@@ -585,7 +596,8 @@ extension GameWorld {
                     guard let way = onwardWay(after: found, from: first, to: rejoining.next, length: train.length, memo: &memo) else { return true }
                     return !way.contains { $0.start <= Self.platformApproach && rejoining.way.contains($0.traversal) }
                 } ?? false
-                guard crosses || strays || trainLeavingTowards(train, along: [first] + found.traversals, memo: &memo) != nil else { return found }
+                let wrongWay = against.map { against in found.traversals.contains(where: against.contains) } ?? false
+                guard crosses || strays || wrongWay || trainLeavingTowards(train, along: [first] + found.traversals, memo: &memo) != nil else { return found }
                 eligible = eligible.filter { $0.traversal.edge != reached }
             }
         }

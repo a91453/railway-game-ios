@@ -1482,7 +1482,7 @@ class ScheduledAndServiceEnginesTest {
             // Decision 2543: Swift boxed TrafficParts plan-level caches into an immutable Sendable reference (no algorithm change; JVM objects are already heap references).
             "ScheduledTraffic.swift" to "e73485b8cdaaf23c1a2784ce1cb0c6a05bc332b081f88548e832a821702d06e7",
             "ServiceLine.swift" to "a37881afdb78869e4e610ce74fcf584400a38383e37557a6297827e06ed6e00d",
-            "ServicePath.swift" to "d5a0b688d81fb6e24fce88d5dd1c0d200e44db04450673980bed09b62609a628",
+            "ServicePath.swift" to "df2a16d3373050cef500da8f67a947607970e41d7f36056dddacb584dd63d7b5",
         )
         for ((file, sha) in locks) {
             val source = StringsAndWiringTestSources.repositoryFile("Sources/GameCore/Railway/$file").readText()
@@ -1529,6 +1529,7 @@ class ScheduledAndServiceEnginesTest {
     @Test
     fun constantsAreGameCores() {
         assertEquals(64_000_000L, ServicePathEngine.STANDING_PENALTY)
+        assertEquals(1_000L, ServicePathEngine.WRONG_WAY_PENALTY)
         assertEquals(25_600L, ServicePathEngine.PASSING_LOOP_PENALTY)
         assertEquals(300L, ScheduledTrafficEngine.TIMETABLED_OVERTAKE_HOLD)
         assertEquals(25_600L, ScheduledTrafficEngine.STATION_PENALTY)

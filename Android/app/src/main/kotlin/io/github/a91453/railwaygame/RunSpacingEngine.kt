@@ -509,7 +509,7 @@ internal object RunSpacingEngine {
         }
         // Decision 740: of a leg's list of platforms, when it names one.
         val all = network.berths(id, train.length).filter { among == null || it.traversal.edge in among }
-        if (after == null) return freestPath(world, path, start, id, train, all, waits, own, cut, null, null, memo, paths)
+        if (after == null) return freestPath(world, path, start, id, train, all, waits, own, cut, null, null, null, memo, paths)
         // Decision 518: the through track is the platform the shortest way from
         // there reaches.
         val turning = cut?.let { place -> network.edge(place.traversal.edge)?.let { EmptyRunPlatPosition(place.traversal, it.length) } } ?: start
@@ -525,9 +525,20 @@ internal object RunSpacingEngine {
             onwardWay(world, straightPath, turning.traversal, next, train.length, memo, paths)
                 ?.let { way -> rejoining = Rejoining(next, way.mapTo(HashSet()) { it.traversal }) }
         }
-        freestPath(world, path, start, id, train, beside, waits, maxOf(own, 1L), cut, straight, rejoining, memo, paths)?.let { return it }
+        // Decision 2576: a train continuing through an intermediate station
+        // keeps off track its line plans only the other way.
+        var against: Set<InterlockingTraversal>? = null
+        if (rejoining != null) {
+            val line = world.lines.firstOrNull { train.id in it.trains }
+            if (line != null) {
+                val key = DepotEngine.LineAgainstQuery(line.id, train.length)
+                val known = memo.against.getOrPut(key) { paths.oneWayAgainst(world, line, train.length) }
+                if (known.isNotEmpty() && path.traversals.none { it in known }) against = known
+            }
+        }
+        freestPath(world, path, start, id, train, beside, waits, maxOf(own, 1L), cut, straight, rejoining, against, memo, paths)?.let { return it }
         if (own <= 1L) return null
-        return freestPath(world, path, start, id, train, all, waits, own, cut, null, rejoining, memo, paths)
+        return freestPath(world, path, start, id, train, all, waits, own, cut, null, rejoining, against, memo, paths)
     }
 
     /**
@@ -590,6 +601,7 @@ internal object RunSpacingEngine {
         cut: Cut?,
         across: Long?,
         rejoining: Rejoining?,
+        against: Set<InterlockingTraversal>?,
         memo: DepotEngine.Memo,
         paths: DepotEngine.Paths,
     ): EmptyRunPlatPath? {
@@ -609,7 +621,8 @@ internal object RunSpacingEngine {
                 val along = listOf(first) + found.traversals
                 val crosses = across != null && along.dropLast(1).any { it.edge == across }
                 val strays = rejoining != null && strays(world, found, first, rejoining, train.length, memo, paths)
-                if (!crosses && !strays && trainLeavingTowards(world, train, along, memo) == null) return found
+                val wrongWay = against != null && found.traversals.any { it in against }
+                if (!crosses && !strays && !wrongWay && trainLeavingTowards(world, train, along, memo) == null) return found
                 val reached = along.last().edge
                 eligible = eligible.filterTo(LinkedHashSet()) { it.traversal.edge != reached }
             }

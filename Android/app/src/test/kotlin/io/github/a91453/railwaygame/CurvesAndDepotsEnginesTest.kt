@@ -1095,8 +1095,8 @@ class CurvesAndDepotsEnginesTest {
             "RunningCurve.swift" to "3bc8954e908dca03fa85a1f483089d676a1670f592fc9dc64d699a46d2c577c3",
             "Depot.swift" to "a1a6ff86b20675765ace8730c4c7ec3c28c80316d474e252141607baedc8a53a",
             "TandemDepot.swift" to "eeb8998036688398311d370cfca0ba6303c9b248c0a89aa45f3c234d9d7c776a",
-            "RunDepot.swift" to "e0bc9f2b742bde69cb7c6252a4f95a454babf006c58324d62b5dfd3eb99e4568",
-            "RunSpacing.swift" to "f93b80ef72a848a1cef16b9401b96d6ce78a118e2635f95bb0a479676addf096",
+            "RunDepot.swift" to "1983ad8f62d7c51e69945b6aef87bab9278ff7a4047045d8fa46b8d8f34a3ec3",
+            "RunSpacing.swift" to "a157747f271505d0340bd876514063ec12ebf6050d0a3f281a6c0871af916852",
         )
         for ((file, sha) in locks) {
             val source = StringsAndWiringTestSources.repositoryFile("Sources/GameCore/Railway/$file").readText()
@@ -1165,11 +1165,13 @@ class CurvesAndDepotsEnginesTest {
 
     @Test
     fun theDepotMovesAreGameCoresGivenTheSameAnswersFromOtherFiles() =
-        assertGolden(20_135, "ab55d68acf308ca5bf8c510cb6a56b867242d45feb1506384fb8a05be99f8341", "mocked", 0 until 1_500)
+        // Decision 2576: `otherDepotRun` and `makingWay` now overflow to another depot with room when traffic control is off.
+        assertGolden(20_135, "1c66c5d6c5081771b366a61428c0265b921d437164dbbb5934f2125eea93db29", "mocked", 0 until 1_500)
 
     @Test
     fun theMovesOfCrowdedDepotsAreGameCoresGivenTheSameAnswersFromOtherFiles() = assertGolden(
-        20_296, "b51f70aeb2533c55892e8190b543201de122eea4357e39dafc97635352b1fe8d", "crowded",
+        // Decision 2576: `otherDepotRun` and `makingWay` now overflow to another depot with room when traffic control is off.
+        20_296, "a0166fb9a9e733b172cebe5858cddd8751d3f47e966b5a62f364d5a2a5df0982", "crowded",
         0 until 1_500,
         // The one draw of some 40,000 in which a train without a service clears the way of another's depot run.
         22_570 until 22_590,
@@ -1394,5 +1396,191 @@ class CurvesAndDepotsEnginesTest {
         assertEquals(1, free.map { it.traversal.edge }.toSet().size)
         assertFalse(RunDepotEngine.endHasRoom(world, 1L, waitingAtEnd4, memo, noOwnBerths))
         assertEquals(listOf(1L), RunDepotEngine.endsWithRoom(world, line, 4L, waitingAtEnd4, memo, noOwnBerths))
+    }
+
+    /** Deterministic shortest-path context for Decision 2576 unit tests on [spine]. */
+    private fun deterministicSpineContext(
+        against: Set<InterlockingTraversal> = emptySet(),
+    ): DepotEngine.Context = object : DepotEngine.Context by CurvesDepotsStandIns {
+        override fun path(
+            world: World,
+            from: EmptyRunPlatPosition,
+            toStation: Long,
+            length: Long,
+            eligible: Set<EmptyRunPlatBerth>?,
+            keepingLeft: Boolean,
+            avoiding: Set<Long>?,
+            memo: Memo,
+        ): EmptyRunPlatPath? {
+            val net = world.network
+            val (first, offset) = from
+            val firstLength = net.edge(first.edge)?.length ?: return null
+            val goals = eligible?.sortedWith(CurvesDepotsStandIns.berthOrder) ?: net.berths(toStation, length)
+            val blocked = avoiding.orEmpty()
+            val distance = LinkedHashMap<InterlockingTraversal, Long>()
+            val behind = HashMap<InterlockingTraversal, InterlockingTraversal>()
+            val settled = HashSet<InterlockingTraversal>()
+            fun reach(at: InterlockingTraversal, far: Long) {
+                val node = net.node(net.edge(at.edge)!!.end(at.direction)) ?: return
+                for (edge in node.ends.first { it.edge == at.edge }.exits) {
+                    if (edge in blocked) continue
+                    val entry = net.networkEntry(at, edge)?.first ?: continue
+                    if (far >= (distance[entry] ?: Long.MAX_VALUE)) continue
+                    distance[entry] = far
+                    behind[entry] = at
+                }
+            }
+            reach(first, firstLength - offset)
+            while (true) {
+                val next = distance.keys.filter { it !in settled }.minWithOrNull(compareBy({ distance.getValue(it) }, { it.edge })) ?: break
+                settled += next
+                reach(next, distance.getValue(next) + net.edge(next.edge)!!.length)
+            }
+            fun isHere(b: EmptyRunPlatBerth) = b.traversal == first && b.offset >= offset
+            val (cost, berth) = goals.mapNotNull { goal ->
+                (if (isHere(goal)) goal.offset - offset else distance[goal.traversal]?.plus(goal.offset))?.let { it to goal }
+            }.minWithOrNull(compareBy<Pair<Long, EmptyRunPlatBerth>> { it.first }.thenBy(CurvesDepotsStandIns.berthOrder) { it.second })
+                ?: return null
+            if (isHere(berth)) return EmptyRunPlatPath(emptyList(), berth.offset, cost)
+            val back = arrayListOf(berth.traversal)
+            while (true) {
+                val prev = behind[back.last()] ?: break
+                if (prev == first && distance[back.last()] == firstLength - offset) break
+                back += prev
+            }
+            return EmptyRunPlatPath(back.reversed(), berth.offset, cost)
+        }
+
+        override fun oneWayAgainst(world: World, line: Line, length: Long): Set<InterlockingTraversal> = against
+        override fun plannedSeconds(world: World, from: EmptyRunPlatPlacement, along: EmptyRunPlatPath, line: Line): Long = 20L + along.distance / 700L
+        override fun emptyRunLane(world: World, train: DeadlockDetTrain, line: Line, station: Long, memo: Memo): EmptyRunPlatLane? = null
+        override fun ownBerths(world: World, line: Line, station: Long, length: Long, lane: EmptyRunPlatLane?, memo: Memo): Set<EmptyRunPlatBerth>? = null
+        override fun ownBerths(world: World, train: DeadlockDetTrain, station: Long, memo: Memo): Set<EmptyRunPlatBerth>? = null
+        override fun yard(world: World, station: Long, train: DeadlockDetTrain, memo: Memo): DepotEngine.Yard? = null
+        override fun standsInside(world: World, train: DeadlockDetTrain, depot: Long, memo: Memo): Boolean = false
+        override fun awaitedRouteCover(world: World, train: DeadlockDetTrain, memo: Memo): ((LoopCrossingResource) -> Boolean)? = null
+        override fun dueRunDeparture(world: World, train: DeadlockDetTrain, line: Line, memo: Memo): DeadlockDetTrain? = null
+        override fun turnedBackForARun(world: World, line: Line, index: Int, memo: Memo): Boolean = false
+        override fun emptyRunWaits(world: World, leaving: DeadlockDetTrain, line: Line, lead: Long, memo: Memo): Boolean = false
+        override fun firstDeparture(world: World, train: DeadlockDetTrain, trip: EmptyTurnBackTrip, stops: List<Long>): DeadlockDetTrain? = train
+    }
+
+    /** Decision 2576: with traffic control off, `otherDepotRun` overflows to another depot with room and stops when all are full. */
+    @Test
+    fun otherDepotRunOverflowsWithoutTrafficControlAndStopsWhenAllFull() {
+        val ctx = deterministicSpineContext()
+        val waitingAt1 = DeadlockDetTrain(
+            1L, 10_000L, EmptyRunPlatPosition(InterlockingTraversal(1L, FORWARD), 16_000L), movementRate = 64_000L, movementEnd = 16_000L,
+        )
+        // Fill every siding of depot 2 (edges 6, 7, 8) so no room remains even for tandem stabling.
+        val fillDepot2 = listOf(
+            DeadlockDetTrain(2L, 30_000L, EmptyRunPlatPosition(InterlockingTraversal(6L, FORWARD), 44_000L), movementRate = 64_000L, movementEnd = 44_000L),
+            DeadlockDetTrain(3L, 30_000L, EmptyRunPlatPosition(InterlockingTraversal(7L, FORWARD), 40_000L), movementRate = 64_000L, movementEnd = 40_000L),
+            DeadlockDetTrain(4L, 11_000L, EmptyRunPlatPosition(InterlockingTraversal(8L, FORWARD), 32_000L), movementRate = 64_000L, movementEnd = 32_000L),
+        )
+        val run = EmptyRunPlatLineRun(0, 1, listOf(EmptyRunPlatRunTime(40_000L, 40_000L), EmptyRunPlatRunTime(41_000L, 41_000L)))
+        val line = Line(
+            EmptyRunPlatLine(1L, listOf(1L, 4L), trains = listOf(1L, 2L, 3L, 4L), runs = listOf(run), runDays = listOf(null)),
+            depots = listOf(2L, 5L),
+        )
+        val worldOff = spineWorld(waitingAt1, *fillDepot2.toTypedArray()).copy(lines = listOf(line), isTrafficControlEnabled = false)
+        assertFalse(DepotEngine.depotHasRoom(worldOff, 2L, waitingAt1, Memo(), ctx))
+        assertTrue(DepotEngine.depotHasRoom(worldOff, 5L, waitingAt1, Memo(), ctx))
+
+        // TC off: overflows from full depot 2 to depot 5.
+        val overflow = RunDepotEngine.otherDepotRun(worldOff, line, waitingAt1, 2L, Memo(), ctx)
+        assertEquals(5L, overflow?.deadhead?.to)
+
+        // TC on (not in trainsInTheWay): unchanged, returns null.
+        val worldOn = worldOff.copy(isTrafficControlEnabled = true)
+        assertNull(RunDepotEngine.otherDepotRun(worldOn, line, waitingAt1, 2L, Memo(), ctx))
+
+        // TC off with depot 5 also full (edges 27, 28): returns null.
+        val fillDepot5 = listOf(
+            DeadlockDetTrain(5L, 12_000L, EmptyRunPlatPosition(InterlockingTraversal(27L, FORWARD), 28_000L), movementRate = 64_000L, movementEnd = 28_000L),
+            DeadlockDetTrain(6L, 12_000L, EmptyRunPlatPosition(InterlockingTraversal(28L, FORWARD), 28_000L), movementRate = 64_000L, movementEnd = 28_000L),
+        )
+        val allFull = worldOff.copy(trains = worldOff.trains + fillDepot5)
+        assertNull(RunDepotEngine.otherDepotRun(allFull, line, waitingAt1, 2L, Memo(), ctx))
+    }
+
+    /** Decision 2576: with traffic control off, `makingWay` overflows to the next depot with room when the nearest is full. */
+    @Test
+    fun makingWayOverflowsToNextDepotWithRoomWithoutTrafficControl() {
+        val ctx = deterministicSpineContext()
+        val waitingAt1 = DeadlockDetTrain(
+            1L, 10_000L, EmptyRunPlatPosition(InterlockingTraversal(1L, FORWARD), 16_000L), movementRate = 64_000L, movementEnd = 16_000L,
+        )
+        val fillDepot2 = listOf(
+            DeadlockDetTrain(2L, 30_000L, EmptyRunPlatPosition(InterlockingTraversal(6L, FORWARD), 44_000L), movementRate = 64_000L, movementEnd = 44_000L),
+            DeadlockDetTrain(3L, 30_000L, EmptyRunPlatPosition(InterlockingTraversal(7L, FORWARD), 40_000L), movementRate = 64_000L, movementEnd = 40_000L),
+            DeadlockDetTrain(4L, 11_000L, EmptyRunPlatPosition(InterlockingTraversal(8L, FORWARD), 32_000L), movementRate = 64_000L, movementEnd = 32_000L),
+        )
+        // Incoming train bound for station 1 edge 1, arriving at t=300 (before train 1 leaves at t=1_800).
+        val incoming = DeadlockDetTrain(
+            9L, 10_000L, EmptyRunPlatPosition(InterlockingTraversal(9L, BACKWARD), 10_000L),
+            movementRate = 64_000L, movementEdges = listOf(3L, 1L), movementCursor = 0, movementEnd = 16_000L,
+            timetable = listOf(
+                EmptyRunPlatScheduledStop(3L, GameTime(0L), GameTime(0L)),
+                EmptyRunPlatScheduledStop(1L, GameTime(300L), GameTime(300L)),
+            ),
+            execution = EmptyRunPlatExecution.TravellingToStop(1, 0L),
+        )
+        // Train 1 is needed for a run from station 1 in 30 minutes (within lookahead, so not a surplus entry candidate).
+        val run = EmptyRunPlatLineRun(0, 1, listOf(EmptyRunPlatRunTime(1_800L, 1_800L), EmptyRunPlatRunTime(2_400L, 2_400L)))
+        val line = Line(
+            EmptyRunPlatLine(1L, listOf(1L, 4L), trains = listOf(1L, 2L, 3L, 4L), runs = listOf(run), runDays = listOf(null)),
+            depots = listOf(2L, 5L),
+        )
+        val world = spineWorld(waitingAt1, *fillDepot2.toTypedArray(), incoming).copy(
+            now = GameTime(0L), lines = listOf(line), isTrafficControlEnabled = false,
+        )
+        assertEquals(emptyList<Int>(), RunDepotEngine.runDepotEntryCandidates(world, line, Memo(), ctx))
+        val move = RunDepotEngine.runTrainEnteringDepot(world, line, Memo(), ctx)
+        assertEquals(0, move?.index)
+        assertEquals(5L, move?.trip?.deadhead?.to)
+    }
+
+    /** Decision 2576: `freePlatformPath` keeps a through-train off a platform traversal in `oneWayAgainst`. */
+    @Test
+    fun freePlatformPathAvoidsOneWayAgainstWhenContinuingThrough() {
+        val blocker10 = DeadlockDetTrain(
+            2L, 10_000L, EmptyRunPlatPosition(InterlockingTraversal(10L, FORWARD), 38_000L), movementRate = 64_000L, movementEnd = 38_000L,
+            timetable = listOf(EmptyRunPlatScheduledStop(3L, GameTime(0L), GameTime(1_800L))),
+            execution = EmptyRunPlatExecution.WaitingAtStop(0, 0L),
+        )
+        val blocker12 = DeadlockDetTrain(
+            3L, 10_000L, EmptyRunPlatPosition(InterlockingTraversal(12L, FORWARD), 17_000L), movementRate = 64_000L, movementEnd = 17_000L,
+            timetable = listOf(EmptyRunPlatScheduledStop(3L, GameTime(0L), GameTime(1_800L))),
+            execution = EmptyRunPlatExecution.WaitingAtStop(0, 0L),
+        )
+        val start = EmptyRunPlatPosition(InterlockingTraversal(1L, FORWARD), 16_000L)
+        val runner = DeadlockDetTrain(
+            1L, 10_000L, start, movementRate = 64_000L, movementEnd = 16_000L,
+            timetable = listOf(
+                EmptyRunPlatScheduledStop(1L, GameTime(0L), GameTime(0L)),
+                EmptyRunPlatScheduledStop(3L, GameTime(300L), GameTime(360L)),
+                EmptyRunPlatScheduledStop(4L, GameTime(900L), GameTime(900L)),
+            ),
+            execution = EmptyRunPlatExecution.WaitingAtStop(0, 0L),
+        )
+        val run = EmptyRunPlatLineRun(
+            0, 2,
+            listOf(EmptyRunPlatRunTime(0L, 0L), EmptyRunPlatRunTime(300L, 360L), EmptyRunPlatRunTime(900L, 900L)),
+        )
+        val line = Line(EmptyRunPlatLine(1L, listOf(1L, 3L, 4L), trains = listOf(1L, 2L, 3L), runs = listOf(run), runDays = listOf(null)))
+        val world = spineWorld(runner, blocker10, blocker12).copy(now = GameTime(0L), lines = listOf(line), isTrafficControlEnabled = false)
+
+        val ctxPlain = deterministicSpineContext()
+        val path = ctxPlain.path(world, start, 3L, runner.length, memo = Memo())!!
+        assertEquals(12L, path.traversals.last().edge)
+
+        // Without against: diverts onto free platform edge 15.
+        val diverted = RunSpacingEngine.freePlatformPath(world, path, start, 3L, runner, 1, 0L, null, Memo(), ctxPlain)
+        assertEquals(15L, diverted?.traversals?.last()?.edge)
+
+        // With edge 15 forward in oneWayAgainst: refuses to divert wrong-way onto edge 15.
+        val ctxAgainst = deterministicSpineContext(against = setOf(InterlockingTraversal(15L, FORWARD)))
+        assertNull(RunSpacingEngine.freePlatformPath(world, path, start, 3L, runner, 1, 0L, null, Memo(), ctxAgainst))
     }
 }

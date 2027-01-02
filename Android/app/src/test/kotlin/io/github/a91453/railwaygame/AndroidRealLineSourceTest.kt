@@ -281,26 +281,26 @@ class AndroidRealLineSourceTest {
         }
     }
 
-    private fun demoSource(realDepots: Boolean = false, files: RealRailwayFiles = AndroidRealLineSourceTest.files) =
+    private fun demoSource(realDepots: Boolean = true, files: RealRailwayFiles = AndroidRealLineSourceTest.files) =
         AndroidRealLineSource(files, chinese, { it() }, {}, HighSpeedDemoEngine.FreeOfMonthlyFee(AndroidRealLineEnvironment, realDepots))
 
-    /** Decision 2548: the demo itself keeps the line's own yards, as iOS's `testTheDemoKeepsTheLinesOwnYards`. */
-    @Test fun theHighSpeedDemoKeepsTheLinesOwnYards() {
+    /** Decision 2576: the demo uses the bought line's real OSM depots by default, as iOS's `testTheDemoHasTheBoughtLinesRealDepots`. */
+    @Test fun theHighSpeedDemoHasTheBoughtLinesRealDepots() {
         val host = DemoHost()
         val source = demoSource().also { assertTrue(it.prepare(host.newGame(Money(0), 7u)) {}) }
         val demo = (HighSpeedDemoEngine.bought(host, source, 7u) as HighSpeedDemoEngine.Outcome.Done).value
         assertEquals(
-            mapOf("南港留置線" to 10, "烏日基地" to 10, "左營機廠" to 30),
+            mapOf("南港留置線" to 10, "烏日基地" to 10, "燕巢總機廠" to 6, "左營機廠" to 21),
             demo.stations.filter { it.isDepot }.associate { yard -> yard.name to demo.network.platforms.count { it.station == yard.id.rawValue } },
         )
-        assertEquals(3, demo.lines.single().depots.size)
+        assertEquals(4, demo.lines.single().depots.size)
         assertEquals(40, demo.trains.size)
     }
 
-    /** iOS's `HighSpeedDemoIsTheBoughtLineTests`: but for its depots, the demo is the line as the player buys it, to the last node. */
+    /** iOS's `HighSpeedDemoIsTheBoughtLineTests`: the demo is the line as the player buys it, to the last node. */
     @Test fun theHighSpeedDemoIsTheLineAsBought() {
         val host = DemoHost()
-        val source = demoSource(realDepots = true).also { assertTrue(it.prepare(host.newGame(Money(0), 7u)) {}) }
+        val source = demoSource().also { assertTrue(it.prepare(host.newGame(Money(0), 7u)) {}) }
         val demo = (HighSpeedDemoEngine.make(host, source, 7u) as HighSpeedDemoEngine.Outcome.Done).value
         val game = host.newGame(Money(900_000_000_000_000), 7u)
         val bought = buy(game, "thsr_sched:THSR")
