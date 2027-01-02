@@ -16,7 +16,8 @@ final class InterfaceMotionTests: XCTestCase {
 
     /// The durations of the skill's table: a press under 180 ms, a small
     /// pop and a change 150–350 ms, a card 200–350 ms, a refusal's shake
-    /// 300–400 ms; only the built ring is longer, and under 1.2 s.
+    /// 300–400 ms; only the built ring (under 1.2 s) and the floating income
+    /// (read as it goes) are longer.
     func testTheDurationsAreTheTables() {
         XCTAssertLessThanOrEqual(MotionRule.press.seconds, 0.18)
         for rule in [MotionRule.pop, .confirm, .change] {
@@ -27,6 +28,10 @@ final class InterfaceMotionTests: XCTestCase {
         }
         XCTAssertTrue((0.3...0.4).contains(MotionRule.refuse.seconds))
         XCTAssertTrue((0.6...1.2).contains(MotionRule.builtRing.seconds))
+        // Decision 2569: long enough to read an amount, and still fading
+        // where it stands with Reduce Motion.
+        XCTAssertEqual(MotionRule.incomeFloat.seconds, 1.6)
+        XCTAssertEqual(MotionRule.incomeFloat.reduced?.seconds, 0.8)
         // The 3D map turning back to north: a camera move, like a card.
         XCTAssertTrue((0.2...0.35).contains(MotionRule.turnNorth.seconds))
         XCTAssertEqual(MotionRule.turnNorth.curve, .decelerate)
@@ -72,6 +77,33 @@ final class InterfaceMotionTests: XCTestCase {
         }
         XCTAssertNil(MotionRule.refuse.reduced, "the shake does not run")
         XCTAssertNil(MotionRule.confirm.reduced, "the bump does not run")
+    }
+
+    /// Decision 2569: every animation in these views asks ``MotionRule``
+    /// with Reduce Motion, never a duration or spring of its own; a
+    /// transition carries its own fade.
+    func testTheMapsViewsAnimateByTheRules() throws {
+        let views = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Views")
+        for name in ["NetworkControls", "MapView", "FeedbackViews"] {
+            let source = try String(contentsOf: views.appendingPathComponent(name + ".swift"), encoding: .utf8)
+            var checked = 0
+            for (index, line) in source.components(separatedBy: "\n").enumerated() {
+                let code = line.components(separatedBy: "//")[0]
+                let animates = code.contains("withAnimation(") || code.contains(".transition(")
+                    || (code.contains(".animation(") && !code.contains("TimelineView(.animation("))
+                guard animates else { continue }
+                checked += 1
+                // `running` is the rule as it runs, a line above.
+                XCTAssertTrue(code.contains("reduceMotion") || code.contains("withAnimation(running?.animation)"),
+                              "\(name).swift:\(index + 1) ignores Reduce Motion: \(code)")
+                for own in [".easeIn", ".easeOut", ".linear(", ".spring(", ".snappy", ".bouncy", ".smooth"] {
+                    XCTAssertFalse(code.contains(own), "\(name).swift:\(index + 1) has a motion of its own: \(code)")
+                }
+            }
+            XCTAssertGreaterThan(checked, 0, "\(name).swift has animations to check")
+        }
     }
 
     /// The refusal's shake starts and ends where the banner stands, swings

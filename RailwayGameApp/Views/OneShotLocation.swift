@@ -9,10 +9,8 @@ import GamePresentation
 @MainActor
 final class OneShotLocation: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
-    /// The ask in progress, answered once.
-    private var pending: CheckedContinuation<MyLocationStart, Never>?
-    /// Counts the asks, so a late time-out leaves a newer one alone.
-    private var asks = 0
+    /// The ask in progress and everyone waiting for it (decision 2569).
+    private var ask = OneShotAsk<CheckedContinuation<MyLocationStart, Never>>()
     /// What the last ask came to in detail, for a test build's line under
     /// the button (``MyLocationTrace``).
     private(set) var lastOutcome: MyLocationTrace.Outcome?
@@ -29,19 +27,19 @@ final class OneShotLocation: NSObject, CLLocationManagerDelegate {
     }
 
     /// Asks for the device's location once; asks the player first if they
-    /// have not been asked.
+    /// have not been asked. A second tap while one is under way gets the
+    /// same answer as the first.
     func locate() async -> MyLocationStart {
-        // A second tap while one is under way waits for nothing new.
-        guard pending == nil else { return .failed }
-        lastOutcome = .locating
-        asks += 1
-        let ask = asks
-        Task {
-            try? await Task.sleep(for: Self.timeout)
-            if asks == ask, pending != nil { finish(.failed, .timedOut(seconds: Int(Self.timeout.components.seconds))) }
-        }
-        return await withCheckedContinuation { continuation in
-            pending = continuation
+        await withCheckedContinuation { continuation in
+            guard let number = ask.join(continuation) else { return }
+            lastOutcome = .locating
+            Task {
+                try? await Task.sleep(for: Self.timeout)
+                guard ask.isUnderWay(number) else { return }
+                // Or its late answer would be taken for the next ask's.
+                manager.stopUpdatingLocation()
+                finish(.failed, .timedOut(seconds: Int(Self.timeout.components.seconds)))
+            }
             proceed()
         }
     }
@@ -54,24 +52,26 @@ final class OneShotLocation: NSObject, CLLocationManagerDelegate {
         case .denied, .restricted:
             finish(.denied, .denied)
         case .authorizedWhenInUse, .authorizedAlways:
-            manager.requestLocation()
+            // Once an ask: the system also tells the permission when the
+            // manager is made.
+            if ask.startFix() { manager.requestLocation() }
         @unknown default:
             finish(.failed, .failed(code: -1, description: "unknown authorization"))
         }
     }
 
     private func finish(_ result: MyLocationStart, _ outcome: MyLocationTrace.Outcome) {
-        guard pending != nil else { return }
+        let waiting = ask.finish()
+        guard !waiting.isEmpty else { return }
         lastOutcome = outcome
-        pending?.resume(returning: result)
-        pending = nil
+        for waiter in waiting { waiter.resume(returning: result) }
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         Task { @MainActor in
             // Also called when the manager is made; only an ask in
             // progress goes on.
-            guard self.pending != nil, self.manager.authorizationStatus != .notDetermined else { return }
+            guard self.ask.isUnderWay, self.manager.authorizationStatus != .notDetermined else { return }
             self.proceed()
         }
     }

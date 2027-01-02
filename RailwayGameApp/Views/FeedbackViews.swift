@@ -56,7 +56,8 @@ struct BuildPulseMark: View {
 /// Shows what just came in (decision 117) under the cash in the status
 /// pill, "+$ 1,234" in the success colour (decision 177: a day's loss,
 /// "−$40k", in red), drifting down and fading; with
-/// Reduce Motion on it fades where it is. Only pulses that come while it
+/// Reduce Motion on it stands still, then fades where it is
+/// (``MotionRule/incomeFloat``). Only pulses that come while it
 /// is shown. Takes no touches; VoiceOver hears the cash itself.
 struct IncomeFloat: View {
     let pulse: IncomePulse?
@@ -91,7 +92,15 @@ struct IncomeFloat: View {
             Task { @MainActor in
                 // A frame at the start first, so the change animates.
                 try? await Task.sleep(for: .milliseconds(16))
-                withAnimation(.easeOut(duration: 1.6)) { rise = 1 }
+                let rule = MotionRule.incomeFloat, running = rule.running(reduceMotion: reduceMotion)
+                // Decision 2569: the shorter fade waits out the rest, so
+                // the amount can be read as long as without Reduce Motion.
+                let hold = rule.seconds - (running?.seconds ?? 0)
+                if hold > 0 {
+                    try? await Task.sleep(for: .seconds(hold))
+                    guard shown == pulse else { return }
+                }
+                withAnimation(running?.animation) { rise = 1 }
             }
         }
     }

@@ -8,7 +8,10 @@
   budget locally. No capacity information leaves the device.
   C617.1: SaveLibrary.HeaderCache checks modification dates of saves in
   the app or iCloud container. MapPackDownloads checks map pack updates
-  in the shared App Group container.
+  in the shared App Group container. MapPackDownloader reads the size of a
+  downloaded pack's file (fstat) and the age of its own copies. No file
+  date is shown to the player or sent, and no file the player picked is
+  asked for its date: DDA9.1 and 3B52.1 do not apply (decision 2569).
   35F9.1: systemUptime measures intervals for music mood and place hint
   throttling, manual driving and interactions. CACurrentMediaTime measures
   frame intervals.

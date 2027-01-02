@@ -67,6 +67,32 @@ final class PrivacyManifestTests: XCTestCase {
         }
     }
 
+    /// Decision 2569: the manifest's one file timestamp reason, C617.1, is
+    /// for files in the app's, its App Group's or its iCloud container. A
+    /// new file reading timestamps fails here until someone checks whose
+    /// files it reads, and whether it shows their dates (DDA9.1) or reads
+    /// ones the player picked (3B52.1).
+    func testFileTimestampsAreReadOnlyWhereC617Covers() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let names = try XCTUnwrap(categories["FileTimestamp"]).filter { $0 != "stat" }.joined(separator: "|")
+        let api = try NSRegularExpression(pattern: #"\b("# + names + #"|(?<=Darwin\.)stat|stat(?=\s*\([^,]*,\s*&))\b"#)
+        var readers: Set<String> = []
+        for folder in ["RailwayGameApp", "Sources"] {
+            let files = try XCTUnwrap(FileManager.default.enumerator(
+                at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
+            ))
+            for case let url as URL in files where url.pathExtension == "swift" {
+                guard !url.pathComponents.dropFirst(root.pathComponents.count).contains(where: { $0.hasSuffix("Tests") }) else { continue }
+                let source = try String(contentsOf: url, encoding: .utf8)
+                guard api.firstMatch(in: source, range: NSRange(source.startIndex..., in: source)) != nil else { continue }
+                let code = releaseCode(source)
+                if api.firstMatch(in: code, range: NSRange(code.startIndex..., in: code)) != nil { readers.insert(url.lastPathComponent) }
+            }
+        }
+        XCTAssertEqual(readers, ["MapPackDownloader.swift", "MapPackDownloads.swift", "SaveLibrary.swift"])
+    }
+
     /// Keep both sides of platform checks. Only discard branches known to
     /// be inactive for a Release archive, including nested debug code.
     private func releaseCode(_ source: String) -> String {

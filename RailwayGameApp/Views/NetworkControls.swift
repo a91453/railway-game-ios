@@ -21,6 +21,7 @@ struct NetworkControls: View {
     @State private var showsSection = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The map's population and travel layer (``MapView``'s preference of
     /// the same key), which the platform mode can turn to population.
     @AppStorage("mapPopTravelMode") private var popTravelModeName = ""
@@ -243,7 +244,7 @@ struct NetworkControls: View {
                 let roomy = horizontalSizeClass == .regular && verticalSizeClass == .regular
                 if !roomy {
                     Button {
-                        withAnimation(.easeInOut(duration: 0.2)) { showsSection.toggle() }
+                        withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { showsSection.toggle() }
                     } label: {
                         Label {
                             Text(verbatim: session.language.text("Long section and costs", "縱斷面與費用"))
@@ -320,7 +321,7 @@ struct NetworkControls: View {
     // further away, folded until wanted.
     private var advancedButton: some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.2)) { showsAdvanced.toggle() }
+            withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { showsAdvanced.toggle() }
         } label: {
             Label {
                 Text(verbatim: NetworkOptionsEntry.title(in: session.language))
@@ -429,7 +430,7 @@ struct NetworkControls: View {
             .foregroundStyle(Theme.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         }
-        .transition(.opacity)
+        .transition(.opacity.animation(MotionRule.change.running(reduceMotion: reduceMotion)?.animation))
     }
 
     /// The folded options changed from how a new stretch is laid, in a
