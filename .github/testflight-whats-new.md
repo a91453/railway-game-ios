@@ -1,74 +1,75 @@
-0.9.0 (190) 測試重點
+0.9.0 (192) 測試重點
 
 這版新增：
-- 新買的高鐵有三座照真實位置與股道鋪設的機廠：烏日基地、燕巢總機廠、左營機廠。
-- 高鐵高架車站中間的隔音牆跟著月台加長，鏡頭拉遠也看得到。
-- 京阪神：先新買阪和線，再買特急「遙」，遙就會走阪和線，普通車在八站靠邊讓它先過；日根野支所照真實位置鋪 19 股。
-- 臺北民權西路站可以拆開來看：在車站面板打開「車站立體剖視圖」，能只看一層、展開樓層、剖切，也能跟著轉乘動線走。
-- iPad 雙手並用：一手按 H、G、U 換高架、地面、地下，一手用 Apple Pencil 直接畫軌道。開車時轉 Pencil Pro 筆桿一段一段推電門，按住空白鍵長鳴。
-- 41 座新地標與車站：
-  臺中：中捷文華高中、文心櫻花、水安宮、文心森林公園、九德；臺鐵五權、頭家厝；水湳國際會展中心、轉運中心與立體通廊、舊臺中酒廠、七期鑽石雙塔。
-  臺北、基隆、臺南：臺北郵局、臺北賓館、松山慈祐宮、大龍峒保安宮、監察院、行政院、中山堂、當代藝術館、士林官邸；基隆塔；南鯤鯓代天府。
-  香港：美利樓、醫學博物館、九龍寨城衙門、魯班先師廟、前法國外方傳道會大樓、梅夫人婦女會、景賢里、聖馬利亞堂、舊灣仔郵政局、虎豹別墅、歷史博物館、前北九龍裁判法院、舊油麻地警署、東蓮覺苑、紅磡觀音廟、蓮花宮、九龍佑寧堂、聖德肋撒堂。
-- Android 版：鐵道護照多了車站紀念章與探索任務；可以擴建車站、承接政府合約、蓋貨運場；開新局前能選收支規則；日照長短跟著當地季節變化。
+- JR 京都・神戶線有四股軌道，外側兩股跑新快速。已經買過的，先拆掉（有關空特急「遙」也一起拆）再重買就會換新。
+- 複線車站的渡線兩個方向都通，去程和回程分走兩側的軌道。舊車站點「補上另一方向的渡線」就能補齊。
+- 選實景地圖更清楚：台灣、香港、京阪神、九州・山口、羅瓦涅米各有分頁，起點排在最前面，「自由全開」在最底下。
+- 從車窗或駕駛室跟車時，經過地標前會先說在左側還是右側；點一下，鏡頭就轉過去看。
+- 拍照模式多了「精選」，一點就飛到各地圖的精選機位。藍皮解憂號白天進隧道，車廂會熄燈轉昏黃。
+- 觀光列車與夜車離開首站時會送上歡迎詞；季節觀光列車新增香港與羅瓦涅米，按「現在去看」就能前往。
+- 16 座新地標：
+  京都：金閣寺、龍安寺、天龍寺、醍醐寺、下鴨神社。
+  香港：松嶺鄧公祠、救恩堂、瑪利諾修院學校、英皇書院、銅鑼灣天后廟、侯王古廟、伯大尼修院、油麻地戲院、前水警總區總部、大學堂。
+  臺北：艋舺青山宮。
+- 下載地圖要預留的空間變少了；空間不足時，會告訴你大約要清出多少。
 
 修好了：
-- 沿真實路線鋪高雄環狀輕軌時，籬仔內到凱旋瑞田不再反方向繞一整圈。
-- 單獨收購籬仔內或天王寺，軌道會沿著環狀線鋪好；彰化、南勢角、紅樹林、香港、調景嶺、大分、關西機場等 11 站，現在也能單獨收購。
-- 載入實景地圖時按取消，不會再用掉免費起始區的選擇，進入遊戲才算數。
-- 3D 地圖更省記憶體，從高空俯瞰大城市時負擔更輕；很多路線同時營運時，遊戲算得更快。
-- Android 版讀取存檔或開新局時，按到舊面板不會再改到新的一局。
+- 3D 地圖更穩也更省記憶體：切到背景、全螢幕開車庫或 3D 城市、拍照拍很久時，比較不會閃退。
+- 用寫實規則開「全台灣」新局時，台北都會區的捷運與鐵路運量不再偏低。
+- 台灣高鐵示範也用上三座真實機廠。關閉行車控制時，機廠停滿不再讓列車塞在月台，也不會誤切到對向月台。
+- 載入地圖或存檔時，可以取消後馬上重新載入；課程中把錢花光也不會再卡住。
+- 小手機橫著拿或用大字時，按鈕、地名和訊息不再互相蓋住或被切掉；地圖上的字更清楚。
+- 開「減少動態效果」時，2D 地圖的圖例、施工列與軌道選項改用淡入淡出。
 
 請幫忙看：
-- 高鐵三座機廠的位置，以及清晨出庫、收班入庫是否順利。已經買下的高鐵不會自動更換，請開新局或拆掉重買。
-- 遙經過時，普通車是否在站內讓車；清晨與深夜有沒有列車卡住。請開新局，先買阪和線再買遙。
-- 民權西路站剖視圖的旋轉、平移、縮放手感，以及 iPad 一手按鍵、一手畫軌道是否順手。
-- 在臺中、香港、大阪拉高鏡頭或玩久一點，是否順暢，有沒有發熱或閃退。
+- 在 3D 地圖切到別的 App 再回來、開關車庫與 3D 城市、連續拍照，有沒有閃退、發熱或畫面空白。
+- 重買京都・神戶線後，新快速會不會超過普通車，清晨與深夜有沒有列車卡住。
+- 高鐵示範關閉行車控制跑一整天，收班時列車是否都回得了機廠。
+- 用寫實規則新開「全台灣」，台北的捷運運量是否合理。舊存檔不會改變。
+- 實景地圖的分頁好不好找，車窗看點的左右有沒有說對。
 
-0.9.0 (190) テストのポイント
+0.9.0 (192) テストのポイント
 
 新しく追加：
-- 新しく買収する台湾高鉄に、実際の位置と線路どおりの車両基地が 3 か所：烏日、燕巣、左営。
-- 高鉄の高架駅にある防音壁がホームに合わせて長くなり、遠くからも見えます。
-- 京阪神：阪和線、続いて特急「はるか」を新しく買収すると、はるかが阪和線を走り、各駅停車は 8 駅で待避します。日根野支所は実際の位置の 19 線に。
-- 台北の民権西路駅を分解して見られます。駅パネルの「駅立体断面図」で、階ごとの表示、断面、乗り換えの動線を確かめられます。
-- iPad の両手操作：片手で H・G・U を押して高架・地上・地下を切り替え、もう片方の Apple Pencil で線路を引けます。運転中は Pencil Pro の軸でハンドルを 1 段ずつ操作、スペースキーの長押しで警笛が続きます。
-- 新しいランドマークと駅が 41 か所：台中 MRT 5 駅、台鉄の五権駅・頭家厝駅、台北賓館、行政院、基隆タワー、南鯤鯓代天府、香港のマレー・ハウス、景賢里、虎豹別墅など。
-- Android 版：駅スタンプと探索ミッション、駅の拡張、政府契約、貨物ヤード、新しいゲームの収支ルール、季節で変わる日照に対応。
+- JR京都・神戸線が複々線になり、外側の2線を新快速が走ります。購入済みの場合は、路線を削除して（特急「はるか」があれば一緒に）買い直してください。
+- 複線の駅に両方向の渡り線が付き、行きと帰りで別々の線路を走ります。以前からある駅は「反対方向の渡り線を追加」で補えます。
+- 実在の地図の選択画面が地域ごとのタブに分かれ、開始地点が先頭に、「全開放」は一番下に並びます。
+- 車窓や運転台から列車を追うと、名所が左右どちらに見えるかを事前にお知らせ。タップするとそちらを向きます。
+- 撮影モードの「おすすめ」で各地図の絶景ポイントへ。藍皮解憂号は昼間のトンネルで車内の明かりを落とします。
+- 観光列車と夜行列車の発車時に歓迎メッセージ。季節の観光臨時列車に香港とロヴァニエミが加わりました。
+- 新しいランドマークが16か所：京都の金閣寺、龍安寺、天龍寺、醍醐寺、下鴨神社、香港の旧水上警察本部や大学堂など10か所、台北の艋舺青山宮。
+- 地図のダウンロードに必要な空き容量を削減。足りないときは目安をお知らせします。
 
 修正：
-- 実際の路線に沿って高雄の環状ライトレールを敷くと、籬仔内〜凱旋瑞田が逆回りで一周してしまう問題を修正。
-- 籬仔内駅と天王寺駅を単独で買収すると、線路が環状線に沿って敷かれるように。彰化、香港、大分、関西空港など 11 駅も単独で買収できます。
-- 実在の地図の読み込みを取り消しても、無料で始める地域の選択が使われないよう修正。
-- 3D 地図のメモリ使用量と、上空から大都市を見るときの負荷を軽減。路線が多いときの計算も高速化。
-- Android 版で、ロード中に前の画面を操作しても、次のゲームに影響しないよう修正。
+- 3D地図の安定性とメモリ使用量を改善。ほかのアプリへの切り替え、車庫や3D都市の全画面表示、長時間の撮影で強制終了しにくくなりました。
+- リアルなルールで「台湾全土」を新しく始めたとき、台北周辺の鉄道の利用者が少なすぎる問題を修正。
+- 台湾高鉄のデモも実在の車両基地3か所に対応。運行管理オフでも、満杯の基地のために列車がホームで詰まったり、反対側のホームへ入ったりしません。
+- 読み込みの中止と再開、レッスン中の資金切れ、横向きや大きな文字での表示の重なりを修正。
 
 確認をお願いしたいこと：
-- 高鉄の車両基地 3 か所の位置と、早朝の出庫・終電後の入庫。買収済みの路線は変わらないので、新しいゲームか買い直しでお試しください。
-- はるかの通過時に各駅停車が待避するか、早朝・深夜に列車が止まらないか。新しいゲームで、阪和線を先に買収してください。
-- 駅立体断面図の回転・移動・拡大と、iPad の両手操作の使い心地。
-- 台中・香港・大阪を上空から見たときや長時間遊んだときの動作、発熱、強制終了。
+- 3D地図でのアプリの切り替え、車庫や3D都市の開閉、連続撮影での強制終了や発熱。
+- 買い直した京都・神戸線で新快速が普通を追い越すか、列車が止まらないか。
+- 運行管理オフの高鉄デモで、終電後に列車が基地へ戻るか。
+- 新しく始めた「台湾全土」での台北の利用者数。以前のセーブデータは変わりません。
 
-What to Test in 0.9.0 (190)
+What to Test in 0.9.0 (192)
 
 New:
-- A newly bought Taiwan HSR has three depots at their real sites with their real tracks: Wuri, Yanchao and Zuoying.
-- Sound barriers at elevated HSR stations are longer, to match the platforms, and show from afar.
-- Kansai: newly buy the Hanwa Line, then Haruka, and Haruka runs on its tracks while stopping trains pull aside at eight stations.
-- Look inside Minquan West Road Station in Taipei: open Station Cutaway in the station panel.
-- iPad, two-handed: press H, G or U to change level while the Pencil draws track. When driving, hold Space for a long horn.
-- 41 new landmarks and stations in Taiwan and Hong Kong, including five Taichung Metro stations, Taipei Guest House, Keelung Tower, Murray House and Haw Par Mansion.
-- Android: station stamps and missions, station expansion, government contracts, freight yards, money rules for new games, and seasonal daylight.
+- The JR Kyoto and Kobe Lines have four tracks, with Special Rapid trains on the outer two. If you own them, remove them (and Haruka) and buy them again.
+- Stations on double track get crossovers both ways. At older stations, tap "Add crossovers the other way."
+- Each region has its own tab when you choose a real-world map.
+- Riding at a window or in the cab, you are told which side a landmark will be on. Tap to look.
+- Photo mode has a Scenic button, and sightseeing and night trains welcome you aboard.
+- 16 new landmarks: five in Kyoto, ten in Hong Kong and Qingshan Temple in Taipei.
+- Maps download with less free space.
 
 Fixed:
-- Kaohsiung's circular light rail, laid along the real route, no longer goes the long way round from Lizihnei to Kaisyuan Rueitian.
-- Lizihnei and Tennoji, bought on their own, get track along their loop. Eleven more stations, such as Changhua and Oita, can now be bought on their own.
-- Cancelling while a real-world map loads no longer uses up your free starting region.
-- The 3D map uses less memory, and games with many lines compute faster.
-- Android: tapping an old panel while a game loads no longer changes the new game.
+- The 3D map is steadier and uses less memory when you switch apps, open the Train Garage or 3D city, or take many photos.
+- New realistic games on the whole of Taiwan no longer start with too few riders around Taipei.
+- The Taiwan High Speed Rail demo uses three real depots, and full depots no longer leave trains stuck with Traffic control off.
+- Loading can be stopped and restarted, lessons no longer get stuck without money, and large or sideways text no longer overlaps.
 
 Please check:
-- HSR trains leaving the depots at dawn and returning at night. A line you already own does not change: start a new game or rebuy it.
-- Whether stopping trains let Haruka pass, and any stuck trains. Use a new game and buy the Hanwa Line first.
-- How the cutaway view and two-handed iPad controls feel.
-- Smoothness, heat or crashes high above big cities or in long sessions.
+- Crashes or heat when switching apps, opening the garage or taking many photos.
+- Stuck trains on the rebuilt Kyoto and Kobe Lines, and in the demo with Traffic control off.
+- Riders around Taipei in a new whole-Taiwan game.

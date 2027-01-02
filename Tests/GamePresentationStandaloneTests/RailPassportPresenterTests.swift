@@ -98,4 +98,48 @@ final class RailPassportPresenterTests: XCTestCase {
             XCTAssertEqual(Set(RailPassportStore.Notice.allCases.map { Presenter.text(of: $0, in: language) }).count, 4)
         }
     }
+
+    func testPresenterIsolatesVolumesAndHandlesEmptyVolumeSafely() {
+        let fullVol1 = RailPassportProgress(
+            stations: Dictionary(uniqueKeysWithValues: RailPassportStampCatalogue.stamps.map { ($0.id, Set((0..<$0.requiredStationStops).map { "S\($0)" })) }),
+            postcards: Set(PostcardCatalogue.spots.map(\.id))
+        )
+        let vol2Stamp = RailPassportStamp(
+            id: "vol2:hiking:pingxi", region: .taiwan, frameShape: .circle, requiredStationStops: 2, requiredPostcards: 0,
+            name: .init("Pingxi Line", "平溪線", "平渓線"),
+            unlockHint: .init("Call at 2 stations", "停靠 2 座車站", "2駅に停車"),
+            rewardText: .init("Sky lantern", "天燈", "ランタン"),
+            volume: 2
+        )
+        let combinedStamps = RailPassportStampCatalogue.stamps + [vol2Stamp]
+
+        let page1 = Presenter(progress: fullVol1, language: .traditionalChinese, volume: 1,
+                              stamps: combinedStamps, postcards: PostcardCatalogue.spots)
+        XCTAssertEqual(page1.volume, 1)
+        XCTAssertEqual([page1.percent, page1.stamps.figure, page1.postcards.figure], ["100%", "15 / 15", "49 / 49"])
+        XCTAssertEqual(page1.share, 1.0)
+        XCTAssertEqual(page1.regions.flatMap(\.stamps).count, 15)
+        XCTAssertEqual(page1.regions.flatMap(\.postcards).count, 49)
+
+        let page2 = Presenter(progress: fullVol1, language: .traditionalChinese, volume: 2,
+                              stamps: combinedStamps, postcards: PostcardCatalogue.spots)
+        XCTAssertEqual(page2.volume, 2)
+        XCTAssertEqual([page2.percent, page2.stamps.figure, page2.postcards.figure], ["0%", "0 / 1", "0 / 0"])
+        XCTAssertEqual(page2.share, 0.0)
+        XCTAssertEqual(page2.regions.flatMap(\.stamps).map(\.id), ["vol2:hiking:pingxi"])
+        XCTAssertEqual(page2.regions.flatMap(\.postcards), [])
+
+        let emptyVol = Presenter(progress: fullVol1, language: .traditionalChinese, volume: 99)
+        XCTAssertEqual(emptyVol.volume, 99)
+        XCTAssertEqual([emptyVol.percent, emptyVol.stamps.figure, emptyVol.postcards.figure], ["0%", "0 / 0", "0 / 0"])
+        XCTAssertEqual(emptyVol.share, 0.0)
+        XCTAssertTrue(emptyVol.regions.allSatisfy { $0.figure == "0/0" && $0.stamps.isEmpty && $0.postcards.isEmpty })
+    }
+
+    func testStampDetailSortsStationsByUnicodeCodePointOrder() throws {
+        // U+FF01 (fullwidth !) precedes U+1F683 (railway car emoji) in Unicode scalar order.
+        let progress = RailPassportProgress(stations: ["tw:city:north": ["\u{1F683}", "\u{FF01}"]])
+        let detail = try XCTUnwrap(Presenter.stampDetail("tw:city:north", in: progress, language: .english))
+        XCTAssertEqual(detail.stations, "\u{FF01}, \u{1F683}")
+    }
 }

@@ -1,2 +1,0 @@
-en: On small phones held sideways, the map's buttons, place names and messages no longer cover one another, even with large text.
-zh: 小手機橫著拿時，地圖上的按鈕、地名和訊息不再互相蓋住，字放大也一樣。

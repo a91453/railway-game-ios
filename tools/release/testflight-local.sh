@@ -6,9 +6,12 @@
 # one differs and what the owner has to press.
 #
 #   tools/release/testflight-local.sh [--build N] [--carry-map-packs yes|no]
-#                                     [--external] [--whats-new FILE] [--stale-card]
-#                                     [--archive PATH] [--derived-data PATH]
-#                                     [--clean-derived-data] [--no-upload] [--skip-packs]
+#                                     [--external] [--production-1-0]
+#                                     [--brand FILE] [--whats-new FILE]
+#                                     [--stale-card] [--archive PATH]
+#                                     [--derived-data PATH]
+#                                     [--clean-derived-data] [--no-upload]
+#                                     [--skip-packs]
 #
 #   --build N        CFBundleVersion; default: <newest successful
 #                    testflight.yml run number>.1, then .1.1, .1.2 for more
@@ -21,15 +24,22 @@
 #   --external       an external-capable build (no testFlightInternalTestingOnly):
 #                    after processing it joins every External Testing group
 #                    and is submitted to Beta App Review
+#   --production-1-0 require iosBundleId in the brand JSON (also enabled
+#                    automatically whenever MARKETING_VERSION >= 1.0.0;
+#                    decision 2600)
+#   --brand FILE     brand JSON to apply (default: GAME_BRAND_FILE if set,
+#                    else branding/game-brand.json in the active private assets
+#                    checkout listed in docs/ASSET_REPOSITORIES.md)
 #   --whats-new FILE What to Test, as written, instead of the merged-PR list
 #   --stale-card     release although the app's What's New card is not this
 #                    build's (a re-upload of a build already released)
 #   --archive PATH   reuse an archive this script already made for --build
 #   --derived-data PATH
-#                    DerivedData path for xcodebuild archive (default: shared
-#                    $HOME/RailwayTestFlight/SharedDerivedData so consecutive
-#                    Mac releases from a fixed worktree path reuse compiled
-#                    Swift modules incrementally; decision 2462)
+#                    DerivedData path for xcodebuild archive (default:
+#                    $HOME/RailwayTestFlight/SharedDerivedData-<bundle_id> so
+#                    consecutive Mac releases reuse compiled Swift modules per
+#                    bundle ID without cross-contaminating neutral and
+#                    production builds; decisions 2462, 2600)
 #   --clean-derived-data
 #                    wipe the DerivedData path before archiving (fresh cold build)
 #   --no-upload      stop after the IPA check (nothing is sent to Apple)
@@ -58,17 +68,29 @@
 # found it (the brand is put back on exit).
 set -euo pipefail
 
+orig_pwd="$PWD"
+absolute() {
+  case "$1" in
+    /*) printf '%s' "$1" ;;
+    *) printf '%s/%s' "$orig_pwd" "$1" ;;
+  esac
+}
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$repo"
 
 build=""
 archive=""
-derived_data="$HOME/RailwayTestFlight/SharedDerivedData"
+derived_data=""
 clean_derived_data=false
 upload=true
 packs=true
 carry=no
 external=false
+production_1_0=false
+brand="${GAME_BRAND_FILE:-}"
+if [[ -n "$brand" ]]; then
+  brand="$(absolute "$brand")"
+fi
 whats_new_file=""
 stale_card=false
 while (($#)); do
@@ -81,9 +103,11 @@ while (($#)); do
     --skip-packs) packs=false; shift ;;
     --carry-map-packs) carry="${2:?--carry-map-packs needs yes or no}"; shift 2 ;;
     --external) external=true; shift ;;
+    --production-1-0) production_1_0=true; shift ;;
+    --brand) brand="$(absolute "${2:?--brand needs a file}")"; shift 2 ;;
     --stale-card) stale_card=true; shift ;;
     --whats-new) whats_new_file="$(cd "$(dirname "${2:?--whats-new needs a file}")" && pwd)/$(basename "$2")"; shift 2 ;;
-    *) echo "usage: $0 [--build N] [--carry-map-packs yes|no] [--external] [--whats-new FILE] [--stale-card] [--archive PATH] [--derived-data PATH] [--clean-derived-data] [--no-upload] [--skip-packs]" >&2; exit 64 ;;
+    *) echo "usage: $0 [--build N] [--carry-map-packs yes|no] [--external] [--production-1-0] [--brand FILE] [--whats-new FILE] [--stale-card] [--archive PATH] [--derived-data PATH] [--clean-derived-data] [--no-upload] [--skip-packs]" >&2; exit 64 ;;
   esac
 done
 
@@ -186,28 +210,62 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 step "Brand"
-brand=""
-# The main checkout's parent first, then ~/Developer, and the worktree's own
-# parent last: a worktree under /tmp must not pick up a stray assets copy
-# beside it in /tmp before the one beside the main repo.
-brand_parents=()
-common_git_dir="$(git -C "$repo" rev-parse --git-common-dir 2>/dev/null || true)"
-if [[ -n "$common_git_dir" ]]; then
-  common_git_abs="$(cd "$repo" && cd "$common_git_dir" && pwd)"
-  brand_parents+=("$(dirname "$(dirname "$common_git_abs")")")
-fi
-brand_parents+=("$HOME/Developer" "$(dirname "$repo")")
-for parent in "${brand_parents[@]}"; do
-  for candidate in "$parent/railway-assets-private-2" "$parent/railway-assets-private"; do
-    if [[ -f "$candidate/branding/game-brand.json" ]]; then
-      brand="$candidate/branding/game-brand.json"
-      break 2
+if [[ -z "$brand" ]]; then
+  # docs/ASSET_REPOSITORIES.md is the one place that names the private
+  # repository taking new material, which holds the brand's master copy
+  # (decision 842; mirrors tools/release/android-aab-local.sh).
+  # shellcheck disable=SC2016 # the backquotes are the table's
+  assets_name="$(sed -nE 's#^\| `[^/`]+/([^`]+)` \| \*\*收新素材\*\*.*#\1#p' docs/ASSET_REPOSITORIES.md | head -n 1)"
+  [[ -n "$assets_name" ]] || die "docs/ASSET_REPOSITORIES.md names no repository taking new material; set GAME_BRAND_FILE or pass --brand."
+  # The main checkout's parent first, then ~/Developer, and the worktree's own
+  # parent last: a worktree under /tmp must not pick up a stray assets copy
+  # beside it in /tmp before the one beside the main repo.
+  brand_parents=()
+  common_git_dir="$(git -C "$repo" rev-parse --git-common-dir 2>/dev/null || true)"
+  if [[ -n "$common_git_dir" ]]; then
+    common_git_abs="$(cd "$repo" && cd "$common_git_dir" && pwd)"
+    brand_parents+=("$(dirname "$(dirname "$common_git_abs")")")
+  fi
+  brand_parents+=("$HOME/Developer" "$(dirname "$repo")")
+  for parent in "${brand_parents[@]}"; do
+    if [[ -f "$parent/$assets_name/branding/game-brand.json" ]]; then
+      brand="$parent/$assets_name/branding/game-brand.json"
+      break
     fi
   done
-done
-[[ -n "$brand" ]] || die "no branding/game-brand.json in railway-assets-private-2 or railway-assets-private beside the main repo, in ~/Developer or beside this checkout."
+fi
+[[ -f "$brand" ]] || die "no branding/game-brand.json found in the active private assets checkout listed in docs/ASSET_REPOSITORIES.md; set GAME_BRAND_FILE or pass --brand."
+
+marketing_version="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"?([0-9]+(\.[0-9]+)*)"?[[:space:]]*$/\1/p' RailwayGameApp/project.yml | head -n 1)"
+[[ -n "$marketing_version" ]] || die "cannot read MARKETING_VERSION from RailwayGameApp/project.yml."
+require_ios_bundle_id="$production_1_0"
+if python3 -I - "$marketing_version" <<'PY'
+import sys
+parts = [int(p) for p in sys.argv[1].split(".")]
+while len(parts) < 3:
+    parts.append(0)
+sys.exit(0 if tuple(parts[:3]) >= (1, 0, 0) else 1)
+PY
+then
+  require_ios_bundle_id=true
+fi
+if [[ "$require_ios_bundle_id" == true ]]; then
+  python3 -I - "$brand" <<'PY' || die "production 1.0 release (MARKETING_VERSION $marketing_version / --production-1-0) requires iosBundleId in the brand JSON (tools/brand/README.md)."
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+value = data.get("iosBundleId")
+sys.exit(0 if isinstance(value, str) and value.strip() else 1)
+PY
+fi
+
 python3 -I tools/brand/apply_brand.py "$brand" >/dev/null
 echo "Applied the brand from $(dirname "$(dirname "$brand")")."
+
+target_bundle_id="$(sed -nE 's/^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' RailwayGameApp/project.yml | head -n 1)"
+[[ "$target_bundle_id" =~ ^[A-Za-z0-9.-]+$ ]] || die "cannot read PRODUCT_BUNDLE_IDENTIFIER from RailwayGameApp/project.yml."
+if [[ -z "$derived_data" ]]; then
+  derived_data="$HOME/RailwayTestFlight/SharedDerivedData-$target_bundle_id"
+fi
 
 use_release_keychain
 

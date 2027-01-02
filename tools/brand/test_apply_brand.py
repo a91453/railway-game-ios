@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of apply_brand.py's iosBundleId (decision 2555), with made-up brands only.
+"""Tests of apply_brand.py's iosBundleId (decision 2555) and iOS display names (decision 2600), with made-up brands only.
 
 Each test runs the real script on a copy of the files it writes, in a throwaway
 git repository. The Android half is tested by ClosedBetaPreflightTest.
@@ -50,6 +50,23 @@ def undo_command(guide):
     return re.search(r"git checkout -- (?:.*\\\n)*.*", text).group(0)
 
 
+def with_display_names(path, text, english):
+    """Expected `project.yml` / `project.pbxproj` text after replacing INFOPLIST_KEY_CFBundleDisplayName."""
+    if path == SPEC:
+        return (text
+                .replace("INFOPLIST_KEY_CFBundleDisplayName: Railway Game map packs\n",
+                         f"INFOPLIST_KEY_CFBundleDisplayName: {english} map packs\n")
+                .replace("INFOPLIST_KEY_CFBundleDisplayName: Railway Game\n",
+                         f"INFOPLIST_KEY_CFBundleDisplayName: {english}\n"))
+    if path == PROJECT:
+        return (text
+                .replace('INFOPLIST_KEY_CFBundleDisplayName = "Railway Game map packs";',
+                         f'INFOPLIST_KEY_CFBundleDisplayName = "{english} map packs";')
+                .replace('INFOPLIST_KEY_CFBundleDisplayName = "Railway Game";',
+                         f'INFOPLIST_KEY_CFBundleDisplayName = "{english}";'))
+    return text
+
+
 class ApplyBrandTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -78,9 +95,22 @@ class ApplyBrandTests(unittest.TestCase):
     def contents(self):
         return {path: self.text(path) for path in FILES}
 
+    def assert_display_names_applied(self, after, english=BRAND["english"]):
+        self.assertEqual(after[SPEC].count(f"INFOPLIST_KEY_CFBundleDisplayName: {english}\n"), 1)
+        self.assertEqual(after[SPEC].count(f"INFOPLIST_KEY_CFBundleDisplayName: {english} map packs\n"), 1)
+        self.assertEqual(after[PROJECT].count(f'INFOPLIST_KEY_CFBundleDisplayName = "{english}";'), 2)
+        self.assertEqual(after[PROJECT].count(f'INFOPLIST_KEY_CFBundleDisplayName = "{english} map packs";'), 2)
+        for path in (SPEC, PROJECT):
+            self.assertNotIn("Railway Game map packs", after[path], path)
+            self.assertNotIn("Railway Game", after[path], path)
+
     def test_the_committed_files_are_the_neutral_ones(self):
         for path, count in IOS_FILES.items():
             self.assertEqual(self.text(path).count(NEUTRAL), count, path)
+        self.assertEqual(self.text(SPEC).count("INFOPLIST_KEY_CFBundleDisplayName: Railway Game\n"), 1)
+        self.assertEqual(self.text(SPEC).count("INFOPLIST_KEY_CFBundleDisplayName: Railway Game map packs\n"), 1)
+        self.assertEqual(self.text(PROJECT).count('INFOPLIST_KEY_CFBundleDisplayName = "Railway Game";'), 2)
+        self.assertEqual(self.text(PROJECT).count('INFOPLIST_KEY_CFBundleDisplayName = "Railway Game map packs";'), 2)
 
     def test_without_the_field_no_ios_identifier_changes(self):
         for fields in ({}, {"iosBundleId": None}):
@@ -88,8 +118,12 @@ class ApplyBrandTests(unittest.TestCase):
             result = self.apply("--github-mask", **fields)
             self.assertEqual(result.returncode, 0, result.stderr)
             after = self.contents()
-            for path in (SPEC, PROJECT, APP_ENTITLEMENTS, PACK_ENTITLEMENTS):
+            for path in (APP_ENTITLEMENTS, PACK_ENTITLEMENTS):
                 self.assertEqual(after[path], before[path], path)
+            for path in (SPEC, PROJECT):
+                self.assertEqual(after[path], with_display_names(path, before[path], BRAND["english"]), path)
+                self.assertEqual(after[path].count(NEUTRAL), IOS_FILES[path], path)
+            self.assert_display_names_applied(after)
             self.assertEqual(after[INFO].count(NEUTRAL), IOS_FILES[INFO])
             self.assertIn("Rail Test Save", after[INFO])
             self.assertNotIn("group.", result.stdout)
@@ -101,8 +135,15 @@ class ApplyBrandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn(FAKE, result.stdout + result.stderr)
         after = self.contents()
-        for path in (SPEC, PROJECT, APP_ENTITLEMENTS, PACK_ENTITLEMENTS):
+        for path in (APP_ENTITLEMENTS, PACK_ENTITLEMENTS):
             self.assertEqual(after[path], before[path].replace(NEUTRAL, FAKE), path)
+        for path in (SPEC, PROJECT):
+            self.assertEqual(
+                after[path],
+                with_display_names(path, before[path].replace(NEUTRAL, FAKE), BRAND["english"]),
+                path,
+            )
+        self.assert_display_names_applied(after)
         for path, count in IOS_FILES.items():
             self.assertNotIn(NEUTRAL, after[path], path)
             self.assertEqual(after[path].count(FAKE), count, path)
@@ -133,9 +174,11 @@ class ApplyBrandTests(unittest.TestCase):
         result = self.apply("--github-mask", "--skip-ios-bundle-id", iosBundleId=FAKE)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f"::add-mask::{FAKE}", result.stdout.splitlines())
-        for path, text in self.contents().items():
+        after = self.contents()
+        for path, text in after.items():
             self.assertNotIn(FAKE, text, path)
-        self.assertIn("Rail Test", self.text(GAME_BRAND))
+        self.assertIn("Rail Test", after[GAME_BRAND])
+        self.assert_display_names_applied(after)
 
     def test_a_malformed_id_is_refused_before_anything_is_written(self):
         for bad in ("", "railtest", "com.", ".com.example", "com..example", "com.example.", "com.1example", "com.-example",
@@ -178,6 +221,27 @@ class ApplyBrandTests(unittest.TestCase):
                 self.assertEqual(self.contents(), applied)
                 subprocess.run(["bash", "-c", undo_command(guide)], cwd=self.tree, check=True, capture_output=True)
                 self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_display_names_stop_before_writing_when_neutral_entries_missing(self):
+        for path, needle in (
+            (SPEC, "INFOPLIST_KEY_CFBundleDisplayName: Railway Game map packs\n"),
+            (PROJECT, 'INFOPLIST_KEY_CFBundleDisplayName = "Railway Game map packs";'),
+        ):
+            with self.subTest(path=path):
+                neutral = self.text(path)
+                (self.tree / path).write_text(neutral.replace(needle, "", 1), encoding="utf-8")
+                before = self.contents()
+                result = self.apply()
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(self.contents(), before)
+                (self.tree / path).write_text(neutral, encoding="utf-8")
+
+    def test_minimal_tree_without_xcode_project_files_still_applies_android_brand(self):
+        (self.tree / SPEC).unlink()
+        (self.tree / PROJECT).unlink()
+        result = self.apply(androidApplicationId=FAKE)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f'applicationId = "{FAKE}"', self.text("Android/app/build.gradle.kts"))
 
 
 if __name__ == "__main__":

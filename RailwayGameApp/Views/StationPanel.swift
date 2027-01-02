@@ -870,13 +870,27 @@ struct StationPanel: View {
                     destinationSearch = ListSearch()
                     choosingDestination = true
                 } label: {
+                    let destinationLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                        : AnyLayout(HStackLayout(spacing: 4))
                     HStack {
-                        Text(verbatim: language.text("Destination", "目的地"))
-                            .foregroundStyle(Theme.textPrimary)
-                        Spacer(minLength: 8)
-                        Text(verbatim: destination?.name ?? language.text("Choose a station", "選擇車站"))
-                            .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1)
+                        destinationLayout {
+                            Text(verbatim: language.text("Destination", "目的地"))
+                                .foregroundStyle(Theme.textPrimary)
+                            if !dynamicTypeSize.isAccessibilitySize {
+                                Spacer(minLength: 0)
+                            }
+                            // Decision 2597: middle truncation preserves start and terminal suffix
+                            // on long station names; accessibility sizes stack onto two lines.
+                            Text(verbatim: destination?.name ?? language.text("Choose a station", "選擇車站"))
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                                .minimumScaleFactor(0.85)
+                                .truncationMode(.middle)
+                        }
+                        if dynamicTypeSize.isAccessibilitySize {
+                            Spacer(minLength: 8)
+                        }
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Theme.textSecondary)

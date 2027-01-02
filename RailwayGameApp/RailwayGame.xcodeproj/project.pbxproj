@@ -109,6 +109,7 @@
 		3FA9D3B90B7D1F9CBC07E2FE /* trtc_codes.json in Resources */ = {isa = PBXBuildFile; fileRef = 905E65E0102E822A86C5ECF8 /* trtc_codes.json */; };
 		4489962C91DD2C4BB7CB59F9 /* real_buses_Tainan.json in Resources */ = {isa = PBXBuildFile; fileRef = 34B82DF09E631D3E80C62A16 /* real_buses_Tainan.json */; };
 		44DB05AFB29842D0B2DC04C0 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D490F999E435A0570BE04635 /* ContentView.swift */; };
+		46F3875CB9323AD12F0F4126 /* Map3DWindowSightStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10AEA4C3C8516F4F009E4392 /* Map3DWindowSightStrip.swift */; };
 		47D1900E3FE4045E389BE121 /* Map3DSigns.png in Resources */ = {isa = PBXBuildFile; fileRef = 782C96DBD713D96F9EADF2EE /* Map3DSigns.png */; };
 		47D7D11A0F4705BFD3BE7E6A /* Map3DSurfaces.png in Resources */ = {isa = PBXBuildFile; fileRef = 70170091E76358BF8886BB8E /* Map3DSurfaces.png */; };
 		481A5F7BE0BA94DF2592045D /* tmrt_ridership.json in Resources */ = {isa = PBXBuildFile; fileRef = 05F7A5F3105B96C3E70DF1AA /* tmrt_ridership.json */; };
@@ -473,6 +474,7 @@
 		0E66D1508966490C4E6E7D84 /* Map3DDriveControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Map3DDriveControls.swift; sourceTree = "<group>"; };
 		0F94328E36B3DAA88E657B8A /* SharedNetworkUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNetworkUITests.swift; sourceTree = "<group>"; };
 		0FD517F96914B0874A416907 /* ntdlrt_ridership.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ntdlrt_ridership.json; sourceTree = "<group>"; };
+		10AEA4C3C8516F4F009E4392 /* Map3DWindowSightStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Map3DWindowSightStrip.swift; sourceTree = "<group>"; };
 		10BAAEA97DA689ABA4004F2A /* tmrt.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = tmrt.json; sourceTree = "<group>"; };
 		10C0D6A5386F14390430D99A /* horn-steam.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "horn-steam.wav"; sourceTree = "<group>"; };
 		10C54A651E2F6DD601FA3F15 /* StationPairDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationPairDrawer.swift; sourceTree = "<group>"; };
@@ -911,6 +913,7 @@
 				4F9A3E00736ED2F139B7EBF4 /* Map3DStopBar.swift */,
 				B68F4584863C556480BEEDE8 /* Map3DTrainFeed.swift */,
 				C237440FA730949DCE15107E /* Map3DViewRepresentable.swift */,
+				10AEA4C3C8516F4F009E4392 /* Map3DWindowSightStrip.swift */,
 				BFFD1F87FE19B6489C3AB6D8 /* SeatPickerSheet.swift */,
 				0CB59798A068C5D184EA4D58 /* TrainShowcaseScreen.swift */,
 			);
@@ -1873,6 +1876,7 @@
 				C6F7187FCF517F6610CC95B9 /* Map3DStopBar.swift in Sources */,
 				A1359F5DB8CC5D7464326976 /* Map3DTrainFeed.swift in Sources */,
 				2BF4C3B43F16E1EBABDC7D8A /* Map3DViewRepresentable.swift in Sources */,
+				46F3875CB9323AD12F0F4126 /* Map3DWindowSightStrip.swift in Sources */,
 				376974C84B7F85117BB54C8D /* MapAlertBubbles.swift in Sources */,
 				4936E4C3E4EF4FA3E29C6989 /* MapArt.swift in Sources */,
 				164F3A88D054D2F1AE5298C5 /* MapAttractionMarks.swift in Sources */,

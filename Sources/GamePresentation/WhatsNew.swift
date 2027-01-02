@@ -39,6 +39,98 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 192 (0.9.0 JR Kyoto & Kobe Four Tracks, Two-Way Crossovers, Map Picker Tabs, Window Sights, Scenic Photo Spots, 16 Kyoto, Hong Kong & Taipei Landmarks): decisions 2549, 2558, 2560-2561, 2569, 2571-2572, 2574-2576, 2578-2581, 2583-2585, 2594-2595, 2598-2599, 2601.
+        Entry(
+            id: "2027-01-02-192",
+            items: [
+                Line(
+                    english: "The JR Kyoto and Kobe Lines now have four tracks, with Special Rapid trains on the outer two. If you own them already, remove them (and Haruka, if you have it) and buy them again.",
+                    chinese: "JR 京都・神戶線有四股軌道了，外側兩股跑新快速。已經買過的，先拆掉（有關空特急遙也一起拆）再重買就會換新。"
+                ),
+                Line(
+                    english: "Stations on double track now get crossovers both ways, so trains go out on one track and come back on the other. At older stations, tap “Add crossovers the other way.”",
+                    chinese: "複線車站的渡線兩個方向都通了，列車去程和回程分走兩側的軌道。舊車站點「補上另一方向的渡線」就能補齊。"
+                ),
+                Line(
+                    english: "Choosing a real-world map is clearer: each region has its own tab, starting places come first, and whole maps that count no achievements are at the bottom.",
+                    chinese: "選實景地圖更清楚：每個地區各有分頁，起點排在最前面，不計成就與排名的「自由全開」移到最底下。"
+                ),
+                Line(
+                    english: "Riding with a train at a window or in the cab, you are told which side a landmark will be on before it comes by. Tap to look.",
+                    chinese: "從車窗或駕駛室跟車時，經過地標前會先說在左側還是右側；點一下，鏡頭就轉過去看。"
+                ),
+                Line(
+                    english: "Photo mode has a Scenic button that flies to the best views on each map. By day, the Blue Train dims its coach lights in tunnels.",
+                    chinese: "拍照模式多了「精選」，一點就飛到各地圖的精選機位。藍皮解憂號白天進隧道，車廂會熄燈轉昏黃。"
+                ),
+                Line(
+                    english: "Sightseeing and night trains now welcome you aboard as they set off. Seasonal specials add Hong Kong and Rovaniemi, and View now takes you straight there.",
+                    chinese: "觀光列車與夜車離開首站時會送上歡迎詞；季節觀光列車新增香港與羅瓦涅米，按「現在去看」就能直接前往。"
+                ),
+                Line(
+                    english: "Five World Heritage temples and shrines join Kyoto's 3D map: Kinkaku-ji, Ryoan-ji, Tenryu-ji, Daigo-ji, and Shimogamo Shrine.",
+                    chinese: "京都 3D 地圖新增五座世界遺產：金閣寺、龍安寺、天龍寺、醍醐寺、下鴨神社。"
+                ),
+                Line(
+                    english: "Five more heritage landmarks join Hong Kong's 3D map: the Tang Chung Ling Ancestral Hall in Fanling, Kau Yan Church, Maryknoll Convent School, King's College, and the Tin Hau Temple in Causeway Bay.",
+                    chinese: "香港 3D 地圖新增五座古蹟：粉嶺松嶺鄧公祠、西營盤救恩堂、九龍塘瑪利諾修院學校、般咸道英皇書院、銅鑼灣天后廟。"
+                ),
+                Line(
+                    english: "Four heritage landmarks join the 3D map: the Hau Wong Temple, Béthanie and the Yau Ma Tei Theatre in Hong Kong, and the Qingshan Temple in Taipei's Wanhua.",
+                    chinese: "3D 地圖新增四座古蹟：香港九龍城侯王古廟、薄扶林伯大尼修院、油麻地戲院，以及臺北萬華艋舺青山宮。"
+                ),
+                Line(
+                    english: "The Former Marine Police Headquarters in Tsim Sha Tsui joins Hong Kong's 3D map, with its colonnaded main building, signal tower, terraces and red-brick fire station.",
+                    chinese: "香港 3D 地圖新增尖沙咀前水警總區總部：列柱迴廊的主樓、訊號塔、層層露台與紅磚消防局都在。"
+                ),
+                Line(
+                    english: "University Hall in Pok Fu Lam joins Hong Kong's 3D map: a white, castle-like mansion on the hillside, with red roofs, turrets and arcades.",
+                    chinese: "香港 3D 地圖新增薄扶林大學堂：山坡上像城堡的白色大宅，紅瓦頂、角塔與拱廊都在。"
+                ),
+                Line(
+                    english: "Maps now download with less free space on the device, and when there isn't enough room, the game tells you how much to free up.",
+                    chinese: "下載地圖需要預留的空間變少了；裝置空間不足時，會告訴你大約要清出多少。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "The 3D map is steadier and uses less memory, so the game is less likely to close when you leave the app, open the Train Garage or the 3D city full screen, or take photos for a long time.",
+                    chinese: "3D 地圖更穩也更省記憶體：切到背景、全螢幕開車庫或 3D 城市、拍照拍很久時，比較不會閃退。"
+                ),
+                Line(
+                    english: "New games on the whole of Taiwan with realistic rules no longer start with too few riders on the metros and railways around Taipei.",
+                    chinese: "用寫實規則開「全台灣」新局時，台北都會區的捷運與鐵路運量不再偏低。"
+                ),
+                Line(
+                    english: "The Taiwan High Speed Rail demo now uses the line's three real depots too. With Traffic control off, a full depot no longer leaves trains stuck at platforms, and through trains no longer cross to the opposite platform.",
+                    chinese: "台灣高鐵示範也用上三座真實機廠。關閉行車控制時，機廠停滿不再讓列車塞在月台，也不會誤切到對向月台。"
+                ),
+                Line(
+                    english: "Loading a map or a save can be stopped and started again right away, and the button to go back stays on the screen at the largest text sizes.",
+                    chinese: "載入地圖或存檔時，可以取消後馬上重新載入；最大字級下也一定看得到返回鈕。"
+                ),
+                Line(
+                    english: "Running out of money in a lesson no longer leaves you stuck: you get just enough tutorial aid to finish the step.",
+                    chinese: "課程中把錢花光不會再卡住，會收到剛好夠完成這一步的教學補助。"
+                ),
+                Line(
+                    english: "On small phones held sideways, the map's buttons, place names and messages no longer cover one another, even with large text.",
+                    chinese: "小手機橫著拿時，地圖上的按鈕、地名和訊息不再互相蓋住，字放大也一樣。"
+                ),
+                Line(
+                    english: "With the largest text on a small phone, the game menu button is no longer cut off. On iPad, the name of the place ahead no longer shows through the bar at the top.",
+                    chinese: "小螢幕手機用大字時，選單按鈕不再被切掉；iPad 上方的工具列也不再和後面的地名疊在一起。"
+                ),
+                Line(
+                    english: "Words on buttons and cards over the map read clearly on any map, and long choices are no longer cut off in narrow windows.",
+                    chinese: "地圖上按鈕和卡片的字，不管地圖多亮多暗都看得清楚；視窗比較窄時，長的選項也不會被截掉。"
+                ),
+                Line(
+                    english: "Less moves on the 2D map with Reduce Motion on: its key, the build bar and the track options fade instead of sliding or growing.",
+                    chinese: "開「減少動態效果」時，2D 地圖的圖例、施工列與軌道選項改用淡入淡出，不再滑動或放大。"
+                ),
+            ]
+        ),
         // 190 (0.9.0 THSR Three Real Depots & Full-Length Platform Barriers, Haruka on the Hanwa Line, iPad Two-Handed Pencil Pro, 41 Taiwan & Hong Kong Landmarks and Stations): decisions 2416, 2502, 2506, 2517, 2519, 2524, 2528, 2533, 2536, 2539, 2545, 2548, 2550, 2554.
         Entry(
             id: "2027-01-01-190",
@@ -119,8 +211,8 @@ public enum WhatsNew {
                     chinese: "iPad 的 3D 地圖支援鍵盤、觸控板和 Apple Pencil：長按 ⌘ 看快捷鍵，點兩下筆換工具，鍵盤也能開車。"
                 ),
                 Line(
-                    english: "When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map. On Android, at some stations with platform screen doors.",
-                    chinese: "手動駕駛進站與停站時，會顯示左側、右側或雙側開門，與 3D 月台一致；Android 版先在部分有月台門的車站顯示。"
+                    english: "When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map.",
+                    chinese: "手動駕駛進站與停站時，會顯示左側、右側或雙側開門，與 3D 月台一致。"
                 ),
                 Line(
                     english: "HSR Hsinchu Station and Taiwan Railway's Liujia Station beside it have their own 3D models: two great curving wings of roof, and the curved white footbridge that joins the two.",
@@ -171,10 +263,6 @@ public enum WhatsNew {
                 Line(
                     english: "On the Taipei Circular Line between Zhonghe, Qiaohe and Zhongyuan, the two tracks now run on upper and lower decks instead of passing through each other.",
                     chinese: "新北環狀線中和到中原段改回真實的上下雙層高架，雙向列車各走一層，不再同高互穿。"
-                ),
-                Line(
-                    english: "On Android, the windows of the EMU500, the Kaohsiung Metro, the Taipei Metro's high-capacity trains and others now light up at night.",
-                    chinese: "Android 版的 EMU500、高雄捷運、臺北捷運高運量列車等，夜裡車窗會亮了。"
                 ),
                 Line(
                     english: "On the Hong Kong map, trains of a newly bought Tung Chung Line now open their doors on the correct side at Olympic, onto platforms between the two tracks.",
@@ -229,14 +317,6 @@ public enum WhatsNew {
                 Line(
                     english: "Passengers now wait on the platforms of 22 stations with their own 3D models, such as Taichung, HSR Zuoying and Maibara.",
                     chinese: "臺中、高鐵左營、米原等 22 座有專屬 3D 模型的車站，月台上現在有旅客候車。"
-                ),
-                Line(
-                    english: "Drive several stops in a row and get a grade for the whole trip.",
-                    chinese: "Android 手動駕駛也能連跑挑戰：連續開好幾站，整趟給一個評級。"
-                ),
-                Line(
-                    english: "On Android, a station can now have shops: build a convenience store in the station panel, upgrade it to an arcade and a mall, or demolish it.",
-                    chinese: "Android 版可以在車站面板開店了：先蓋便利商店，再升級成站內商店街和車站商場，也可以拆除。"
                 ),
                 Line(
                     english: "On the 3D map, Taiwan High Speed Rail's elevated stations now have sound barriers between the through tracks and the platform tracks.",
@@ -339,8 +419,8 @@ public enum WhatsNew {
                     chinese: "臺中捷運市政府站換上波浪外殼的專屬 3D 模型，旁邊新增臺中市政大樓與臺中市議會兩座地標。"
                 ),
                 Line(
-                    english: "Trains now light up their destination on LED boards, on iPhone, iPad and Android.",
-                    chinese: "列車亮起 LED 目的地燈箱，iPhone、iPad 與 Android 都看得到。"
+                    english: "Trains now light up their destination on LED boards.",
+                    chinese: "列車會亮起 LED 目的地燈箱了。"
                 ),
                 Line(
                     english: "Taiwan's Taroko tilting train has a more lifelike 3D shape: a longer nose, fuller shoulders, and upper headlamps at the real train's height.",
@@ -387,10 +467,6 @@ public enum WhatsNew {
                 Line(
                     english: "Hong Kong's Mid-Levels roads no longer sink under buildings or leave gaps between upper and lower roads.",
                     chinese: "香港半山的道路不再被建物蓋住，上下兩層道路之間也不再露出空隙。"
-                ),
-                Line(
-                    english: "On Android's 3D map, water ripples, street-light glows and the map's edge no longer slide as the camera moves.",
-                    chinese: "Android 的 3D 地圖：水面波紋、路燈光暈和地圖邊緣不再跟著鏡頭滑動。"
                 ),
                 Line(
                     english: "In the demo city, Taiwan Railway's second track is laid on the same side as the real one.",

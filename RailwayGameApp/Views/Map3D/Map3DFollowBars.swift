@@ -17,6 +17,30 @@ private struct Map3DFollowBarHairline: View {
     }
 }
 
+/// Decision 2584: a sightseeing train's welcome, over its follow bar for a
+/// few seconds after it leaves its first station.
+struct Map3DTourGreeting: View {
+    let greeting: TourTrainGreeting
+    let session: GameSession
+
+    var body: some View {
+        Text(verbatim: greeting.text(in: session.language))
+            .font(.subheadline)
+            .foregroundStyle(Theme.textPrimary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .allowsHitTesting(false)
+            .accessibilityIdentifier("map3D.tourGreeting")
+            .task(id: greeting) {
+                try? await Task.sleep(for: .seconds(TourTrainAnnouncements.captionSeconds))
+                if !Task.isCancelled { session.clearTourTrainGreeting() }
+            }
+    }
+}
+
 /// Decision 1903: the card all five follow bars stand in, so their corners
 /// and margins are the same.
 private struct Map3DFollowBarCard: ViewModifier {
@@ -861,6 +885,7 @@ struct Map3DFlightWindow: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 ProgressView(value: window.progress)
                     .tint(Theme.primary)
                     .accessibilityLabel(Text(verbatim: language.text("Flight", "航程")))
@@ -869,6 +894,7 @@ struct Map3DFlightWindow: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             Text(verbatim: [window.remainingText, window.arrivalText].joined(separator: " · "))
                 .font(.subheadline.weight(.semibold).monospacedDigit())

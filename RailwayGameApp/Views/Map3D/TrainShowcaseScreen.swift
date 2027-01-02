@@ -99,8 +99,10 @@ struct TrainShowcaseScreen: View {
                     .ignoresSafeArea()
                     .accessibilityIdentifier("trainShowcase.view")
             } else {
+                // Decorative loading backdrop; VoiceOver uses the dedicated reveal button below.
                 Theme.background.ignoresSafeArea()
                     .onTapGesture { if controlsHidden { reveal() } }
+                    .accessibilityHidden(true)
                 ProgressView()
                     .controlSize(.large)
             }
@@ -492,7 +494,8 @@ struct TrainShowcaseStage: UIViewRepresentable {
             return label
         }
         context.coordinator.view = view
-        cameraLink.view = view
+        context.coordinator.cameraLink = cameraLink
+        cameraLink.attach(view)
         if let models = Map3DTrainModels.shared.uploaded { view.useModels(models) }
         let orbit = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.orbit(_:)))
         orbit.maximumNumberOfTouches = 1
@@ -530,8 +533,24 @@ struct TrainShowcaseStage: UIViewRepresentable {
         coordinator.turn(turntable)
     }
 
+    /// Decision 2601 (`IOS-M4`): actively pause and release the garage's
+    /// second `Map3DMetalView` (chunks, train callback, frame pacing,
+    /// camera link and Metal drawables) on dismissal so no second 3D buffer
+    /// set lingers after leaving the showcase.
     static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
         coordinator.turn(false)
+        coordinator.onTap = nil
+        coordinator.shownContent = nil
+        coordinator.view = nil
+        guard let view = uiView as? Map3DMetalView else { return }
+        if coordinator.cameraLink?.view === view {
+            coordinator.cameraLink?.attach(nil)
+        }
+        view.trains = nil
+        view.remove([Self.groundKey])
+        view.setFramePacing(coveredBySheet: false, hidden: true, isPaused: true, isDriving: false)
+        view.isPaused = true
+        view.releaseDrawables()
     }
 
     /// The camera of `cameraView` at once, worked out at the next frame
@@ -546,6 +565,7 @@ struct TrainShowcaseStage: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         weak var view: Map3DMetalView?
+        weak var cameraLink: Map3DCameraLink?
         var shownContent: Map3DShowcaseContent?
         var shownRequests = 0
         var onTap: (() -> Void)?

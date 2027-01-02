@@ -4,8 +4,12 @@
   The app's privacy manifest. It tracks no one and collects no data. The
   required-reason APIs are:
   CA92.1: UserDefaults stores the app's own settings (@AppStorage).
-  85F4.1: Settings displays the device's storage tier and offline map
-  budget locally. No capacity information leaves the device.
+  85F4.1: Settings (MapPackStorageAdvisor) displays the device's storage tier
+  and offline map budget locally. No capacity information leaves the device.
+  E174.1: MapPackAtomicInstaller checks available disk capacity before
+  downloading or staging offline map packs, and MapPackStorageAdvisor
+  evaluates low-space cleanup suggestions locally (decision 2591). No
+  capacity information leaves the device.
   C617.1: SaveLibrary.HeaderCache checks modification dates of saves in
   the app or iCloud container. MapPackDownloads checks map pack updates
   in the shared App Group container. MapPackDownloader reads the size of a
@@ -36,6 +40,7 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>85F4.1</string>
+				<string>E174.1</string>
 			</array>
 		</dict>
 		<dict>

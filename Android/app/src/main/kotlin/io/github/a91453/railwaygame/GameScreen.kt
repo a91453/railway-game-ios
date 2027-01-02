@@ -171,6 +171,7 @@ import io.github.a91453.railwaygame.ui.panels.LocalTrainCarsEditing
 import io.github.a91453.railwaygame.ui.panels.MapUnlockDialogs
 import io.github.a91453.railwaygame.ui.panels.PassportPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.PassportPanelProps
+import io.github.a91453.railwaygame.ui.panels.SeasonalSpecialsProps
 import io.github.a91453.railwaygame.ui.panels.PassportTab
 import io.github.a91453.railwaygame.ui.panels.RealLineSales
 import io.github.a91453.railwaygame.ui.panels.SightsHudTile
@@ -222,9 +223,7 @@ enum class ThemePreference { SYSTEM, LIGHT, DARK }
 private sealed interface PendingWorldSwitch {
     class LoadSave(val slot: SaveSlotSummary) : PendingWorldSwitch
     class FreshDemo(val label: String) : PendingWorldSwitch
-    /** Decision 2534: [options] are those chosen as it was pressed. */
-    class TaiwanNewGame(val label: String, val managementMode: Boolean, val options: NewGameOptions) : PendingWorldSwitch
-    /** Decision 1741: one of the five launch maps; [claimedFreeMap] is recorded once its world opens. */
+    /** Decision 1741 & 2593: unified entry for all five launch maps; [claimedFreeMap] is recorded once its world opens. */
     class RegionNewGame(
         val label: String,
         val regionId: String,
@@ -753,13 +752,6 @@ fun GameScreen(
                 session.loadSaveSlot(request.slot, saveFirstAs = saveFirstAs)
             is PendingWorldSwitch.FreshDemo ->
                 session.startFreshDemo(request.label, saveFirstAs = saveFirstAs)
-            is PendingWorldSwitch.TaiwanNewGame ->
-                session.startTaiwanNewGame(
-                    request.label,
-                    managementMode = request.managementMode,
-                    options = request.options,
-                    saveFirstAs = saveFirstAs,
-                )
             is PendingWorldSwitch.RegionNewGame ->
                 session.startRegionNewGame(
                     request.label,
@@ -998,6 +990,10 @@ fun GameScreen(
         preset = CameraPreset3D.LIVE_TRAIN
     }
     val isFollowingTrain = mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN
+    // Decision 2584: the welcome of the sightseeing train followed.
+    val tourTrainGreeting = rememberTourTrainGreeting(
+        session, isFollowingTrain, speed, isDriving, (state as? SessionState.Running)?.map?.stations.orEmpty(), trainAppearance.setKeysByLineIndex,
+    )
     // Decision 2314: a ride taken at rail level unlocks the local food of the station it ends at.
     LaunchedEffect(session, railLevelView, isFollowingTrain) { session.isRidingAtRailLevel = railLevelView && isFollowingTrain }
     LaunchedEffect(isFollowingTrain) {
@@ -1504,6 +1500,7 @@ fun GameScreen(
                     LocalOpenStationCutaway provides openStationCutaway,
                     LocalOpenPhotoMode provides openPhotoMode.takeIf { mode == ViewMode.MAP_3D },
                     LocalManualDriveEntry provides manualDriveEntry,
+                    LocalTourTrainGreeting provides tourTrainGreeting,
                 ) {
                     GameHudOverlay(
                         onSecondRowWidth = { hudSecondRowWidth = it },
@@ -1569,7 +1566,7 @@ fun GameScreen(
                         onDeleteSaveSlot = { slot -> session.deleteSaveSlot(slot) },
                         onStartFreshDemo = { label -> requestWorldSwitch(PendingWorldSwitch.FreshDemo(label)) },
                         onStartTaiwanNewGame = { label, managementMode ->
-                            requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode, newGameOptions.options))
+                            startRegionNewGame(label, "taiwan", managementMode)
                         },
                         onDismissFeedback = { session.clearActionFeedback() },
                         onSpeed = setSpeedTrackingLast,
@@ -1642,6 +1639,23 @@ fun GameScreen(
                             passport = passportProps,
                             insolvencyBannerFlow = session.insolvencyBanner,
                             onOpenFinanceLoans = openFinanceLoans,
+                            seasonal = SeasonalSpecialsProps(
+                                frameFlow = session.frame,
+                                linesFlow = session.lines,
+                                lineStopsFlow = session.networkLineStops,
+                                trainLinesFlow = session.trainLines,
+                                stations = current.map.stations,
+                                region = liveRegion,
+                                wornSetKeys = trainAppearance.setKeysByLineIndex,
+                                onFollow = { trainId ->
+                                    activePanel = HudPanel.NONE
+                                    followTrainById(trainId)
+                                },
+                                onShowStation = { station ->
+                                    activePanel = HudPanel.NONE
+                                    focusStationIn3D(station)
+                                },
+                            ),
                         ),
                         passport = passportProps,
                         financeWrite = remember(session) {
@@ -4611,6 +4625,7 @@ private fun TrainFollowMiniCardLeaf(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            TourTrainGreetingText(followedTrainId)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

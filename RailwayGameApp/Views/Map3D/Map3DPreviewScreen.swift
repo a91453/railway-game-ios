@@ -178,6 +178,8 @@ struct Map3DPreviewScreen: View {
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
     /// Decision 2258: the window seat the player picked in a train.
     @State private var windowSeats = Map3DWindowSeats()
+    /// Decision 2583: the landmarks coming by the window.
+    @State private var windowSights = Map3DWindowSightsState()
     /// Decision 1966: whether the cab view of a train is the low one.
     @AppStorage(Map3DFollow.lowCabKey) private var lowCab = false
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior in `.cab` follow view.
@@ -448,12 +450,12 @@ struct Map3DPreviewScreen: View {
                   weather: Map3DWeather(world: world), rain: Map3DRain(world: world),
                   feed: feed, trainLabels: trainLabels,
                   start: handedOver, openedAt: openedAt, resumes: resumes, pinchedOut: pointAtOverview, unavailable: unavailable, compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, miniMapCamera: miniMapCamera, cameraLink: cameraLink, quality: quality.drawn,
-                  follow: followed(ambient: ambient),
+                  follow: followed(ambient: ambient), sight: lookedAtSight(ambient: ambient)?.id,
                   departure: departure, world: world, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
                   stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: effectiveShowsUnderground,
                   showsClayOverview: showsClayOverview,
                   showsCabInterior: showsCabInterior,
-                  isCoveredBySheet: isCoveredBySheet, isHidden: map3DScreen.showsStationCutaway, isGamePaused: world.clock.isPaused,
+                  isCoveredBySheet: isCoveredBySheet, isHidden: isHiddenByFullScreenCover, isGamePaused: world.clock.isPaused,
                   framingShift: framingShift,
                   buildingWireframe: activeBuilding.card?.wireframe,
                   buildingWireframeRevision: activeBuilding.revision,
@@ -651,6 +653,7 @@ struct Map3DPreviewScreen: View {
             followView: $followView,
             trainView: $followView[leavingCabTo: outsideCab],
             windowSeats: windowSeats,
+            windowSights: windowSights,
             reduceMotion: reduceMotion,
             santaDrone: feed.santaDrone,
             takeSantaReins: takeSantaReins,
@@ -1826,26 +1829,33 @@ struct Map3DPreviewScreen: View {
     /// `image` with `credit` in small type in its lower right corner, on a
     /// dark band so it reads on any sky or ground; as it is when there is
     /// none. Decision 434: the train showcase's photos too.
+    /// Decision 2601 (`IOS-M6`): render into an 8-bit standard-range canvas
+    /// (`preferredRange = .standard`) inside an `autoreleasepool` so P3
+    /// wide-colour displays do not allocate a 64-bit RGBA16F backing store
+    /// (2× memory) for an 8-bit sRGB Metal capture.
     static func credited(_ image: UIImage, _ credit: String) -> UIImage {
         guard !credit.isEmpty else { return image }
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = image.scale
-        format.opaque = true
-        return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
-            image.draw(at: .zero)
-            let size = max(9, image.size.width / 48)
-            let text = NSAttributedString(string: credit, attributes: [
-                .font: UIFont.systemFont(ofSize: size, weight: .medium),
-                .foregroundColor: UIColor.white,
-            ])
-            let bounds = text.boundingRect(with: CGSize(width: image.size.width - size * 2, height: .greatestFiniteMagnitude),
-                                           options: [.usesLineFragmentOrigin], context: nil)
-            let pad = size * 0.5
-            let band = CGRect(x: image.size.width - bounds.width - pad * 3, y: image.size.height - bounds.height - pad * 3,
-                              width: bounds.width + pad * 2, height: bounds.height + pad * 2)
-            UIColor.black.withAlphaComponent(0.55).setFill()
-            UIBezierPath(roundedRect: band, cornerRadius: pad).fill()
-            text.draw(with: band.insetBy(dx: pad, dy: pad), options: [.usesLineFragmentOrigin], context: nil)
+        return autoreleasepool {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = image.scale
+            format.opaque = true
+            format.preferredRange = .standard
+            return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+                image.draw(at: .zero)
+                let size = max(9, image.size.width / 48)
+                let text = NSAttributedString(string: credit, attributes: [
+                    .font: UIFont.systemFont(ofSize: size, weight: .medium),
+                    .foregroundColor: UIColor.white,
+                ])
+                let bounds = text.boundingRect(with: CGSize(width: image.size.width - size * 2, height: .greatestFiniteMagnitude),
+                                               options: [.usesLineFragmentOrigin], context: nil)
+                let pad = size * 0.5
+                let band = CGRect(x: image.size.width - bounds.width - pad * 3, y: image.size.height - bounds.height - pad * 3,
+                                  width: bounds.width + pad * 2, height: bounds.height + pad * 2)
+                UIColor.black.withAlphaComponent(0.55).setFill()
+                UIBezierPath(roundedRect: band, cornerRadius: pad).fill()
+                text.draw(with: band.insetBy(dx: pad, dy: pad), options: [.usesLineFragmentOrigin], context: nil)
+            }
         }
     }
 
@@ -1879,6 +1889,13 @@ struct Map3DPreviewScreen: View {
         ambientScreen?.ambient == nil ? photoMode.followView ?? followView : nil
     }
 
+    /// Decision 2583: the landmark the view is turned to, in the player's
+    /// own ride only.
+    private func lookedAtSight(ambient: AmbientScreen?) -> Map3DWindowSightsState.Look? {
+        guard ambient == nil, !photoMode.isOpen, session.manualDrivePhase == nil, Map3DWindowSights.allows(view: followView) else { return nil }
+        return windowSights.look
+    }
+
     private func followed(ambient: AmbientScreen?) -> Map3DFollow? {
         // Decision 987: a train the photo mode follows, from its own view.
         var view = ambient?.view3D ?? photoMode.followView ?? followView
@@ -1902,6 +1919,10 @@ struct Map3DPreviewScreen: View {
             // Decision 1966: from the driver's seat while driving by hand,
             // where the follow bar and its button are away.
             follow.lowCab = lowCab && ambient == nil && session.manualDrivePhase == nil
+            // Decision 2583: out of the landmark's side while looked at.
+            if let look = lookedAtSight(ambient: ambient) {
+                return Map3DWindowSights.facing(look.side, follow, of: train, in: session.map3DWorld)
+            }
             return follow
         }
         if let bus = session.followedBusID, session.busFollowBar != nil { return Map3DFollow(bus: bus, view: view == .station ? .back : view) }
@@ -2577,6 +2598,13 @@ struct Map3DPreviewScreen: View {
 
     private var showsMenuCover: Bool {
         map3DScreen.showsTrainGarage || map3DScreen.cityPreview != nil
+    }
+
+    /// Decision 2601 (`IOS-M4`): any full-screen cover over the 3D map
+    /// (station cutaway, train garage, 3D city preview) pauses the underlying
+    /// `Map3DMetalView` so a second 3D engine or WebGL view never runs beside it.
+    private var isHiddenByFullScreenCover: Bool {
+        map3DScreen.showsStationCutaway || showsMenuCover || isMenuCoverPresented
     }
 
     private var isCoveredBySheet: Bool {
@@ -3604,6 +3632,8 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     @Binding var trainView: Map3DFollow.View
     /// Decision 2258: the window seat picked in a train.
     let windowSeats: Map3DWindowSeats
+    /// Decision 2583: the landmarks coming by the window.
+    let windowSights: Map3DWindowSightsState
     let reduceMotion: Bool
     /// Decision 1954: Santa's sleigh flown by the player, and its taking
     /// over from the pass followed.
@@ -3693,11 +3723,20 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
                 }
                 .padding(.bottom, miniMap != nil || openOverview != nil || stationMaster?.isCovered == false ? 8 : 0)
             }
+            if !driving, let greeting = session.tourTrainGreeting {
+                Map3DTourGreeting(greeting: greeting, session: session)
+                    .padding(.bottom, 8)
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            }
             if driving {
                 EmptyView()
             } else if let train = session.followedTrainID.flatMap({ session.map3DWorld.train(id: $0) }), train.position != nil {
                 // Decision 2361: ``GameSession/followedTrain`` as the 3D map
                 // is told of it, so that a new name shows at once.
+                if Map3DWindowSights.allows(view: followView) {
+                    Map3DWindowSightStrip(train: train, session: session, state: windowSights, reduceMotion: reduceMotion)
+                        .id(train.id)
+                }
                 Map3DFollowBar(train: train, session: session, view: $trainView, seats: windowSeats, takePhoto: takePhoto,
                                openPhotoMode: openPhotoMode, gauge: hud.joinsSpeedToBar ? driver : nil)
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
@@ -3794,6 +3833,7 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
                     .glassBackground(in: Capsule())
             }
         }
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.tourTrainGreeting)
     }
 
     private func gestureHintText() -> String {
@@ -3876,13 +3916,13 @@ private struct Map3DManagement: ViewModifier {
                 if showsWorldFigures { Map3DPanelFreshness(session: session) }
             }
             .fullScreenCover(isPresented: $screen.showsTrainGarage, onDismiss: {
-                isCoverPresented = false
+                isCoverPresented = screen.showsTrainGarage || screen.cityPreview != nil
             }) {
                 TrainShowcaseScreen(close: { screen.showsTrainGarage = false })
                     .onAppear { isCoverPresented = true }
             }
             .fullScreenCover(item: $screen.cityPreview, onDismiss: {
-                isCoverPresented = false
+                isCoverPresented = screen.showsTrainGarage || screen.cityPreview != nil
             }) { area in
                 CityView3D(area: area, close: { screen.cityPreview = nil })
                     .onAppear { isCoverPresented = true }

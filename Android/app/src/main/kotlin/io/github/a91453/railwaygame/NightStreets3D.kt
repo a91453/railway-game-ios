@@ -145,6 +145,14 @@ internal class NightStreets3D {
         const val DRY_ROUGHNESS = 0.88f
         const val DRY_REFLECTANCE = 0.30f
 
+        /**
+         * Decision 2592 (AUD-09): conservative negative polygon offset for Android's `matRoad`
+         * (Filament reversed depth: negative pulls slightly towards the eye, preventing distant
+         * road/ground Z-fighting on both Vulkan and OpenGL ES 3.0 without clipping near geometry).
+         */
+        const val ROAD_POLYGON_OFFSET_SLOPE = -1f
+        const val ROAD_POLYGON_OFFSET_CONSTANT = -1f
+
         /** Wet asphalt: smooth enough for a soft sheen of the moon and the sky. */
         const val WET_ROUGHNESS = 0.30f
 
@@ -189,11 +197,20 @@ internal class NightStreets3D {
         fun moveRoadsLast(vertices: ByteBuffer, indices: ByteBuffer, indexCount: Int): Int {
             // Buffers of their own marks; the caller's stay where they are.
             val all = indices.duplicate().order(indices.order()).apply { rewind() }.asIntBuffer()
+            val usableIndices = min(indexCount, all.limit())
+            if (usableIndices < 3) return 0
+            val vertexLimit = vertices.limit()
+            if (vertexLimit <= SURFACE_BYTE) return 0
+            val maxVertexIndex = (vertexLimit - SURFACE_BYTE - 1) / GameCoreNative.VERTEX_3D_BYTES
             fun isRoad(at: Int): Boolean {
-                val surface = vertices.get(all.get(at) * GameCoreNative.VERTEX_3D_BYTES + SURFACE_BYTE).toInt()
+                val vertexIndex = all.get(at)
+                if (vertexIndex < 0 || vertexIndex > maxVertexIndex) return false
+                val offset = vertexIndex * GameCoreNative.VERTEX_3D_BYTES + SURFACE_BYTE
+                if (offset < 0 || offset >= vertexLimit) return false
+                val surface = vertices.get(offset).toInt()
                 return surface == ROAD || surface == Map3DShaderContract.SURF_ROAD_MARKING
             }
-            val end = indexCount - indexCount % 3
+            val end = usableIndices - usableIndices % 3
             var roads = 0
             for (at in 0 until end step 3) if (isRoad(at)) roads += 3
             if (roads == 0) return 0

@@ -23,6 +23,9 @@ internal object ServicePathEngine {
     /** What it costs a route to run through a passing loop on its way elsewhere, 400 m (`passingLoopPenalty`). */
     const val PASSING_LOOP_PENALTY: Long = 25_600L
 
+    /** Decision 2576: wrong-way traversal penalty per world unit (`wrongWayPenalty`). */
+    const val WRONG_WAY_PENALTY: Long = 1_000L
+
     /** How many edges a loop's chain, and the way past it, are followed over. */
     private const val CHAIN_EDGES: Int = 16
 
@@ -153,6 +156,18 @@ internal object ServicePathEngine {
         world, start, id, length, forbidden = forbidden, edgePenalty = avoiding.associateWith { STANDING_PENALTY },
     )
 
+    /** Decision 2576: the way penalising wrong-way traversals [penalising] and avoiding edges [avoiding] (`path(…penalising:avoiding:)`). */
+    fun pathPenalising(
+        world: World,
+        start: EmptyRunPlatPosition,
+        id: Long,
+        length: Long,
+        penalising: Set<InterlockingTraversal>,
+        avoiding: Set<Long>,
+    ): EmptyRunPlatPath? = networkPath(
+        world, start, id, length, edgePenalty = avoiding.associateWith { STANDING_PENALTY }, penalising = penalising,
+    )
+
     /** The way over no track of [blocked] nor any that fouls it (`path(…avoiding:forbidden:only:)`). */
     fun pathAvoiding(
         world: World,
@@ -276,6 +291,7 @@ internal object ServicePathEngine {
         forbids: ((InterlockingTraversal) -> Boolean)? = null,
         berthPenalty: Map<EmptyRunPlatBerth, Long> = emptyMap(),
         edgePenalty: Map<Long, Long> = emptyMap(),
+        penalising: Set<InterlockingTraversal> = emptySet(),
         only: EmptyRunPlatBerth? = null,
         eligible: Set<EmptyRunPlatBerth>? = null,
         keepingLeft: Boolean = true,
@@ -325,11 +341,18 @@ internal object ServicePathEngine {
                 return clear == null || clear(EmptyRunPlatStretch(traversal, from, end))
             }
             val edgeCost = edgePenalty[traversal.edge] ?: 0L
+            fun wrongWayCost(distance: Long): Long {
+                if (traversal !in penalising || distance <= 0L) return 0L
+                return if (distance > Long.MAX_VALUE / WRONG_WAY_PENALTY) STANDING_PENALTY else distance * WRONG_WAY_PENALTY
+            }
             val steps = ArrayList<Pair<Place, Long>>()
             for (stop in along[traversal].orEmpty()) {
                 if (stop < from || !allowed(stop)) continue
                 val berthCost = berthPenalty[EmptyRunPlatBerth(traversal, stop)] ?: 0L
-                steps += Place.Berth(traversal, stop) to Math.addExact(Math.addExact(stop - from, berthCost), edgeCost)
+                steps += Place.Berth(traversal, stop) to Math.addExact(
+                    Math.addExact(Math.addExact(stop - from, berthCost), edgeCost),
+                    wrongWayCost(stop - from),
+                )
             }
             if (!allowed(edgeLength)) return@shortest steps
             val exits = world.ways.transitions(traversal)
@@ -345,7 +368,7 @@ internal object ServicePathEngine {
                 emptySet()
             }
             for (next in exits) {
-                var cost = Math.addExact(edgeLength - from, edgeCost)
+                var cost = Math.addExact(Math.addExact(edgeLength - from, edgeCost), wrongWayCost(edgeLength - from))
                 if (next in right) cost = Math.addExact(cost, KeepLeftEngine.KEEP_LEFT_MARGIN)
                 if (next in loopExits) cost = Math.addExact(cost, PASSING_LOOP_PENALTY)
                 steps += Place.Entered(next) to cost

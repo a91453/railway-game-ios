@@ -50,6 +50,8 @@ struct SeatPickerSheet: View {
     /// The car shown; `nil` shows the player's own, or the middle one.
     @State private var car: Int?
     @State private var outlook = Map3DWindowSeatOutlook()
+    /// Decision 2583: what a famous train is known for, worked out with it.
+    @State private var scenery: Map3DScenicSeatHint?
 
     /// What ``outlook`` is worked out for: again at each stop, and as the
     /// sun moves on.
@@ -72,6 +74,9 @@ struct SeatPickerSheet: View {
                     let own = seats.seat(in: train.id).map { picker.consist.fitted($0) }
                     let shown = picker.consist.fitted(.init(carIndex: car ?? picker.firstCar(for: own), bayIndex: 0, side: .left)).carIndex
                     VStack(alignment: .leading, spacing: 16) {
+                        if let scenery {
+                            SeatPickerScenery(text: scenery.text(in: language))
+                        }
                         SeatPickerCars(cars: picker.cars, shown: shown, language: language) { car = $0 }
                         SeatPickerCar(picker: picker, car: shown, own: own, language: language) {
                             seats.choice = .init(train: train.id, seat: $0)
@@ -105,9 +110,9 @@ struct SeatPickerSheet: View {
             guard key != nil, let train else { return }
             let water = session.water
             // Looks up routes, so off the main thread; stopped with the sheet.
-            let looking = Task.detached(priority: .userInitiated) { () -> Map3DWindowSeatOutlook? in
+            let looking = Task.detached(priority: .userInitiated) { () -> (outlook: Map3DWindowSeatOutlook, scenery: Map3DScenicSeatHint?)? in
                 guard !Task.isCancelled else { return nil }
-                return Map3DWindowSeatOutlook.ahead(of: train, in: world, water: water)
+                return (Map3DWindowSeatOutlook.ahead(of: train, in: world, water: water), Map3DScenicSeatHint(train: train, in: world))
             }
             let found = await withTaskCancellationHandler {
                 await looking.value
@@ -115,8 +120,29 @@ struct SeatPickerSheet: View {
                 looking.cancel()
             }
             guard !Task.isCancelled, let found else { return }
-            outlook = found
+            outlook = found.outlook
+            scenery = found.scenery
         }
+    }
+}
+
+/// Decision 2583: a famous train's view, and its side.
+private struct SeatPickerScenery: View {
+    let text: String
+    @Environment(\.alongTheme) private var theme
+
+    var body: some View {
+        Label {
+            Text(verbatim: text)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "binoculars.fill")
+                .foregroundStyle(theme.colors.accentTeal)
+        }
+        .font(.footnote)
+        .foregroundStyle(theme.colors.textPrimary)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("map3D.seats.scenery")
     }
 }
 

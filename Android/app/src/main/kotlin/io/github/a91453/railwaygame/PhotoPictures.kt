@@ -62,11 +62,79 @@ internal object PhotoPictures {
     fun fileName(epochMillis: Long, zone: ZoneId): String =
         "${ALBUM}_${DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS", Locale.ROOT).format(Instant.ofEpochMilli(epochMillis).atZone(zone))}.jpg"
 
-    /** Saves [picture] with [credit], the map data's own, small in its corner. */
-    fun save(resolver: ContentResolver, picture: Bitmap, credit: String, density: Float): Boolean {
+    /**
+     * Saves [picture] with [credit], the map data's own, small in its corner.
+     *
+     * Decision 2602: any temporary copy created to stamp [credit] is recycled in a `finally` block
+     * on every exit path (including `insert` returning `null`, I/O failure, or OOM). When
+     * [recyclePicture] is `true` (default, for one-shot captures such as `TextureView.bitmap`),
+     * [picture] is also recycled as soon as it is no longer needed; callers that keep using
+     * [picture] afterwards pass `recyclePicture = false`, leaving [picture] unmutated and
+     * unrecycled.
+     */
+    fun save(
+        resolver: ContentResolver,
+        picture: Bitmap,
+        credit: String,
+        density: Float,
+        recyclePicture: Boolean = true,
+    ): Boolean = saveWithLifecycle(
+        picture = picture,
+        credit = credit,
+        recyclePicture = recyclePicture,
+        isRecycled = { it.isRecycled },
+        recycle = { it.recycle() },
+        prepare = { source, allowInPlace -> signed(source, credit, density, allowInPlace) },
+        write = { output -> writeToMediaStore(resolver, output) },
+        onError = { e ->
+            // No storage, no space, a profile that keeps no pictures: the player is told, and plays on.
+            Log.w(TAG, if (e is OutOfMemoryError) "No memory for the picture" else "The picture was not saved", e)
+        },
+    )
+
+    /**
+     * Decision 2602: bitmap ownership and `try / finally` recycle lifecycle for [save], kept free
+     * of Android framework calls so JVM unit tests can exercise every success, early-return,
+     * failure, OOM, and caller-retained path.
+     */
+    internal fun <B : Any> saveWithLifecycle(
+        picture: B,
+        credit: String,
+        recyclePicture: Boolean,
+        isRecycled: (B) -> Boolean,
+        recycle: (B) -> Unit,
+        prepare: (source: B, allowInPlace: Boolean) -> B,
+        write: (output: B) -> Boolean,
+        onError: (Throwable) -> Unit = {},
+    ): Boolean {
+        var prepared: B? = null
+        return try {
+            val output = if (credit.isBlank()) picture else prepare(picture, recyclePicture)
+            prepared = output
+            // Release the input early when signing allocated a separate mutable copy we own,
+            // avoiding holding two full-frame pixel buffers across MediaStore JPEG encoding.
+            if (recyclePicture && output !== picture && !isRecycled(picture)) {
+                recycle(picture)
+            }
+            write(output)
+        } catch (e: Exception) {
+            onError(e)
+            false
+        } catch (e: OutOfMemoryError) {
+            onError(e)
+            false
+        } finally {
+            try {
+                prepared?.let { if (it !== picture && !isRecycled(it)) recycle(it) }
+            } finally {
+                if (recyclePicture && !isRecycled(picture)) recycle(picture)
+            }
+        }
+    }
+
+    private fun writeToMediaStore(resolver: ContentResolver, output: Bitmap): Boolean {
         var added: Uri? = null
         return try {
-            val signed = signed(picture, credit, density)
             val now = System.currentTimeMillis()
             val uri = resolver.insert(
                 MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
@@ -79,20 +147,17 @@ internal object PhotoPictures {
                 },
             ) ?: return false
             added = uri
-            val isWritten = resolver.openOutputStream(uri)?.use { signed.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) } == true
+            val isWritten = resolver.openOutputStream(uri)?.use { output.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) } == true
             if (!isWritten) throw IOException("The picture was not written")
             val shown = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
             if (resolver.update(uri, shown, null, null) != 1) throw IOException("The picture was not published")
             true
         } catch (e: Exception) {
-            // No storage, no space, a profile that keeps no pictures: the player is told, and plays on.
-            Log.w(TAG, "The picture was not saved", e)
             remove(resolver, added)
-            false
+            throw e
         } catch (e: OutOfMemoryError) {
-            Log.w(TAG, "No memory for the picture", e)
             remove(resolver, added)
-            false
+            throw e
         }
     }
 
@@ -107,21 +172,30 @@ internal object PhotoPictures {
     }
 
     /** [picture] with [credit] in its lower left corner, as iOS's pictures of the map carry it. */
-    private fun signed(picture: Bitmap, credit: String, density: Float): Bitmap {
+    private fun signed(picture: Bitmap, credit: String, density: Float, allowInPlace: Boolean): Bitmap {
         if (credit.isBlank()) return picture
-        val signed = if (picture.isMutable) picture else picture.copy(Bitmap.Config.ARGB_8888, true) ?: throw IOException("No room to sign the picture")
-        val size = CREDIT_DP * density
-        val margin = CREDIT_MARGIN_DP * density
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            color = CREDIT_COLOUR
-            textSize = size
-            setShadowLayer(size / 4f, 0f, 0f, CREDIT_SHADE)
+        val signed = if (allowInPlace && picture.isMutable) {
+            picture
+        } else {
+            picture.copy(Bitmap.Config.ARGB_8888, true) ?: throw IOException("No room to sign the picture")
         }
-        val room = signed.width - margin * 2f
-        val wide = paint.measureText(credit)
-        if (room > 0f && wide > room) paint.textSize = size * room / wide
-        Canvas(signed).drawText(credit, margin, signed.height - margin - paint.descent(), paint)
-        return signed
+        try {
+            val size = CREDIT_DP * density
+            val margin = CREDIT_MARGIN_DP * density
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+                color = CREDIT_COLOUR
+                textSize = size
+                setShadowLayer(size / 4f, 0f, 0f, CREDIT_SHADE)
+            }
+            val room = signed.width - margin * 2f
+            val wide = paint.measureText(credit)
+            if (room > 0f && wide > room) paint.textSize = size * room / wide
+            Canvas(signed).drawText(credit, margin, signed.height - margin - paint.descent(), paint)
+            return signed
+        } catch (t: Throwable) {
+            if (signed !== picture && !signed.isRecycled) signed.recycle()
+            throw t
+        }
     }
 
     private const val CREDIT_DP = 10f

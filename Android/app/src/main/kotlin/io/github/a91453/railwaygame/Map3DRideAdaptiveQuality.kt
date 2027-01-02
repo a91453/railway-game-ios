@@ -426,8 +426,29 @@ internal data class Map3DFilamentLook(
     val sun: Map3DSunShadowPlan?,
 ) {
     companion object {
-        /** Texels a side of the shadow map the map itself draws. */
+        /** Texels a side of the shadow map the map itself draws on standard 6 GB+ devices. */
         const val SHADOW_MAP_SIZE = 2_048
+
+        /** Texels a side of the shadow map on 4 GB low-RAM devices (decision 2602). */
+        const val LOW_RAM_SHADOW_MAP_SIZE = Map3DSunShadowPlan.LOWERED_MAP_SIZE
+
+        /**
+         * Texels a side of the sun shadow map for [memory] and [cascades].
+         *
+         * Decision 2602: 4 GB devices ([DeviceMemoryTier.LOW_RAM_4GB], which
+         * [RuntimeMemoryThermalGuard] also pairs with `cascades <= SHADOW_CASCADES_LOW_RAM`)
+         * cap the shadow map at [LOW_RAM_SHADOW_MAP_SIZE] (1024), cutting shadow VRAM by 75%
+         * (~12–16 MiB) while leaving 6 GB+ devices at [SHADOW_MAP_SIZE] (2048).
+         */
+        fun shadowMapSize(
+            memory: DeviceMemoryTier,
+            cascades: Int = RuntimeMemoryThermalGuard.SHADOW_CASCADES_STANDARD,
+        ): Int = when {
+            memory == DeviceMemoryTier.LOW_RAM_4GB -> LOW_RAM_SHADOW_MAP_SIZE
+            memory == DeviceMemoryTier.UNKNOWN && cascades <= RuntimeMemoryThermalGuard.SHADOW_CASCADES_LOW_RAM ->
+                LOW_RAM_SHADOW_MAP_SIZE
+            else -> SHADOW_MAP_SIZE
+        }
 
         /**
          * The look now. [chosen] is the player's own choice and [effective] what
@@ -441,12 +462,13 @@ internal data class Map3DFilamentLook(
             cascades: Int,
             thermal: ThermalLevel,
             density: Float,
+            memory: DeviceMemoryTier = DeviceMemoryTier.UNKNOWN,
         ): Map3DFilamentLook {
             ride.choose(chosen)
             // What it draws of what a tier may lower. The map has no switch for its
             // glows and always mirrors whole, so neither ever changes.
             val lighting = ride.settle(
-                Map3DRideAdaptiveQuality.Lighting(ownSun(effective, cascades), drawsGlows = true, trainMirror = 1f),
+                Map3DRideAdaptiveQuality.Lighting(ownSun(effective, cascades, memory), drawsGlows = true, trainMirror = 1f),
                 thermal,
             )
             val own = ownScale(effective)
@@ -462,10 +484,10 @@ internal data class Map3DFilamentLook(
          * Filament redraws its shadow map every frame, and its Java interface has
          * no setting for the compares a pixel takes; no street furniture is drawn.
          */
-        private fun ownSun(tier: RenderTier3D, cascades: Int): Map3DSunShadowPlan? =
+        private fun ownSun(tier: RenderTier3D, cascades: Int, memory: DeviceMemoryTier): Map3DSunShadowPlan? =
             if (tier == RenderTier3D.LOW_POWER) null
             else Map3DSunShadowPlan(
-                mapSize = SHADOW_MAP_SIZE,
+                mapSize = shadowMapSize(memory, cascades),
                 cascades = cascades.coerceIn(1, 4),
                 intervalSeconds = 0.0,
                 taps = Map3DSunShadowPlan.LOWERED_TAPS,

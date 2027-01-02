@@ -337,17 +337,30 @@ public struct WinterEventRecords: Sendable {
 
     public static let fileName = "winter-event.data"
 
+    private struct VersionHeader: Decodable {
+        let version: Int
+    }
+
     private struct Stored: Codable {
         var version: Int
         var earned: [String: Date]
     }
 
     private static let version = 1
+    private static let lock = NSLock()
 
     public init(file: URL) {
         self.file = file
-        let stored = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Stored.self, from: $0) }
-        earned = stored.flatMap { $0.version <= Self.version ? $0.earned : nil } ?? [:]
+        earned = Self.lock.withLock {
+            let decoder = JSONDecoder()
+            guard let data = try? Data(contentsOf: file),
+                  let header = try? decoder.decode(VersionHeader.self, from: data),
+                  header.version >= 1,
+                  header.version <= Self.version,
+                  let stored = try? decoder.decode(Stored.self, from: data)
+            else { return [:] }
+            return stored.earned
+        }
     }
 
     static func key(season: Int, mission: WinterMission) -> String { "\(season).\(mission.id)" }
@@ -389,22 +402,26 @@ public struct WinterEventRecords: Sendable {
     /// where both have one), as the achievements do, so a badge never
     /// writes over records that could not be read at launch.
     private mutating func save() {
-        let manager = FileManager.default
-        if manager.fileExists(atPath: file.path) {
-            guard let data = try? Data(contentsOf: file) else { return }
-            if let stored = try? JSONDecoder().decode(Stored.self, from: data) {
-                guard stored.version <= Self.version else { return }
-                earned.merge(stored.earned) { mine, theirs in min(mine, theirs) }
-            } else {
-                let damaged = file.appendingPathExtension("damaged")
-                try? manager.removeItem(at: damaged)
-                guard (try? manager.moveItem(at: file, to: damaged)) != nil else { return }
+        Self.lock.withLock {
+            let manager = FileManager.default
+            if manager.fileExists(atPath: file.path) {
+                guard let data = try? Data(contentsOf: file) else { return }
+                let decoder = JSONDecoder()
+                let header = try? decoder.decode(VersionHeader.self, from: data)
+                if let header, header.version > Self.version { return }
+                if let header, header.version >= 1, let stored = try? decoder.decode(Stored.self, from: data) {
+                    earned.merge(stored.earned) { mine, theirs in min(mine, theirs) }
+                } else {
+                    let damaged = file.appendingPathExtension("damaged")
+                    try? manager.removeItem(at: damaged)
+                    guard (try? manager.moveItem(at: file, to: damaged)) != nil else { return }
+                }
             }
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            try? manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? encoder.encode(Stored(version: Self.version, earned: earned)).write(to: file, options: .atomic)
         }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        try? manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? encoder.encode(Stored(version: Self.version, earned: earned)).write(to: file, options: .atomic)
     }
 }
 

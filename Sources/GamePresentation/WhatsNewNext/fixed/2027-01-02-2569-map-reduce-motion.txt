@@ -1,2 +1,0 @@
-en: Less moves on the 2D map with Reduce Motion on: its key, the build bar and the track options fade instead of sliding or growing.
-zh: 開「減少動態效果」時，2D 地圖的圖例、施工列與軌道選項改用淡入淡出，不再滑動或放大。

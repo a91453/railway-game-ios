@@ -283,21 +283,22 @@ class ClosedBetaPreflightTest {
         }
     }
 
-    /** Decision 2563: a device without Wi-Fi or a touchscreen still finds the game on Google Play. */
+    /** Decision 2563 & 2605: Wi-Fi stays optional while touchscreen is required on Google Play. */
     @Test
-    fun everyMergedManifestLeavesWifiAndTouchscreenOptional() {
+    fun everyMergedManifestLeavesWifiOptionalAndRequiresTouchscreen() {
         val reports = File(mainDir().absoluteFile, "../../build/reports/manifestFeatures").canonicalFile
         for (variant in listOf("debug", "release")) {
             val features = File(reports, "$variant.txt").readLines()
-            for (name in listOf("android.hardware.wifi", "android.hardware.touchscreen")) {
-                assertEquals(variant, listOf("$name required=false"), features.filter { it.startsWith(name) })
-            }
+            assertEquals(variant, listOf("android.hardware.wifi required=false"), features.filter { it.startsWith("android.hardware.wifi") })
+            assertEquals(variant, listOf("android.hardware.touchscreen required=true"), features.filter { it.startsWith("android.hardware.touchscreen") })
         }
-        // Said by the app itself, and over any library: the merger would take a library's required="true".
+        // Said by the app itself, and over any library: the merger otherwise picks another library's required attribute.
         val manifest = File(mainDir(), "AndroidManifest.xml").readText()
         val wifi = Regex("""<uses-feature\s[^>]*"android\.hardware\.wifi"[^>]*>""").findAll(manifest).single().value
         assertTrue(wifi, wifi.contains("""android:required="false""""))
         assertTrue(wifi, wifi.contains("""tools:replace="android:required""""))
+        val touch = Regex("""<uses-feature\s[^>]*"android\.hardware\.touchscreen"[^>]*>""").findAll(manifest).single().value
+        assertTrue(touch, touch.contains("""android:required="true""""))
     }
 
     // MARK: - Decision 2563: The Languages Google Play Lists

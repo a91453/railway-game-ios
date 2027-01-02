@@ -436,6 +436,7 @@ The E500 locomotive and the Chu-Kuang coaches look like the real ones, cream abo
 The EMU3000, the push-pull Tze-Chiang's E1000, the R100 and R200, the Breezy Blue and the Kaohsiung light rail's two trains look like the real ones, and the E200's cab has rounded corners.	EMU3000形、プッシュプル自強号のE1000形、R100形・R200形、藍皮解憂号、高雄ライトレールの2形式を実車に合わせて作り直し、E200形の運転台の角を丸くしました。
 The English line and station names are compiled by {0}.	英語の路線名と駅名は{0}がまとめたものです。
 The First Line	最初の路線
+The Former Marine Police Headquarters in Tsim Sha Tsui joins Hong Kong's 3D map, with its colonnaded main building, signal tower, terraces and red-brick fire station.	香港の3D地図に尖沙咀の旧水上警察本部が加わりました。列柱の並ぶ本館、信号塔、段々のテラス、赤れんがの消防署がそろっています。
 The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals.	福岡市地下鉄の空港線・箱崎線・七隈線の3路線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走ります。
 The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
@@ -908,6 +909,7 @@ Three Towns	3つの町
 Three heritage landmarks are now full 3D models on the map: Shofukuji Temple in Fukuoka, Flagstaff House in Hong Kong, and Lukang Tianhou Temple in Changhua.	3つの歴史的建造物が3Dモデルで地図に登場しました。福岡の聖福寺、香港のフラッグスタッフ・ハウス（茶具文物館）、彰化の鹿港天后宮です。
 Three historic buildings join the 3D map: Tai Fu Tai Mansion in San Tin, Hong Kong, and the old prison's martial arts hall and the former Datun District Office in Taichung.	3D地図に3つの歴史的建築が加わりました。香港・新田の大夫第と、台中の旧刑務所演武場、旧大屯郡役所です。
 Three more landmarks stand in 3D: the National Museum of Taiwan Literature in Tainan, Sha Tin Racecourse with its covered parade ring by Hong Kong's East Rail Line, and the Main Building of the University of Hong Kong.	3D地図に3つのランドマークが加わりました。台南の国立台湾文学館、香港・東鉄線沿いにある沙田競馬場のスタンドと屋根付きパドック、香港大学の本館です。
+Three new landmarks in Taichung on Taiwan's 3D map: the baseball-shaped Mini Dome beside the Intercontinental Baseball Stadium, the old Taichung City Office of 1911, and the twin department store in the city's seventh redevelopment zone.	台中に3つのランドマークが3Dで登場しました。インターコンチネンタル球場の隣に建つ野球ボール形のミニドーム、1911年築の旧台中市役所、七期再開発区のツインデパートです。
 Three new landmarks on Taiwan's 3D map: the National Museum of Natural Science and the 921 Earthquake Museum in Taichung, and the white Tropic of Cancer marker at Ruisui in Hualien.	台湾の3D地図に3つのランドマークが加わりました。台中の国立自然科学博物館と霧峰の921地震教育園区、花蓮県瑞穂の白い北回帰線標誌です。
 Three new landmarks on Taiwan's 3D map: the National Taiwan Museum of Fine Arts and the red-arched Intercontinental Baseball Stadium in Taichung, and all of Huashan 1914 Creative Park in Taipei.	台湾の3D地図に3つのランドマークが加わりました。台中の国立台湾美術館と、赤い2本のアーチが目印の台中洲際野球場、台北の華山1914文創園区の全体です。
 Three new landmarks on the 3D map: the Kyoto Railway Museum's main hall in Kansai, beside the Umekoji Roundhouse, and in Kyushu the Mizuki earthwork, cut through by the JR Kagoshima Main Line, and Tsuno Shrine in Miyazaki.	3D地図に3つのランドマークが加わりました。関西では梅小路の扇形車庫に隣接する京都鉄道博物館の本館、九州ではJR鹿児島本線が貫く水城跡と、宮崎の都農神社です。
@@ -1108,7 +1110,7 @@ Trains just right	列車がちょうど良い
 Trains keep their speed through curves, every train costs the same, and there is no weather or building materials.	列車はカーブでも減速せず、どの列車も同じ価格で、天気や建設資材はありません。
 Trains leave in pairs: the second {0} min after the first.	列車は2本1組で発車します：2本目は1本目の{0}分後です。
 Trains leave one after another, evenly apart.	列車は均等な間隔で次々に発車します。
-Trains now light up their destination on LED boards, on iPhone, iPad and Android.	列車に LED の行先表示が点くようになりました。iPhone、iPad、Android のどれでも見られます。
+Trains now light up their destination on LED boards.	列車に LED の行先表示が点くようになりました。
 Trains of a line bought after 04:00 wait where they are for the next morning and are no longer marked stuck; neither are trains standing at a platform overnight.	4:00以降に買収した路線の列車はその場で翌朝の始発を待ち、「立ち往生」と表示されなくなりました。夜間にホームで待機する列車も同様です。
 Trains on lines	運用中の列車
 Trains on the 3D map look rounder: noses and roof edges are smooth curves instead of small flat panels.	3D地図の列車がより丸みのある姿になりました。先頭部や屋根の縁が、小さな平面の集まりではなく、なめらかな曲面になっています。
@@ -1454,7 +1456,7 @@ When the station is full, those who come are turned away. A busy station that fi
 When the two ends met, one was well above the other, and we had to even it out. That's why the north arch stands taller. The governor had 'the heavens open onto a vast land' carved over the south portal.	両側がつながったとき、片方がずいぶん高くて、ならさなければならなかった。だから北口のアーチのほうが高いんだ。巡撫は南口の上に「曠宇天開」と刻ませた。
 When trains cannot run part of a line, its page now says why and what to do, and Show me takes you to the spot.	路線の一部を列車が通れないとき、路線画面に理由と直し方が表示され、「見に行く」でその場所へ移動します。
 When you drive a train, carry on to the next station, and see a score for the whole run at the end.	列車を運転しながら次の駅へ続けて走れるようになり、最後に乗務全体の評価が見られます。
-When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map. On Android, at some stations with platform screen doors.	手動運転で駅に近づくときと停車中に、左右どちらのドアが開くか（両側の場合も）を、3Dマップのホームに合わせて表示します。Android版は、ホームドアのある一部の駅で表示します。
+When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map.	手動運転で駅に近づくときと停車中に、左右どちらのドアが開くか（両側の場合も）を、3Dマップのホームに合わせて表示します。
 When you follow or manually drive a train at 1× or 10× speed, the game automatically announces the next stop, connecting lines and the terminus in the game's display language (Traditional Chinese, English or Japanese). Faster speeds stay quiet. Tap the Cab Announcements button on the follow bar, or switch off Cab Announcements in Settings, to mute it at any time.	1倍速（1×）または10倍速（10×）で列車を追従・手動運転しているとき、ゲームの表示言語（日本語・英語・繁体字中国語）で次の駅、乗り換え路線、終点を自動案内します。それ以上の倍速では流れません。静かに楽しみたいときは、追従バーの「車内放送」ボタンか「設定」の「車内放送」からいつでもミュートできます。
 Where Taiwan lives and works	台湾の居住と就業
 Where a double line enters a tunnel, no slope of earth stands across the track any more.	複線がトンネルに出入りする際、線路の前に斜面が立ちはだかる不具合を修正しました。
@@ -1484,6 +1486,7 @@ While you lay track, the bar at the top of the map shows how high the new end st
 While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.	新路線の駅を選んでいる間やチュートリアル中でも、路線区間のタップで走行可能な線路の一覧が再び開くようになりました。
 White	白
 Whole Trip	全体
+Whole map (unranked)	全開放（実績・ランキング対象外）
 Whole network	路線網全体
 Whole trip	全区間
 Why did the game slow down from 60× to 10×?	なぜ60×から10×へ自動減速したのですか？

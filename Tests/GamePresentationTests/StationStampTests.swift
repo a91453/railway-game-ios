@@ -163,6 +163,51 @@ final class StationStampTests: XCTestCase {
         XCTAssertEqual(records.count, 0)
         _ = records.collect([StationStamps.RealStation(key: "猴硐", chinese: "猴硐", english: nil, system: "tra_sched")], at: day)
         XCTAssertEqual(try Data(contentsOf: file), newer, "A newer app's file is left alone")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.appendingPathExtension("damaged").path))
+    }
+
+    /// Decision 2591: a file written by a newer version whose payload fields
+    /// changed must stay untouched byte-for-byte, never moved to `.damaged`
+    /// and never overwritten with v1.
+    func testANewerVersionWithChangedSchemaIsLeftUntouchedAndNotMovedAside() throws {
+        let file = try temporaryFile()
+        let newer = Data(#"{"version":99,"entries":[{"station":"台北","edition":2}]}"#.utf8)
+        try newer.write(to: file)
+        var records = StationStampRecords(file: file)
+        XCTAssertEqual(records.count, 0)
+        let day = Date(timeIntervalSince1970: 1_792_603_800)
+        _ = records.collect([StationStamps.RealStation(key: "猴硐", chinese: "猴硐", english: nil, system: "tra_sched")], at: day)
+        XCTAssertEqual(try Data(contentsOf: file), newer)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.appendingPathExtension("damaged").path))
+        XCTAssertEqual(StationStampRecords(file: file).count, 0, "never overwritten with v1")
+    }
+
+    func testADamagedFileIsMovedAsideNotLost() throws {
+        let file = try temporaryFile()
+        let damagedFile = file.appendingPathExtension("damaged")
+        let day = Date(timeIntervalSince1970: 1_792_603_800)
+        let houtong = StationStamps.RealStation(key: "猴硐", chinese: "猴硐", english: "Houtong", system: "tra_sched")
+        for broken in ["not json", #"{"version":1,"stamps":"broken"}"#, #"{"version":0,"stamps":[]}"#] {
+            let raw = Data(broken.utf8)
+            try? FileManager.default.removeItem(at: damagedFile)
+            try raw.write(to: file)
+            var records = StationStampRecords(file: file)
+            XCTAssertEqual(records.count, 0, broken)
+            XCTAssertEqual(records.collect([houtong], at: day).map(\.key), ["猴硐"], broken)
+            XCTAssertEqual(try Data(contentsOf: damagedFile), raw, broken)
+            XCTAssertEqual(StationStampRecords(file: file).stamps.map(\.key), ["猴硐"], broken)
+        }
+    }
+
+    func testConcurrentWritesSerializeWithoutLosingStamps() throws {
+        let file = try temporaryFile()
+        let day = Date(timeIntervalSince1970: 1_792_603_800)
+        DispatchQueue.concurrentPerform(iterations: 20) { i in
+            var records = StationStampRecords(file: file)
+            let station = StationStamps.RealStation(key: "s\(i)", chinese: "站\(i)", english: nil, system: "tra_sched")
+            _ = records.collect([station], at: day.addingTimeInterval(Double(i)))
+        }
+        XCTAssertEqual(StationStampRecords(file: file).count, 20)
     }
 
     func testTheSummarySaysHowManyOfHowMany() {

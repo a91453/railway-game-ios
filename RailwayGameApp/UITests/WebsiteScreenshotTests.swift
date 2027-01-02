@@ -1955,6 +1955,38 @@ final class WebsiteScreenshotTests: XCTestCase {
         return app
     }
 
+    /// Decision 2583: the window view running by Taipei 101: the line over
+    /// the follow bar, the view turned to the tower by a tap, and back.
+    func testWindowSights() {
+        executionTimeAllowance = 900
+        let app = launch(extra: ["-screenshot-scene", "windowSights", "-screenshot-follow-train", "-map3D.quality", "high",
+                                 "-map3DFollowView", "window"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle(seconds: 5)
+        tapButton("map.open3D", in: app)
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        let play = app.descendants(matching: .any)["map3D.speed"].buttons.element(boundBy: 0)
+        XCTAssertTrue(play.becomesHittable(within: 10), "The 3D map has the game's pause")
+        play.tap()
+        let sight = app.buttons["map3D.windowSight"]
+        XCTAssertTrue(sight.appears(within: 240), "Taipei 101 is told of")
+        keep("window-sights-told", app)
+        XCTAssertTrue(sight.becomesHittable(within: 5))
+        sight.tap()
+        settle(seconds: 2)
+        keep("window-sights-looking", app)
+        settle(seconds: 7)
+        keep("window-sights-back", app)
+        // And out of the running train, once it is beside the tower.
+        if sight.isHittable {
+            sight.tap()
+            settle(seconds: 2)
+            keep("window-sights-beside", app)
+        }
+    }
+
     /// Decision 710: stopping a train driven by hand: the bar over the
     /// last 200 m with the train standing short of its stopping point, on
     /// it and past it (the mark beside the track there), then a run that
@@ -3995,8 +4027,8 @@ final class WebsiteScreenshotTests: XCTestCase {
         keep("tutorial-station-step", app)
     }
 
-    /// New game → real world (decision 477): the whole of Taiwan first,
-    /// above the places.
+    /// New game → real world (decision 2594): Taiwan's tab, then each of
+    /// the others.
     func testRealWorldPicker() {
         let app = launch()
         defer { app.terminate() }
@@ -4005,9 +4037,17 @@ final class WebsiteScreenshotTests: XCTestCase {
         app.bringStartButtonIntoView(newGame)
         newGame.tap()
         tapButton("newGame.realWorld", in: app, timeout: 60)
-        XCTAssertTrue(app.buttons["realWorld.wholeTaiwan"].appears(within: 15), "The places show")
+        XCTAssertTrue(app.buttons["placeGroup.country-TW"].appears(within: 15) || app.staticTexts["placeGroup.country-TW"].exists, "The places show")
         settle()
         keep("real-world-picker", app)
+        for map in ["hongKong", "kansai", "fukuoka", "rovaniemi"] {
+            let tab = app.buttons["realWorld.tab.\(map)"]
+            guard tab.exists else { continue }
+            tab.tap()
+            // The flight, and the map's tiles.
+            settle(seconds: 4)
+            keep("real-world-picker-\(map)", app)
+        }
     }
 
     /// Decision 712: the whole maps' rows in the map picker: a player who
@@ -4027,23 +4067,11 @@ final class WebsiteScreenshotTests: XCTestCase {
             app.bringStartButtonIntoView(newGame)
             newGame.tap()
             tapButton("newGame.realWorld", in: app, timeout: 60)
-            XCTAssertTrue(app.descendants(matching: .any)["realWorld.wholeTaiwan"].firstMatch.appears(within: 15), "The places show")
-            // Hong Kong's row is listed once the app's data is read. The
-            // list makes a row only near the screen, and the whole of
-            // Taiwan's row ends under its foot: the list is dragged up a
-            // little at a time until Hong Kong's row is whole on screen.
-            // In English the whole of Taiwan's row runs past the screen's
-            // foot, so Hong Kong's row is not made until the list is
-            // dragged: dragged first, waited for after (#2118, the Mac's
-            // run of 2026-11-13). Up to 180 seconds for the data, as before.
+            // Hong Kong's tab is there once the app's data is read.
+            let tab = app.buttons["realWorld.tab.hongKong"]
+            XCTAssertTrue(tab.appears(within: 180), "Hong Kong's tab shows once its map is read")
+            tab.tap()
             let row = app.descendants(matching: .any)["realWorld.overseas.hongKong"].firstMatch
-            func whole() -> Bool { row.exists && row.frame.maxY <= app.frame.maxY - 12 }
-            for _ in 0..<45 where !whole() {
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.7))
-                    .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.6)),
-                           withVelocity: .slow, thenHoldForDuration: 0.3)
-                settle(seconds: row.exists ? 1 : 3)
-            }
             XCTAssertTrue(row.appears(within: 10), "Hong Kong's row shows once its map is read")
             settle()
             keep(name, app)
@@ -5054,7 +5082,7 @@ final class WebsiteScreenshotTests: XCTestCase {
         newGame.tap()
         // Decision 316: the real-world map is on the new game's page.
         tapButton("newGame.realWorld", in: app, timeout: 60)
-        // The whole of Taiwan is offered first (decision 477), in a list
+        // The whole of Taiwan is offered last (decision 2594), in a list
         // that builds a row as it is scrolled to, and is enabled once the
         // population is read. The list is found by its first row, which it
         // drops once scrolled away from, so a second swipe found no list:
@@ -5065,7 +5093,7 @@ final class WebsiteScreenshotTests: XCTestCase {
         let places = app.collectionViews.firstMatch
         XCTAssertTrue(places.appears(within: 30), "The places are listed")
         let wholeTaiwan = app.buttons["realWorld.wholeTaiwan"]
-        XCTAssertTrue(app.scrollUntilShown(wholeTaiwan, in: places), "The whole of Taiwan comes into view")
+        XCTAssertTrue(app.scrollUntilShown(wholeTaiwan, in: places, drags: 90), "The whole of Taiwan comes into view")
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: wholeTaiwan)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 90), .completed, "The population is read")
         app.tapMiddle(of: wholeTaiwan)

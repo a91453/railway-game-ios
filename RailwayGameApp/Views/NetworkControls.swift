@@ -285,6 +285,7 @@ struct NetworkControls: View {
                 Text(verbatim: session.networkSystem.name(in: language))
                     .font(.footnote)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .pickerStyle(.menu)
         }
@@ -309,6 +310,7 @@ struct NetworkControls: View {
                 Text(verbatim: session.networkGauge.map { $0.shortName(in: language) } ?? TrackGauge.automaticShortName(in: language))
                     .font(.footnote)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .pickerStyle(.menu)
         }

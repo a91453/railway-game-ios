@@ -26,6 +26,11 @@ does not use `merge=union`, so every merge made the others conflict).
   Say only what the player can do, in a sentence or so; the Chinese line
   is at most 60 characters (`docs/UI_THEME.md`, 玩家看的文字).
   只說玩家能做什麼，一兩句；中文不超過 60 字。
+- Name no other mobile platform or its store (App Review Guideline 2.3.10,
+  decision 2587): the iOS app shows this list. News of the Android app alone
+  gets no line here.
+  不寫其他手機平台或它的商店：iOS App 會列出這份清單。只有 Android 版有的新東西，不加在這裡。
+  `AppStoreSubmissionGuardTests` 會檢查。
 
 - Its Japanese, in the same pull request (decision 2284): one line,
   the English exactly as in the file, a tab, then the Japanese, in the

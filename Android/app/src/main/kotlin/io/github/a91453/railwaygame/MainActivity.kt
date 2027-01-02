@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var billing: PlayBillingCoordinator
     private val runtimeGuard = RuntimeMemoryThermalController()
     private var allowPortraitForTest = false
+    /** Decision 2593 (AUD-07): records whether onStop's autosave wait timed out, so onDestroy caps its join. */
+    private var lastAutosaveTimedOut = false
 
     /** Decision 2291: where Play put the overseas maps, asked for once a game on one of them looks for its real lines. */
     private val mapPacks = lazy { PlayAssetDeliveryFactory.create(applicationContext) }
@@ -65,7 +67,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         applyEdgeToEdgeCutoutWindow()
         AndroidMotionPolicy.watch(this)
-        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        // Decision 2605: require compile-time debug AND runtime FLAG_DEBUGGABLE
+        // so repackaged release binaries cannot enable debug-only intent extras.
+        val isDebuggable = RuntimeIntegrityPolicy.isGenuineDebugBuild(
+            isDebugBuild = BuildConfig.DEBUG,
+            isFlagDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+        )
         // Decision 2564: `--ez portrait true`, ignored in release builds.
         allowPortraitForTest = ScreenOrientationPolicy.allowsPortraitForTest(
             isDebuggable = isDebuggable,
@@ -192,7 +199,24 @@ class MainActivity : ComponentActivity() {
         }
         // Decision 2556: inert while the paywall is off: no connection to Google Play, nothing read or written.
         billing = PlayBillingCoordinator.create(applicationContext, storeConfiguration)
-        billing.start(IapStarterFallbackInput(launcherPreferencesFreeMap = prefsStore.loadStarterFreeMap()))
+        val starterFreeMap = prefsStore.loadStarterFreeMap()
+        billing.start(IapStarterFallbackInput(launcherPreferencesFreeMap = starterFreeMap))
+        // Decision 2593 (AUD-08): when the paywall is active and no explicit starter or purchase
+        // is known yet, infer Layer 4 (earliestRealWorldSave) from existing saves off the main thread.
+        if (billing.snapshot.value.isPaywallActive && billing.snapshot.value.needsStarterSelection) {
+            val coordinator = billing
+            thread(name = "StarterSaveInference", isDaemon = true) {
+                val inferred = SaveSlotStarterInference.earliestRealWorldSave(saveRepository)
+                if (inferred != null) {
+                    coordinator.applyStarterEvidence(
+                        IapStarterFallbackInput(
+                            launcherPreferencesFreeMap = starterFreeMap,
+                            earliestRealWorldSave = inferred,
+                        ),
+                    )
+                }
+            }
+        }
 
         val realRailwayFiles = RealRailwayFiles.onDevice(
             asset = { name -> assets.open(name).use { it.readBytes() } },
@@ -316,6 +340,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        lastAutosaveTimedOut = false
         runtimeGuard.startThermalMonitoring(applicationContext)
         session.setForeground(true)
     }
@@ -336,7 +361,7 @@ class MainActivity : ComponentActivity() {
         runtimeGuard.stopThermalMonitoring(applicationContext)
         session.setForeground(false)
         // The system may end the process any time after this returns.
-        session.autosaveIfChanged(waitMillis = AUTOSAVE_WAIT_MILLIS)
+        lastAutosaveTimedOut = !session.autosaveIfChanged(waitMillis = AUTOSAVE_WAIT_MILLIS)
         // Decision 1421: the game ran until the player left it, so the save it
         // opened is no suspect should the system end the process from here on.
         session.markLaunchStable()
@@ -348,7 +373,8 @@ class MainActivity : ComponentActivity() {
         billing.close()
         runtimeGuard.stopThermalMonitoring(applicationContext)
         // The GameCore thread saves what changed since onStop before it ends.
-        session.close(waitMillis = CLOSE_WAIT_MILLIS)
+        // Decision 2593 (AUD-07): shorten join when onStop already timed out to stay well below the 5 s ANR ceiling.
+        session.close(waitMillis = ActivityShutdownWaitBudget.closeWaitMillis(lastAutosaveTimedOut))
         if (mapPacks.isInitialized()) mapPacks.value.close()
         super.onDestroy()
     }
@@ -372,7 +398,8 @@ class MainActivity : ComponentActivity() {
         /** `SaveFixtures/v107-terminal-platform-wait.json`, copied in by the build. */
         const val SAVE = "saves/demo.json"
         /** How long leaving the screen waits for the autosave; a longer one finishes by itself. */
-        const val AUTOSAVE_WAIT_MILLIS = 2_500L
-        const val CLOSE_WAIT_MILLIS = 2_000L
+        const val AUTOSAVE_WAIT_MILLIS = ActivityShutdownWaitBudget.AUTOSAVE_WAIT_MILLIS
+        const val CLOSE_WAIT_MILLIS = ActivityShutdownWaitBudget.CLOSE_WAIT_MILLIS
+        const val CLOSE_WAIT_AFTER_TIMEOUT_MILLIS = ActivityShutdownWaitBudget.CLOSE_WAIT_AFTER_TIMEOUT_MILLIS
     }
 }

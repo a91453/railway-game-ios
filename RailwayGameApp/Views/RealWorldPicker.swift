@@ -9,7 +9,10 @@ import SwiftUI
 /// its "any city" from a point on the map): a place from the references'
 /// list or from a search moves the map there, the player moves it to taste,
 /// and the game's 16 km map starts with its middle at the middle of the
-/// view. Or the player starts on the whole of Taiwan (decision 88). A place
+/// view. Or the player starts on the whole of Taiwan (decision 88), or on a
+/// map outside it. Decision 2594: each region is a tab over the list, whose
+/// starts that count come first and whose whole map comes last
+/// (``RealWorldPickerSections``); choosing a tab flies the map there. A place
 /// of Taiwan starts with that square only, and buys the land round it as
 /// the railway grows (decision 167). A tap on the map moves the square
 /// there, and the list says how large it is and the places a game was
@@ -101,6 +104,14 @@ struct RealWorldPicker: View {
     /// (2026-11-27: a station found by name still needed the search's
     /// close button before Build Here could be tapped).
     @State private var mapMoves = 0
+    /// Decision 2594: the region whose starts the list shows.
+    @State private var tab = RealWorldPickerTab.standard
+    /// Where the map is on its way to, when the square is to stand there at
+    /// once and not under the flying camera; `nil` once it has come.
+    @State private var heading: CLLocationCoordinate2D?
+    /// Where the square was, and how far the camera, as the player left
+    /// Taiwan's tab; the map comes back to it.
+    @State private var left: (middle: CLLocationCoordinate2D, distance: Double?)?
     /// The groups of the list that are open (decision 262).
     @State private var expandedGroups: Set<String> = ["country-TW"]
     /// Taiwan's real railways as the map draws them, made when the picker
@@ -211,8 +222,8 @@ struct RealWorldPicker: View {
                     Button("Build Here") {
                         start()
                     }
-                    .disabled(anchor == nil)
-                    .accessibilityHint(Text(verbatim: placementHint))
+                    .disabled(anchor == nil || !tab.placesSquare)
+                    .accessibilityHint(Text(verbatim: tab.placesSquare ? placementHint : previewHint))
                     .accessibilityIdentifier("realWorld.start")
                 }
             }
@@ -258,6 +269,32 @@ struct RealWorldPicker: View {
         var body: some View { host.places }
     }
 
+    private struct Tabs: View {
+        let host: RealWorldPicker
+        var body: some View { host.tabs }
+    }
+
+    private struct Guidance: View {
+        let host: RealWorldPicker
+        var body: some View { host.guidance }
+    }
+
+    private struct ItemRow: View {
+        let host: RealWorldPicker
+        let item: RealWorldPickerItem
+        var body: some View { host.row(item) }
+    }
+
+    private struct StationRows: View {
+        let host: RealWorldPicker
+        var body: some View { host.stationRows }
+    }
+
+    private struct FoundRows: View {
+        let host: RealWorldPicker
+        var body: some View { host.foundRows }
+    }
+
     /// Apple's map with the game's map drawn as a square round its middle.
     /// Moved and zoomed only, flat and north up, as the game's map is
     /// (decision 50): tilted, the "+" in the middle of the view was not
@@ -273,9 +310,11 @@ struct RealWorldPicker: View {
                 .mapOverlayLevel(level: .aboveRoads)
                 // Decision 312: the land the game starts with, drawn as the
                 // land chosen to buy is (decision 160): green, dashed.
-                MapPolygon(coordinates: square)
-                    .foregroundStyle(Palette.metroGreen.opacity(0.18))
-                    .stroke(Palette.metroGreen, style: StrokeStyle(lineWidth: 3, dash: [8, 5]))
+                if tab.placesSquare {
+                    MapPolygon(coordinates: square)
+                        .foregroundStyle(Palette.metroGreen.opacity(0.18))
+                        .stroke(Palette.metroGreen, style: StrokeStyle(lineWidth: 3, dash: [8, 5]))
+                }
             }
             .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
             // Decision 312: a tap moves the square there, kept on the map.
@@ -283,12 +322,13 @@ struct RealWorldPicker: View {
                 // TestFlight 86.1 (an iPad): the tap on the location button
                 // reached the map behind it too and moved the square to
                 // the top right.
-                guard !isLocating,
+                guard tab.placesSquare, !isLocating,
                       !MyLocationStart.isOnButton(x: location.x, y: location.y, mapWidth: mapWidth),
                       let tapped = reader.convert(location, from: .local),
                       let area = RealWorldStartArea(latitude: tapped.latitude, longitude: tapped.longitude)
                 else { return }
                 locationMessage = nil
+                heading = nil
                 withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
                     position = Self.camera(on: Self.coordinate(of: area.middle), distance: cameraDistance)
                 }
@@ -303,8 +343,10 @@ struct RealWorldPicker: View {
                 // Where the camera looks: under the "+".
                 middle = context.camera.centerCoordinate
                 cameraDistance = context.camera.distance
+                arrive()
             }
             .onMapCameraChange(frequency: .onEnd) { context in
+                arrive()
                 // Decision 335: a fix's line is about where the location put
                 // the square; once the map is elsewhere it goes. Why there
                 // is none stays until closed (TestFlight 86.1).
@@ -315,11 +357,13 @@ struct RealWorldPicker: View {
                 }
             }
             .overlay {
-                Image(systemName: "plus")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(Palette.ink)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                if tab.placesSquare {
+                    Image(systemName: "plus")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(Palette.ink)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
             .accessibilityIdentifier("realWorld.map")
             .overlay(alignment: .topLeading) { middleMark }
@@ -346,6 +390,8 @@ struct RealWorldPicker: View {
                     locationNote(locationMessage)
                         .padding(10)
                         .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                } else if !tab.placesSquare {
+                    previewNote
                 }
             }
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: locationMessage)
@@ -423,6 +469,22 @@ struct RealWorldPicker: View {
         .glassBackground(cornerRadius: 14)
     }
 
+    /// Decision 2594: on a tab outside Taiwan, that the map only shows the
+    /// region and its games start from the list.
+    private var previewNote: some View {
+        Text(verbatim: previewHint)
+            .font(.footnote)
+            .foregroundStyle(Theme.textPrimary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassBackground(cornerRadius: 14)
+            .padding(10)
+            .allowsHitTesting(false)
+            .accessibilityIdentifier("realWorld.previewHint")
+    }
+
     /// Asks for one fix and moves the square there, kept on the map, or
     /// says why it could not (``MyLocationStart``). The fix is dropped.
     private func useMyLocation() {
@@ -452,6 +514,9 @@ struct RealWorldPicker: View {
                     : result == .denied ? .denied : .failed(code: 0, description: "UI test")
             }
             if let area = result.area {
+                // The square stands on Taiwan's tab.
+                tab = .taiwan
+                heading = nil
                 withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
                     position = Self.camera(on: Self.coordinate(of: area.middle))
                 }
@@ -483,272 +548,46 @@ struct RealWorldPicker: View {
         )
     }
 
+    /// On a tab outside Taiwan: what the map is for there.
+    private var previewHint: String {
+        launcher.language.text("Choose a starting place in the list to begin.", "這裡是地圖預覽，從清單選起點就能開始。")
+    }
+
+    private var isSearching: Bool { RealWorldPickerSections.isSearching(query) }
+
+    /// The maps outside Taiwan as they stand. Decision 858: a city whose map
+    /// pack is still to come says so, read afresh when its download answers.
+    private var regions: [RealWorldPickerRegion] {
+        let _ = mapPackAnswers
+        return launcher.realWorldPickerRegions(in: launcher.language)
+    }
+
+    /// Decision 2594: the chosen tab's starts, its whole map last; while the
+    /// player types, what matches in every region instead.
     private var places: some View {
-        List {
-            // Re-evaluate rows whenever StoreKit entitlements change.
-            let snapshot = store?.snapshot
-            let routes = launcher.airRoutes
-            let language = launcher.language
-            // Decision 1791: when the paywall is active, keep the unlock row
-            // visible at the top before and after choosing a free region
-            // (App Review Guideline 2.1(b)).
-            if let store, let snapshot, snapshot.isPaywallActive {
-                if let loss = snapshot.entitlementLossNotice {
-                    Section {
-                        MapUnlockRevocationBanner(cause: loss, language: language) {
-                            store.acknowledgeRevocationNotice()
-                        }
-                    }
-                }
-                Section {
-                    MapUnlockRow(snapshot: snapshot, language: language, style: .picker) {
-                        unlockPresentation = MapUnlockPresentation(region: nil)
-                    }
-                }
+        VStack(spacing: 0) {
+            if !isSearching {
+                Tabs(host: self)
             }
-            // Keep the guidance together, leaving the top free for matches
-            // while searching with the keyboard up.
-            if query.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let hint = routes.firstMapHint(in: language) {
-                        Text(verbatim: hint)
-                            .foregroundStyle(Theme.textPrimary)
-                            .accessibilityIdentifier("realWorld.firstMapHint")
-                    }
-                    Text(verbatim: placementHint)
-                        .foregroundStyle(Theme.textSecondary)
-                        .accessibilityIdentifier("realWorld.placementHint")
-                }
-                .font(.footnote)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .contain)
-            }
-            // Decision 262: the list's cities whose names match as the
-            // player types.
-            let cities = RealWorldPlace.matching(query)
-            if !cities.isEmpty {
-                Section {
-                    ForEach(cities.prefix(50)) { place in
-                        placeButton(place, id: "match")
-                    }
-                } header: {
-                    Text(verbatim: launcher.language.text("Cities", "城市"))
-                }
-            }
-            let stations = launcher.railways?.stations(matching: query) ?? []
-            if !stations.isEmpty {
-                Section("Railway Stations") {
-                    ForEach(stations.prefix(50)) { station in
-                        stationButton(station, showsSystem: true)
-                    }
-                }
-            }
-            // 2026-11-27: what Apple's map found, under the list's own
-            // matches and above the whole maps, not under them all, where
-            // a place found by name (小倉城) had to be scrolled to.
-            if search.isSearching || search.results != nil {
-                Section("Search Results") {
-                    if search.isSearching {
-                        ProgressView()
-                    } else if let results = search.results, results.isEmpty {
-                        Text("No places found.")
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                    ForEach(search.results ?? []) { result in
-                        Button {
-                            show(result.coordinate)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: result.name)
-                                if !result.detail.isEmpty {
-                                    Text(verbatim: result.detail)
-                                        .font(.footnote)
-                                        .foregroundStyle(Theme.textSecondary)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            // Decision 88: one map of the whole of Taiwan, for lines from
-            // one end of it to the other. Decision 477: first of the
-            // places, not after Taiwan's 22, where it was found last.
-            // Keep whole maps ahead of recent places.
-            Section {
-                let taiwanWhenClosed: (() -> Void)? = {
-                    if case .locked(let region) = launcher.newGameAccess(forMapID: AirMap.taiwan.id) {
-                        return { unlockPresentation = MapUnlockPresentation(region: region) }
-                    }
-                    return nil
-                }()
-                WholeMapRow(
-                    id: "realWorld.wholeTaiwan", name: language.text("The whole of Taiwan", "全台灣"), symbol: "map.fill",
-                    summary: language.text(
-                        "The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.",
-                        "本島加澎湖，約 286 × 390 公里，一開始全部開放、不用買地。不計成就與排名。路網蓋得大時，較舊的裝置可能變慢。"
-                    ),
-                    howToOpen: routes.canStart(AirMap.taiwan.id) ? nil : routes.howToOpen(AirMap.taiwan.id, in: language),
-                    whenClosed: taiwanWhenClosed
-                ) {
-                    confirmStart(on: AirMap.taiwan.id) {
-                        dismiss()
-                        launcher.startWholeTaiwan()
-                    }
-                }
-                .disabled(launcher.population == nil)
-                // Decision 712: the cities outside Taiwan the app has the
-                // whole map of. The player's first map is open; flights
-                // from a map already open open each of the others.
-                // Decision 818: and Rovaniemi from the start.
-                // Decision 858: a city whose map pack is still to come
-                // says so, read afresh when its download answers.
-                let _ = mapPackAnswers
-                let maps = launcher.overseasMapRows(in: language)
-                let overseas = ForEach(maps, id: \.city) { row in
-                    let whenClosed: (() -> Void)? = {
-                        if case .locked(let region) = launcher.newGameAccess(forMapID: row.city.rawValue) {
-                            return { unlockPresentation = MapUnlockPresentation(region: region) }
-                        }
-                        return row.asksForDownload ? { _ = launcher.askForMapPack(of: row.city) } : nil
-                    }()
-                    // Decision 999: a row for each place its map can
-                    // begin round (Japan: Fukuoka, Saga, Kumamoto).
-                    ForEach(launcher.overseasStartRows(for: row, in: language), id: \.start) { start in
-                        WholeMapRow(
-                            id: start.id, name: start.name,
-                            symbol: row.city.opensByFlights ? "airplane" : "snowflake",
-                            summary: start.summary, howToOpen: row.closed,
-                            closedSymbol: row.waitsForDownload ? "arrow.down.circle" : "lock.fill",
-                            // Decision 1118: a tap asks for its map pack.
-                            whenClosed: whenClosed
-                        ) {
-                            confirmStart(on: row.city.rawValue) {
-                                if launcher.startOverseasMap(row.city, start: start.start) { dismiss() }
-                            }
-                        }
-                    }
-                    // Decision 992: a map that starts with four tiles can
-                    // also be opened whole, counting no achievements.
-                    if let whole = row.city.wholeMapSummary(in: language) {
-                        WholeMapRow(
-                            id: "realWorld.overseas.\(row.city.rawValue).whole", name: row.city.wholeMapName(in: language),
-                            symbol: "map.fill", summary: whole, howToOpen: row.closed,
-                            closedSymbol: row.waitsForDownload ? "arrow.down.circle" : "lock.fill",
-                            whenClosed: whenClosed
-                        ) {
-                            confirmStart(on: row.city.rawValue) {
-                                if launcher.startOverseasMap(row.city, wholeMap: true) { dismiss() }
-                            }
-                        }
-                    }
-                }
-                // At accessibility sizes a single start's summary can fill
-                // several screens. Keep the maps here, one tap away, without
-                // making the player cross every summary to reach the places.
-                if dynamicTypeSize.isAccessibilitySize && !maps.isEmpty {
-                    DisclosureGroup(isExpanded: expansionBinding("overseas")) {
-                        overseas
-                    } label: {
-                        Text(verbatim: language.text("Overseas Maps", "海外地圖"))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("realWorld.overseasMaps")
-                    }
+            List {
+                unlockRows
+                if isSearching {
+                    sections(RealWorldPickerSections.searching(query, regions: regions))
                 } else {
-                    overseas
+                    if tab.placesSquare {
+                        Guidance(host: self)
+                    }
+                    sections(RealWorldPickerSections.browsing(
+                        tab, regions: regions, recent: RecentStartPlaces(stored: recentStarts).places
+                    ))
                 }
             }
-            // Decision 312: where games were started before, ahead of the
-            // search; only while nothing is typed.
-            let recent = RecentStartPlaces(stored: recentStarts).places
-            if query.isEmpty, !recent.isEmpty {
-                Section {
-                    ForEach(Array(recent.enumerated()), id: \.offset) { index, place in
-                        Button {
-                            show(Self.coordinate(of: place))
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "clock.arrow.circlepath")
-                                    .font(.subheadline)
-                                    .foregroundStyle(Theme.primary)
-                                Text(verbatim: RecentStartPlaces.name(of: place, names: launcher.placeNames, language: launcher.language))
-                                    .font(.body)
-                                    .foregroundStyle(Theme.textPrimary)
-                            }
-                        }
-                        .accessibilityIdentifier("recent.\(index)")
-                    }
-                } header: {
-                    Text(verbatim: launcher.language.text("Recent", "最近用過"))
-                }
-            }
-            Section {
-                Group {
-                    // Decision 312: how large the start is, and whether it
-                    // grows (decision 167: a place of Taiwan buys tile by tile).
-                    if let startArea {
-                        Text(verbatim: startArea.summary(in: launcher.language))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                            .accessibilityIdentifier("realWorld.area")
-                    }
-                    // Decision 198: the ground chosen in the new game's options.
-                    if launcher.newGameOptions.ground == .flat {
-                        Text(verbatim: launcher.language.text(
-                            "Flat ground: track on this map is always level. Change it in New Game Options.",
-                            "地形平坦：這張地圖的軌道一律水平。可在「新遊戲選項」更改。"
-                        ))
-                    }
-                }
-                .font(.footnote)
-                .foregroundStyle(Theme.textSecondary)
-            }
-            // Decision 262: by country where a country has many places, by
-            // region for the rest; Taiwan's open, the others closed.
-            ForEach(RealWorldPlace.groups) { group in
-                Section {
-                    DisclosureGroup(isExpanded: expansionBinding(group.id)) {
-                        ForEach(group.places) { place in
-                            placeButton(place)
-                        }
-                    } label: {
-                        // On the label, not the group: a list's disclosure
-                        // group passes its identifier to every row in it,
-                        // which hid the places' own ("place.tra-taipei").
-                        Text(verbatim: launcher.language.text(
-                            "\(group.name(in: launcher.language)) (\(group.places.count))",
-                            "\(group.name(in: launcher.language))（\(group.places.count)）"
-                        ))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("placeGroup.\(group.id)")
-                    }
-                }
-                if group.kind == .country("TW"), let railways = launcher.railways {
-                    Section {
-                        ForEach(RealRailways.System.all) { system in
-                            let stations = railways.stations.filter { $0.system == system }
-                            DisclosureGroup {
-                                ForEach(stations) { station in
-                                    stationButton(station, showsSystem: false)
-                                }
-                            } label: {
-                                // On the label, as the places' groups above:
-                                // on the group it hid the stations' own.
-                                Text(verbatim: "\(system.name(in: launcher.language)) · \(stations.count)")
-                                    .accessibilityIdentifier("railway.\(system.id)")
-                            }
-                        }
-                    } header: {
-                        Text("Railway Stations")
-                    } footer: {
-                        Text(verbatim: DataSourceCredits.railwaysOnMap(in: launcher.language))
-                    }
-                }
-            }
+            .listStyle(.insetGrouped)
+            .accessibilityIdentifier("realWorld.places")
+            // Each tab's list opens at its top.
+            .id(tab)
         }
-        .listStyle(.insetGrouped)
-        .accessibilityIdentifier("realWorld.places")
         .background(SearchLeaver(moves: mapMoves, isOpen: $isSearchOpen))
-        // Keep listening even when the overseas rows are folded.
         .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
             mapPackAnswers += 1
         }
@@ -757,14 +596,365 @@ struct RealWorldPicker: View {
         }
     }
 
+    /// Decision 2594: the regions, in one row that scrolls sideways however
+    /// many there are.
+    private var tabs: some View {
+        let regions = regions
+        return ScrollViewReader { reader in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(RealWorldPickerTab.all(offering: regions.map(\.row.city))) { item in
+                        RegionTab(tab: item, isSelected: item == tab, badge: badge(of: item, in: regions), language: launcher.language) {
+                            choose(item)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+            }
+            .onChange(of: tab) { _, chosen in
+                withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
+                    reader.scrollTo(chosen.id, anchor: .center)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("realWorld.tabs")
+    }
+
+    private func badge(of item: RealWorldPickerTab, in regions: [RealWorldPickerRegion]) -> RealWorldPickerBadge? {
+        guard item != .taiwan else { return launcher.airRoutes.canStart(AirMap.taiwan.id) ? nil : .locked }
+        return regions.first { $0.tab == item }.flatMap { RealWorldPickerBadge($0.row) }
+    }
+
+    /// Shows a region's starts and flies the map there: to Taiwan where the
+    /// player left the square, with the square there at once.
+    private func choose(_ chosen: RealWorldPickerTab) {
+        guard chosen != tab else { return }
+        if tab.placesSquare {
+            left = (heading ?? middle, cameraDistance)
+        }
+        tab = chosen
+        locationMessage = nil
+        let target: MapCameraPosition
+        if chosen.placesSquare {
+            let back = left?.middle ?? Self.coordinate(of: RealWorldPlace.standard.anchor)
+            heading = back
+            target = Self.camera(on: back, distance: left?.distance)
+        } else {
+            heading = nil
+            target = Self.camera(on: chosen.focus)
+        }
+        withAnimation(MotionRule.cameraFlight.layout(reduceMotion: reduceMotion)) {
+            position = target
+        }
+    }
+
+    /// The square goes with the view again once the map has come where it
+    /// was heading, or the player has taken hold of it on the way.
+    private func arrive() {
+        guard let heading else { return }
+        if position.positionedByUser || Self.isSamePlace(heading, middle) { self.heading = nil }
+    }
+
+    /// Decision 1791: when the paywall is active, keep the unlock row
+    /// visible at the top before and after choosing a free region
+    /// (App Review Guideline 2.1(b)).
+    @ViewBuilder
+    private var unlockRows: some View {
+        // Re-evaluate rows whenever StoreKit entitlements change.
+        if let store, store.snapshot.isPaywallActive {
+            if let loss = store.snapshot.entitlementLossNotice {
+                Section {
+                    MapUnlockRevocationBanner(cause: loss, language: launcher.language) {
+                        store.acknowledgeRevocationNotice()
+                    }
+                }
+            }
+            Section {
+                MapUnlockRow(snapshot: store.snapshot, language: launcher.language, style: .picker) {
+                    unlockPresentation = MapUnlockPresentation(region: nil)
+                }
+            }
+        }
+    }
+
+    /// How a game starts on Taiwan's tab: the first map's hint, what to do
+    /// with the square, and the land under it.
+    private var guidance: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                if let hint = launcher.airRoutes.firstMapHint(in: launcher.language) {
+                    Text(verbatim: hint)
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityIdentifier("realWorld.firstMapHint")
+                }
+                Text(verbatim: placementHint)
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityIdentifier("realWorld.placementHint")
+                // Decision 312: how large the start is, and whether it
+                // grows (decision 167: a place of Taiwan buys tile by tile).
+                if let startArea {
+                    Text(verbatim: startArea.summary(in: launcher.language))
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityIdentifier("realWorld.area")
+                }
+                // Decision 198: the ground chosen in the new game's options.
+                if launcher.newGameOptions.ground == .flat {
+                    Text(verbatim: launcher.language.text(
+                        "Flat ground: track on this map is always level. Change it in New Game Options.",
+                        "地形平坦：這張地圖的軌道一律水平。可在「新遊戲選項」更改。"
+                    ))
+                    .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    private func sections(_ sections: [RealWorldPickerSection]) -> some View {
+        ForEach(sections) { section in
+            switch section.kind {
+            case .railwayStations:
+                StationRows(host: self)
+            case .mapResults:
+                FoundRows(host: self)
+            case .elsewhere:
+                elsewhere(section)
+            case .recent, .standardStarts, .cities, .unrankedWholeMap:
+                Section {
+                    ForEach(section.items) { ItemRow(host: self, item: $0) }
+                } header: {
+                    if let title = title(of: section) {
+                        Text(verbatim: title)
+                            .accessibilityIdentifier(section.titleIdentifier)
+                    }
+                }
+            }
+        }
+    }
+
+    private func title(of section: RealWorldPickerSection) -> String? {
+        section.title(countsFeats: launcher.newGameOptions.countsFeats, in: launcher.language)
+    }
+
+    /// The other countries' places (decision 262), all under one fold, by
+    /// country where a country has many and by region for the rest.
+    private func elsewhere(_ section: RealWorldPickerSection) -> some View {
+        Section {
+            DisclosureGroup(isExpanded: expansionBinding("elsewhere")) {
+                ForEach(section.items) { ItemRow(host: self, item: $0) }
+            } label: {
+                Text(verbatim: title(of: section) ?? "")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("placeGroup.elsewhere")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ item: RealWorldPickerItem) -> some View {
+        switch item {
+        case .recent(_, let place): recentButton(place, id: item.id)
+        case .placeGroup(let group): placeGroup(group, id: item.id)
+        case .match(let place): placeButton(place, id: item.id)
+        case .start(let start, let map): startRow(start, on: map)
+        case .wholeTaiwan: wholeTaiwanRow(id: item.id)
+        case .wholeOverseas(let map): wholeOverseasRow(map, id: item.id)
+        }
+    }
+
+    /// Decision 312: where a game was started before.
+    private func recentButton(_ place: GeoAnchor, id: String) -> some View {
+        Button {
+            show(Self.coordinate(of: place))
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.primary)
+                Text(verbatim: RecentStartPlaces.name(of: place, names: launcher.placeNames, language: launcher.language))
+                    .font(.body)
+                    .foregroundStyle(Theme.textPrimary)
+            }
+        }
+        .accessibilityIdentifier(id)
+    }
+
+    private func placeGroup(_ group: RealWorldPlaceGroup, id: String) -> some View {
+        DisclosureGroup(isExpanded: expansionBinding(group.id)) {
+            ForEach(group.places) { place in
+                placeButton(place, id: "place.\(place.id)")
+            }
+        } label: {
+            // On the label, not the group: a list's disclosure
+            // group passes its identifier to every row in it,
+            // which hid the places' own ("place.tra-taipei").
+            Text(verbatim: launcher.language.text(
+                "\(group.name(in: launcher.language)) (\(group.places.count))",
+                "\(group.name(in: launcher.language))（\(group.places.count)）"
+            ))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(id)
+        }
+    }
+
+    /// Decision 88: one map of the whole of Taiwan, for lines from one end
+    /// of it to the other.
+    private func wholeTaiwanRow(id: String) -> some View {
+        let language = launcher.language
+        let routes = launcher.airRoutes
+        return WholeMapRow(
+            id: id, name: language.text("The whole of Taiwan", "全台灣"), symbol: "map.fill",
+            summary: language.text(
+                "The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.",
+                "本島加澎湖，約 286 × 390 公里，一開始全部開放、不用買地。不計成就與排名。路網蓋得大時，較舊的裝置可能變慢。"
+            ),
+            howToOpen: routes.canStart(AirMap.taiwan.id) ? nil : routes.howToOpen(AirMap.taiwan.id, in: language),
+            whenClosed: unlocking(AirMap.taiwan.id)
+        ) {
+            confirmStart(on: AirMap.taiwan.id) {
+                dismiss()
+                launcher.startWholeTaiwan()
+            }
+        }
+        .disabled(launcher.population == nil)
+    }
+
+    /// Decisions 712 and 999: a place a game on a map outside Taiwan begins
+    /// round. Closed, it says what opens it.
+    private func startRow(_ start: OverseasStartRow, on map: OverseasMapRow) -> some View {
+        WholeMapRow(
+            id: start.id, name: start.name,
+            symbol: map.city.opensByFlights ? "airplane" : "snowflake",
+            summary: start.summary, howToOpen: map.closed,
+            closedSymbol: closedSymbol(of: map), whenClosed: whenClosed(map)
+        ) {
+            confirmStart(on: map.city.rawValue) {
+                if launcher.startOverseasMap(map.city, start: start.start) { dismiss() }
+            }
+        }
+    }
+
+    /// Decision 992: a map that starts with four tiles can also be opened
+    /// whole, counting no achievements.
+    private func wholeOverseasRow(_ map: OverseasMapRow, id: String) -> some View {
+        WholeMapRow(
+            id: id, name: map.city.wholeMapName(in: launcher.language), symbol: "map.fill",
+            summary: map.city.wholeMapSummary(in: launcher.language) ?? "", howToOpen: map.closed,
+            closedSymbol: closedSymbol(of: map), whenClosed: whenClosed(map)
+        ) {
+            confirmStart(on: map.city.rawValue) {
+                if launcher.startOverseasMap(map.city, wholeMap: true) { dismiss() }
+            }
+        }
+    }
+
+    private func closedSymbol(of map: OverseasMapRow) -> String {
+        (RealWorldPickerBadge(map) ?? .locked).symbol
+    }
+
+    /// What a tap on a closed map's row does: shows its purchase, or
+    /// (decision 1118) asks for its map pack.
+    private func whenClosed(_ map: OverseasMapRow) -> (() -> Void)? {
+        unlocking(map.city.rawValue) ?? (map.asksForDownload ? { _ = launcher.askForMapPack(of: map.city) } : nil)
+    }
+
+    private func unlocking(_ id: String) -> (() -> Void)? {
+        guard case .locked(let region) = launcher.newGameAccess(forMapID: id) else { return nil }
+        return { unlockPresentation = MapUnlockPresentation(region: region) }
+    }
+
+    /// Taiwan's real railways' stations: by railway, or those that match
+    /// what the player types.
+    @ViewBuilder
+    private var stationRows: some View {
+        if let railways = launcher.railways {
+            if isSearching {
+                let stations = railways.stations(matching: query)
+                if !stations.isEmpty {
+                    Section("Railway Stations") {
+                        ForEach(stations.prefix(RealWorldPickerSections.matchLimit)) { station in
+                            stationButton(station, showsSystem: true)
+                        }
+                    }
+                }
+            } else {
+                Section {
+                    ForEach(RealRailways.System.all) { system in
+                        let stations = railways.stations.filter { $0.system == system }
+                        DisclosureGroup {
+                            ForEach(stations) { station in
+                                stationButton(station, showsSystem: false)
+                            }
+                        } label: {
+                            // On the label, as the places' groups above:
+                            // on the group it hid the stations' own.
+                            Text(verbatim: "\(system.name(in: launcher.language)) · \(stations.count)")
+                                .accessibilityIdentifier("railway.\(system.id)")
+                        }
+                    }
+                } header: {
+                    Text("Railway Stations")
+                } footer: {
+                    Text(verbatim: DataSourceCredits.railwaysOnMap(in: launcher.language))
+                }
+            }
+        }
+    }
+
+    /// 2026-11-27: what Apple's map found, under the list's own matches and
+    /// above the whole maps; before it has looked, how to ask it.
+    @ViewBuilder
+    private var foundRows: some View {
+        if search.isSearching || search.results != nil {
+            Section("Search Results") {
+                if search.isSearching {
+                    ProgressView()
+                } else if let results = search.results, results.isEmpty {
+                    Text("No places found.")
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                ForEach(search.results ?? []) { result in
+                    Button {
+                        show(result.coordinate)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: result.name)
+                            if !result.detail.isEmpty {
+                                Text(verbatim: result.detail)
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Text(verbatim: launcher.language.text(
+                "For more places, tap Search on the keyboard.", "要找更多地點，按鍵盤上的「搜尋」。"
+            ))
+            .font(.footnote)
+            .foregroundStyle(Theme.textSecondary)
+            .accessibilityIdentifier("realWorld.searchHint")
+        }
+    }
+
     /// Moves the map to `point` from the list, and leaves the search.
+    /// The square goes there, so Taiwan's tab, the one that builds on a
+    /// square, shows.
     private func show(_ point: CLLocationCoordinate2D) {
+        tab = .taiwan
+        heading = point
         position = Self.camera(on: point)
         mapMoves += 1
     }
 
     /// Moves the map to one of the list's places.
-    private func placeButton(_ place: RealWorldPlace, id prefix: String = "place") -> some View {
+    private func placeButton(_ place: RealWorldPlace, id: String) -> some View {
         Button {
             show(Self.coordinate(of: place.anchor))
         } label: {
@@ -780,7 +970,7 @@ struct RealWorldPicker: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .accessibilityIdentifier("\(prefix).\(place.id)")
+        .accessibilityIdentifier(id)
     }
 
     /// Whether the group `id` of the list is open: only this view's, not
@@ -817,9 +1007,10 @@ struct RealWorldPicker: View {
         .accessibilityIdentifier("station.\(station.id)")
     }
 
-    /// The anchor at the middle of the view.
+    /// The anchor at the middle of the view, or where the view is flying to.
     private var anchor: GeoAnchor? {
-        GeoAnchor(latitudeDegrees: middle.latitude, longitudeDegrees: middle.longitude)
+        let middle = heading ?? middle
+        return GeoAnchor(latitudeDegrees: middle.latitude, longitudeDegrees: middle.longitude)
     }
 
     /// The land a game here starts with (decision 312): the tile round the
@@ -855,7 +1046,7 @@ struct RealWorldPicker: View {
     }
 
     private func start() {
-        guard let anchor else { return }
+        guard let anchor, tab.placesSquare else { return }
         let inTaiwan = RealWorldExpansion(around: anchor) != nil
         confirmStart(on: inTaiwan ? AirMap.taiwan.id : nil) {
             // A closed map only shows the launcher's directions.
@@ -884,8 +1075,67 @@ struct RealWorldPicker: View {
         return .region(MKCoordinateRegion(center: point, latitudinalMeters: side, longitudinalMeters: side))
     }
 
+    /// The camera on a tab's region.
+    private static func camera(on focus: RealWorldPickerFocus) -> MapCameraPosition {
+        .region(MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: focus.latitude, longitude: focus.longitude),
+            latitudinalMeters: focus.spanMetres, longitudinalMeters: focus.spanMetres
+        ))
+    }
+
+    /// Whether two points are within some ten metres.
+    private static func isSamePlace(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Bool {
+        abs(a.latitude - b.latitude) < 0.0001 && abs(a.longitude - b.longitude) < 0.0001
+    }
+
     /// How far a new game's map reaches from its middle, in metres.
     private static let newMapHalfExtent = RealWorldFrame.halfExtent(of: GameWorld.newGameBounds)
+}
+
+/// Decision 2594: one region's tab over the picker's list, a capsule at
+/// least 44 points tall: filled and bold while chosen, glass otherwise,
+/// with a lock or a download's sign while its map cannot be started.
+private struct RegionTab: View {
+    let tab: RealWorldPickerTab
+    let isSelected: Bool
+    let badge: RealWorldPickerBadge?
+    let language: DisplayLanguage
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            if isSelected {
+                label
+                    .foregroundStyle(Theme.onPrimary)
+                    .background(Theme.primary, in: Capsule())
+            } else {
+                label
+                    .foregroundStyle(Theme.textPrimary)
+                    .glassBackground(in: Capsule(), interactive: true)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: tab.title(in: language)))
+        .accessibilityValue(Text(verbatim: badge?.text(in: language) ?? ""))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(tab.accessibilityIdentifier)
+    }
+
+    private var label: some View {
+        HStack(spacing: 5) {
+            if let badge {
+                Image(systemName: badge.symbol)
+                    .font(.caption.weight(.semibold))
+            }
+            Text(verbatim: tab.title(in: language))
+                .font(.subheadline.weight(isSelected ? .bold : .medium))
+                .lineLimit(1)
+        }
+        .fixedSize()
+        .padding(.horizontal, 14)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Capsule())
+    }
 }
 
 /// A line of Taiwan's real railways on the picker's map: the line's own

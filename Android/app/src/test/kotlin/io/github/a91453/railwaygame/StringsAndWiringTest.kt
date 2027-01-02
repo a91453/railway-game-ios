@@ -180,8 +180,9 @@ class StringsAndWiringTest {
     fun newGame_asksTheModeInsteadOfAlwaysManaging() {
         val screen = source("GameScreen.kt")
         assertFalse(screen.contains("managementMode = true"))
-        // Decision 1421: the mode the player chose goes on through the unsaved-changes question.
-        assertTrue(screen.contains("requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode, newGameOptions.options))"))
+        // Decision 1421 & 2593: the mode the player chose goes through the unified region picker and unsaved-changes question.
+        assertTrue(screen.contains("startRegionNewGame(label, \"taiwan\", managementMode)"))
+        assertTrue(screen.contains("PendingWorldSwitch.RegionNewGame(label, decision.regionId, managementMode, decision.claimedFreeMap, newGameOptions.options)"))
         assertTrue(screen.contains("managementMode = request.managementMode"))
         val panel = source("ui/panels/InteractivePanels.kt")
         assertTrue(panel.contains("R.string.new_game_mode_management"))
@@ -765,9 +766,9 @@ class StringsAndWiringTest {
     fun leavingTheScreenSaves_andLanguageOrTextSizeDoNotRestartTheGame() {
         val activity = source("MainActivity.kt")
         val stop = activity.substring(activity.indexOf("override fun onStop()"), activity.indexOf("override fun onDestroy()"))
-        assertTrue(stop.contains("session.autosaveIfChanged(waitMillis = AUTOSAVE_WAIT_MILLIS)"))
+        assertTrue(stop.contains("lastAutosaveTimedOut = !session.autosaveIfChanged(waitMillis = AUTOSAVE_WAIT_MILLIS)"))
         assertTrue(stop.indexOf("session.autosaveIfChanged") < stop.indexOf("super.onStop()"))
-        assertTrue(activity.contains("session.close(waitMillis = CLOSE_WAIT_MILLIS)"))
+        assertTrue(activity.contains("session.close(waitMillis = ActivityShutdownWaitBudget.closeWaitMillis(lastAutosaveTimedOut))"))
 
         val session = source("GameSession.kt")
         assertTrue(session.contains("openColdStart(saveRepository.takeIf { continueSavedGame }, saveBridge, save)"))

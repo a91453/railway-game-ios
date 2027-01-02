@@ -298,9 +298,13 @@ extension GameSession {
                 cabAnnouncerSilenced = true
                 cabAnnouncement(nil)
             }
+            clearTourTrainGreeting()
             return
         }
         cabAnnouncerSilenced = false
+        if CabAnnouncerMode.isCompact(speed: world.clock.speed) || tourTrainGreeting?.trip.train != train?.id {
+            clearTourTrainGreeting()
+        }
         if let next = cabAnnouncerPlanner.nextAnnouncement(
             following: train,
             in: world,
@@ -310,6 +314,7 @@ extension GameSession {
             drivenProgress: manualDriveProgress
         ) {
             cabAnnouncement(next)
+            if let train { updateTourTrainGreeting(after: next, of: train) }
         }
     }
 

@@ -22,9 +22,12 @@ final class SeasonalTourismSpecialTests: XCTestCase {
             "tw-pingxi-lantern-extras", "tw-shanlan-rice-waves", "tw-midsummer-formosa-steam",
             "tw-blue-train-south-link", "jp-nagoya-museky-holiday", "jp-kyoto-arashiyama-seasonal",
             "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen",
+            "hk-mid-autumn-overnight", "fi-christmas-night-train",
         ])
         XCTAssertEqual(Spec.catalog.filter { $0.region == .taiwan }.count, 4)
         XCTAssertEqual(Spec.catalog.filter { $0.region == .japan }.count, 4)
+        XCTAssertEqual(Spec.catalog.filter { $0.region == .hongKong }.count, 1)
+        XCTAssertEqual(Spec.catalog.filter { $0.region == .rovaniemi }.count, 1)
         for spec in Spec.catalog {
             XCTAssertFalse(spec.months.isEmpty, spec.id)
             XCTAssertTrue(spec.months.allSatisfy { (1...12).contains($0) }, spec.id)
@@ -52,6 +55,8 @@ final class SeasonalTourismSpecialTests: XCTestCase {
         XCTAssertEqual(try spec("tw-midsummer-formosa-steam").stations.last?.nameZH, "臺東")
         XCTAssertEqual(try spec("tw-shanlan-rice-waves").stations.first?.nameZH, "花蓮")
         XCTAssertEqual(try spec("tw-shanlan-rice-waves").stations.last?.nameZH, "池上")
+        XCTAssertEqual(try spec("hk-mid-autumn-overnight").months, [9, 10])
+        XCTAssertEqual(try spec("fi-christmas-night-train").months, [12, 1, 2, 3])
         XCTAssertEqual(blue.stations.first?.nameZH, "枋寮")
         XCTAssertEqual(blue.stations.last?.nameZH, "臺東")
     }
@@ -60,7 +65,7 @@ final class SeasonalTourismSpecialTests: XCTestCase {
         let registered = Set(Map3DTrainRegistry.trains.map(\.id))
         for spec in Spec.catalog {
             XCTAssertNotNil(Map3DShowcase.entry(spec.trainKey), "\(spec.id): \(spec.trainKey) is not in the showcase")
-            if spec.region == .japan {
+            if spec.region != .taiwan {
                 XCTAssertTrue(registered.contains(spec.trainKey), "\(spec.id): \(spec.trainKey) is not a registered train")
             }
         }
@@ -70,6 +75,8 @@ final class SeasonalTourismSpecialTests: XCTestCase {
         XCTAssertEqual(Spec.spec("jp-nagoya-museky-holiday")?.trainKey, "meitetsu2000")
         XCTAssertEqual(Spec.spec("jp-aso-boy-highlands")?.trainKey, "kyushuAsoboy")
         XCTAssertEqual(Spec.spec("jp-yufuin-no-mori-onsen")?.trainKey, "kyushuYufuinNoMori")
+        XCTAssertEqual(Spec.spec("hk-mid-autumn-overnight")?.trainKey, "mtrUrbanLine")
+        XCTAssertEqual(Spec.spec("fi-christmas-night-train")?.trainKey, "finlandNight")
     }
 
     func testEveryTextIsWrittenInAllThreeLanguages() {
@@ -110,9 +117,10 @@ final class SeasonalTourismSpecialTests: XCTestCase {
     func testTwelveMonthLookupOfEveryContract() {
         // For every month, what is running and what starts next month.
         let expectedRunning: [Int: Set<String>] = [
-            1: ["tw-blue-train-south-link", "jp-nagoya-museky-holiday"],
-            2: ["tw-pingxi-lantern-extras", "tw-blue-train-south-link"],
-            3: ["tw-blue-train-south-link", "jp-nagoya-museky-holiday", "jp-kyoto-arashiyama-seasonal", "jp-aso-boy-highlands"],
+            1: ["tw-blue-train-south-link", "jp-nagoya-museky-holiday", "fi-christmas-night-train"],
+            2: ["tw-pingxi-lantern-extras", "tw-blue-train-south-link", "fi-christmas-night-train"],
+            3: ["tw-blue-train-south-link", "jp-nagoya-museky-holiday", "jp-kyoto-arashiyama-seasonal", "jp-aso-boy-highlands",
+                "fi-christmas-night-train"],
             4: ["tw-blue-train-south-link", "jp-nagoya-museky-holiday", "jp-kyoto-arashiyama-seasonal",
                 "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen"],
             5: ["tw-shanlan-rice-waves", "tw-blue-train-south-link", "jp-nagoya-museky-holiday",
@@ -122,11 +130,12 @@ final class SeasonalTourismSpecialTests: XCTestCase {
                 "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen"],
             8: ["tw-midsummer-formosa-steam", "tw-blue-train-south-link", "jp-nagoya-museky-holiday",
                 "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen"],
-            9: ["tw-blue-train-south-link"],
-            10: ["tw-shanlan-rice-waves", "tw-blue-train-south-link", "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen"],
+            9: ["tw-blue-train-south-link", "hk-mid-autumn-overnight"],
+            10: ["tw-shanlan-rice-waves", "tw-blue-train-south-link", "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen",
+                 "hk-mid-autumn-overnight"],
             11: ["tw-shanlan-rice-waves", "tw-blue-train-south-link", "jp-kyoto-arashiyama-seasonal",
                  "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen"],
-            12: ["tw-blue-train-south-link", "jp-nagoya-museky-holiday"],
+            12: ["tw-blue-train-south-link", "jp-nagoya-museky-holiday", "fi-christmas-night-train"],
         ]
         let expectedNext: [Int: Set<String>] = [
             1: ["tw-pingxi-lantern-extras"],
@@ -136,10 +145,10 @@ final class SeasonalTourismSpecialTests: XCTestCase {
             5: ["tw-midsummer-formosa-steam"],
             6: ["jp-nagoya-museky-holiday", "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen"],
             7: [],
-            8: [],
+            8: ["hk-mid-autumn-overnight"],
             9: ["tw-shanlan-rice-waves", "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen"],
             10: ["jp-kyoto-arashiyama-seasonal"],
-            11: ["jp-nagoya-museky-holiday"],
+            11: ["jp-nagoya-museky-holiday", "fi-christmas-night-train"],
             12: [],
         ]
         for month in 1...12 {

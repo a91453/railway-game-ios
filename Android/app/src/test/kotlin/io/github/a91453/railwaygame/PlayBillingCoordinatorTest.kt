@@ -674,7 +674,7 @@ class PlayBillingCoordinatorTest {
         }
         for (file in listOf(
             "PlayBillingCoordinator.kt", "PlayBillingGateway.kt", "GooglePlayBillingGateway.kt", "PlayEntitlementStateMachine.kt",
-            "ui/panels/MapUnlockPanel.kt",
+            "EntitlementCacheSigner.kt", "ui/panels/MapUnlockPanel.kt",
         )) {
             val source = StringsAndWiringTestSources.source(file)
             for (writer in listOf("util.Log", "Log.", "println", "printStackTrace", "System.err")) assertFalse("$file: $writer", source.contains(writer))

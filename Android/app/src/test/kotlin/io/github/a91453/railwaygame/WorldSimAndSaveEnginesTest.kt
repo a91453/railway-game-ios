@@ -77,7 +77,7 @@ class WorldSimAndSaveEnginesTest {
     fun swiftSourcesMatchLockedSha256() {
         val locks = linkedMapOf(
             "Railway/WorldDeparture.swift" to "ffda9f7dc7db77531561349b3f593e60132180b411d7fb1d6a656bf37138221e",
-            "Railway/WorldDispatch.swift" to "8f6ae983e074a204efc3d5a6f28a300144036be8b314d9852b8be70d127f279f",
+            "Railway/WorldDispatch.swift" to "9e62bd2a38ece4013f02a50bab393a09d20396c19e023cde9e223d05f04c30bd",
             "Railway/WorldMovement.swift" to "9ec776e108a776b808a358e3e340048224baa58b93425678127e522afe8447b8",
             "World/LegacyGrid.swift" to "3f9ea3aa5f1ceb03fab3dc87a1e0e6ca2c4e7e39e40f8220a9fbfe512bd769bd",
             "World/MultiRegionContracts.swift" to "4769edef2f7aba42a0c3335d11ffaef0e4415c76156fd5aec955d18a7d7ecdf3",
@@ -2219,6 +2219,51 @@ class WorldSimAndSaveEnginesTest {
         assertTrue(CurveSpeedRunsEngine.endsElsewhere(quarter.network, traversal("5B"), 4_096L, StationID(1L)))
         assertFalse(CurveSpeedRunsEngine.endsElsewhere(quarter.network, traversal("5F"), 4_096L, StationID(2L)))
         assertFalse(CurveSpeedRunsEngine.endsElsewhere(quarter.network, traversal("3F"), 30_144L, StationID(1L)))
+    }
+
+    @Test
+    fun runServicesChecksFreePlatformOnTheWayOnlyAtWholeMinutes() {
+        var standingCalls = 0
+        var movingCalls = 0
+        var freePlatformCalls = 0
+        val ops = object : BaseDispatchOps() {
+            override fun standingEdges(world: WorldDispatchEngine.DispatchWorld): Set<TrackEdgeID> {
+                standingCalls += 1
+                return emptySet()
+            }
+
+            override fun movingEdges(world: WorldDispatchEngine.DispatchWorld): Set<TrackEdgeID> {
+                movingCalls += 1
+                return emptySet()
+            }
+
+            override fun freePlatformOnTheWay(
+                world: WorldDispatchEngine.DispatchWorld,
+                train: WorldDepartureEngine.SimTrain,
+                standing: Set<TrackEdgeID>,
+                moving: Set<TrackEdgeID>,
+                paths: TrainLineIndex,
+            ): WorldDepartureEngine.TrainPath? {
+                freePlatformCalls += 1
+                return null
+            }
+        }
+        val train = WorldDepartureEngine.SimTrain(
+            id = TrainID(1L),
+            position = TrainCorePosition(TrackTraversal(TrackEdgeID.edge(1L), TrackEdgeDirection.FORWARD), 0L),
+            movement = TrainCoreMovement(rate = 100L, cursor = 0, edges = emptyList(), end = 0L),
+            execution = ServiceDwellExecution.TravellingToStop(stop = 1, cycle = 0L),
+        )
+        val world = WorldDispatchEngine.DispatchWorld(now = GameTime(61L), trains = listOf(train), lines = emptyList())
+        WorldDispatchEngine.runServices(world, GameTime(61L), LinkedHashSet(), ArrayList(), false, WorldDispatchEngine.DispatchMemo(TrainLineIndex()), ops)
+        assertEquals(0, standingCalls)
+        assertEquals(0, movingCalls)
+        assertEquals(0, freePlatformCalls)
+
+        WorldDispatchEngine.runServices(world.copy(now = GameTime(60L)), GameTime(60L), LinkedHashSet(), ArrayList(), false, WorldDispatchEngine.DispatchMemo(TrainLineIndex()), ops)
+        assertEquals(1, standingCalls)
+        assertEquals(1, movingCalls)
+        assertEquals(1, freePlatformCalls)
     }
 
     // endregion

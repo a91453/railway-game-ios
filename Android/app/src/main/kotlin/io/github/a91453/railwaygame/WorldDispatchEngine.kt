@@ -983,8 +983,8 @@ internal object WorldDispatchEngine {
         var current = world
         var changed = false
         var aside = turningAside
-        val standing = ops.standingEdges(current)
-        val moving = ops.movingEdges(current)
+        val standing = if (at.isWholeMinute) ops.standingEdges(current) else emptySet()
+        val moving = if (at.isWholeMinute) ops.movingEdges(current) else emptySet()
         val depOps = ops.departureOps()
         for (index in current.trains.indices) {
             if (current.trains[index].execution == null) continue
@@ -1008,11 +1008,13 @@ internal object WorldDispatchEngine {
             }
 
             val train = current.trains[index]
-            ops.freePlatformOnTheWay(current, train, standing, moving, ops.paths(memo.directions))?.let { path ->
-                val trains = current.trains.toMutableList()
-                trains[index] = WorldDepartureEngine.follow(path, trains[index])
-                current = current.copy(trains = trains)
-                changed = true
+            if (at.isWholeMinute) {
+                ops.freePlatformOnTheWay(current, train, standing, moving, ops.paths(memo.directions))?.let { path ->
+                    val trains = current.trains.toMutableList()
+                    trains[index] = WorldDepartureEngine.follow(path, trains[index])
+                    current = current.copy(trains = trains)
+                    changed = true
+                }
             }
 
             val plan = depOps.trafficPlan(current.toDepartureWorld(), memo.directions)

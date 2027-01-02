@@ -23,6 +23,7 @@ struct FollowBar: View {
     var open3D: (() -> Void)? = nil
     let onUnfollow: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.alongTheme) private var theme
 
     var body: some View {
@@ -131,14 +132,20 @@ struct FollowBar: View {
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(theme.colors.textPrimary)
                 .monospacedDigit()
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.85)
             FollowBarNextStop(session: session)
         }
     }
 
     /// Decision 223: the trip's times, the arrival struck through when late.
     private func times(_ trip: FollowBarFacts.Trip) -> some View {
-        HStack(spacing: 3) {
+        // Decision 2597: stack departure and arrival at accessibility sizes,
+        // and allow modest scaling on narrow widths before truncating.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 3))
+        return layout {
             Text(verbatim: trip.departure + "–")
                 .foregroundStyle(theme.colors.textPrimary)
             LateTimeText(scheduled: trip.arrival, expected: trip.expectedArrival)
@@ -146,6 +153,7 @@ struct FollowBar: View {
         }
         .font(.footnote.monospacedDigit())
         .lineLimit(1)
+        .minimumScaleFactor(0.85)
     }
 
     /// Decision 223: on time, late or the follow status, as the train
@@ -255,6 +263,7 @@ private struct FollowBarNextStop: View {
                     .font(.caption.weight(.medium).monospacedDigit())
                     .foregroundStyle(theme.colors.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: session.language.text("Next stop", "下一站")))

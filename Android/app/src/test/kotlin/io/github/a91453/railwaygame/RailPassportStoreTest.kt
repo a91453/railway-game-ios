@@ -24,7 +24,7 @@ class RailPassportStoreTest {
     private val tower = RailPassportProgress.of(postcards = setOf("fukuoka-tower"))
 
     private fun write(text: String) {
-        store.file.parentFile!!.mkdirs()
+        checkNotNull(store.file.parentFile).mkdirs()
         store.file.writeText(text)
     }
 
@@ -53,7 +53,11 @@ class RailPassportStoreTest {
         assertEquals(SaveStatus.Unchanged, store.save(both).status)
         assertEquals("it never shrinks", SaveStatus.Unchanged, store.save(none).status)
         assertEquals(both, store.save(none).progress)
-        assertEquals("nothing left beside it", listOf(RailPassportStore.FILE_NAME), store.file.parentFile!!.list()!!.toList())
+        assertEquals(
+            "nothing left beside it",
+            listOf(RailPassportStore.FILE_NAME),
+            checkNotNull(store.file.parentFile?.list()).toList(),
+        )
     }
 
     @Test
@@ -169,5 +173,31 @@ class RailPassportStoreTest {
         assertEquals(north.merging(more), north.merging(more).merging(more))
         assertTrue(north.merging(more).holds(north))
         assertFalse(north.holds(more))
+    }
+
+    @Test
+    fun unknownFutureVolumeRecordsRoundTripWithoutAffectingVol1Counts() {
+        // Simulate a file written by a newer release containing Vol. 2 stamp & postcard IDs alongside Vol. 1.
+        val futureJson = """{"progress":{"postcards":["taipei-101","vol2-landmark-alishan"],"stations":{"tw:city:east":["花蓮","臺東","玉里"],"vol2:hiking:alishan":["奮起湖","祝山"]}},"schemaVersion":1}"""
+        write(futureJson)
+
+        val loaded = store.load()
+        assertEquals(LoadStatus.Loaded, loaded.status)
+        assertEquals(setOf("奮起湖", "祝山"), loaded.progress.stations["vol2:hiking:alishan"])
+        assertTrue("vol2-landmark-alishan" in loaded.progress.postcards)
+        // Unknown future IDs do not inflate Vol. 1 counts.
+        assertEquals(RailPassportCompletion(1, 15, 1, 49), RailPassportEngine.completion(loaded.progress, volume = 1))
+
+        // Saving additional Vol. 1 progress preserves unknown Vol. 2 entries intact and only emits Vol. 1 events.
+        val saved = store.save(tower)
+        assertEquals(SaveStatus.Written, saved.status)
+        assertEquals(listOf(RailPassportEvent.PostcardTaken("fukuoka-tower")), saved.events)
+        assertEquals(setOf("奮起湖", "祝山"), saved.progress.stations["vol2:hiking:alishan"])
+        assertTrue("vol2-landmark-alishan" in saved.progress.postcards)
+
+        val reloaded = store.load()
+        assertEquals(LoadStatus.Loaded, reloaded.status)
+        assertEquals(saved.progress, reloaded.progress)
+        assertEquals(RailPassportCompletion(1, 15, 2, 49), RailPassportEngine.completion(reloaded.progress, volume = 1))
     }
 }

@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.AppStoreThermalFrameGuardEngine
 import io.github.a91453.railwaygame.ApronAirRoute
 import io.github.a91453.railwaygame.ApronAirport
 import io.github.a91453.railwaygame.BuildCatalogFilter
@@ -1502,8 +1503,17 @@ const val SUPPORT_EMAIL: String = "support@alongthelinegame.com"
  * opens with it, and the player changes and sends it there.
  */
 internal data class ProblemReportMail(val address: String, val subject: String, val body: String) {
-    /** The `mailto:` address, its text percent-encoded in UTF-8 with CRLF line ends (RFC 6068). */
-    fun uri(): String = "mailto:$address?subject=${encoded(subject)}&body=${encoded(body)}"
+    /**
+     * The `mailto:` address, its text percent-encoded in UTF-8 with CRLF line ends (RFC 6068).
+     * Decision 2585: scrubs outgoing subject and body through
+     * [AppStoreThermalFrameGuardEngine.sanitizeDiagnosticPayload] so local paths, tokens, or PII
+     * cannot leak into exported problem reports.
+     */
+    fun uri(): String {
+        val safeSubject = AppStoreThermalFrameGuardEngine.sanitizeDiagnosticPayload(subject)
+        val safeBody = AppStoreThermalFrameGuardEngine.sanitizeDiagnosticPayload(body)
+        return "mailto:$address?subject=${encoded(safeSubject)}&body=${encoded(safeBody)}"
+    }
 
     private fun encoded(text: String): String =
         URLEncoder.encode(text.replace("\r\n", "\n").replace("\n", "\r\n"), "UTF-8").replace("+", "%20")

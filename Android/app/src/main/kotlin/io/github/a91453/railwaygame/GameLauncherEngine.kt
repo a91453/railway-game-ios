@@ -51,6 +51,15 @@ internal object GameLauncherEngine {
     val wholeTaiwanBounds = CatalogWorldBounds(18_278_391, 24_938_704)
     fun isWholeTaiwan(world: GameWorld) = world.geoAnchor == wholeTaiwanAnchor && world.bounds == wholeTaiwanBounds
 
+    /** Decision 2599: realistic-rule cap for a whole-Taiwan game (Taipei urban baseline, 37.0%). */
+    const val wholeTaiwanModeShiftCap = 370L
+
+    /** Decision 2599: realistic-rule cap for an overseas map; stays on the national fallback until regional surveys are added. */
+    fun overseasModeShiftCap(city: OverseasMap): Long = when (city) {
+        OverseasMap.HONG_KONG, OverseasMap.ROVANIEMI, OverseasMap.FUKUOKA, OverseasMap.KANSAI, OverseasMap.TOKYO ->
+            ModeShift.NATIONAL_SHARE
+    }
+
     /** `OverseasMap.partFolder(forStartIndex:)`: the part the chosen start lies in. */
     fun partFolder(city: OverseasMap, start: Int): String? = when (city) {
         OverseasMap.KANSAI -> listOf("kansai-kyoto", "kansai-hyogo", "kansai-nara", "kansai-shiga", "kansai-wakayama")
@@ -312,7 +321,7 @@ internal object GameLauncherEngine {
         fun water(anchor: GeoAnchor, grid: Any): List<LandBlockPosition>
         fun steep(anchor: GeoAnchor, grid: Any): List<LandBlockPosition>
         fun setLandLocations(world: GameWorld, anchor: GeoAnchor, prices: Any)
-        fun applyOptions(world: GameWorld, options: Options, anchor: GeoAnchor?, placeNames: Any?)
+        fun applyOptions(world: GameWorld, options: Options, anchor: GeoAnchor?, placeNames: Any?, modeShiftCap: Long? = null)
         fun layOut(plan: WorldPlan, data: RealWorldData): GameWorld
         fun mapGround(world: GameWorld, heights: Any)
         fun starterLoan(world: GameWorld, plan: WorldPlan, demo: Boolean): String?
@@ -926,7 +935,12 @@ internal object GameLauncherEngine {
                     // Location data is optional in layOutWorld.
                 }
             }
-            builder.applyOptions(world, plan.options, anchor, if (anchor != null) layers["placeNames"] else null)
+            val modeShiftCap = when (plan.layout) {
+                Layout.WHOLE_TAIWAN -> wholeTaiwanModeShiftCap
+                Layout.OVERSEAS -> plan.ground?.city?.let(::overseasModeShiftCap) ?: ModeShift.NATIONAL_SHARE
+                Layout.STANDARD, Layout.EXPANSION, Layout.ON_DEMAND -> null
+            }
+            builder.applyOptions(world, plan.options, anchor, if (anchor != null) layers["placeNames"] else null, modeShiftCap)
             if (demo) world.economy = world.economy.copy(unlimitedFunds = true)
             return world
         }

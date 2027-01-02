@@ -498,6 +498,7 @@ Rides along on a boat on the 3D map.	3D地図で船に同乗します。
 Riding	乗車中
 Riding along in 3D, pick your car and window seat, and see which side has the sea or the sunset.	3Dの車窓の視点で、車両と窓側の席を選べるようになりました。海側や夕日側がどちらかもわかります。
 Riding in 3D window view, pick your car and window seat with sea-side and sunset-side indicators.	3D車窓ビューで号車と窓側席を選べるようになり、海側と夕日側も表示されます。
+Riding with a train at a window or in the cab, you are told which side a landmark will be on before it comes by. Tap to look.	車窓や運転台から列車を追いかけると、名所が左右どちらに見えるかを通る前にお知らせします。タップするとそちらを向きます。
 Right Window	右側の車窓
 Right: {0}	右：{0}
 Ring	環状
@@ -896,6 +897,7 @@ Siding entry not assessed	専用線への進入は未判定
 Sidings where your trains stand for the night.	列車が夜を過ごす留置線です。
 Sight	名所
 Sights	観光地
+Sightseeing and night trains now welcome you aboard as they set off. Seasonal specials add Hong Kong and Rovaniemi, and View now takes you straight there.	観光列車と夜行列車が最初の駅を出ると、歓迎のメッセージが表示されます。季節の観光臨時列車に香港とロヴァニエミが加わり、「今すぐ見に行く」ですぐに行けます。
 Sightseeing chime	観光地のチャイム
 Sightseeing train: calling at a station within 800 m of a sight adds {0} to it, so more tourists come.	観光列車：名所から800 m以内の駅に停車すると星が{0}増え、観光客が増えます。
 Sign a term loan for {0}?	{0}の定期借入を契約しますか？
@@ -1034,6 +1036,8 @@ Standard Bus	標準バス
 Standard Day	標準ダイヤ
 Standard cabins and crystal cabins with a glass floor	通常ゴンドラと床がガラスのクリスタルキャビン
 Standard service day	標準ダイヤ
+Standard start	標準スタート
+Standard start (ranked)	標準スタート（実績・ランキング対象）
 Standard station	一般駅
 Standing aside at {0} for {1}	{0}で{1}の通過待ち
 Standing aside at {0} until {1} clears the route	{0}で通過待ち（{1}が進路を空けるまで）

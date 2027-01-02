@@ -4,10 +4,10 @@ import java.text.Normalizer
 
 /*
  * Decision 2096: iOS decision 1591's seasonal sightseeing specials and event
- * extras of Taiwan and Japan (`SeasonalTourismSpecialSpec.swift`), ported one
- * to one. Every number is a whole number: the peak demand is in basis points
- * (10,000 = 1×). Pure Kotlin: no Android, no GameCore call, nothing kept.
- * Not wired into a screen yet.
+ * extras of Taiwan and Japan (decision 2584: and of Hong Kong and Rovaniemi;
+ * `SeasonalTourismSpecialSpec.swift`), ported one to one. Every number is a
+ * whole number: the peak demand is in basis points (10,000 = 1×). Pure Kotlin: no Android, no GameCore call, nothing kept.
+ * Shown in the goals panel (decision 2584, [SeasonalTourismBoard]).
  */
 
 /** Text in the game's three languages (iOS `GarageTrainStories.Trilingual`). */
@@ -79,6 +79,8 @@ data class SeasonalTourismStop(
 enum class SeasonalTourismRegion(val rawValue: String) {
     TAIWAN("taiwan"),
     JAPAN("japan"),
+    HONG_KONG("hongKong"),
+    ROVANIEMI("rovaniemi"),
     ;
 
     val id: String get() = rawValue
@@ -88,6 +90,8 @@ enum class SeasonalTourismRegion(val rawValue: String) {
         get() = when (this) {
             TAIWAN -> SeasonalTourismText("Taiwan", "台灣", "台湾")
             JAPAN -> SeasonalTourismText("Japan", "日本", "日本")
+            HONG_KONG -> SeasonalTourismText("Hong Kong", "香港", "香港")
+            ROVANIEMI -> SeasonalTourismText("Rovaniemi", "羅瓦涅米", "ロヴァニエミ")
         }
 
     fun title(language: AdvisorLanguage): String = title.text(language)
@@ -368,7 +372,66 @@ data class SeasonalTourismSpecialSpec(
             ),
         )
 
+        val hongKong: List<SeasonalTourismSpecialSpec> = listOf(
+            SeasonalTourismSpecialSpec(
+                id = "hk-mid-autumn-overnight",
+                region = SeasonalTourismRegion.HONG_KONG,
+                months = setOf(9, 10),
+                peakDemandBasisPoints = 15_000,
+                suggestedExtraRuns = 8,
+                baseDailyVisitors = 30_000,
+                seatsPerConsist = 2_500,
+                stations = listOf(
+                    stop("尖沙咀", "Tsim Sha Tsui", "尖沙咀"),
+                    stop("金鐘", "Admiralty", "金鐘"),
+                    stop("銅鑼灣", "Causeway Bay", "銅鑼湾"),
+                    stop("天后", "Tin Hau", "天后"),
+                ),
+                requiredStationCount = 3,
+                trainKey = "mtrUrbanLine",
+                title = SeasonalTourismText(
+                    "Mid-Autumn overnight trains",
+                    "中秋通宵列車",
+                    "中秋節の終夜運転",
+                ),
+                summary = SeasonalTourismText(
+                    "On Mid-Autumn night most city lines run until dawn: see the moon over the harbour at Tsim Sha Tsui, then the lanterns near Tin Hau.",
+                    "中秋夜大多數市區線通宵行駛，先到尖沙咀看海港上的月亮，再搭往天后看維園花燈。",
+                    "中秋節の夜は市街地のほとんどの路線が終夜運転。尖沙咀で港に浮かぶ月を眺め、天后の近くで灯籠を楽しもう。",
+                ),
+            ),
+        )
+
+        val rovaniemi: List<SeasonalTourismSpecialSpec> = listOf(
+            SeasonalTourismSpecialSpec(
+                id = "fi-christmas-night-train",
+                region = SeasonalTourismRegion.ROVANIEMI,
+                months = setOf(1, 2, 3, 12),
+                peakDemandBasisPoints = 16_000,
+                suggestedExtraRuns = 2,
+                baseDailyVisitors = 600,
+                seatsPerConsist = 240,
+                stations = listOf(
+                    stop("羅瓦涅米", "Rovaniemi", "ロヴァニエミ"),
+                    stop("米西", "Misi", "ミシ"),
+                    stop("凱米耶爾維", "Kemijärvi", "ケミヤルヴィ"),
+                ),
+                requiredStationCount = 3,
+                trainKey = "finlandNight",
+                title = SeasonalTourismText(
+                    "Christmas night train season",
+                    "聖誕夜車季",
+                    "クリスマスの夜行列車シーズン",
+                ),
+                summary = SeasonalTourismText(
+                    "Double-deck sleepers carry travellers from the south up to the Arctic Circle, for snowy forests and, on clear nights, the northern lights.",
+                    "雙層臥鋪夜車載著旅客從南方開往北極圈，窗外是積雪的森林，天氣晴朗的夜裡還有機會看到極光。",
+                    "2階建ての寝台列車が、南から北極圏へ旅人を運ぶ。車窓には雪の森、晴れた夜にはオーロラが見えることも。",
+                ),
+            ),
+        )
+
         /** Every contract, Taiwan's first; the board keeps this order among specials of the same standing. */
-        val catalog: List<SeasonalTourismSpecialSpec> = taiwan + japan
+        val catalog: List<SeasonalTourismSpecialSpec> = taiwan + japan + hongKong + rovaniemi
     }
 }

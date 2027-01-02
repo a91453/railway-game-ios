@@ -495,10 +495,11 @@ extension GameWorld {
                                       memo: inout DispatchMemo) -> Bool {
         var changed = false
         // Decision 228: where trains stand as the phase begins (a train only
-        // leaves them in it).
-        let standing = standingEdges()
+        // leaves them in it). Decision 2576: checked at whole minutes so a
+        // minute in one step matches sixty one-second steps (decision 37).
+        let standing = now.isWholeMinute ? standingEdges() : []
         // Decision 283: and where trains travel.
-        let moving = movingEdges()
+        let moving = now.isWholeMinute ? movingEdges() : []
         for index in trains.indices where trains[index].execution != nil {
             if stepDwell(index, at: now, memo: &memo) {
                 changed = true
@@ -506,7 +507,7 @@ extension GameWorld {
             if departService(index, at: now, unroutable: &unroutable, held: &held, memo: &memo) {
                 changed = true
             }
-            if turnOnTheWay(index, standing: standing, moving: moving, turningAside: &turningAside, memo: &memo) {
+            if turnOnTheWay(index, at: now, standing: standing, moving: moving, turningAside: &turningAside, memo: &memo) {
                 changed = true
             }
             if resumeRun(index, at: now) {
@@ -525,7 +526,7 @@ extension GameWorld {
     /// ``runServices(at:unroutable:held:turningAside:memo:)``, whose stack
     /// frame lies under every departure (decision 2427).
     @inline(never)
-    private mutating func turnOnTheWay(_ index: Int, standing: Set<TrackEdgeID>, moving: Set<TrackEdgeID>, turningAside: inout Bool,
+    private mutating func turnOnTheWay(_ index: Int, at now: GameTime, standing: Set<TrackEdgeID>, moving: Set<TrackEdgeID>, turningAside: inout Bool,
                                        memo: inout DispatchMemo) -> Bool {
         var changed = false
         // Decision 228: to a free platform, when a train stands on its
@@ -534,8 +535,9 @@ extension GameWorld {
         // stand.
         // Decision 379: the train as a local, not `trains[index]` as an
         // argument, which copied the whole world for each call.
+        // Decision 2576: at whole minutes only, matching single-minute steps.
         let train = trains[index]
-        if let path = freePlatformOnTheWay(of: train, standing: standing, moving: moving, memo: &memo.directions.paths) {
+        if now.isWholeMinute, let path = freePlatformOnTheWay(of: train, standing: standing, moving: moving, memo: &memo.directions.paths) {
             follow(path, &trains[index])
             changed = true
         }

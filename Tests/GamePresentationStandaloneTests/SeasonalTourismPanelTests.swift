@@ -24,9 +24,9 @@ final class SeasonalTourismPanelTests: XCTestCase {
             let japan = SeasonalTourismBoard(month: month, openedStationNames: opened, mapRegion: .japan)
             XCTAssertEqual(japan.month, month)
             XCTAssertTrue(japan.featured.allSatisfy { $0.spec.region == .japan }, "\(month)")
-            XCTAssertTrue(japan.elsewhere.allSatisfy { $0.spec.region == .taiwan }, "\(month)")
+            XCTAssertTrue(japan.elsewhere.allSatisfy { $0.spec.region != .japan }, "\(month)")
             XCTAssertEqual(japan.featured.map(\.id), all.filter { $0.spec.region == .japan }.map(\.id), "the board's order kept")
-            XCTAssertEqual(japan.elsewhere.map(\.id), all.filter { $0.spec.region == .taiwan }.map(\.id), "the board's order kept")
+            XCTAssertEqual(japan.elsewhere.map(\.id), all.filter { $0.spec.region != .japan }.map(\.id), "the board's order kept")
             XCTAssertEqual(Set(japan.statuses.map(\.id)), Set(all.map(\.id)), "nothing lost or added")
             XCTAssertEqual(japan.statuses.prefix(japan.featured.count).map(\.id), japan.featured.map(\.id))
 
@@ -49,8 +49,8 @@ final class SeasonalTourismPanelTests: XCTestCase {
         XCTAssertEqual(SeasonalTourismBoard.mapRegion(of: .taiwan), .taiwan)
         XCTAssertEqual(SeasonalTourismBoard.mapRegion(of: .kyushu), .japan)
         XCTAssertEqual(SeasonalTourismBoard.mapRegion(of: .kansai), .japan)
-        XCTAssertNil(SeasonalTourismBoard.mapRegion(of: .hongKong))
-        XCTAssertNil(SeasonalTourismBoard.mapRegion(of: .rovaniemi))
+        XCTAssertEqual(SeasonalTourismBoard.mapRegion(of: .hongKong), .hongKong)
+        XCTAssertEqual(SeasonalTourismBoard.mapRegion(of: .rovaniemi), .rovaniemi)
         XCTAssertNil(SeasonalTourismBoard.mapRegion(of: nil))
 
         let places: [(String, Int64, Int64, SeasonalTourismRegion?)] = [
@@ -58,8 +58,8 @@ final class SeasonalTourismPanelTests: XCTestCase {
             ("Fukuoka", 335_904_000, 1_304_017_000, .japan),
             ("Osaka", 346_937_000, 1_355_022_000, .japan),
             ("Nagoya", 351_706_000, 1_368_816_000, .japan),
-            ("Hong Kong", 223_193_000, 1_141_694_000, nil),
-            ("Rovaniemi", 665_039_000, 257_294_000, nil),
+            ("Hong Kong", 223_193_000, 1_141_694_000, .hongKong),
+            ("Rovaniemi", 665_039_000, 257_294_000, .rovaniemi),
         ]
         for (name, latitude, longitude, region) in places {
             var world = try world()
@@ -255,7 +255,7 @@ final class SeasonalTourismPanelTests: XCTestCase {
         XCTAssertEqual(board.mapRegion, .japan)
         XCTAssertTrue(board.featured.allSatisfy { $0.spec.region == .japan })
         XCTAssertTrue(board.elsewhere.contains { $0.id == "tw-pingxi-lantern-extras" }, "Taiwan's, folded away")
-        XCTAssertEqual(board, SeasonalTourismBoard(world: session.world))
+        XCTAssertEqual(board, SeasonalTourismBoard(world: session.world, visits: board.visits))
     }
 
     // MARK: - The panel's source
@@ -279,7 +279,13 @@ final class SeasonalTourismPanelTests: XCTestCase {
         XCTAssertTrue(panel.contains("seasonalSpecials(session.seasonalTourismBoard, language: language)"))
         XCTAssertFalse(text.contains("SeasonalTourismSpecialEngine.board("), "work the board out in the session, not the view")
         XCTAssertFalse(text.contains("SeasonalTourismBoard(world:"), "work the board out in the session, not the view")
-        for identifier in ["\"tourism.seasonalSpecials\"", "\"tourism.special.\\(card.id)\"", "\"tourism.specials.elsewhere\""] {
+        // Decision 2584: "View now" is a button of its own, off when the
+        // special cannot be seen, and closes the panel only when it went.
+        XCTAssertTrue(panel.contains("if session.visitSeasonalSpecial(card.id) { dismiss() }"))
+        XCTAssertTrue(text.contains(".disabled(!card.canVisit)"))
+        for identifier in ["\"tourism.seasonalSpecials\"", "\"tourism.special.\\(card.id)\"",
+                           "\"tourism.special.\\(card.id).visit\"", "\"tourism.special.\\(card.id).note\"",
+                           "\"tourism.specials.elsewhere\""] {
             XCTAssertTrue(text.contains(identifier), identifier)
         }
         // What was there stays.

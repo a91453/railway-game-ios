@@ -66,9 +66,10 @@ internal class LaunchTarget(val slotId: String, val writeOrder: Long, val bytes:
  * disk, the `.meta` last: it holds the length and checksum of the other two,
  * so it is the set's seal. Then the files take their places, the seal last. A
  * write cut short at any point leaves either the old set or the new one: the
- * next repository opened on the folder ([recoverInterruptedWrites]) finishes
- * a sealed set and throws away an unsealed one. A save whose bytes no longer
- * match its seal is not read at all.
+ * first synchronized access on the folder ([recoverInterruptedWrites], deferred
+ * off the constructor since decision 2593 so `MainActivity.onCreate` performs
+ * zero disk recovery I/O) finishes a sealed set and throws away an unsealed
+ * one. A save whose bytes no longer match its seal is not read at all.
  *
  * The autosave keeps the one before it too: before a new autosave takes its
  * place, the current one moves to [AUTOSAVE_PREVIOUS_ID], unless its own seal
@@ -87,9 +88,15 @@ class SaveSlotRepository(
 ) {
     constructor(context: Context) : this(context.applicationContext.filesDir)
 
-    private val savesDir: File = File(filesRootDir, SAVES_FOLDER).apply {
-        mkdirs()
-    }
+    private val savesDir: File = File(filesRootDir, SAVES_FOLDER)
+
+    /**
+     * Decision 2593 (AUD-07): defers initial `.tmp` recovery until the first
+     * synchronized repository access (off the main thread), so constructing
+     * [SaveSlotRepository] in `MainActivity.onCreate()` performs zero disk I/O.
+     */
+    @Volatile
+    private var initialRecoveryDone = false
 
     /**
      * Tests only: called after each step of a write with its name, so a test can
@@ -97,12 +104,13 @@ class SaveSlotRepository(
      */
     internal var afterStep: ((String) -> Unit)? = null
 
-    init {
-        recoverInterruptedWrites()
+    private fun ensureInitialRecovery() {
+        if (!initialRecoveryDone) recoverInterruptedWrites()
     }
 
     @Synchronized
     fun listSlots(): List<SaveSlotSummary> {
+        ensureInitialRecovery()
         val files = savesDir.listFiles { file ->
             file.isFile && file.name.endsWith(SAVE_EXT)
         } ?: return emptyList()
@@ -237,6 +245,7 @@ class SaveSlotRepository(
      */
     @Synchronized
     fun readSlot(id: String): SaveSlotPayload? {
+        ensureInitialRecovery()
         val files = sanitizeId(id)?.let(::SlotFiles) ?: return null
         if (!files.save.isFile) return null
         val save = runCatching { files.save.readBytes() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
@@ -263,6 +272,7 @@ class SaveSlotRepository(
 
     @Synchronized
     fun deleteSlot(id: String): Boolean {
+        ensureInitialRecovery()
         val files = sanitizeId(id)?.let(::SlotFiles) ?: return false
         // The seal first: a delete cut short leaves no sealed set without its save.
         if (files.meta.exists()) files.meta.delete()
@@ -296,6 +306,7 @@ class SaveSlotRepository(
      */
     @Synchronized
     internal fun beginColdStart(): Set<LaunchTarget> {
+        ensureInitialRecovery()
         val record = readLaunchRecord()
         val suspects = LinkedHashSet<LaunchTarget>()
         if (record != null) {
@@ -548,12 +559,16 @@ class SaveSlotRepository(
 
     /**
      * Finishes or throws away what a write cut short left behind (a killed
-     * process, a full disk): run when the repository opens and before each write.
+     * process, a full disk): run lazily on first synchronized access (decision 2593)
+     * and before each write.
      */
     @Synchronized
     internal fun recoverInterruptedWrites() {
-        val staged = savesDir.listFiles { file -> file.isFile && file.name.endsWith(STAGED_EXT) } ?: return
-        if (staged.isEmpty()) return
+        val staged = savesDir.listFiles { file -> file.isFile && file.name.endsWith(STAGED_EXT) }
+        if (staged == null || staged.isEmpty()) {
+            initialRecoveryDone = true
+            return
+        }
         val ids = staged.mapNotNull { file ->
             val name = file.name.removeSuffix(STAGED_EXT)
             SLOT_EXTS.firstOrNull { name.endsWith(it) }?.let { name.removeSuffix(it) }
@@ -565,6 +580,7 @@ class SaveSlotRepository(
         // Anything else left with the temporary name belongs to no slot.
         savesDir.listFiles { file -> file.isFile && file.name.endsWith(STAGED_EXT) }?.forEach { it.delete() }
         syncDirectory()
+        initialRecoveryDone = true
     }
 
     private fun step(name: String) {

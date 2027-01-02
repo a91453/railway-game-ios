@@ -129,4 +129,79 @@ final class RunDepotFallbackTests: XCTestCase {
         try batch.world.advance(ticks: 60)
         XCTAssertEqual(minutes.world, batch.world)
     }
+
+    /// Decision 2576: with traffic control off, a surplus train whose nearest
+    /// depot (D1) is full automatically overflows into the next nearest depot
+    /// with room (D2) instead of remaining on the platform all day.
+    func testWithoutTrafficControlSurplusTrainOverflowsToNextDepotWithRoom() throws {
+        var scene = try makeScene()
+        try scene.world.setTrafficControl(false)
+        // Remove the 10:00 run from B so T2 does not approach A; T1 is simply
+        // surplus at A with no run leaving for hours, and D1 is full.
+        let line = try XCTUnwrap(scene.world.lines.first)
+        var memo = GameWorld.DirectionMemo()
+        let t1 = try XCTUnwrap(scene.world.train(id: scene.t1))
+        XCTAssertEqual(
+            scene.world.otherDepotRun(of: line, for: t1, besides: scene.d1, memo: &memo)?.deadhead?.to,
+            scene.d2
+        )
+        for _ in 0..<30 {
+            try scene.world.advance(ticks: 1)
+            XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+        }
+        XCTAssertEqual(scene.world.stationsStoppedAt(by: scene.t1), [scene.d2])
+        XCTAssertNil(scene.world.train(id: scene.t1)?.execution)
+    }
+
+    /// Decision 2576 + decision 547: with traffic control off, when every depot
+    /// of the line is full, `otherDepotRun` returns `nil` and the train stays
+    /// on its platform rather than entering a full siding.
+    func testWithoutTrafficControlAllDepotsFullStaysAtPlatform() throws {
+        var scene = try makeScene()
+        try scene.world.setTrafficControl(false)
+        // Fill D2 as well with an additional train on D2's one siding.
+        let d2Platform = try XCTUnwrap(scene.world.network.platforms(of: scene.d2).first)
+        let d2Length = try XCTUnwrap(scene.world.trackEdge(d2Platform.edge)?.length)
+        let filler = try scene.world.purchaseTrain(named: "T3").id
+        try scene.world.setTrainCars(filler, to: 2)
+        try scene.world.placeTrain(filler, at: .onEdge(TrackTraversal(edge: d2Platform.edge, direction: .forward), offset: d2Length / 2 + 4_096))
+        try scene.world.setTrainContinuation(filler, along: [], stoppingAt: d2Length / 2 + 4_096)
+        try scene.world.setTrainMovementRate(filler, to: 4_096)
+        let line = try XCTUnwrap(scene.world.lines.first)
+        try scene.world.assignTrain(filler, to: line.id)
+        let t1 = try XCTUnwrap(scene.world.train(id: scene.t1))
+        var memo = GameWorld.DirectionMemo()
+        XCTAssertFalse(scene.world.depotHasRoom(scene.d1, for: t1))
+        XCTAssertFalse(scene.world.depotHasRoom(scene.d2, for: t1))
+        XCTAssertNil(scene.world.otherDepotRun(of: line, for: t1, besides: scene.d1, memo: &memo))
+        try scene.world.advance(ticks: 30)
+        XCTAssertEqual(scene.world.stationsStoppedAt(by: scene.t1), [scene.a])
+        XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+    }
+
+    /// Decision 2576: with traffic control off, `makingWay` also overflows into
+    /// the next depot with room when a train standing at a platform must clear
+    /// for an approaching service and the nearest depot is full.
+    func testWithoutTrafficControlMakingWayOverflowsToNextDepotWithRoom() throws {
+        var scene = try makeScene()
+        try scene.world.setTrafficControl(false)
+        // Add a run from A at 11:00 (within 2h lookahead of 10:00) so T1 is NOT
+        // a surplus entry candidate; only `makingWay` can send T1 into a depot
+        // when T2 approaches A on the 10:00 run from B.
+        let line = try XCTUnwrap(scene.world.lines.first)
+        var runs = line.runs
+        runs.append(LineRun(from: 0, to: 2, times: [0, 20, 40].map { dt in
+            let s = (660 + Int64(dt)) * 60
+            return LineRunTime(arrival: s, departure: s)
+        }))
+        try scene.world.setLineRuns(line.id, to: runs)
+        var memo = GameWorld.DispatchMemo()
+        XCTAssertEqual(scene.world.runDepotEntryCandidates(of: try XCTUnwrap(scene.world.lines.first), memo: &memo), [])
+        for _ in 0..<45 {
+            try scene.world.advance(ticks: 1)
+            XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+        }
+        XCTAssertEqual(scene.world.stationsStoppedAt(by: scene.t1), [scene.d2], "makingWay sent T1 to D2 when D1 was full")
+        XCTAssertEqual(scene.world.stationsStoppedAt(by: scene.t2), [scene.a], "T2 reached A cleanly")
+    }
 }

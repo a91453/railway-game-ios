@@ -338,5 +338,36 @@ final class WholeTaiwanTests: XCTestCase {
         let world = try XCTUnwrap(launcher.session?.world)
         XCTAssertEqual(world.bounds, WholeTaiwan.bounds)
         XCTAssertEqual(world.landBlocks, [])
+        XCTAssertEqual(world.modeShift, .simple)
+    }
+
+    /// Decision 2599: a realistic-rules whole-Taiwan game carries Taipei's
+    /// urban mode-shift cap (`370`) rather than falling back to the national
+    /// average (`720`), matching a four-tile Taipei start.
+    func testWholeTaiwanRealisticModeShiftMatchesFourTileTaipeiStart() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("WholeTaiwanCap-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let placeNames = try PlaceNames(
+            data: Data(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Resources/RealWorld/taiwan_place_names.json"))
+        )
+        let taipei = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0479308, longitudeDegrees: 121.5170046))
+        let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .english)
+        launcher.population = Self.population
+        launcher.placeNames = placeNames
+        var options = NewGameOptions()
+        options.rules = .realistic
+        launcher.newGameOptions = options
+
+        launcher.startNewGame(at: taipei)
+        let fourTileTaipei = try XCTUnwrap(launcher.session?.world)
+        XCTAssertNotNil(fourTileTaipei.mapExpansion, "four-tile Taiwan expansion game")
+        XCTAssertEqual(fourTileTaipei.modeShift, ModeShift(rule: .realistic, cap: 370))
+
+        launcher.startWholeTaiwan()
+        let wholeTaiwan = try XCTUnwrap(launcher.session?.world)
+        XCTAssertTrue(wholeTaiwan.isWholeTaiwan)
+        XCTAssertEqual(wholeTaiwan.modeShift, ModeShift(rule: .realistic, cap: ModeShiftCounties.wholeTaiwanCap))
+        XCTAssertEqual(wholeTaiwan.modeShift, fourTileTaipei.modeShift)
+        XCTAssertNotEqual(wholeTaiwan.modeShift?.cap, ModeShift.nationalShare)
     }
 }

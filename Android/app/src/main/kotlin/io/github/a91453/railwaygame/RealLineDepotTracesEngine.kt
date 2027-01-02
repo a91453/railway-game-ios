@@ -7,11 +7,20 @@ internal object RealLineDepotTracesEngine {
     data class Point(val latitude: Double, val longitude: Double)
     data class Node(val latitude: Double, val longitude: Double, val level: Level)
     data class Berth(val way: Long, val nodes: List<Int>)
-    data class RealLineDepotTrace(val root: Long, val nodes: List<Node>, val berths: List<Berth>,
-                                  /** Decision 2298: the way the line takes from its end station to the real lead. */
-                                  val approach: List<Node> = emptyList()) {
+    /** Decision 1824 / 2603: a second real lead of a double-ended depot (`RealLineDepotTrace.SecondaryLead`). */
+    data class SecondaryLead(val root: Long, val nodes: List<Node>, val joinsWay: Long)
+    data class RealLineDepotTrace(
+        val root: Long,
+        val nodes: List<Node>,
+        val berths: List<Berth>,
+        /** Decision 2298: the way the line takes from its end station to the real lead. */
+        val approach: List<Node> = emptyList(),
+        /** Decision 1824 / 2603: optional second real lead (`RealLineDepotTrace.secondLead`). */
+        val secondLead: SecondaryLead? = null,
+    ) {
+        fun with(secondLead: SecondaryLead) = copy(secondLead = secondLead)
         private fun middle(offset: Int): Point {
-            val picked = berths.mapNotNull { it.nodes.getOrNull(it.nodes.size - offset) }.map(nodes::get)
+            val picked = berths.mapNotNull { it.nodes.getOrNull(it.nodes.size - offset)?.let(nodes::getOrNull) }
             val count = maxOf(1, picked.size)
             return Point(picked.sumOf { it.latitude } / count, picked.sumOf { it.longitude } / count)
         }
@@ -26,6 +35,8 @@ internal object RealLineDepotTracesEngine {
         val farCrossoverFurther: Double = 0.0,
         /** Decision 2548: `RealLineDepotEngine.Site.throatTurnout`. */
         val throatTurnout: Boolean = false,
+        /** Decision 1794 / 2603: `RealLineDepotEngine.Site.crossoverRamp` (world units; `null` uses the line's default). */
+        val crossoverRamp: Double? = null,
     )
 
     val ankeng by lazy { RealLineDepotTrace(
@@ -1275,5 +1286,137 @@ internal object RealLineDepotTracesEngine {
         torikaiOnRealTracks,
         kaohsiungSouthOnRealTracks,
         kaohsiungNorthOnRealTracks
+    )
+
+    /**
+     * Decision 2603: all 27 surveyed `onRealTracks` depot sites keyed by Swift identifier, in the exact order
+     * of `RealLineDepotSite.onRealTracks` (`RealLineDepot.swift`) and `RealLineDepotEngine.onRealTracks`.
+     */
+    val onRealTracksById: Map<String, RealLineDepotSite> by lazy {
+        linkedMapOf(
+            "chaozhouOnRealTracks" to chaozhouOnRealTracks,
+            "ankengOnRealTracks" to ankengOnRealTracks,
+            "daliaoOnRealTracks" to daliaoOnRealTracks,
+            "beitunOnRealTracks" to beitunOnRealTracks,
+            "hakataGeneralOnRealTracks" to hakataGeneralOnRealTracks,
+            "torikaiOnRealTracks" to torikaiOnRealTracks,
+            "kaohsiungSouthOnRealTracks" to kaohsiungSouthOnRealTracks,
+            "kaohsiungNorthOnRealTracks" to kaohsiungNorthOnRealTracks,
+            "neihuOnRealTracks" to RealLineDepotTracesTandemEngine.neihuOnRealTracks,
+            "muzhaOnRealTracks" to RealLineDepotTracesTandemEngine.muzhaOnRealTracks,
+            "danhaiOnRealTracks" to RealLineDepotTracesTandemEngine.danhaiOnRealTracks,
+            "taitungOnRealTracks" to RealLineDepotTracesExtendedEngine.taitungOnRealTracks,
+            "hualienOnRealTracks" to RealLineDepotTracesExtendedEngine.hualienOnRealTracks,
+            "sanxiaOnRealTracks" to RealLineDepotTracesExtendedEngine.sanxiaOnRealTracks,
+            "hinenoOnRealTracks" to RealLineDepotTracesTandemEngine.hinenoOnRealTracks,
+            "saidaijiOnRealTracks" to RealLineDepotTracesExtendedEngine.saidaijiOnRealTracks,
+            "qingpuOnRealTracks" to RealLineDepotTracesExtendedEngine.qingpuOnRealTracks,
+            "luzhuOnRealTracks" to RealLineDepotTracesExtendedEngine.luzhuOnRealTracks,
+            "tomiaiOnRealTracks" to RealLineDepotTracesTandemEngine.tomiaiOnRealTracks,
+            "sendaiOnRealTracks" to RealLineDepotTracesExtendedEngine.sendaiOnRealTracks,
+            "klrtOnRealTracks" to RealLineDepotTracesExtendedEngine.klrtOnRealTracks,
+            "shisizhangOnRealTracks" to RealLineDepotTracesExtendedEngine.shisizhangOnRealTracks,
+            "thsrWuriOnRealTracks" to RealLineDepotTracesTHSREngine.thsrWuriOnRealTracks,
+            "thsrZuoyingOnRealTracks" to RealLineDepotTracesTHSREngine.thsrZuoyingOnRealTracks,
+            "thsrYanchaoOnRealTracks" to RealLineDepotTracesTHSREngine.thsrYanchaoOnRealTracks,
+            "yilanDepotOnRealTracks" to RealLineDepotTracesExtendedEngine.yilanDepotOnRealTracks,
+            "yilanSuaoxinOnRealTracks" to RealLineDepotTracesExtendedEngine.yilanSuaoxinOnRealTracks,
+        )
+    }
+
+    /** Decision 2603: all 27 `onRealTracks` depot sites in `RealLineDepotSite.onRealTracks` order. */
+    val onRealTracks: List<RealLineDepotSite> by lazy { onRealTracksById.values.toList() }
+
+    /**
+     * Decision 2603: the 12 default `boughtOnRealTracks` depot sites in `RealLineDepotSite.boughtOnRealTracks` order.
+     * Preserves the existing default purchase set unchanged.
+     */
+    val boughtOnRealTracks: List<RealLineDepotSite> by lazy {
+        RealLineDepotEngine.boughtOnRealTracks.mapNotNull(onRealTracksById::get)
+    }
+
+    /** Decision 2603: all 27 primary OSM depot traces keyed by their Swift `RealLineDepotTrace` identifier. */
+    val tracesById: Map<String, RealLineDepotTrace> by lazy {
+        linkedMapOf(
+            "chaozhou" to chaozhou,
+            "ankeng" to ankeng,
+            "daliao" to daliao,
+            "beitun" to beitun,
+            "hakataGeneral" to hakataGeneral,
+            "torikai" to torikai,
+            "kaohsiungSouth" to kaohsiungSouth,
+            "kaohsiungNorth" to kaohsiungNorth,
+            "neihu" to RealLineDepotTracesTandemEngine.neihu,
+            "muzha" to RealLineDepotTracesTandemEngine.muzha,
+            "danhai" to RealLineDepotTracesTandemEngine.danhai,
+            "taitung" to RealLineDepotTracesExtendedEngine.taitung,
+            "hualien" to RealLineDepotTracesExtendedEngine.hualien,
+            "sanxia" to RealLineDepotTracesExtendedEngine.sanxia,
+            "hineno" to RealLineDepotTracesTandemEngine.hineno,
+            "saidaiji" to RealLineDepotTracesExtendedEngine.saidaiji,
+            "qingpu" to RealLineDepotTracesExtendedEngine.qingpu,
+            "luzhu" to RealLineDepotTracesExtendedEngine.luzhu,
+            "tomiai" to RealLineDepotTracesTandemEngine.tomiai,
+            "sendai" to RealLineDepotTracesExtendedEngine.sendai,
+            "klrt" to RealLineDepotTracesExtendedEngine.klrt,
+            "shisizhang" to RealLineDepotTracesExtendedEngine.shisizhang,
+            "thsrWuri" to RealLineDepotTracesTHSREngine.thsrWuri,
+            "thsrZuoying" to RealLineDepotTracesTHSREngine.thsrZuoying,
+            "thsrYanchao" to RealLineDepotTracesTHSREngine.thsrYanchao,
+            "yilanDepot" to RealLineDepotTracesExtendedEngine.yilanDepot,
+            "yilanSuaoxin" to RealLineDepotTracesExtendedEngine.yilanSuaoxin,
+        )
+    }
+
+    /** Decision 2603: all 4 OSM secondary leads keyed by their Swift `RealLineDepotTrace.SecondaryLead` identifier. */
+    val secondLeadsById: Map<String, SecondaryLead> by lazy {
+        RealLineDepotTracesSecondLeadsEngine.all
+    }
+
+    /**
+     * Converts a surveyed [RealLineDepotTrace] into a layout-engine [RealLineDepotTraceEngine.Trace],
+     * appending [RealLineDepotTrace.approach] before [RealLineDepotTrace.secondLead] so `secondLeadNodes`
+     * remains aligned with the trailing nodes.
+     */
+    fun toEngineTrace(trace: RealLineDepotTrace): RealLineDepotTraceEngine.Trace {
+        fun Level.toEngine() = when (this) {
+            Level.surface -> RealLineDepotTraceEngine.Level.surface
+            Level.elevated -> RealLineDepotTraceEngine.Level.elevated
+            Level.tunnel -> RealLineDepotTraceEngine.Level.tunnel
+        }
+        fun Node.toEngine() = RealLineDepotTraceEngine.Node(latitude, longitude, level.toEngine())
+        var out = RealLineDepotTraceEngine.Trace(
+            root = trace.root,
+            nodes = trace.nodes.map(Node::toEngine),
+            berths = trace.berths.map { RealLineDepotTraceEngine.Berth(it.way, it.nodes) },
+        )
+        if (trace.approach.isNotEmpty()) out = out.withApproach(trace.approach.map(Node::toEngine))
+        trace.secondLead?.let { lead ->
+            out = out.with(RealLineDepotTraceEngine.SecondaryLead(lead.root, lead.nodes.map(Node::toEngine), lead.joinsWay))
+        }
+        return out
+    }
+
+    /** Converts a surveyed [RealLineDepotSite] into a layout-engine [RealLineDepotEngine.Site]. */
+    fun toEngineSite(site: RealLineDepotSite): RealLineDepotEngine.Site = RealLineDepotEngine.Site(
+        line = site.line,
+        english = site.english,
+        chinese = site.chinese,
+        junction = RealLineDepotEngine.Geo(site.junction.latitude, site.junction.longitude),
+        yard = RealLineDepotEngine.Yard(
+            RealLineDepotEngine.Geo(site.yard.first.latitude, site.yard.first.longitude),
+            RealLineDepotEngine.Geo(site.yard.second.latitude, site.yard.second.longitude),
+        ),
+        sidings = site.sidings,
+        beyond = site.beyond,
+        compact = site.compact,
+        stablesFor = site.stablesFor,
+        crossoverRamp = site.crossoverRamp,
+        sidingCars = site.sidingCars,
+        standsClearOfItsCrossover = site.standsClearOfItsCrossover,
+        traced = toEngineTrace(site.traced),
+        tandem = site.tandem,
+        throatTurnout = site.throatTurnout,
+        farCrossoverFurther = site.farCrossoverFurther,
     )
 }

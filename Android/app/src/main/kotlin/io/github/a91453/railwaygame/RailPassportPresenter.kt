@@ -10,8 +10,21 @@ import io.github.a91453.railwaygame.PhotoPostcardSightlineEngine as Sight
  * mode says of the postcard near the camera (decision 2325). Decision 2339: and a stamp's and a
  * postcard's own page.
  */
-internal class RailPassportPresenter(progress: RailPassportProgress, language: AdvisorLanguage) {
-    /** The whole passport, from 0 to 1, and the big figure at the top. */
+internal class RailPassportPresenter private constructor(
+    /** Decision 2586: which passport volume this page shows (defaults to Vol. 1). */
+    val volume: Int,
+    progress: RailPassportProgress,
+    language: AdvisorLanguage,
+    catalogueStamps: List<RailPassportStamp>,
+    cataloguePostcards: List<PostcardSpot>,
+) {
+    constructor(
+        progress: RailPassportProgress,
+        language: AdvisorLanguage,
+        volume: Int = RailPassportStampCatalogue.DEFAULT_VOLUME,
+    ) : this(volume, progress, language, RailPassportStampCatalogue.stamps, PostcardCatalogue.spots)
+
+    /** The volume's completion, from 0 to 1, and the big figure at the top. */
     val share: Double
     val percent: String
 
@@ -63,17 +76,19 @@ internal class RailPassportPresenter(progress: RailPassportProgress, language: A
     )
 
     init {
-        val all = RailPassportEngine.completion(progress)
-        share = (all.unlockedStamps + all.postcards).toDouble() / maxOf(all.totalStamps + all.totalPostcards, 1)
+        val all = RailPassportEngine.completion(progress, volume = volume, stamps = catalogueStamps, postcards = cataloguePostcards)
+        share = all.share
         percent = "${all.percent}%"
         postcards = Count(language.pick("Postcards", "明信片", "絵はがき"), all.postcards, all.totalPostcards)
         stamps = Count(language.pick("City stamps", "城市印章", "都市スタンプ"), all.unlockedStamps, all.totalStamps)
         regions = StationPassportRegion.entries.map { region ->
-            val done = RailPassportEngine.completion(progress, region)
+            val done = RailPassportEngine.completion(progress, region, volume, catalogueStamps, cataloguePostcards)
+            val regionStamps = catalogueStamps.filter { it.region == region && it.volume == volume }
+            val regionSpots = cataloguePostcards.filter { it.region == region && it.volume == volume }
             Region(
                 region, title(region, language), "${done.unlockedStamps + done.postcards}/${done.totalStamps + done.totalPostcards}",
-                RailPassportStampCatalogue.stamps(region).map { stamp(it, progress, language) },
-                PostcardCatalogue.spots(region).map { postcard(it, progress, language) },
+                regionStamps.map { stamp(it, progress, language, cataloguePostcards) },
+                regionSpots.map { postcard(it, progress, language) },
             )
         }
     }
@@ -138,8 +153,25 @@ internal class RailPassportPresenter(progress: RailPassportProgress, language: A
         /** How many stations a stamp's page names before it only counts them. */
         const val MOST_STATIONS = 12
 
-        private fun stamp(stamp: RailPassportStamp, progress: RailPassportProgress, language: AdvisorLanguage): Stamp {
-            val status = RailPassportEngine.status(stamp, progress)
+        internal fun forCatalogue(
+            progress: RailPassportProgress,
+            language: AdvisorLanguage,
+            volume: Int = RailPassportStampCatalogue.DEFAULT_VOLUME,
+            stamps: List<RailPassportStamp> = RailPassportStampCatalogue.stamps,
+            postcards: List<PostcardSpot> = PostcardCatalogue.spots,
+        ): RailPassportPresenter = RailPassportPresenter(volume, progress, language, stamps, postcards)
+
+        private fun stamp(
+            stamp: RailPassportStamp,
+            progress: RailPassportProgress,
+            language: AdvisorLanguage,
+            postcards: List<PostcardSpot>? = null,
+        ): Stamp {
+            val status = if (postcards == null) {
+                RailPassportEngine.status(stamp, progress)
+            } else {
+                RailPassportEngine.status(stamp, progress, postcards)
+            }
             val emblem = RailPassportStampEmblems.emblem(stamp.id)
             return Stamp(
                 id = stamp.id,
@@ -182,9 +214,9 @@ internal class RailPassportPresenter(progress: RailPassportProgress, language: A
             val status = RailPassportEngine.status(entry, progress)
             val visited = status.stationStops
             val missing = status.requiredStationStops - status.doneStations
-            val names = progress.stations[stampID].orEmpty().sorted().take(MOST_STATIONS).joinToString(language.pick(", ", "、", "、"))
+            val names = progress.stations[stampID].orEmpty().sortedWith(Sight.nameOrder).take(MOST_STATIONS).joinToString(language.pick(", ", "、", "、"))
             val rest = visited - MOST_STATIONS
-            val spots = PostcardCatalogue.spots(stampID).map { postcard(it, progress, language) }
+            val spots = PostcardCatalogue.spots(stampID, entry.volume).map { postcard(it, progress, language) }
             return StampDetail(
                 stamp = stamp(entry, progress, language),
                 region = title(entry.region, language),
@@ -230,7 +262,8 @@ internal class RailPassportPresenter(progress: RailPassportProgress, language: A
         /** The card of [landmarkID]'s postcard; `null` for a landmark with none. */
         fun postcardDetail(landmarkID: String, progress: RailPassportProgress, language: AdvisorLanguage): PostcardDetail? {
             val spot = PostcardCatalogue.spot(landmarkID) ?: return null
-            val stamp = stamp(RailPassportStampCatalogue.stamp(spot.stampID) ?: return null, progress, language)
+            val entry = RailPassportStampCatalogue.stamp(spot.stampID)?.takeIf { it.volume == spot.volume } ?: return null
+            val stamp = stamp(entry, progress, language)
             val card = postcard(spot, progress, language)
             val region = title(spot.region, language)
             fun advice(kind: PostcardDetail.Kind, title: String, value: String) = PostcardDetail.Advice(kind, title, value)

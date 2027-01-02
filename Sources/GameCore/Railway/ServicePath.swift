@@ -308,6 +308,24 @@ extension GameWorld {
         }
     }
 
+    /// Decision 2576: a way to station `id` penalising wrong-way traversals in
+    /// `penalising` (used as a fallback when `forbidden` yields no path, e.g.
+    /// leaving a single-lead depot onto the opposing track short of its
+    /// crossover), while also keeping off `avoiding` edges where another way
+    /// serves.
+    func path(from start: TrainPosition, toStation id: StationID, length: Int64, penalising wrongWay: Set<TrackTraversal>, avoiding edges: Set<TrackEdgeID>) -> TrainPath? {
+        switch start {
+        case .onEdge(let traversal, let offset):
+            networkPath(from: traversal, offset: offset, toStation: id, length: length,
+                        edgePenalty: Dictionary(uniqueKeysWithValues: edges.map { ($0, Self.standingPenalty) }),
+                        penalising: wrongWay)
+        }
+    }
+
+    /// How much longer a wrong-way traversal counts per world unit when
+    /// penalised as a fallback in ``lineDirectionPath`` (decision 2576).
+    static let wrongWayPenalty: Int64 = 1_000
+
     /// How much longer an edge where a train stands counts for a way that
     /// keeps off it (decision 228): a thousand kilometres.
     static let standingPenalty: Int64 = 1_000_000 * WorldCoordinate.unitsPerMetre
@@ -336,13 +354,13 @@ extension GameWorld {
     /// a berth on it, the berth's offset less where the head is on it (0
     /// just after entering it); to the next traversal, the rest of this
     /// one. Only a step from the start can be 0.
-    private func networkPath(from start: TrackTraversal, offset: Int64, toStation id: StationID, length: Int64, clear: ((TrackStretch) -> Bool)? = nil, forbidden: Set<TrackTraversal> = [], forbids: ((TrackTraversal) -> Bool)? = nil, berthPenalty: [Berth: Int64] = [:], edgePenalty: [TrackEdgeID: Int64] = [:], only: Berth? = nil, eligible: Set<Berth>? = nil, keepingLeft: Bool = true) -> TrainPath? {
+    private func networkPath(from start: TrackTraversal, offset: Int64, toStation id: StationID, length: Int64, clear: ((TrackStretch) -> Bool)? = nil, forbidden: Set<TrackTraversal> = [], forbids: ((TrackTraversal) -> Bool)? = nil, berthPenalty: [Berth: Int64] = [:], edgePenalty: [TrackEdgeID: Int64] = [:], penalising: Set<TrackTraversal> = [], only: Berth? = nil, eligible: Set<Berth>? = nil, keepingLeft: Bool = true) -> TrainPath? {
         var loopCache: [TrackEdgeID: Bool] = [:]
         var depotSidings: PathMemo.DepotSidings?
-        return networkPath(from: start, offset: offset, toStation: id, length: length, clear: clear, forbidden: forbidden, forbids: forbids, berthPenalty: berthPenalty, edgePenalty: edgePenalty, only: only, eligible: eligible, keepingLeft: keepingLeft, loopCache: &loopCache, depotSidings: &depotSidings)
+        return networkPath(from: start, offset: offset, toStation: id, length: length, clear: clear, forbidden: forbidden, forbids: forbids, berthPenalty: berthPenalty, edgePenalty: edgePenalty, penalising: penalising, only: only, eligible: eligible, keepingLeft: keepingLeft, loopCache: &loopCache, depotSidings: &depotSidings)
     }
 
-    private func networkPath(from start: TrackTraversal, offset: Int64, toStation id: StationID, length: Int64, clear: ((TrackStretch) -> Bool)? = nil, forbidden: Set<TrackTraversal> = [], forbids: ((TrackTraversal) -> Bool)? = nil, berthPenalty: [Berth: Int64] = [:], edgePenalty: [TrackEdgeID: Int64] = [:], only: Berth? = nil, eligible: Set<Berth>? = nil, keepingLeft: Bool = true, loopCache: inout [TrackEdgeID: Bool], depotSidings: inout PathMemo.DepotSidings?) -> TrainPath? {
+    private func networkPath(from start: TrackTraversal, offset: Int64, toStation id: StationID, length: Int64, clear: ((TrackStretch) -> Bool)? = nil, forbidden: Set<TrackTraversal> = [], forbids: ((TrackTraversal) -> Bool)? = nil, berthPenalty: [Berth: Int64] = [:], edgePenalty: [TrackEdgeID: Int64] = [:], penalising: Set<TrackTraversal> = [], only: Berth? = nil, eligible: Set<Berth>? = nil, keepingLeft: Bool = true, loopCache: inout [TrackEdgeID: Bool], depotSidings: inout PathMemo.DepotSidings?) -> TrainPath? {
         guard isOnNetwork(start, offset: offset) else { return nil }
         let keepsLeft = keepLeft && keepingLeft
         // Decision 564: to a station of lines keeping right, keeping right,
@@ -394,8 +412,13 @@ extension GameWorld {
                 guard let clear else { return true }
                 return clear(TrackStretch(traversal: traversal, from: from, to: end))
             }
+            func wrongWayCost(for distance: Int64) -> Int64 {
+                guard penalising.contains(traversal), distance > 0 else { return 0 }
+                let (scaled, overflow) = distance.multipliedReportingOverflow(by: Self.wrongWayPenalty)
+                return overflow ? Self.standingPenalty : scaled
+            }
             let stops = (berthsAlong[traversal] ?? []).filter { $0 >= from && allowed(to: $0) }
-                .map { (BerthSearch.berth(traversal, $0), $0 - from + (berthPenalty[Berth(traversal: traversal, offset: $0)] ?? 0) + (edgePenalty[traversal.edge] ?? 0)) }
+                .map { (BerthSearch.berth(traversal, $0), $0 - from + (berthPenalty[Berth(traversal: traversal, offset: $0)] ?? 0) + (edgePenalty[traversal.edge] ?? 0) + wrongWayCost(for: $0 - from)) }
             guard allowed(to: edgeLength) else { return stops }
             let exits = transitions(after: traversal)
             let loopExits: Set<TrackTraversal> = avoidPassingLoops && exits.count > 1
@@ -409,7 +432,7 @@ extension GameWorld {
             let right = (keepsLeft || mirrored) && mainExits.count > 1 ? rightOfLeftmost(after: traversal, among: mainExits, mirrored: mirrored) : []
             return stops + exits.map { next in
                 let loopCost: Int64 = loopExits.contains(next) ? Self.passingLoopPenalty : 0
-                return (.entered(next), edgeLength - from + (edgePenalty[traversal.edge] ?? 0) + (right.contains(next) ? Self.keepLeftMargin : 0) + loopCost)
+                return (.entered(next), edgeLength - from + (edgePenalty[traversal.edge] ?? 0) + wrongWayCost(for: edgeLength - from) + (right.contains(next) ? Self.keepLeftMargin : 0) + loopCost)
             }
         }
         guard let route, case .berth(let last, let end)? = route.last else { return nil }

@@ -555,5 +555,9 @@ extension Map3DLandmarkRegistry {
         Map3DHKTaiFuTaiMansion.registration,
         Map3DTaichungButokuden.registration,
         Map3DTaichungDatunDistrictOffice.registration,
+        Map3DHKOldMarinePoliceHQ.registration,
+        Map3DTaichungMiniEgg.registration,
+        Map3DTaichungShiyakusho.registration,
+        Map3DTaichungQiqiTwinStore.registration,
     ]
 }

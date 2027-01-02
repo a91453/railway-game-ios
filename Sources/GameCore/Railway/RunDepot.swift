@@ -274,7 +274,7 @@ extension GameWorld {
             return (index, entry.trip)
         }
         guard !line.depots.isEmpty, line.hasRuns, clock.now.seconds >= 0 else { return nil }
-        return makingWay(of: line, paths: &memo.directions.paths)
+        return makingWay(of: line, memo: &memo.directions)
     }
 
     /// The empty run ``runTrainEnteringDepot(of:memo:)`` would send
@@ -560,7 +560,7 @@ extension GameWorld {
     /// when it would still stand there as that one arrives (see
     /// ``runLeaving(of:at:readyAt:)``): it makes way for it, and comes out
     /// again in time for its run. The first such train in ID order.
-    private func makingWay(of line: ServiceLine, paths: inout PathMemo) -> (index: Int, trip: LineTrip)? {
+    private func makingWay(of line: ServiceLine, memo: inout DirectionMemo) -> (index: Int, trip: LineTrip)? {
         guard !isTrafficControlEnabled else { return nil }
         let now = clock.now.seconds
         // Where the trains on their way to a call stop, and when the first
@@ -583,9 +583,13 @@ extension GameWorld {
             guard let station = stationsStoppedAt(by: id).first, self.station(id: station)?.isDepot == false, !isInDepot(train, of: line),
                   let arrival = edges.compactMap({ edge in bound[edge].flatMap { $0.station == station ? $0.arrival : nil } }).min(),
                   (runLeaving(of: train, at: station, readyAt: now) ?? .max) > arrival - Self.platformClearance,
-                  let trip = emptyRun(of: line, for: train, to: line.depots),
-                  // Decision 547: only with a siding for it (decision 280).
-                  trip.deadhead.map({ depotHasRoom($0.to, for: train, paths: &paths) }) ?? true else { continue }
+                  var trip = emptyRun(of: line, for: train, to: line.depots, paths: &memo.paths) else { continue }
+            // Decision 547: only with a siding for it (decision 280);
+            // decision 2576: or the next depot with room when the nearest is full.
+            if let depot = trip.deadhead?.to, !depotHasRoom(depot, for: train, paths: &memo.paths) {
+                guard let other = otherDepotRun(of: line, for: train, besides: depot, memo: &memo) else { continue }
+                trip = other
+            }
             return (index, trip)
         }
         return nil
@@ -958,10 +962,15 @@ extension GameWorld {
     /// `full` with a siding for it, when, under traffic control, it is in
     /// the way of a service waiting for its route (see
     /// ``trainsInTheWay(memo:)``); `nil` otherwise.
+    /// Decision 2576: with traffic control off, where ``trainsInTheWay(memo:)``
+    /// has no waiting routes to check, any such train whose nearest depot
+    /// is full goes to the depot it reaches soonest of those with a siding
+    /// for it.
     func otherDepotRun(of line: ServiceLine, for train: Train, besides full: StationID, memo: inout DirectionMemo) -> LineTrip? {
-        guard isTrafficControlEnabled, line.hasRuns else { return nil }
+        guard line.hasRuns else { return nil }
         let others = line.depots.filter { $0 != full && depotHasRoom($0, for: train, paths: &memo.paths) }
-        guard !others.isEmpty, trainsInTheWay(memo: &memo).contains(train.id) else { return nil }
+        guard !others.isEmpty else { return nil }
+        if isTrafficControlEnabled, !trainsInTheWay(memo: &memo).contains(train.id) { return nil }
         return emptyRun(of: line, for: train, to: others, paths: &memo.paths)
     }
 

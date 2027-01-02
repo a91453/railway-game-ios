@@ -128,11 +128,17 @@ final class AchievementsTests: XCTestCase {
 
     func testADamagedFileIsMovedAsideNotLost() throws {
         let file = directory.appendingPathComponent(AchievementRecords.fileName)
-        try Data("not json".utf8).write(to: file)
-        var records = AchievementRecords(file: file)
-        _ = records.unlock(meeting: AchievementFacts(figures: CompanyFigures(bestDayRiders: 1)), at: Date(timeIntervalSince1970: 1_800_000_000))
-        XCTAssertEqual(AchievementRecords(file: file).count, 1)
-        XCTAssertEqual(try Data(contentsOf: file.appendingPathExtension("damaged")), Data("not json".utf8))
+        let damagedFile = file.appendingPathExtension("damaged")
+        for broken in ["not json", #"{"version":1}"#, #"{"version":0,"unlocked":{}}"#] {
+            let raw = Data(broken.utf8)
+            try? FileManager.default.removeItem(at: damagedFile)
+            try raw.write(to: file)
+            var records = AchievementRecords(file: file)
+            XCTAssertEqual(records.count, 0, broken)
+            _ = records.unlock(meeting: AchievementFacts(figures: CompanyFigures(bestDayRiders: 1)), at: Date(timeIntervalSince1970: 1_800_000_000))
+            XCTAssertEqual(AchievementRecords(file: file).count, 1, broken)
+            XCTAssertEqual(try Data(contentsOf: damagedFile), raw, broken)
+        }
     }
 
     func testANewerVersionsFileIsNotWrittenOver() throws {
@@ -143,6 +149,40 @@ final class AchievementsTests: XCTestCase {
         XCTAssertEqual(records.unlock(meeting: AchievementFacts(figures: CompanyFigures(bestDayRiders: 1)), at: Date()).count, 1)
         XCTAssertEqual(records.count, 1, "kept until the app quits")
         XCTAssertEqual(try Data(contentsOf: file), newer)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.appendingPathExtension("damaged").path))
+    }
+
+    /// Decision 2591: a file written by a newer version whose payload fields
+    /// changed must stay untouched byte-for-byte, never moved to `.damaged`
+    /// and never overwritten with v1.
+    func testANewerVersionWithChangedSchemaIsLeftUntouchedAndNotMovedAside() throws {
+        let file = directory.appendingPathComponent(AchievementRecords.fileName)
+        let newer = Data(#"{"version":99,"marks":[{"code":"firstFare","tier":2}]}"#.utf8)
+        try newer.write(to: file)
+        var records = AchievementRecords(file: file)
+        XCTAssertEqual(records.count, 0)
+        XCTAssertEqual(records.unlock(meeting: AchievementFacts(figures: CompanyFigures(bestDayRiders: 1)), at: Date()).count, 1)
+        XCTAssertEqual(records.count, 1, "kept until the app quits")
+        XCTAssertEqual(try Data(contentsOf: file), newer)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.appendingPathExtension("damaged").path))
+        XCTAssertEqual(AchievementRecords(file: file).count, 0, "never overwritten with v1")
+    }
+
+    func testConcurrentWritesSerializeWithoutLosingUnlocks() {
+        let file = directory.appendingPathComponent(AchievementRecords.fileName)
+        let day = Date(timeIntervalSince1970: 1_800_000_000)
+        let samples: [AchievementFacts] = [
+            AchievementFacts(figures: CompanyFigures(bestDayRiders: 1)),
+            AchievementFacts(figures: CompanyFigures(trackMetres: 10_000)),
+            AchievementFacts(figures: CompanyFigures(stations: 25)),
+            { var f = AchievementFacts(); f.hasRingLine = true; return f }(),
+        ]
+        DispatchQueue.concurrentPerform(iterations: 20) { i in
+            var records = AchievementRecords(file: file)
+            _ = records.unlock(meeting: samples[i % samples.count], at: day)
+        }
+        let read = AchievementRecords(file: file)
+        XCTAssertTrue(Set(["firstFare", "track10", "stations25", "ringLine"]).isSubset(of: Set(read.unlocked.keys)))
     }
 
     @MainActor

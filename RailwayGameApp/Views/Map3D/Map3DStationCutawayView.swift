@@ -1,6 +1,7 @@
 import GameCore
 import GamePresentation
 import MetalKit
+import os
 import SwiftUI
 import UIKit
 
@@ -672,6 +673,22 @@ final class Map3DStationCutawayMetalView: MTKView {
     private var routeBegan: CFTimeInterval?
     private var isAway = false
     private var isStopped = false
+    /// Decision 2598: tracks the latest submitted command buffer on `queue`
+    /// without retaining `self`, drained before backgrounding or stopping.
+    private struct CommandBufferRef: @unchecked Sendable {
+        let buffer: MTLCommandBuffer
+    }
+    private struct SubmittedCommandBox: Sendable {
+        var command: CommandBufferRef?
+        var id: UInt64 = 0
+    }
+    private let lastSubmittedCommands = OSAllocatedUnfairLock(initialState: SubmittedCommandBox())
+    /// Decision 2598: last label snapshot dispatched to SwiftUI and pending
+    /// deferred delivery task (prevents synchronous `@Observable` writes
+    /// inside `draw(_:)` during drag gestures).
+    private static let labelMoveThreshold: Float = 0.5
+    private var lastSentLabels: [Map3DStationCutaway.ScreenLabel] = []
+    private var pendingLabelsTask: Task<Void, Never>?
 
     init?(plan: Map3DStationCutaway.Plan, model: Map3DStationCutaway.Model, colours: Colours) {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(), let library = device.makeDefaultLibrary(),
@@ -732,14 +749,23 @@ final class Map3DStationCutawayMetalView: MTKView {
         preferredFramesPerSecond = 60
         isMultipleTouchEnabled = true
         takeColours()
+        // Decision 2598: stop GPU commits on resign active, drain in-flight
+        // commands before backgrounding, and drop drawables on memory warning.
         isAway = UIApplication.shared.applicationState == .background
+        NotificationCenter.default.addObserver(self, selector: #selector(appWillResignActive), name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(appLeft), name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(appReturned), name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(memoryRunsShort), name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
         updatePace()
     }
 
     @available(*, unavailable)
     required init(coder: NSCoder) { fatalError("made in code only") }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
 
     /// Shows the station as `next` has it; with `glides` the storeys go
     /// there, else they are there at once.
@@ -761,9 +787,13 @@ final class Map3DStationCutawayMetalView: MTKView {
     /// back now rather than when the last reference to the view goes.
     func stop() {
         isStopped = true
+        pendingLabelsTask?.cancel()
+        pendingLabelsTask = nil
+        lastSentLabels = []
         onLabels = nil
         updatePace()
         NotificationCenter.default.removeObserver(self)
+        drainSubmittedCommands()
         pieces = []
         walkIndices = nil
         light = nil
@@ -785,17 +815,72 @@ final class Map3DStationCutawayMetalView: MTKView {
     private func changed() {
         guard !isStopped else { return }
         updatePace()
-        if isPaused { setNeedsDisplay() }
+        if isPaused && !isAway && UIApplication.shared.applicationState != .background { setNeedsDisplay() }
+    }
+
+    private func commitTracked(_ commands: MTLCommandBuffer) {
+        let tracker = lastSubmittedCommands
+        let ref = CommandBufferRef(buffer: commands)
+        let token = tracker.withLock { box -> UInt64 in
+            box.id &+= 1
+            box.command = ref
+            return box.id
+        }
+        commands.addCompletedHandler { @Sendable _ in
+            tracker.withLock { box in
+                if box.id == token { box.command = nil }
+            }
+        }
+        commands.commit()
+    }
+
+    private func drainSubmittedCommands() {
+        let pending = lastSubmittedCommands.withLock { box -> CommandBufferRef? in
+            let command = box.command
+            box.command = nil
+            return command
+        }
+        pending?.buffer.waitUntilCompleted()
+    }
+
+    private static func shouldUpdateLabels(
+        _ next: [Map3DStationCutaway.ScreenLabel],
+        from previous: [Map3DStationCutaway.ScreenLabel]
+    ) -> Bool {
+        guard next.count == previous.count else { return true }
+        for (lhs, rhs) in zip(next, previous) {
+            if lhs.label != rhs.label { return true }
+            if abs(lhs.x - rhs.x) > labelMoveThreshold || abs(lhs.y - rhs.y) > labelMoveThreshold {
+                return true
+            }
+        }
+        return false
+    }
+
+    @objc private func appWillResignActive() {
+        isAway = true
+        updatePace()
+    }
+
+    @objc private func appDidBecomeActive() {
+        isAway = false
+        changed()
     }
 
     @objc private func appLeft() {
         isAway = true
         updatePace()
+        drainSubmittedCommands()
+        releaseDrawables()
     }
 
     @objc private func appReturned() {
         isAway = false
         changed()
+    }
+
+    @objc private func memoryRunsShort() {
+        releaseDrawables()
     }
 
     override func didMoveToWindow() {
@@ -818,8 +903,11 @@ final class Map3DStationCutawayMetalView: MTKView {
     }
 
     override func draw(_ rect: CGRect) {
-        guard !isStopped, !isAway, bounds.width > 0, bounds.height > 0, let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
-              let commands = queue.makeCommandBuffer(), let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
+        guard !isStopped, !isAway, UIApplication.shared.applicationState != .background,
+              bounds.width > 0, bounds.height > 0,
+              let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
+              let commands = queue.makeCommandBuffer(),
+              let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
         let now = CACurrentMediaTime()
         if explodeShown != state.explode {
             let began = explodeBegan ?? now
@@ -851,9 +939,19 @@ final class Map3DStationCutawayMetalView: MTKView {
         drawWalk(shown, uniforms: uniforms, at: now, with: encoder)
         encoder.endEncoding()
         commands.present(drawable)
-        commands.commit()
+        commitTracked(commands)
 
-        onLabels?(Map3DStationCutaway.place(plan.labels(in: shown), camera: camera, width: Float(labelSize.width), height: Float(labelSize.height)))
+        if onLabels != nil {
+            let placed = Map3DStationCutaway.place(plan.labels(in: shown), camera: camera, width: Float(labelSize.width), height: Float(labelSize.height))
+            if Self.shouldUpdateLabels(placed, from: lastSentLabels) {
+                lastSentLabels = placed
+                pendingLabelsTask?.cancel()
+                pendingLabelsTask = Task { @MainActor [weak self] in
+                    guard let self, !self.isStopped, !Task.isCancelled else { return }
+                    self.onLabels?(placed)
+                }
+            }
+        }
         updatePace()
     }
 

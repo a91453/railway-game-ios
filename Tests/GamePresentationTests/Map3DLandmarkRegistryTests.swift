@@ -236,6 +236,9 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Decision 2533: 160,000 for the 4.096 km square (the owner, 2027-01-01),
     /// for Hong Kong Island & Kowloon heritage landmarks; the 8.192 km
     /// square's 300,000, the 90 MB and one landmark's own triangles stay.
+    /// Decision 2579: 175,000 for the 4.096 km square (the owner, 2027-01-02),
+    /// for Tsim Sha Tsui Former Marine Police Headquarters; the 8.192 km
+    /// square's 300,000, the 90 MB and one landmark's own triangles stay.
     func testTheBudgets() throws {
         var placed: [String: [(x: Double, y: Double, triangles: Int)]] = [:]
         var bytes: [String: Int] = [:], before: [String: Int] = [:]
@@ -287,8 +290,8 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         for (map, landmarks) in placed {
             let most = Self.fullestSquare(landmarks), close = Self.fullestSquare(landmarks, side: 4_096)
             XCTAssertLessThanOrEqual(most, 300_000, "\(map): the near triangles of one 8 km square")
-            // Decision 2533: 160,000 for the 4.096 km square (the owner, 2027-01-01), for Hong Kong Island & Kowloon heritage landmarks.
-            XCTAssertLessThanOrEqual(close, 160_000, "\(map): the near triangles of one 4 km square")
+            // Decision 2579: 175,000 for the 4.096 km square (the owner, 2027-01-02), for Tsim Sha Tsui Former Marine Police Headquarters.
+            XCTAssertLessThanOrEqual(close, 175_000, "\(map): the near triangles of one 4 km square")
             XCTAssertLessThanOrEqual(bytes[map] ?? 0, 90_000_000, "\(map): every landmark's meshes, near and far")
             print("LANDMARK-BUDGET \(map): \(bytes[map] ?? 0) bytes (\(before[map] ?? 0) before decision 2302), fullest square \(most) triangles, of 4.096 km \(close)")
         }

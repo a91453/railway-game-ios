@@ -40,11 +40,14 @@ class SeasonalTourismSpecialEngineTest {
                 "tw-pingxi-lantern-extras", "tw-shanlan-rice-waves", "tw-midsummer-formosa-steam",
                 "tw-blue-train-south-link", "jp-nagoya-museky-holiday", "jp-kyoto-arashiyama-seasonal",
                 "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen",
+                "hk-mid-autumn-overnight", "fi-christmas-night-train",
             ),
             ids.toSet(),
         )
         assertEquals(4, SeasonalTourismSpecialSpec.catalog.count { it.region == SeasonalTourismRegion.TAIWAN })
         assertEquals(4, SeasonalTourismSpecialSpec.catalog.count { it.region == SeasonalTourismRegion.JAPAN })
+        assertEquals(1, SeasonalTourismSpecialSpec.catalog.count { it.region == SeasonalTourismRegion.HONG_KONG })
+        assertEquals(1, SeasonalTourismSpecialSpec.catalog.count { it.region == SeasonalTourismRegion.ROVANIEMI })
         for (spec in SeasonalTourismSpecialSpec.catalog) {
             assertFalse(spec.id, spec.months.isEmpty())
             assertTrue(spec.id, spec.months.all { it in 1..12 })
@@ -73,6 +76,8 @@ class SeasonalTourismSpecialEngineTest {
         assertEquals("臺東", spec("tw-midsummer-formosa-steam").stations.last().nameZH)
         assertEquals("花蓮", spec("tw-shanlan-rice-waves").stations.first().nameZH)
         assertEquals("池上", spec("tw-shanlan-rice-waves").stations.last().nameZH)
+        assertEquals(setOf(9, 10), spec("hk-mid-autumn-overnight").months)
+        assertEquals(setOf(12, 1, 2, 3), spec("fi-christmas-night-train").months)
         assertEquals("枋寮", blue.stations.first().nameZH)
         assertEquals("臺東", blue.stations.last().nameZH)
     }
@@ -86,7 +91,7 @@ class SeasonalTourismSpecialEngineTest {
             .walkTopDown().filter { it.isFile && it.extension == "swift" && it.name.startsWith("Map3D") }
             .map { it.readText() }.toList()
         for (spec in SeasonalTourismSpecialSpec.catalog) {
-            if (spec.region == SeasonalTourismRegion.JAPAN) {
+            if (spec.region != SeasonalTourismRegion.TAIWAN) {
                 assertTrue(
                     "${spec.id}: ${spec.trainKey} is not a registered train",
                     presentation.any { "id: \"${spec.trainKey}\"," in it },
@@ -102,6 +107,8 @@ class SeasonalTourismSpecialEngineTest {
         assertEquals("meitetsu2000", SeasonalTourismSpecialSpec.spec("jp-nagoya-museky-holiday")?.trainKey)
         assertEquals("kyushuAsoboy", SeasonalTourismSpecialSpec.spec("jp-aso-boy-highlands")?.trainKey)
         assertEquals("kyushuYufuinNoMori", SeasonalTourismSpecialSpec.spec("jp-yufuin-no-mori-onsen")?.trainKey)
+        assertEquals("mtrUrbanLine", SeasonalTourismSpecialSpec.spec("hk-mid-autumn-overnight")?.trainKey)
+        assertEquals("finlandNight", SeasonalTourismSpecialSpec.spec("fi-christmas-night-train")?.trainKey)
     }
 
     @Test
@@ -139,9 +146,12 @@ class SeasonalTourismSpecialEngineTest {
     @Test
     fun twelveMonthLookupOfEveryContract() {
         val expectedRunning = mapOf(
-            1 to setOf("tw-blue-train-south-link", "jp-nagoya-museky-holiday"),
-            2 to setOf("tw-pingxi-lantern-extras", "tw-blue-train-south-link"),
-            3 to setOf("tw-blue-train-south-link", "jp-nagoya-museky-holiday", "jp-kyoto-arashiyama-seasonal", "jp-aso-boy-highlands"),
+            1 to setOf("tw-blue-train-south-link", "jp-nagoya-museky-holiday", "fi-christmas-night-train"),
+            2 to setOf("tw-pingxi-lantern-extras", "tw-blue-train-south-link", "fi-christmas-night-train"),
+            3 to setOf(
+                "tw-blue-train-south-link", "jp-nagoya-museky-holiday", "jp-kyoto-arashiyama-seasonal", "jp-aso-boy-highlands",
+                "fi-christmas-night-train",
+            ),
             4 to setOf(
                 "tw-blue-train-south-link", "jp-nagoya-museky-holiday", "jp-kyoto-arashiyama-seasonal",
                 "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen",
@@ -159,13 +169,16 @@ class SeasonalTourismSpecialEngineTest {
                 "tw-midsummer-formosa-steam", "tw-blue-train-south-link", "jp-nagoya-museky-holiday",
                 "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen",
             ),
-            9 to setOf("tw-blue-train-south-link"),
-            10 to setOf("tw-shanlan-rice-waves", "tw-blue-train-south-link", "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen"),
+            9 to setOf("tw-blue-train-south-link", "hk-mid-autumn-overnight"),
+            10 to setOf(
+                "tw-shanlan-rice-waves", "tw-blue-train-south-link", "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen",
+                "hk-mid-autumn-overnight",
+            ),
             11 to setOf(
                 "tw-shanlan-rice-waves", "tw-blue-train-south-link", "jp-kyoto-arashiyama-seasonal",
                 "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen",
             ),
-            12 to setOf("tw-blue-train-south-link", "jp-nagoya-museky-holiday"),
+            12 to setOf("tw-blue-train-south-link", "jp-nagoya-museky-holiday", "fi-christmas-night-train"),
         )
         val expectedNext = mapOf(
             1 to setOf("tw-pingxi-lantern-extras"),
@@ -175,10 +188,10 @@ class SeasonalTourismSpecialEngineTest {
             5 to setOf("tw-midsummer-formosa-steam"),
             6 to setOf("jp-nagoya-museky-holiday", "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen"),
             7 to emptySet(),
-            8 to emptySet(),
+            8 to setOf("hk-mid-autumn-overnight"),
             9 to setOf("tw-shanlan-rice-waves", "jp-aso-boy-highlands", "jp-yufuin-no-mori-onsen"),
             10 to setOf("jp-kyoto-arashiyama-seasonal"),
-            11 to setOf("jp-nagoya-museky-holiday"),
+            11 to setOf("jp-nagoya-museky-holiday", "fi-christmas-night-train"),
             12 to emptySet<String>(),
         )
         for (month in 1..12) {
@@ -422,9 +435,12 @@ class SeasonalTourismSpecialEngineTest {
         }
         assertEquals(parsed.map { it.id }, SeasonalTourismSpecialSpec.catalog.map { it.id })
         for ((ios, android) in parsed.zip(SeasonalTourismSpecialSpec.catalog)) assertEquals(ios.id, ios, android)
-        // Taiwan's first, as `catalog: [SeasonalTourismSpecialSpec] = taiwan + japan`.
-        assertTrue("catalog: [SeasonalTourismSpecialSpec] = taiwan + japan" in specSwift)
-        assertEquals(SeasonalTourismSpecialSpec.taiwan + SeasonalTourismSpecialSpec.japan, SeasonalTourismSpecialSpec.catalog)
+        // Taiwan's first, as the Swift catalog adds them up.
+        assertTrue("catalog: [SeasonalTourismSpecialSpec] = taiwan + japan + hongKong + rovaniemi" in specSwift)
+        assertEquals(
+            with(SeasonalTourismSpecialSpec) { taiwan + japan + hongKong + rovaniemi },
+            SeasonalTourismSpecialSpec.catalog,
+        )
     }
 
     @Test

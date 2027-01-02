@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Android 16 KB page check of an APK, AAB or AAR (decision 1704).
+"""Android 16 KB page check of an APK, AAB or AAR (decisions 1704 and 2605).
 
-    python3 -I tools/android-probe/check-apk-16kb.py [--no-require] [--require-debug-symbols] FILE...
+    python3 -I tools/android-probe/check-apk-16kb.py [--no-require] [--require-debug-symbols] [--allow-x86-64] FILE...
     python3 -I tools/android-probe/check-apk-16kb.py --selftest
 
 Reads every native library in the archive (`lib/<abi>/*.so` of an APK,
@@ -20,12 +20,16 @@ ELF64 program headers, with Python's standard library only:
    a multiple of 16384 in the file (what `zipalign -c -P 16` checks);
 4. an APK or AAB, unless --no-require: GameCore's `libGameCoreC.so`,
    Filament's `libfilament-jni.so` and MapLibre's `libmaplibre*.so` are
-   there for both arm64-v8a and x86_64;
+   there for both arm64-v8a and x86_64 in a debug APK, or for arm64-v8a only
+   in a Google Play release AAB (decision 2605; x86_64 in an AAB fails unless
+   --allow-x86-64 is given for an opt-in -PandroidIncludeX86InRelease=true
+   build);
 5. an AAB with --require-debug-symbols (decision 1739): it holds
    `BundleConfig.pb`, and its native debug symbols,
    `BUNDLE-METADATA/com.android.tools.build.debugsymbols/<abi>/`, hold a
-   non-empty `libGameCoreC.so.sym` or `.so.dbg` for both arm64-v8a and
-   x86_64. Any other archive fails with the flag.
+   non-empty `libGameCoreC.so.sym` or `.so.dbg` for each required ABI
+   (arm64-v8a by default; arm64-v8a and x86_64 with --allow-x86-64). Any
+   other archive fails with the flag.
 
 32-bit libraries (armeabi-v7a, x86) are listed and not judged: 16 KB page
 devices run 64-bit code. Exits 1 when anything fails.
@@ -42,7 +46,9 @@ PT_LOAD = 1
 PT_GNU_RELRO = 0x6474E552
 PF_X = 1
 PF_W = 2
-REQUIRED_ABIS = ("arm64-v8a", "x86_64")
+APK_REQUIRED_ABIS = ("arm64-v8a", "x86_64")
+AAB_REQUIRED_ABIS = ("arm64-v8a",)
+REQUIRED_ABIS = APK_REQUIRED_ABIS
 REQUIRED_LIBS = (
     ("libGameCoreC.so", re.compile(r"libGameCoreC\.so")),
     ("libfilament-jni.so", re.compile(r"libfilament-jni\.so")),
@@ -153,9 +159,10 @@ def data_offset(stream, info):
     return info.header_offset + 30 + name_length + extra_length
 
 
-def check_archive(stream, name, require=True, debug_symbols=False):
+def check_archive(stream, name, require=True, debug_symbols=False, allow_x86_64=False):
     """(problems, lines) of one APK, AAB or AAR read from a binary stream."""
     kind = name.lower().rsplit(".", 1)[-1]
+    required_abis = APK_REQUIRED_ABIS if (kind == "apk" or allow_x86_64) else AAB_REQUIRED_ABIS
     problems, lines, found, symbols = [], [], set(), {}
     with zipfile.ZipFile(stream) as archive:
         names = set(archive.namelist())
@@ -186,17 +193,19 @@ def check_archive(stream, name, require=True, debug_symbols=False):
     if not found:
         problems.append("no native library found")
     if require and kind in ("apk", "aab"):
-        for abi in REQUIRED_ABIS:
+        for abi in required_abis:
             for label, pattern in REQUIRED_LIBS:
                 if not any(a == abi and pattern.fullmatch(lib) for a, lib in found):
                     problems.append(f"{abi}/{label} is missing")
+        if kind == "aab" and not allow_x86_64 and any(a == "x86_64" for a, _ in found):
+            problems.append("x86_64 native libraries must not be packaged in a release AAB (decision 2605)")
     if debug_symbols:
         if kind != "aab":
             problems.append("native debug symbols are only checked in an .aab")
         else:
             if "BundleConfig.pb" not in names:
                 problems.append("no BundleConfig.pb: not an Android App Bundle")
-            for abi in REQUIRED_ABIS:
+            for abi in required_abis:
                 for library in REQUIRED_SYMBOLS:
                     if library not in symbols.get(abi, set()):
                         problems.append(f"no debug symbols {abi}/{library}.sym or .dbg in BUNDLE-METADATA")
@@ -206,9 +215,9 @@ def check_archive(stream, name, require=True, debug_symbols=False):
     return problems, lines
 
 
-def check_file(path, require=True, debug_symbols=False):
+def check_file(path, require=True, debug_symbols=False, allow_x86_64=False):
     with open(path, "rb") as stream:
-        problems, lines = check_archive(stream, path, require, debug_symbols)
+        problems, lines = check_archive(stream, path, require, debug_symbols, allow_x86_64)
     print(f"{path}:")
     for line in lines:
         print(line)
@@ -288,50 +297,62 @@ def selftest():
         print("selftest FAIL: a 32-bit library was judged")
 
     good = library()
-    full = [(f"lib/{abi}/{lib}", good, True, True) for abi in REQUIRED_ABIS
+    full = [(f"lib/{abi}/{lib}", good, True, True) for abi in APK_REQUIRED_ABIS
             for lib in ("libGameCoreC.so", "libfilament-jni.so", "libmaplibre.so")]
+    arm64_only = [(f"lib/arm64-v8a/{lib}", good, True, True)
+                  for lib in ("libGameCoreC.so", "libfilament-jni.so", "libmaplibre.so")]
     archives = [
-        ("APK, every library stored and aligned", "app.apk", full, True, True),
-        ("APK, one library 8 bytes off 16 KB", "app.apk", full[:-1] + [(full[-1][0], good, True, False)], True, False),
-        ("APK, one library deflated", "app.apk", full[:-1] + [(full[-1][0], good, False, True)], True, False),
-        ("APK, one library 4 KB aligned", "app.apk", full[:-1] + [(full[-1][0], library(align=0x1000), True, True)], True, False),
-        ("APK, x86_64 MapLibre missing", "app.apk", full[:-1], True, False),
-        ("APK, x86_64 MapLibre missing, --no-require", "app.apk", full[:-1], False, True),
-        ("AAB, base/lib, offsets not judged", "app.aab",
-         [("base/" + n, d, False, False) for n, d, _, _ in full], True, True),
+        ("APK, every library stored and aligned", "app.apk", full, True, False, True),
+        ("APK, one library 8 bytes off 16 KB", "app.apk", full[:-1] + [(full[-1][0], good, True, False)], True, False, False),
+        ("APK, one library deflated", "app.apk", full[:-1] + [(full[-1][0], good, False, True)], True, False, False),
+        ("APK, one library 4 KB aligned", "app.apk", full[:-1] + [(full[-1][0], library(align=0x1000), True, True)], True, False, False),
+        ("APK, x86_64 MapLibre missing", "app.apk", full[:-1], True, False, False),
+        ("APK, x86_64 MapLibre missing, --no-require", "app.apk", full[:-1], False, False, True),
+        ("AAB, arm64-v8a only (decision 2605), offsets not judged", "app.aab",
+         [("base/" + n, d, False, False) for n, d, _, _ in arm64_only], True, False, True),
+        ("AAB, leaked x86_64 rejected by default (decision 2605)", "app.aab",
+         [("base/" + n, d, False, False) for n, d, _, _ in full], True, False, False),
+        ("AAB, both ABIs accepted with --allow-x86-64", "app.aab",
+         [("base/" + n, d, False, False) for n, d, _, _ in full], True, True, True),
         ("AAR, jni, 32-bit ABI listed", "lib.aar",
-         [("jni/arm64-v8a/libx.so", good, False, False), ("jni/x86/libx.so", bytes(elf32), False, False)], True, True),
-        ("APK, no library", "app.apk", [("classes.dex", b"dex", True, True)], False, False),
+         [("jni/arm64-v8a/libx.so", good, False, False), ("jni/x86/libx.so", bytes(elf32), False, False)], True, False, True),
+        ("APK, no library", "app.apk", [("classes.dex", b"dex", True, True)], False, False, False),
     ]
-    for label, name, entries, require, expected in archives:
-        problems, _ = check_archive(synthetic_archive(entries), name, require)
+    for label, name, entries, require, allow_x86_64, expected in archives:
+        problems, _ = check_archive(synthetic_archive(entries), name, require, allow_x86_64=allow_x86_64)
         if (not problems) != expected:
             failures += 1
             print(f"selftest FAIL: {label}: expected {'pass' if expected else 'fail'}, got {problems}")
 
-    # Decision 1739: --require-debug-symbols on an App Bundle.
-    bundle = [("base/" + n, d, False, False) for n, d, _, _ in full] + [("BundleConfig.pb", b"\x0a\x00", False, False)]
+    # Decision 1739 & 2605: --require-debug-symbols on an App Bundle (arm64-v8a by default).
+    bundle_arm64 = [("base/" + n, d, False, False) for n, d, _, _ in arm64_only] + [("BundleConfig.pb", b"\x0a\x00", False, False)]
+    bundle_both = [("base/" + n, d, False, False) for n, d, _, _ in full] + [("BundleConfig.pb", b"\x0a\x00", False, False)]
     sym = "BUNDLE-METADATA/com.android.tools.build.debugsymbols/{}/{}"
-    symbols = [(sym.format(abi, "libGameCoreC.so.sym"), b"sym", False, False) for abi in REQUIRED_ABIS]
+    sym_arm64 = [(sym.format("arm64-v8a", "libGameCoreC.so.sym"), b"sym", False, False)]
+    symbols_both = [(sym.format(abi, "libGameCoreC.so.sym"), b"sym", False, False) for abi in APK_REQUIRED_ABIS]
     bundles = [
-        ("AAB, symbols of both ABIs", "app.aab", bundle + symbols, True),
-        ("AAB, .dbg symbols", "app.aab",
-         bundle + [(sym.format(abi, "libGameCoreC.so.dbg"), b"dbg", False, False) for abi in REQUIRED_ABIS], True),
-        ("AAB, no symbols", "app.aab", bundle, False),
-        ("AAB, x86_64 symbols missing", "app.aab", bundle + symbols[:1], False),
-        ("AAB, x86_64 symbols empty", "app.aab", bundle + symbols[:1] + [(symbols[1][0], b"", False, False)], False),
+        ("AAB, arm64-v8a symbols only (default)", "app.aab", bundle_arm64 + sym_arm64, False, True),
+        ("AAB, arm64-v8a .dbg symbols", "app.aab",
+         bundle_arm64 + [(sym.format("arm64-v8a", "libGameCoreC.so.dbg"), b"dbg", False, False)], False, True),
+        ("AAB, no symbols", "app.aab", bundle_arm64, False, False),
+        ("AAB, arm64-v8a symbols empty", "app.aab",
+         bundle_arm64 + [(sym.format("arm64-v8a", "libGameCoreC.so.sym"), b"", False, False)], False, False),
         ("AAB, only another library's symbols", "app.aab",
-         bundle + [(sym.format(abi, "libmaplibre.so.sym"), b"sym", False, False) for abi in REQUIRED_ABIS], False),
-        ("AAB, no BundleConfig.pb", "app.aab", bundle[:-1] + symbols, False),
-        ("APK with --require-debug-symbols", "app.apk", full, False),
+         bundle_arm64 + [(sym.format("arm64-v8a", "libmaplibre.so.sym"), b"sym", False, False)], False, False),
+        ("AAB, no BundleConfig.pb", "app.aab", bundle_arm64[:-1] + sym_arm64, False, False),
+        ("AAB, both ABIs with --allow-x86-64", "app.aab", bundle_both + symbols_both, True, True),
+        ("AAB, x86_64 symbols missing with --allow-x86-64", "app.aab", bundle_both + sym_arm64, True, False),
+        ("AAB, x86_64 symbols empty with --allow-x86-64", "app.aab",
+         bundle_both + sym_arm64 + [(symbols_both[1][0], b"", False, False)], True, False),
+        ("APK with --require-debug-symbols", "app.apk", full, False, False),
     ]
-    for label, name, entries, expected in bundles:
-        problems, _ = check_archive(synthetic_archive(entries), name, True, True)
+    for label, name, entries, allow_x86_64, expected in bundles:
+        problems, _ = check_archive(synthetic_archive(entries), name, True, True, allow_x86_64)
         if (not problems) != expected:
             failures += 1
             print(f"selftest FAIL: {label}: expected {'pass' if expected else 'fail'}, got {problems}")
     # Without the flag, an AAB with no symbols and no BundleConfig.pb still passes.
-    if check_archive(synthetic_archive(bundle[:-1]), "app.aab", True, False)[0]:
+    if check_archive(synthetic_archive(bundle_arm64[:-1]), "app.aab", True, False)[0]:
         failures += 1
         print("selftest FAIL: an AAB was judged on its symbols without --require-debug-symbols")
     total = len(cases) + 1 + len(archives) + len(bundles) + 1
@@ -342,13 +363,15 @@ def selftest():
 def main(argv):
     if argv == ["--selftest"]:
         return 0 if selftest() else 1
+    flags = {"--no-require", "--require-debug-symbols", "--allow-x86-64"}
     require = "--no-require" not in argv
     debug_symbols = "--require-debug-symbols" in argv
-    paths = [a for a in argv if a not in ("--no-require", "--require-debug-symbols")]
+    allow_x86_64 = "--allow-x86-64" in argv
+    paths = [a for a in argv if a not in flags]
     if not paths or any(p.startswith("-") for p in paths):
         print("\n".join(__doc__.strip().splitlines()[2:4]), file=sys.stderr)
         return 2
-    results = [check_file(path, require, debug_symbols) for path in paths]
+    results = [check_file(path, require, debug_symbols, allow_x86_64) for path in paths]
     return 0 if all(results) else 1
 
 

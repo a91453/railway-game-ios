@@ -57,7 +57,7 @@ final class Map3DDecision2589LandmarksTests: XCTestCase {
     }
 
     private static let taiFuTai = Place(landmark: Map3DHKTaiFuTaiMansion.registration, latitude: 22.499657787153833, longitude: 114.0764355980237,
-                                        near: 5_970, far: 2_622, own: 1, buried: 0.45, footing: 0.4, reach: 6_000)
+                                        near: 5_926, far: 2_578, own: 1, buried: 0.45, footing: 0.4, reach: 6_000)
     private static let butokuden = Place(landmark: Map3DTaichungButokuden.registration, latitude: 24.1343697, longitude: 120.6740067,
                                          near: 5_972, far: 2_612, own: 3, buried: 1.5, footing: 1.5, lit: 0.3)
     private static let datun = Place(landmark: Map3DTaichungDatunDistrictOffice.registration, latitude: 24.1382458, longitude: 120.6768757,

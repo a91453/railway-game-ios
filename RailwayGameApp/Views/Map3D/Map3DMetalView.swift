@@ -116,6 +116,8 @@ final class Map3DMetalView: MTKView {
     /// the tunnel guard draws its eye into the bore (``Map3DFollow/guarded(_:head:enclosure:)``),
     /// which the next frame turns on from; and how far in the eye is.
     private var followOpen: Map3DCamera?
+    /// Decision 2583: where the view from the train is turned to, if it is.
+    private var sight: Map3DPoint?
     private var followEnclosure: Float?
     /// Decision 1966: what of the followed train's sense of speed lasts
     /// from frame to frame.
@@ -920,6 +922,23 @@ final class Map3DMetalView: MTKView {
     private var signDrawing: (pipeline: MTLRenderPipelineState, atlas: MTLTexture)?
     private var signPipeline: MTLRenderPipelineState?
     private var signPicture: String?
+    /// Decision 2598: sign atlas requested while inactive/backgrounded,
+    /// applied once active so GPU mipmap generation never runs in background.
+    private var pendingSignPicture: String?
+    /// Decision 2598: set if `makeSurfaces` deferred mipmap generation while
+    /// backgrounded; completed on the next active foreground turn.
+    private var needsSurfaceMipmaps = false
+    /// Decision 2598: thread-safe reference to the most recently committed
+    /// command buffer, drained on `didEnterBackgroundNotification` without
+    /// retaining `self`.
+    private struct CommandBufferRef: @unchecked Sendable {
+        let buffer: MTLCommandBuffer
+    }
+    private struct SubmittedCommandBox: Sendable {
+        var command: CommandBufferRef?
+        var id: UInt64 = 0
+    }
+    private let lastSubmittedCommands = OSAllocatedUnfairLock(initialState: SubmittedCommandBox())
     /// Decision 617: the glows' pipelines (round the models' lights, round
     /// the signs), added to the picture, tested against the depth and
     /// writing none; none where they do not load (no glows are drawn).
@@ -1243,7 +1262,7 @@ final class Map3DMetalView: MTKView {
             vertexLayout: packedVertexDescriptor
         ),
               let depthState = device.makeDepthStencilState(descriptor: depthDescriptor),
-              let surfaces = makeSurfaces(device: device, queue: queue),
+              let surfaceAtlas = makeSurfaces(device: device, queue: queue),
               let seeThroughPipeline = makeSpecializedPipeline(
                   vertex: compactVertexFunction, fragmentName: "map3dSeeThroughFragment",
                   constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: false, enableReflections: true,
@@ -1307,8 +1326,9 @@ final class Map3DMetalView: MTKView {
                                   boxSeeThroughPipeline: boxSeeThroughPipeline, boxIndices: boxIndices,
                                   chunkShadowPipeline: chunkShadowPipeline, dynamicShadowPipeline: dynamicShadowPipeline,
                                   shadowDepthState: shadowDepthState, depthState: depthState, skyPipeline: skyPipeline,
-                                  skyDepthState: skyDepthState, surfaces: surfaces,
+                                  skyDepthState: skyDepthState, surfaces: surfaceAtlas.texture,
                                   paintLUT: paintLUT, paintLUTBuffer: paintLUTBuffer, samples: samples)
+        view.needsSurfaceMipmaps = !surfaceAtlas.mipmapsGenerated
         guard let glassDrawing = Map3DGlassPipeline.make(device: device, library: library, vertexDescriptor: vertexDescriptor, samples: samples) else { return nil }
         view.glassDrawing = glassDrawing
         // Track 4b: dedicated Bayer 4×4 dissolve pipelines for newly streamed chunks.
@@ -1594,8 +1614,11 @@ final class Map3DMetalView: MTKView {
         // Decision 417: memory running short steps down on any look.
         NotificationCenter.default.addObserver(self, selector: #selector(memoryRunsShort), name: UIApplication.didReceiveMemoryWarningNotification,
                                                object: nil)
-        // Decision 1893: nothing drawn while the app is in the background.
+        // Decision 1893 & 2598: stop GPU commits as soon as the app resigns
+        // active, and drain in-flight GPU work before entering background.
         isAppAway = UIApplication.shared.applicationState == .background
+        NotificationCenter.default.addObserver(self, selector: #selector(appWillResignActive), name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(appLeft), name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(appReturned), name: UIApplication.willEnterForegroundNotification, object: nil)
         noSunMap = makeSunMap(device: device, side: 1)
@@ -1651,6 +1674,7 @@ final class Map3DMetalView: MTKView {
     /// Decision 357: a depth texture `side` texels square for the sun's
     /// shadow map, cleared to the farthest (nothing in the sun's way).
     private func makeSunMap(device: MTLDevice, side: Int) -> MTLTexture? {
+        guard !isAppAway, UIApplication.shared.applicationState != .background else { return nil }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth16Unorm, width: side, height: side, mipmapped: false)
         descriptor.usage = [.renderTarget, .shaderRead]
         descriptor.storageMode = .private
@@ -1662,7 +1686,7 @@ final class Map3DMetalView: MTKView {
         pass.depthAttachment.clearDepth = 1
         if let commands = queue.makeCommandBuffer(), let encoder = commands.makeRenderCommandEncoder(descriptor: pass) {
             encoder.endEncoding()
-            commands.commit()
+            commitTracked(commands)
         }
         return texture
     }
@@ -1970,6 +1994,9 @@ final class Map3DMetalView: MTKView {
     /// Decision 417: two steps down when the system warns of memory.
     @objc private func memoryRunsShort() {
         relieveMemory()
+        // Decision 2598: drop cached colour/depth drawables under system memory
+        // pressure; MetalKit recreates them lazily on the next active frame.
+        releaseDrawables()
     }
 
     /// Decision 1678: what the view lets go of when memory runs short, the
@@ -2075,6 +2102,7 @@ final class Map3DMetalView: MTKView {
     func setFramePacing(coveredBySheet: Bool, hidden: Bool, isPaused: Bool, isDriving: Bool) {
         guard pacing.isCovered != coveredBySheet || isCoveredWhole != hidden || pacing.isGamePaused != isPaused
                 || pacing.isDriving != isDriving else { return }
+        let becameHidden = hidden && !isCoveredWhole
         pacing.isCovered = coveredBySheet
         isCoveredWhole = hidden
         pacing.isGamePaused = isPaused
@@ -2082,6 +2110,12 @@ final class Map3DMetalView: MTKView {
         idleCameraTracker.noteActivity(at: CACurrentMediaTime())
         pacing.isCameraStill = false
         updatePace()
+        // Decision 2598: release the main 3D drawables when fully covered
+        // (e.g. full-screen station cutaway) so two MTKViews do not stack
+        // colour/depth memory simultaneously.
+        if becameHidden && captures.isEmpty {
+            releaseDrawables()
+        }
     }
 
     /// Playable 3D (Step 1): wakes full FPS immediately on any camera gesture.
@@ -2101,20 +2135,85 @@ final class Map3DMetalView: MTKView {
         updatePace()
     }
 
+    /// Decision 2598: records the latest submitted command buffer on `queue`
+    /// and clears it from Metal's completion thread without retaining `self`.
+    private func commitTracked(_ commands: MTLCommandBuffer) {
+        let tracker = lastSubmittedCommands
+        let ref = CommandBufferRef(buffer: commands)
+        let token = tracker.withLock { box -> UInt64 in
+            box.id &+= 1
+            box.command = ref
+            return box.id
+        }
+        commands.addCompletedHandler { @Sendable _ in
+            tracker.withLock { box in
+                if box.id == token { box.command = nil }
+            }
+        }
+        commands.commit()
+    }
+
+    /// Decision 2598: drains in-flight GPU work submitted to `queue` before
+    /// the app finishes entering the background, preventing
+    /// `gpus_ReturnNotPermittedKillClient`.
+    private func drainSubmittedCommands() {
+        let pending = lastSubmittedCommands.withLock { box -> CommandBufferRef? in
+            let command = box.command
+            box.command = nil
+            return command
+        }
+        pending?.buffer.waitUntilCompleted()
+    }
+
+    /// Completes any setup GPU uploads deferred while inactive or backgrounded.
+    private func restoreDeferredGPUWork() {
+        guard !isAppAway, UIApplication.shared.applicationState != .background else { return }
+        if needsSurfaceMipmaps,
+           let commands = queue.makeCommandBuffer(), let blit = commands.makeBlitCommandEncoder() {
+            blit.generateMipmaps(for: surfaces)
+            blit.endEncoding()
+            commitTracked(commands)
+            needsSurfaceMipmaps = false
+        }
+        if noSunMap == nil, let device {
+            noSunMap = makeSunMap(device: device, side: 1)
+        }
+        if pendingSignPicture != signPicture {
+            applySignPicture(pendingSignPicture)
+        }
+    }
+
+    @objc private func appWillResignActive() {
+        isAppAway = true
+        updatePace()
+    }
+
+    @objc private func appDidBecomeActive() {
+        isAppAway = false
+        updatePace()
+        restoreDeferredGPUWork()
+        if window != nil { warmUpPipelines() }
+    }
+
     @objc private func appLeft() {
         isAppAway = true
         updatePace()
+        drainSubmittedCommands()
+        releaseDrawables()
     }
 
     @objc private func appReturned() {
         isAppAway = false
         updatePace()
+        restoreDeferredGPUWork()
+        if window != nil { warmUpPipelines() }
     }
 
-    /// Decision 1893: the frame rate the pacer asks for now, or none while
-    /// the map cannot be seen and nobody waits for a picture of it.
+    /// Decision 1893 & 2598: the frame rate the pacer asks for now, or none
+    /// while the app is away (even if a capture is waiting) or while the map
+    /// cannot be seen and nobody waits for a picture of it.
     private func updatePace() {
-        pacing.isHidden = (window == nil || isAppAway || isCoveredWhole) && captures.isEmpty
+        pacing.isHidden = isAppAway || ((window == nil || isCoveredWhole) && captures.isEmpty)
         let pace = pacer.pace(pacing, at: CACurrentMediaTime())
         governorAim = pace.governorAim
         let ratesDiffer = !pace.isPaused && preferredFramesPerSecond != pace.framesPerSecond
@@ -2208,12 +2307,16 @@ final class Map3DMetalView: MTKView {
         fatalError("init(coder:) is not used")
     }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     /// Decision 231: `Map3DSurfaces.png` as one array of layers with their
     /// mipmaps. The file is RGB, since Xcode premultiplies a PNG's alpha
     /// when it copies it: each layer's colour on the left and its tint mask
     /// on the right, put together here. Without the file every layer is
     /// mid grey and tints fully, so every face shows its colour alone.
-    private static func makeSurfaces(device: MTLDevice, queue: MTLCommandQueue) -> MTLTexture? {
+    private static func makeSurfaces(device: MTLDevice, queue: MTLCommandQueue) -> (texture: MTLTexture, mipmapsGenerated: Bool)? {
         let side = Map3DSurface.side, count = Map3DSurface.allCases.count
         var levels = 1
         while side >> levels > 0 { levels += 1 }
@@ -2236,12 +2339,15 @@ final class Map3DMetalView: MTKView {
                                 withBytes: base + layer * layerBytes, bytesPerRow: side * 4, bytesPerImage: layerBytes)
             }
         }
-        if let commands = queue.makeCommandBuffer(), let blit = commands.makeBlitCommandEncoder() {
+        var mipmapsGenerated = false
+        if UIApplication.shared.applicationState != .background,
+           let commands = queue.makeCommandBuffer(), let blit = commands.makeBlitCommandEncoder() {
             blit.generateMipmaps(for: texture)
             blit.endEncoding()
             commands.commit()
+            mipmapsGenerated = true
         }
-        return texture
+        return (texture, mipmapsGenerated)
     }
 
     /// Decision 2388: draws `scene`'s signs from its own country's atlas.
@@ -2249,10 +2355,17 @@ final class Map3DMetalView: MTKView {
     /// (each some 22 MB); the same one stays.
     private func useSigns(of scene: Map3DScene) {
         let picture = scene.signSheet?.picture
+        pendingSignPicture = picture
+        guard !isAppAway, UIApplication.shared.applicationState != .background else { return }
+        applySignPicture(picture)
+    }
+
+    private func applySignPicture(_ picture: String?) {
         guard picture != signPicture, let signPipeline, let device else { return }
+        guard !isAppAway, UIApplication.shared.applicationState != .background else { return }
         signDrawing = nil
         signPicture = picture
-        guard let picture, let atlas = Self.makeSignAtlas(picture, device: device, queue: queue) else { return }
+        guard let picture, let atlas = makeSignAtlas(picture, device: device) else { return }
         signDrawing = (signPipeline, atlas)
     }
 
@@ -2260,7 +2373,8 @@ final class Map3DMetalView: MTKView {
     /// with its first few mipmaps (to 128 pixels, a word's strip still 4
     /// pixels high: smaller, the words beside it would bleed in), or `nil`
     /// without the file.
-    private static func makeSignAtlas(_ picture: String, device: MTLDevice, queue: MTLCommandQueue) -> MTLTexture? {
+    private func makeSignAtlas(_ picture: String, device: MTLDevice) -> MTLTexture? {
+        guard !isAppAway, UIApplication.shared.applicationState != .background else { return nil }
         let side = Map3DSignAtlas.side
         guard let url = Bundle.main.url(forResource: picture, withExtension: "png"),
               let source = CGImageSourceCreateWithURL(url as CFURL, nil),
@@ -2284,7 +2398,7 @@ final class Map3DMetalView: MTKView {
         if let commands = queue.makeCommandBuffer(), let blit = commands.makeBlitCommandEncoder() {
             blit.generateMipmaps(for: texture)
             blit.endEncoding()
-            commands.commit()
+            commitTracked(commands)
         }
         return texture
     }
@@ -2434,6 +2548,21 @@ final class Map3DMetalView: MTKView {
         flying = (Map3DFlight(from: camera, began: CACurrentMediaTime(), rule: rule), nil)
     }
 
+    /// Decision 2583: turns the view from the train followed to `point` from
+    /// now on, or `nil` back, over ``MotionRule/cameraFlight``; at once with
+    /// Reduce Motion, and where the same landmark is only placed anew.
+    func look(at point: Map3DPoint?, turns: Bool, reduceMotion: Bool) {
+        sight = point
+        guard turns, following != nil else { return }
+        flying = (Map3DFlight(from: camera, began: CACurrentMediaTime(), rule: MotionRule.cameraFlight.running(reduceMotion: reduceMotion)), nil)
+    }
+
+    /// Decision 2583: `camera`, riding in `view`, turned to ``sight``.
+    private func turnedToSight(_ camera: Map3DCamera, from view: Map3DFollow.View) -> Map3DCamera {
+        guard let sight, Map3DWindowSights.allows(view: view) else { return camera }
+        return Map3DWindowSights.looking(camera, at: sight, from: view)
+    }
+
     /// Decision 334: flies to `goal` (worked out from the camera at the
     /// next frame; `nil` stays) over ``MotionRule/cameraFlight``, at once
     /// with Reduce Motion, and stays there, the map's own view.
@@ -2575,13 +2704,15 @@ final class Map3DMetalView: MTKView {
             let open = following.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true, reduceMotion: stillCamera, lensSpeed: lensSpeed)
             followOpen = open
             followEnclosure = wanted
-            camera = flight.camera(toward: following.sensed(following.guarded(open, head: pose, enclosure: wanted), motion: sense), at: now)
+            let seen = turnedToSight(following.guarded(open, head: pose, enclosure: wanted), from: following.view)
+            camera = flight.camera(toward: following.sensed(seen, motion: sense), at: now)
             if flight.isOver(at: now) { flying = nil }
         } else {
             let share = Map3DFollow.enclosure(followEnclosure, toward: wanted, elapsed: elapsed)
-            // Turned on from the open camera, not from the one drawn in.
+            // Turned on from the open camera, not from the one drawn in,
+            // nor (decision 2583) from the one turned to a landmark.
             var from = camera
-            if let followOpen, let followEnclosure, followEnclosure > 0 {
+            if let followOpen, let followEnclosure, followEnclosure > 0 || sight != nil {
                 from = followOpen
                 from.viewport = camera.viewport
             } else if following.view == .cab, let followOpen {
@@ -2590,7 +2721,8 @@ final class Map3DMetalView: MTKView {
             let open = following.camera(following: pose, from: from, elapsed: elapsed, reduceMotion: stillCamera, lensSpeed: lensSpeed)
             followOpen = open
             followEnclosure = share
-            camera = following.sensed(following.guarded(open, head: pose, enclosure: share), motion: sense)
+            let seen = turnedToSight(following.guarded(open, head: pose, enclosure: share), from: following.view)
+            camera = following.sensed(seen, motion: sense)
         }
     }
 
@@ -3117,7 +3249,11 @@ final class Map3DMetalView: MTKView {
     /// measured from before the drawable, so a wait for the screen read
     /// as work.
     override func draw(_ rect: CGRect) {
+        // Decision 2598: never submit Metal work while inactive or backgrounded;
+        // guard runs before `frameInFlight.wait()` so the semaphore never leaks.
+        guard !isAppAway, UIApplication.shared.applicationState != .background else { return }
         guard bounds.width >= 1, bounds.height >= 1, drawableSize.width >= 1, drawableSize.height >= 1 else { return }
+        restoreDeferredGPUWork()
         let start = CACurrentMediaTime()
         // Decision 2364: whichever way the frame ends, its lists hold no
         // buffer after it.
@@ -4616,7 +4752,7 @@ final class Map3DMetalView: MTKView {
         drawable.addPresentedHandler { @Sendable presented in frameTimes.frame(at: presented.presentedTime) }
         #endif
         commands.present(drawable)
-        commands.commit()
+        commitTracked(commands)
         // Decision 1759: past the device's budget, the models' buffers least
         // recently drawn go (the frame just committed keeps its own).
         models?.buffers.finishFrame(byteLimit: modelBufferLimit)
@@ -4888,6 +5024,8 @@ final class Map3DMetalView: MTKView {
     /// later is changed by it. Without a device or any of what it needs,
     /// nothing is drawn, and the map is drawn as before.
     private func warmUpPipelines() {
+        guard !isAppAway, UIApplication.shared.applicationState != .background else { return }
+        restoreDeferredGPUWork()
         guard warmUp.begins(onScreen: window != nil, hasScene: !chunks.isEmpty, isCapturing: !captures.isEmpty),
               let device, let noSunMap else { return }
         func target(_ format: MTLPixelFormat) -> MTLTexture? {
@@ -4942,7 +5080,7 @@ final class Map3DMetalView: MTKView {
         encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
         draw(packed, with: [specialized.trainHero, specialized.trainHeroNoShadow, specialized.propOpaque, specialized.streetLifeLite])
         encoder.endEncoding()
-        commands.commit()
+        commitTracked(commands)
     }
 
     private func record(cpu: Double, wait: Double, drawCalls: Int, triangles: Int, scene: Int, rest: Int) {

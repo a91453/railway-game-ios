@@ -21,9 +21,15 @@ final class HighSpeedDemoDayTests: XCTestCase {
         var seen = (down: 0, up: 0)
         /// How late each set ran at most, in seconds, on a run.
         var late: [String: Int64] = [:]
-        /// At 03:00, every set that is not in a depot, or shares its
-        /// siding with another.
+        /// At 04:00 (after overnight depot transfers arrive and before the
+        /// first morning pull-outs), every set that is still moving, shares a
+        /// track with another, or stands outside the depots and Zuoying's
+        /// southern overflow platforms.
         var night: [String] = []
+        /// How many sets stood at each station or depot at 04:00.
+        var nightStanding: [String: Int] = [:]
+        /// How many train-minutes each depot held sets over the day.
+        var depotMinutes: [String: Int] = [:]
         /// Each time a set calling at a station between the ends, where its
         /// run neither starts nor ends, stood on a through track there
         /// (decision 518), but at the island stations: the minute it was
@@ -122,16 +128,39 @@ final class HighSpeedDemoDayTests: XCTestCase {
                     day.onTheThroughTrack[key] = (seen, train.id, loops, minute, minute)
                 }
             }
-            if minute == 1_440 + 3 * 60 {
-                var sidings: Set<TrackEdgeID> = []
-                for train in world.trains {
-                    if !world.standsInADepot(train) { day.night.append("\(train.name) is not in a depot at 03:00") }
-                    if case .onEdge(let traversal, _)? = train.position, !sidings.insert(traversal.edge).inserted {
-                        day.night.append("\(train.name) shares a siding at 03:00")
-                    }
+            for train in world.trains where train.execution == nil {
+                if let station = world.stationsStoppedAt(by: train.id).first.flatMap({ world.station(id: $0) }), station.isDepot {
+                    day.depotMinutes[station.name, default: 0] += 1
                 }
             }
-            if minute <= 1_440 + 3 * 60 {
+            if minute == 1_440 + 4 * 60 {
+                var sidings: Set<TrackEdgeID> = []
+                var zuoyingOverflow = 0
+                for train in world.trains {
+                    let at = world.stationsStoppedAt(by: train.id).first.flatMap { world.station(id: $0) }
+                    if train.execution != nil {
+                        day.night.append("\(train.name) is still moving at 04:00")
+                    } else if let at {
+                        day.nightStanding[at.name, default: 0] += 1
+                        if !at.isDepot {
+                            if at.name == "Zuoying" {
+                                zuoyingOverflow += 1
+                            } else {
+                                day.night.append("\(train.name) is at \(at.name) instead of a depot at 04:00")
+                            }
+                        }
+                    } else {
+                        day.night.append("\(train.name) stands nowhere at 04:00")
+                    }
+                    if case .onEdge(let traversal, _)? = train.position, !sidings.insert(traversal.edge).inserted {
+                        day.night.append("\(train.name) shares a track at 04:00")
+                    }
+                }
+                if zuoyingOverflow > 3 {
+                    day.night.append("\(zuoyingOverflow) sets stand on Zuoying's platforms at 04:00 (at most 3 overflow expected)")
+                }
+            }
+            if minute <= 1_440 + 4 * 60 {
                 for overlap in overlaps(in: world) {
                     let names = [overlap.trains.0, overlap.trains.1].map { world.train(id: $0)?.name ?? "?" }
                     day.overlaps.append("\(minute / 60 % 24):\(minute % 60) \(names[0]) and \(names[1]) on \(overlap.edge), \(overlap.length / Int64(HighSpeedDemoTests.metre)) m")
@@ -203,14 +232,20 @@ final class HighSpeedDemoDayTests: XCTestCase {
     }
 
     /// Decision 228 (the author's report of 62.1: two sets on one track at
-    /// Zuoying): from 07:00 to 03:00, minute by minute, no two sets' bodies
-    /// are ever on the same edge at once, at a platform or between
-    /// stations; and at 03:00 every set stands in a depot, on a siding of
-    /// its own, and none on a platform (decision 221, #627).
+    /// Zuoying): from 07:00 to 04:00, minute by minute, no two sets' bodies
+    /// are ever on the same edge at once, at a platform or between stations;
+    /// and by 04:00 every set stands still on a track of its own, with all
+    /// four real depots (Nangang Sidings, Wuri Depot, Yanchao Main Workshop
+    /// and Zuoying Depot) actively stabling sets and at most the three
+    /// southern overflow sets (decision 2548 / 2576) on Zuoying's platforms.
     func testNoTwoSetsOverlapAllDay() throws {
         let day = try Self.day.get()
         XCTAssertEqual(day.overlaps, [], "two sets on one edge")
         XCTAssertEqual(day.night, [], "at night")
+        XCTAssertGreaterThan(day.depotMinutes["Wuri Depot"] ?? 0, 0, "Wuri Depot stabled sets")
+        XCTAssertGreaterThan(day.depotMinutes["Yanchao Main Workshop"] ?? 0, 0, "Yanchao Main Workshop stabled sets")
+        XCTAssertEqual(day.nightStanding["Zuoying Depot"], 21, "Zuoying Depot filled all 21 real tracks")
+        XCTAssertEqual(day.nightStanding["Yanchao Main Workshop"], 6, "Yanchao Main Workshop filled all 6 real tracks")
     }
 
     /// Where two sets' bodies lie on the same edge at once: each pair of

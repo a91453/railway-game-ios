@@ -59,8 +59,15 @@ internal data class RailPassportProgress private constructor(
          */
         fun of(stations: Map<String, Set<String>> = emptyMap(), postcards: Set<String> = emptySet()): RailPassportProgress {
             fun named(names: Set<String>): Set<String> = names.filterNot(RailPassportEngine::isUnnamed).map(Sight::composed).toSet()
+            val normalizedStations = LinkedHashMap<String, MutableSet<String>>()
+            for ((rawStamp, rawNames) in stations) {
+                if (RailPassportEngine.isUnnamed(rawStamp)) continue
+                val cleaned = named(rawNames)
+                if (cleaned.isEmpty()) continue
+                normalizedStations.getOrPut(Sight.composed(rawStamp)) { LinkedHashSet() } += cleaned
+            }
             return RailPassportProgress(
-                stations.mapValues { named(it.value) }.filter { (stamp, names) -> !RailPassportEngine.isUnnamed(stamp) && names.isNotEmpty() },
+                normalizedStations.mapValues { (_, names) -> names.toSet() },
                 named(postcards),
             )
         }
@@ -96,20 +103,32 @@ internal data class RailPassportStampStatus(
     val isUnlocked: Boolean get() = stationStops >= requiredStationStops && postcards >= requiredPostcards
 }
 
-/** How much of a region, or of the whole passport, is done. */
+/**
+ * How much of a region, or of a passport volume, is done. Decision 2586: an empty set
+ * (`totalStamps + totalPostcards == 0`, such as an unpopulated volume or a region with no items in
+ * a volume) is never complete and reports `0%` / `0.0` rather than `100%`.
+ */
 internal data class RailPassportCompletion(
     val unlockedStamps: Int,
     val totalStamps: Int,
     val postcards: Int,
     val totalPostcards: Int,
 ) {
-    val isComplete: Boolean get() = unlockedStamps == totalStamps && postcards == totalPostcards
+    val isComplete: Boolean
+        get() = (totalStamps + totalPostcards) > 0 && unlockedStamps == totalStamps && postcards == totalPostcards
 
-    /** Stamps and postcards alike, rounded down: 100 only when all are done. */
+    /** Stamps and postcards alike, from 0 to 1; 0 when the set is empty. */
+    val share: Double
+        get() {
+            val total = totalStamps + totalPostcards
+            return if (total > 0) (unlockedStamps + postcards).toDouble() / total else 0.0
+        }
+
+    /** Stamps and postcards alike, rounded down: 100 only when all are done; 0 when empty. */
     val percent: Int
         get() {
             val total = totalStamps + totalPostcards
-            return if (total > 0) (unlockedStamps + postcards) * 100 / total else 100
+            return if (total > 0) (unlockedStamps + postcards) * 100 / total else 0
         }
 }
 
@@ -269,11 +288,30 @@ internal object RailPassportEngine {
 
     // region How far it is
 
+    /** Decision 2586: every passport volume present in the catalogues, ascending. */
+    val volumes: List<Int>
+        get() = volumes(RailPassportStampCatalogue.stamps, PostcardCatalogue.spots)
+
+    internal fun volumes(stamps: List<RailPassportStamp>, postcards: List<PostcardSpot>): List<Int> =
+        (stamps.map { it.volume } + postcards.map { it.volume }).distinct().sorted()
+
     fun status(stamp: RailPassportStamp, progress: RailPassportProgress): RailPassportStampStatus = RailPassportStampStatus(
         id = stamp.id,
         stationStops = progress.stations[stamp.id]?.size ?: 0,
         requiredStationStops = stamp.requiredStationStops,
-        postcards = PostcardCatalogue.spots(stamp.id).count { it.id in progress.postcards },
+        postcards = PostcardCatalogue.spots(stamp.id, stamp.volume).count { it.id in progress.postcards },
+        requiredPostcards = stamp.requiredPostcards,
+    )
+
+    internal fun status(
+        stamp: RailPassportStamp,
+        progress: RailPassportProgress,
+        postcards: List<PostcardSpot>,
+    ): RailPassportStampStatus = RailPassportStampStatus(
+        id = stamp.id,
+        stationStops = progress.stations[stamp.id]?.size ?: 0,
+        requiredStationStops = stamp.requiredStationStops,
+        postcards = postcards.count { it.stampID == stamp.id && it.volume == stamp.volume && it.id in progress.postcards },
         requiredPostcards = stamp.requiredPostcards,
     )
 
@@ -281,10 +319,22 @@ internal object RailPassportEngine {
     fun statuses(progress: RailPassportProgress): List<RailPassportStampStatus> =
         RailPassportStampCatalogue.stamps.map { status(it, progress) }
 
-    /** How much of [region] is done; of the whole passport for `null`. */
-    fun completion(progress: RailPassportProgress, region: StationPassportRegion? = null): RailPassportCompletion {
-        val stamps = region?.let(RailPassportStampCatalogue::stamps) ?: RailPassportStampCatalogue.stamps
-        val spots = if (region == null) PostcardCatalogue.spots else PostcardCatalogue.spots(region)
+    /** Every stamp's in [volume], in the catalogue's order. */
+    fun statuses(progress: RailPassportProgress, volume: Int): List<RailPassportStampStatus> =
+        RailPassportStampCatalogue.stampsInVolume(volume).map { status(it, progress) }
+
+    /**
+     * How much of [region] in [volume] is done; of the whole [volume] for `null`. Defaults to
+     * [RailPassportStampCatalogue.DEFAULT_VOLUME] (Vol. 1) so later volumes never lower an earlier
+     * volume's completion denominator.
+     */
+    fun completion(
+        progress: RailPassportProgress,
+        region: StationPassportRegion? = null,
+        volume: Int = RailPassportStampCatalogue.DEFAULT_VOLUME,
+    ): RailPassportCompletion {
+        val stamps = if (region == null) RailPassportStampCatalogue.stampsInVolume(volume) else RailPassportStampCatalogue.stamps(region, volume)
+        val spots = if (region == null) PostcardCatalogue.spotsInVolume(volume) else PostcardCatalogue.spots(region, volume)
         return RailPassportCompletion(
             unlockedStamps = stamps.count { status(it, progress).isUnlocked },
             totalStamps = stamps.size,
@@ -293,32 +343,84 @@ internal object RailPassportEngine {
         )
     }
 
+    internal fun completion(
+        progress: RailPassportProgress,
+        region: StationPassportRegion? = null,
+        volume: Int = RailPassportStampCatalogue.DEFAULT_VOLUME,
+        stamps: List<RailPassportStamp>,
+        postcards: List<PostcardSpot>,
+    ): RailPassportCompletion {
+        val volumeStamps = stamps.filter { it.volume == volume && (region == null || it.region == region) }
+        val volumeSpots = postcards.filter { it.volume == volume && (region == null || it.region == region) }
+        return RailPassportCompletion(
+            unlockedStamps = volumeStamps.count { status(it, progress, postcards).isUnlocked },
+            totalStamps = volumeStamps.size,
+            postcards = volumeSpots.count { it.id in progress.postcards },
+            totalPostcards = volumeSpots.size,
+        )
+    }
+
+    /** Whether every stamp and postcard of [volume] is done. */
+    fun isVolumeCompleted(volume: Int, progress: RailPassportProgress): Boolean =
+        completion(progress, volume = volume).isComplete
+
+    internal fun isVolumeCompleted(
+        volume: Int,
+        progress: RailPassportProgress,
+        stamps: List<RailPassportStamp>,
+        postcards: List<PostcardSpot>,
+    ): Boolean = completion(progress, volume = volume, stamps = stamps, postcards = postcards).isComplete
+
     // endregion
 
     // region What is new
 
     /**
      * What [after] has that [before] had not, in the order to show it ([Update.events]), the stamps
-     * and postcards in the catalogues'.
+     * and postcards in the catalogues'. Region and passport completions are evaluated per volume
+     * (decision 2586) so adding a later volume neither regresses an earlier volume's completion nor
+     * retriggers its celebration.
      */
-    fun events(before: RailPassportProgress, after: RailPassportProgress): List<RailPassportEvent> {
+    fun events(before: RailPassportProgress, after: RailPassportProgress): List<RailPassportEvent> =
+        events(before, after, RailPassportStampCatalogue.stamps, PostcardCatalogue.spots)
+
+    internal fun events(
+        before: RailPassportProgress,
+        after: RailPassportProgress,
+        stamps: List<RailPassportStamp>,
+        postcards: List<PostcardSpot>,
+    ): List<RailPassportEvent> {
         if (before == after) return emptyList()
-        val stamps = RailPassportStampCatalogue.stamps
+        val volumes = volumes(stamps, postcards)
         return buildList {
             for (stamp in stamps) {
                 val new = after.stations[stamp.id].orEmpty() - before.stations[stamp.id].orEmpty()
                 new.sortedWith(Sight.nameOrder).mapTo(this) { RailPassportEvent.StationVisited(stamp.id, it) }
             }
-            for (spot in PostcardCatalogue.spots) {
+            for (spot in postcards) {
                 if (spot.id in after.postcards && spot.id !in before.postcards) add(RailPassportEvent.PostcardTaken(spot.id))
             }
             for (stamp in stamps) {
-                if (status(stamp, after).isUnlocked && !status(stamp, before).isUnlocked) add(RailPassportEvent.StampUnlocked(stamp.id))
+                if (status(stamp, after, postcards).isUnlocked && !status(stamp, before, postcards).isUnlocked) {
+                    add(RailPassportEvent.StampUnlocked(stamp.id))
+                }
             }
             for (region in StationPassportRegion.entries) {
-                if (completion(after, region).isComplete && !completion(before, region).isComplete) add(RailPassportEvent.RegionCompleted(region))
+                if (volumes.any { volume ->
+                        completion(after, region, volume, stamps, postcards).isComplete &&
+                            !completion(before, region, volume, stamps, postcards).isComplete
+                    }
+                ) {
+                    add(RailPassportEvent.RegionCompleted(region))
+                }
             }
-            if (completion(after).isComplete && !completion(before).isComplete) add(RailPassportEvent.PassportCompleted)
+            if (volumes.any { volume ->
+                    isVolumeCompleted(volume, after, stamps, postcards) &&
+                        !isVolumeCompleted(volume, before, stamps, postcards)
+                }
+            ) {
+                add(RailPassportEvent.PassportCompleted)
+            }
         }
     }
 

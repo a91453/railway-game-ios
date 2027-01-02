@@ -1009,8 +1009,17 @@ extension GameWorld {
     /// (``pathOutOfDepot(_:to:from:for:nearest:)``).
     func lineDirectionPath(_ path: TrainPath, from start: TrainPosition, toStation id: StationID, for train: Train, against: Set<TrackTraversal>, avoiding standing: Set<TrackEdgeID> = []) -> TrainPath? {
         guard path.traversals.contains(where: against.contains) else { return nil }
-        guard standing.isEmpty else { return self.path(from: start, toStation: id, length: train.length, forbidden: against, avoiding: standing) }
-        return self.path(from: start, toStation: id, length: train.length, avoiding: Set<TrackResource>(), forbidden: against)
+        if let clear = standing.isEmpty
+            ? self.path(from: start, toStation: id, length: train.length, avoiding: Set<TrackResource>(), forbidden: against)
+            : self.path(from: start, toStation: id, length: train.length, forbidden: against, avoiding: standing) {
+            return clear
+        }
+        // Decision 2576: when no route avoids `against` altogether (such as
+        // leaving a single-lead depot onto the opposing track 200 m before its
+        // crossover), penalise wrong-way traversals so the empty run crosses
+        // over at the first crossover instead of running wrong-way all the way
+        // to the destination.
+        return self.path(from: start, toStation: id, length: train.length, penalising: against, avoiding: standing)
     }
 
     /// Decision 344: the traversals of `path` into station `id` that only
