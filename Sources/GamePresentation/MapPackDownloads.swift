@@ -2068,6 +2068,9 @@ public enum MapPackStatus: Equatable, Sendable {
         case .removed: return language.text("Removed", "已刪除")
         case .notAsked: return language.text("Not downloaded", "尚未下載")
         case .copyPaused where !carried: return language.text("Paused until tomorrow", "暫停，明天繼續")
+        // Decision 2580: there is no room for it.
+        case let .failed(error) where !carried && MapPackTrouble(failure: error)?.isInsufficientStorage == true:
+            return language.text("Not enough storage", "儲存空間不足")
         // Decision 1288: a download that stopped, said so rather than
         // "Not downloaded", beside its Try Again.
         case let .failed(error) where !carried && MapPackTrouble(failure: error) != nil:
@@ -2148,6 +2151,18 @@ extension OverseasMap {
             return language.text(
                 "The map of \(name) is not on this device yet. Tap here to download it.",
                 "\(name)的地圖還沒下載。點這裡開始下載。"
+            )
+        // Decision 2580: connecting does not help where there is no room.
+        case let .failed(error) where MapPackTrouble(failure: error)?.isInsufficientStorage == true:
+            if let megabytes = MapPackTrouble(failure: error)?.megabytesToFree {
+                return language.text(
+                    "There is not enough storage on this device for the map of \(name). Free up about \(megabytes) MB, then try again.",
+                    "這台裝置的儲存空間不足，放不下\(name)的地圖。請先清出約 \(megabytes) MB，再試一次。"
+                )
+            }
+            return language.text(
+                "There is not enough storage on this device for the map of \(name). Free up some space, then try again.",
+                "這台裝置的儲存空間不足，放不下\(name)的地圖。請先清出一些空間，再試一次。"
             )
         case .failed where canTap: return language.text(
             "The map of \(name) failed to download. Tap here to try again.",

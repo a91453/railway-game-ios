@@ -65,11 +65,39 @@ public enum MapPackAtomicInstaller {
         return (attributes?[.systemFreeSize] as? NSNumber)?.int64Value
     }
 
-    /// Evaluates whether downloading `city` (or an optional part with
-    /// `requiredBytesOverride`) is admitted given real `freeBytes` and
-    /// `network`. Delegates to
-    /// `OfflineMapCacheBudgetEngine.evaluateDownloadAdmission` so the OS
-    /// reserve floor and manifest integrity policy stay in one place.
+    /// Decision 2580: what the files under `folder` take, hidden ones too;
+    /// 0 when it is not there.
+    public static func fileBytes(under folder: URL, fileManager: FileManager = .default) -> Int64 {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey]
+        guard let walker = fileManager.enumerator(at: folder, includingPropertiesForKeys: Array(keys), options: []) else { return 0 }
+        var sizes: [Int64] = []
+        for case let url as URL in walker {
+            guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true else { continue }
+            sizes.append(Int64(values.fileSize ?? 0))
+        }
+        return OfflineMapCacheBudgetEngine.saturatingSum(sizes)
+    }
+
+    /// Decision 2580: the room that removing a pack gives back before it is
+    /// fetched again: the app's own copies of it, and the system's files of
+    /// it as measured (`systemBytes`), or as its `pack.json` lists them
+    /// (`listedBytes`) where the system says it holds the pack but its
+    /// files cannot be seen.
+    public static func replacedBytes(copyBytes: Int64, systemBytes: Int64, listedBytes: Int64, isOnDevice: Bool) -> Int64 {
+        let system = systemBytes > 0 ? systemBytes : (isOnDevice ? max(0, listedBytes) : 0)
+        return OfflineMapCacheBudgetEngine.saturatingSum([max(0, copyBytes), system])
+    }
+
+    /// Evaluates whether downloading `city`'s pack, or a part of it, is
+    /// admitted given real `freeBytes` and `network`.
+    ///
+    /// Decision 2580: `requiredBytesOverride` is the pack's real size, as
+    /// its `pack.json` lists it: that and the system's reserve must be free.
+    /// Only where it is not known is the estimate of
+    /// `OfflineMapCacheBudgetSpec.defaultCatalog` asked for instead.
+    /// `replacedBytes` is what goes before the pack is fetched again
+    /// (``replacedBytes(copyBytes:systemBytes:listedBytes:isOnDevice:)``),
+    /// counted as free.
     ///
     /// - Note: Always checks offline first so airplane mode fails immediately.
     ///   If `freeBytes` is `nil` (filesystem did not report capacity), only
@@ -79,6 +107,7 @@ public enum MapPackAtomicInstaller {
         freeBytes: Int64?,
         network: NetworkKind,
         requiredBytesOverride: Int64? = nil,
+        replacedBytes: Int64 = 0,
         isLowPowerMode: Bool = false,
         policy: OfflineMapCachePolicy = .standard
     ) -> AdmissionVerdict {
@@ -99,11 +128,17 @@ public enum MapPackAtomicInstaller {
                 return .rejectedManifest
             }
             let needed = OfflineMapCacheBudgetEngine.saturatingSum([overrideBytes, policy.osReserveFloorBytes])
-            if clampedFree < needed {
-                return .blockedInsufficientSpace(shortfallBytes: needed - clampedFree)
+            let available = OfflineMapCacheBudgetEngine.saturatingSum([clampedFree, max(0, replacedBytes)])
+            if available < needed {
+                return .blockedInsufficientSpace(shortfallBytes: needed - available)
             }
             return .allowed
         }
+        // The engine counts a broken pack of the same region as room.
+        let replaced = replacedBytes > 0 ? [InstalledPackRecord(
+            region: region, schemaVersion: specManifest.schemaVersion, installedBytes: replacedBytes,
+            lastAccessSeconds: 0, isBoundToSave: false, isUserPinned: false, state: .corrupted
+        )] : []
         let snapshot = DeviceStorageSnapshot(
             freeBytes: clampedFree,
             appContainerBytes: 0,
@@ -112,7 +147,7 @@ public enum MapPackAtomicInstaller {
         )
         let decision = OfflineMapCacheBudgetEngine.evaluateDownloadAdmission(
             pack: specManifest,
-            installed: [],
+            installed: replaced,
             device: snapshot,
             policy: policy
         )
@@ -130,8 +165,12 @@ public enum MapPackAtomicInstaller {
     }
 
     /// Evaluates whether copying `requiredBytes` of `city` to local disk is
-    /// admitted given real `freeBytes`. Local copies do not require network
-    /// reachability, so `.wifi` is passed to `evaluateDownloadAdmission`.
+    /// admitted given real `freeBytes`: the copy and the system's reserve
+    /// must fit beside what is there, as a copy is staged before it replaces
+    /// another. Local copies need no network.
+    ///
+    /// Decision 2580: a whole pack (`isFullPack`) is judged by its real size
+    /// too; only one whose size is not known (0) by the estimate.
     public static func evaluateCopyAdmission(
         city: OverseasMap,
         requiredBytes: Int64,
@@ -140,22 +179,13 @@ public enum MapPackAtomicInstaller {
         policy: OfflineMapCachePolicy = .standard
     ) -> AdmissionVerdict {
         guard let freeBytes else { return .allowed }
-        let clampedFree = max(0, freeBytes)
-        // Always guarantee the requested copy plus the OS reserve floor fit.
-        if requiredBytes > 0 {
-            let directNeeded = OfflineMapCacheBudgetEngine.saturatingSum([requiredBytes, policy.osReserveFloorBytes])
-            if clampedFree < directNeeded {
-                return .blockedInsufficientSpace(shortfallBytes: directNeeded - clampedFree)
-            }
+        if isFullPack, requiredBytes <= 0 {
+            return evaluateDownloadAdmission(city: city, freeBytes: freeBytes, network: .wifi, policy: policy)
         }
-        return evaluateDownloadAdmission(
-            city: city,
-            freeBytes: clampedFree,
-            network: .wifi,
-            requiredBytesOverride: isFullPack ? nil : (requiredBytes > 0 ? requiredBytes : nil),
-            isLowPowerMode: false,
-            policy: policy
-        )
+        let clampedFree = max(0, freeBytes)
+        let needed = OfflineMapCacheBudgetEngine.saturatingSum([max(0, requiredBytes), policy.osReserveFloorBytes])
+        guard clampedFree < needed else { return .allowed }
+        return .blockedInsufficientSpace(shortfallBytes: needed - clampedFree)
     }
 
     /// Stages a complete map pack directory into a sibling temporary directory

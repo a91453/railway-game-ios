@@ -3,6 +3,7 @@ package io.github.a91453.railwaygame
 import android.app.Activity
 import java.security.GeneralSecurityException
 import java.security.KeyFactory
+import java.security.KeyPairGenerator
 import java.security.PublicKey
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
@@ -57,6 +58,14 @@ object PlayPurchaseSignature {
 
     /** Whether [publicKeyBase64] is a key signatures can be checked with. */
     fun isUsableKey(publicKeyBase64: String): Boolean = publicKey(publicKeyBase64) != null
+
+    /**
+     * Decision 2580: a new key nobody can sign with, so that a debug build can show the paywall
+     * before Play Console has given the app its own. No purchase unlocks anything under it.
+     */
+    fun throwawayKey(): String = Base64.getEncoder().encodeToString(
+        KeyPairGenerator.getInstance(KEY_ALGORITHM).apply { initialize(2_048) }.generateKeyPair().public.encoded,
+    )
 
     /** `false` for anything that cannot be checked: no key, a broken key, a broken signature. */
     fun isValid(publicKeyBase64: String, signedJson: String, signatureBase64: String): Boolean {

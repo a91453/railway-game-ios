@@ -313,6 +313,7 @@ Map style	地図のスタイル
 Map, {0} by {1} kilometres	地図、{0}×{1} km
 Map: {0} of {1} tiles	地図：{0}／{1}マス
 Mapped stands {0} · Home fleet {1}	地図上のスポット数{0} · 配備機材{1}機
+Maps now download with less free space on the device, and when there isn't enough room, the game tells you how much to free up.	地図のダウンロードに必要な空き容量が少なくなりました。端末の空きが足りないときは、あとどれくらい空ければよいかをお知らせします。
 Maps open again on the phones that could not read them after a map update.	地図の更新後に一部の端末で地図を読み込めなかった問題を直しました。
 Marina	マリーナ
 Marine World Uminonakamichi	マリンワールド海の中道
@@ -861,6 +862,9 @@ Not enough money: it costs {0}.	資金不足です：{0}必要です。
 Not enough money: {0} needed.	資金不足：{0}必要です。
 Not enough people pass through yet to pay it back.	まだ通る人が少なく、元が取れません。
 Not enough room	輸送力不足
+Not enough storage	空き容量不足
+Not enough storage on this device. Free up about {0} MB, then try again.	この端末の空き容量が足りません。約{0} MB空けてから、もう一度お試しください。
+Not enough storage on this device. Free up some space, then try again.	この端末の空き容量が足りません。空きを増やしてから、もう一度お試しください。
 Not met by day {0}	{0}日目までに未達成
 Not needed now	今は不要
 Not on a line · {0}	路線未配属 · {0}

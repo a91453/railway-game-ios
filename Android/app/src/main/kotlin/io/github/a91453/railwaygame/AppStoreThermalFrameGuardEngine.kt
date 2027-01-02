@@ -222,6 +222,8 @@ object AppStoreThermalFrameGuardEngine {
      * of exported diagnostic report text while leaving technical diagnostics
      * (versions, frame timings, clock timestamps and crash stack dSYM UUIDs)
      * intact. Deterministic and idempotent.
+     *
+     * Decision 2580: a path with spaces in it goes whole ([spacedPathEnd]).
      */
     fun sanitizeDiagnosticPayload(text: String): String {
         if (text.isEmpty()) return text
@@ -262,11 +264,18 @@ object AppStoreThermalFrameGuardEngine {
             previousToken = token
         }
 
-        for (char in text) {
+        var index = 0
+        while (index < text.length) {
+            val char = text[index]
             if (isSanitizeSeparator(char)) {
                 if (current.isNotEmpty()) {
                     val pendingKey = current.toString()
                     flushToken()
+                    val pathEnd = spacedPathEnd(text, index - pendingKey.length, index)
+                    if (pathEnd > index) {
+                        index = pathEnd
+                        continue
+                    }
                     if (char == '=' && isSensitiveKeyName(pendingKey)) {
                         redactNextValue = true
                     }
@@ -279,9 +288,87 @@ object AppStoreThermalFrameGuardEngine {
             } else {
                 current.append(char)
             }
+            index++
         }
         flushToken()
         return output.toString()
+    }
+
+    /**
+     * Most words after a path's last separator that may belong to its file's
+     * name (`My Folder/night train 2.json`).
+     */
+    private const val SPACED_FILE_NAME_WORDS = 6
+
+    /**
+     * Decision 2580: where the path that begins with the token at
+     * [start] until [end] ends, [end] when that token is no path or holds all
+     * of it. Between two quotation marks everything is the path. Otherwise a
+     * space belongs to it where a later word of the same stretch of text
+     * still has a path separator, or ends a file's name; any other
+     * separator, another path or address, or a word ending in a colon
+     * (`pack.json: not found`) ends it. Where a word may be either the
+     * path's or the report's it goes: hiding too much is the safe side.
+     */
+    private fun spacedPathEnd(text: String, start: Int, end: Int): Int {
+        if (!startsPath(text.substring(start, end))) return end
+        if (start > 0 && (text[start - 1] == '"' || text[start - 1] == '\'')) {
+            var at = end
+            while (at < text.length && text[at] != '\n' && text[at] != '\r') {
+                // An apostrophe inside a name has a letter after it.
+                if (text[at] == text[start - 1] && (at + 1 == text.length || !isASCIIAlphanumeric(text[at + 1]))) return at
+                at++
+            }
+        }
+        if (text[end - 1] == ':') return end
+        var pathEnd = end
+        var namesFile = endsInFileName(text.substring(start, end))
+        var wordsSince = 0
+        var at = end
+        while (at < text.length && text[at] == ' ') {
+            var from = at
+            while (from < text.length && text[from] == ' ') from++
+            var to = from
+            while (to < text.length && !isSanitizeSeparator(text[to])) to++
+            val next = text.substring(from, to)
+            if (next.isEmpty() || startsPath(next) || "://" in next) break
+            if ('/' in next || '\\' in next) {
+                pathEnd = to
+                namesFile = endsInFileName(next)
+                wordsSince = 0
+            } else if (!namesFile) {
+                wordsSince++
+                if (wordsSince <= SPACED_FILE_NAME_WORDS && endsInFileName(next)) {
+                    pathEnd = to
+                    namesFile = true
+                }
+            }
+            if (text[to - 1] == ':') break
+            at = to
+        }
+        return pathEnd
+    }
+
+    private fun isASCIIAlphanumeric(char: Char): Boolean = isLetter(char) || isDigit(char)
+
+    /** Whether [token] is an absolute path, or a key with one (`path:/var/x`). */
+    private fun startsPath(token: String): Boolean {
+        if (isAbsolutePath(token)) return true
+        val colon = token.indexOf(':')
+        return !isHTTPURL(token) && colon >= 0 && isAbsolutePath(token.substring(colon + 1))
+    }
+
+    /**
+     * Whether [token] ends as a file's name does: a point, then 1 to 8 ASCII
+     * letters and digits, a letter among them (so `1.0.0` does not). A full
+     * stop or a colon after it is the sentence's.
+     */
+    private fun endsInFileName(token: String): Boolean {
+        val name = token.trimEnd('.', ':')
+        val point = name.lastIndexOf('.')
+        if (point < 0) return false
+        val suffix = name.substring(point + 1)
+        return suffix.length <= 8 && suffix.all(::isASCIIAlphanumeric) && suffix.any(::isLetter)
     }
 
     private val extraSanitizeSeparators: Set<Char> = setOf(

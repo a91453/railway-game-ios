@@ -247,12 +247,19 @@ public enum MapPackTrouble: Equatable, Sendable {
     /// the archive's header unread): restarting the device does not mend
     /// it, deleting and reinstalling the app does.
     case systemCache
+    /// Decision 2580: the device has too little room for it, by how many
+    /// bytes where that is known. Freeing some and trying again does.
+    case insufficientStorage(shortfallBytes: Int64?)
 
     /// The trouble a failure's words (``MapPackStatus/failed(_:)``, or how
     /// an earlier version came to be read) tell of, if any.
     public init?(failure text: String) {
         let codes = MapPackErrorText.codes(in: text)
-        if codes.contains(MapPackErrorText.code(domain: "NSCocoaErrorDomain", code: 513))
+        // Decision 2580: first, as freeing room costs the player nothing,
+        // and reinstalling the app may cost them saves.
+        if text.contains(Self.storageMarker) || codes.contains(where: Self.diskFullCodes.contains) {
+            self = .insufficientStorage(shortfallBytes: Self.shortfall(in: text))
+        } else if codes.contains(MapPackErrorText.code(domain: "NSCocoaErrorDomain", code: 513))
             || codes.contains(where: { $0.hasSuffix("(-88404)") })
             || Self.signs.contains(where: text.contains)
         {
@@ -262,6 +269,46 @@ public enum MapPackTrouble: Equatable, Sendable {
         } else {
             return nil
         }
+    }
+
+    /// Decision 2580: the words of a failure for want of room, which
+    /// ``init(failure:)`` reads back.
+    public static func insufficientStorageText(shortfallBytes: Int64) -> String {
+        "\(storageMarker): need \(max(0, shortfallBytes)) more bytes"
+    }
+
+    private static let storageMarker = "insufficient storage"
+
+    /// The system's own errors of a full disk: `NSFileWriteOutOfSpaceError`
+    /// and `ENOSPC`.
+    private static let diskFullCodes = [
+        MapPackErrorText.code(domain: "NSCocoaErrorDomain", code: 640),
+        MapPackErrorText.code(domain: "NSPOSIXErrorDomain", code: 28),
+    ]
+
+    private static func shortfall(in text: String) -> Int64? {
+        guard let start = text.range(of: "\(storageMarker): need ")?.upperBound else { return nil }
+        return Int64(text[start...].prefix { $0.isASCII && $0.isNumber }).flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// Decision 2580: how much to free, in whole megabytes rounded up, as
+    /// the download sizes beside it are given; `nil` when not known, or when
+    /// it is not for want of room.
+    public var megabytesToFree: Int64? {
+        guard case let .insufficientStorage(bytes?) = self else { return nil }
+        return bytes / 1_000_000 + (bytes % 1_000_000 > 0 ? 1 : 0)
+    }
+
+    /// Decision 2580: whether the settings say ``note(in:)`` under a row that
+    /// offers `offer`: beside Try Again, and want of room beside Update and
+    /// Download Again too.
+    public func isShown(beside offer: MapPackChoices.Offer) -> Bool {
+        isInsufficientStorage ? [.retry, .update, .download].contains(offer) : offer == .retry
+    }
+
+    /// Decision 2580: whether it is for want of room on the device.
+    public var isInsufficientStorage: Bool {
+        if case .insufficientStorage = self { true } else { false }
     }
 
     /// Words of the system's broken cache seen in 166 and 167 (DEBUG-150,
@@ -292,6 +339,18 @@ public enum MapPackTrouble: Equatable, Sendable {
                 "The download could not continue. Tap Try Again; if it still stops, see the note above.",
                 "下載無法繼續。請按「再試一次」；仍然不行請看上方說明。"
             )
+        case .insufficientStorage:
+            if let megabytesToFree {
+                language.text(
+                    "Not enough storage on this device. Free up about \(megabytesToFree) MB, then try again.",
+                    "這台裝置的儲存空間不足。請先清出約 \(megabytesToFree) MB，再試一次。"
+                )
+            } else {
+                language.text(
+                    "Not enough storage on this device. Free up some space, then try again.",
+                    "這台裝置的儲存空間不足。請先清出一些空間，再試一次。"
+                )
+            }
         }
     }
 

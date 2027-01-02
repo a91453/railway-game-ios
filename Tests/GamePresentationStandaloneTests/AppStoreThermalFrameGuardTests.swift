@@ -374,6 +374,30 @@ final class AppStoreThermalFrameGuardTests: XCTestCase {
         XCTAssertEqual(Engine.sanitizeDiagnosticPayload(cleaned), cleaned)
     }
 
+    /// Decision 2580: a path with spaces in it goes whole, and what the
+    /// report says after it stays.
+    func testSanitizeDiagnosticPayloadRedactsPathsWithSpacesWhole() {
+        let cases: [(raw: String, cleaned: String)] = [
+            ("log=/Users/John Doe/Library/Caches/debug.log", "log=[REDACTED]"),
+            ("/var/mobile/Containers/My Folder/night train 2.json failed 3 times", "[REDACTED] failed 3 times"),
+            ("path:/Users/John Doe/Library/x.json: no permission", "path:[REDACTED] no permission"),
+            ("uri=file:///Users/Mary Ann Smith/Map Packs/pack.json, next=12 ms", "uri=[REDACTED], next=12 ms"),
+            ("win=C:\\Users\\John Doe\\Saved Games\\game.dat; fps 59.8", "win=[REDACTED]; fps 59.8"),
+            ("home ~/My Saves/first city.json /var/mobile/Other Folder/b.json done", "home [REDACTED] [REDACTED] done"),
+            ("\"/Users/John Doe\" is the home", "\"[REDACTED]\" is the home"),
+            ("'/Users/Ann's Mac/Old Saves' (copied 2 files)", "'[REDACTED]' (copied 2 files)"),
+            ("/Users/John  Doe/Library/a.json\nVersion: 1.0.0 (200)", "[REDACTED]\nVersion: 1.0.0 (200)"),
+            ("token=/Users/John Doe/key.txt fps=60", "token=[REDACTED] fps=60"),
+            ("/var/mobile/pack.json: copy failed after 2 tries, 16.7 ms", "[REDACTED] copy failed after 2 tries, 16.7 ms"),
+            ("錯誤：/var/mobile/我的 資料夾/存檔 一.json。請再試", "錯誤：[REDACTED]。請再試"),
+            ("MapPacks/fukuoka/pack.json 12 / 30 files", "MapPacks/fukuoka/pack.json 12 / 30 files"),
+        ]
+        for (raw, cleaned) in cases {
+            XCTAssertEqual(Engine.sanitizeDiagnosticPayload(raw), cleaned, raw)
+            XCTAssertEqual(Engine.sanitizeDiagnosticPayload(cleaned), cleaned, "a second pass changes nothing")
+        }
+    }
+
     func testProblemReportExportPipelineWiresSanitizer() throws {
         let recorder = try String(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/App/FrameTimeRecorder.swift"), encoding: .utf8)
         let settings = try String(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Views/SettingsView.swift"), encoding: .utf8)

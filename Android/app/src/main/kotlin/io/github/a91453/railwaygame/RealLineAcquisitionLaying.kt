@@ -644,6 +644,14 @@ internal object RealLineAcquisitionLaying {
         })
     }
 
+    /**
+     * Decision 2580: the stretches of every track too steep, as iOS's `relayGentler` adds them up: a second track that
+     * cannot be laid (`null`) leaves out the second tracks' only, never the fast trains' ([express]).
+     */
+    fun steepStretches(
+        main: List<Geometry.GradeLimit>, seconds: List<List<Geometry.GradeLimit>?>, express: List<Geometry.GradeLimit>,
+    ): List<Geometry.GradeLimit> = main + (if (seconds.any { it == null }) emptyList() else seconds.filterNotNull().flatten()) + express
+
     fun tracks(
         input: Stations.LayoutInput, path: Geometry.Path, positions: List<Stations.Position>, junctions: Junctions,
         leavesThrough: Boolean, extra: List<Double>, grade: Double, rise: Geometry.Rise,
@@ -667,8 +675,10 @@ internal object RealLineAcquisitionLaying {
         var seconds = parallel(main)
         val gentler = mutableListOf<Geometry.GradeLimit>()
         for (attempt in 0 until 4) {
-            val steep = main.steep(grade) + if (seconds.any { it == null }) emptyList() else seconds.filterNotNull().flatMap { it.plan.steep(grade) } +
-                listOf(true, false).flatMap { expressPlan(main, junctions, it)?.first?.steep(grade).orEmpty() }
+            val steep = steepStretches(
+                main.steep(grade), seconds.map { it?.plan?.steep(grade) },
+                listOf(true, false).flatMap { expressPlan(main, junctions, it)?.first?.steep(grade).orEmpty() },
+            )
             if (steep.isEmpty()) break
             profile = relay(gentler + steep) ?: break
             gentler.addAll(steep)

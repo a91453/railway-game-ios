@@ -173,6 +173,52 @@ final class MapPackDownloadQueueTests: XCTestCase {
         XCTAssertNil(MapPackTrouble(failure: "NSCocoaErrorDomain (514) other"))
     }
 
+    /// Decision 2580: want of room is told apart from every other failure,
+    /// with how much to free, and never as a wait for a network.
+    func testWantOfRoomIsToldWithHowMuchToFree() throws {
+        let words = MapPackTrouble.insufficientStorageText(shortfallBytes: 15_466_142)
+        let trouble = try XCTUnwrap(MapPackTrouble(failure: words))
+        XCTAssertEqual(trouble, .insufficientStorage(shortfallBytes: 15_466_142))
+        XCTAssertEqual(trouble.megabytesToFree, 16, "rounded up")
+        XCTAssertEqual(MapPackTrouble.insufficientStorage(shortfallBytes: 1).megabytesToFree, 1)
+        XCTAssertEqual(MapPackTrouble.insufficientStorage(shortfallBytes: 2_000_000).megabytesToFree, 2)
+        XCTAssertNil(MapPackTrouble.stalled.megabytesToFree)
+        // As a copy's clue says it, and as the system says a disk is full.
+        let clue = "NSCocoaErrorDomain (513): url(for:) said x; copy said MapPacks/rovaniemi/pack.json: \(words); 3 files"
+        XCTAssertEqual(MapPackTrouble(failure: clue), trouble, "freeing room before reinstalling the app")
+        XCTAssertFalse(MapPackTrouble.needsReinstall([clue]))
+        for full in ["NSCocoaErrorDomain (640): no space", "Error Domain=NSPOSIXErrorDomain Code=28 \"No space left on device\"", "insufficient storage"] {
+            XCTAssertEqual(MapPackTrouble(failure: full), .insufficientStorage(shortfallBytes: nil), full)
+        }
+
+        XCTAssertEqual(trouble.note(in: .english), "Not enough storage on this device. Free up about 16 MB, then try again.")
+        XCTAssertEqual(trouble.note(in: .traditionalChinese), "這台裝置的儲存空間不足。請先清出約 16 MB，再試一次。")
+        XCTAssertEqual(trouble.note(in: .japanese), "この端末の空き容量が足りません。約16 MB空けてから、もう一度お試しください。")
+
+        let failed = MapPackStatus.failed(words)
+        XCTAssertEqual(failed.text(in: .english, carried: false), "Not enough storage")
+        XCTAssertEqual(failed.text(in: .traditionalChinese, carried: false), "儲存空間不足")
+        XCTAssertEqual(failed.text(in: .japanese, carried: false), "空き容量不足")
+        XCTAssertEqual(failed.text(in: .traditionalChinese, carried: true), "使用內建資料")
+        XCTAssertEqual(MapPackChoices.offer(.rovaniemi, status: failed, carried: false, playing: false), .retry)
+        for canTap in [false, true] {
+            let name = OverseasMap.rovaniemi.pickerName(in: .traditionalChinese)
+            let text = OverseasMap.rovaniemi.notDownloadedText(failed, in: .traditionalChinese, canTap: canTap)
+            XCTAssertEqual(text, "這台裝置的儲存空間不足，放不下\(name)的地圖。請先清出約 16 MB，再試一次。")
+        }
+
+        // Update and Download Again say it too, where the map there is read on.
+        XCTAssertTrue([MapPackChoices.Offer.retry, .update, .download].allSatisfy(trouble.isShown(beside:)))
+        XCTAssertFalse([MapPackChoices.Offer.none, .remove, .inUse, .get, .cancel].contains(where: trouble.isShown(beside:)))
+        XCTAssertTrue(MapPackTrouble.stalled.isShown(beside: .retry))
+        XCTAssertFalse(MapPackTrouble.stalled.isShown(beside: .update))
+        let settings = try String(
+            contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("RailwayGameApp/Views/SettingsView.swift"), encoding: .utf8
+        )
+        XCTAssertEqual(settings.components(separatedBy: "trouble.isShown(beside: offer)").count - 1, 2, "a city's row and a part's")
+    }
+
     /// Reinstalling is said only when a failure explicitly shows the broken
     /// system cache (`.systemCache`); pure `.stalled` failures (even two or
     /// more) may be the network and must not advise deleting the app
@@ -280,6 +326,10 @@ final class MapPackDownloadQueueTests: XCTestCase {
             MapPackTrouble.reinstallNote(in:),
             MapPackTrouble.stalled.note(in:),
             MapPackTrouble.systemCache.note(in:),
+            MapPackTrouble.insufficientStorage(shortfallBytes: 1).note(in:),
+            MapPackTrouble.insufficientStorage(shortfallBytes: nil).note(in:),
+            { OverseasMap.kansai.notDownloadedText(.failed("insufficient storage"), in: $0) },
+            { OverseasMap.kansai.notDownloadedText(.failed(MapPackTrouble.insufficientStorageText(shortfallBytes: 1)), in: $0) },
             MapPackChoices.queuedNote(in:),
             { MapPackChoices.buttonTitle(.retry, in: $0) ?? "" },
             { MapPackChoices.buttonTitle(.cancel, in: $0) ?? "" },

@@ -40,8 +40,8 @@ class AppStoreThermalFrameGuardEngineTest {
          */
         val SWIFT_SOURCE_LOCKS: Map<String, ULong> = mapOf(
             SPEC_PATH to 0x876e_8d06_5fdd_5671uL,
-            ENGINE_PATH to 0xddc6_bad8_eee4_1677uL,
-            TESTS_PATH to 0xbce4_da0c_3509_d95duL,
+            ENGINE_PATH to 0x804d_5082_7e30_93eduL,
+            TESTS_PATH to 0x659f_1f4c_5b9a_2cc4uL,
         )
 
         fun repositoryText(path: String): String = StringsAndWiringTestSources.repositoryFile(path).readText()
@@ -618,6 +618,30 @@ class AppStoreThermalFrameGuardEngineTest {
         assertEquals(cleaned, Engine.sanitizeDiagnosticPayload(cleaned))
     }
 
+    /** Decision 2580: a path with spaces in it goes whole, and what the report says after it stays. */
+    @Test
+    fun testSanitizeDiagnosticPayloadRedactsPathsWithSpacesWhole() {
+        val cases = listOf(
+            "log=/Users/John Doe/Library/Caches/debug.log" to "log=[REDACTED]",
+            "/var/mobile/Containers/My Folder/night train 2.json failed 3 times" to "[REDACTED] failed 3 times",
+            "path:/Users/John Doe/Library/x.json: no permission" to "path:[REDACTED] no permission",
+            "uri=file:///Users/Mary Ann Smith/Map Packs/pack.json, next=12 ms" to "uri=[REDACTED], next=12 ms",
+            "win=C:\\Users\\John Doe\\Saved Games\\game.dat; fps 59.8" to "win=[REDACTED]; fps 59.8",
+            "home ~/My Saves/first city.json /var/mobile/Other Folder/b.json done" to "home [REDACTED] [REDACTED] done",
+            "\"/Users/John Doe\" is the home" to "\"[REDACTED]\" is the home",
+            "'/Users/Ann's Mac/Old Saves' (copied 2 files)" to "'[REDACTED]' (copied 2 files)",
+            "/Users/John  Doe/Library/a.json\nVersion: 1.0.0 (200)" to "[REDACTED]\nVersion: 1.0.0 (200)",
+            "token=/Users/John Doe/key.txt fps=60" to "token=[REDACTED] fps=60",
+            "/var/mobile/pack.json: copy failed after 2 tries, 16.7 ms" to "[REDACTED] copy failed after 2 tries, 16.7 ms",
+            "錯誤：/var/mobile/我的 資料夾/存檔 一.json。請再試" to "錯誤：[REDACTED]。請再試",
+            "MapPacks/fukuoka/pack.json 12 / 30 files" to "MapPacks/fukuoka/pack.json 12 / 30 files",
+        )
+        for ((raw, cleaned) in cases) {
+            assertEquals(raw, cleaned, Engine.sanitizeDiagnosticPayload(raw))
+            assertEquals("a second pass changes nothing", cleaned, Engine.sanitizeDiagnosticPayload(cleaned))
+        }
+    }
+
     @Test
     fun testProblemReportExportPipelineWiresSanitizer() {
         val recorder = repositoryText("RailwayGameApp/App/FrameTimeRecorder.swift")
@@ -1036,7 +1060,7 @@ class AppStoreThermalFrameGuardEngineTest {
     @Test
     fun everyIOSTestAndEngineFunctionHasAKotlinTwin() {
         val swiftTests = Regex("""func (test\w+)\(""").findAll(repositoryText(TESTS_PATH)).map { it.groupValues[1] }.toList()
-        assertEquals(22, swiftTests.size)
+        assertEquals(23, swiftTests.size)
         val kotlinTests = AppStoreThermalFrameGuardEngineTest::class.java.declaredMethods
             .filter { it.isAnnotationPresent(Test::class.java) }
             .map { it.name }

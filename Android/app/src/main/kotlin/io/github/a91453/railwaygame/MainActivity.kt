@@ -183,7 +183,10 @@ class MainActivity : ComponentActivity() {
         val continueSavedGame = intent?.getBooleanExtra("demo", false) != true
         // Decision 1811: Debug-only intent switch (`--ez iapPaywall true`), ignored in release builds.
         val storeConfiguration = if (isDebuggable && intent?.getBooleanExtra("iapPaywall", false) == true) {
-            PlayStoreConfiguration.current.copy(isPaywallEnabled = true)
+            val shipped = PlayStoreConfiguration.current
+            // Decision 2580: a paywall with no usable key is never active, in a debug build either.
+            val key = shipped.licensingPublicKey.ifBlank { PlayPurchaseSignature.throwawayKey() }
+            shipped.copy(isPaywallEnabled = true, licensingPublicKey = key)
         } else {
             PlayStoreConfiguration.current
         }
