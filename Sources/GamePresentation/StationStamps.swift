@@ -122,17 +122,30 @@ public struct StationStampRecords: Sendable {
 
     public static let fileName = "station-stamps.data"
 
+    private struct VersionHeader: Decodable {
+        let version: Int
+    }
+
     private struct Stored: Codable {
         var version: Int
         var stamps: [StationStamp]
     }
 
     private static let version = 1
+    private static let lock = NSLock()
 
     public init(file: URL) {
         self.file = file
-        let stored = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Stored.self, from: $0) }
-        stamps = stored.flatMap { $0.version <= Self.version ? $0.stamps : nil } ?? []
+        stamps = Self.lock.withLock {
+            let decoder = JSONDecoder()
+            guard let data = try? Data(contentsOf: file),
+                  let header = try? decoder.decode(VersionHeader.self, from: data),
+                  header.version >= 1,
+                  header.version <= Self.version,
+                  let stored = try? decoder.decode(Stored.self, from: data)
+            else { return [] }
+            return stored.stamps
+        }
     }
 
     public var count: Int { stamps.count }
@@ -163,32 +176,36 @@ public struct StationStampRecords: Sendable {
     /// Writes the file, after adding what it holds now (its own stamp,
     /// the earlier, where both have one).
     private mutating func save() {
-        let manager = FileManager.default
-        if manager.fileExists(atPath: file.path) {
-            guard let data = try? Data(contentsOf: file) else { return }
-            if let stored = try? JSONDecoder().decode(Stored.self, from: data) {
-                guard stored.version <= Self.version else { return }
-                var merged = stamps
-                for theirs in stored.stamps {
-                    if let index = merged.firstIndex(where: { $0.key == theirs.key }) {
-                        if theirs.earned < merged[index].earned { merged[index] = theirs }
-                    } else {
-                        merged.append(theirs)
+        Self.lock.withLock {
+            let manager = FileManager.default
+            if manager.fileExists(atPath: file.path) {
+                guard let data = try? Data(contentsOf: file) else { return }
+                let decoder = JSONDecoder()
+                let header = try? decoder.decode(VersionHeader.self, from: data)
+                if let header, header.version > Self.version { return }
+                if let header, header.version >= 1, let stored = try? decoder.decode(Stored.self, from: data) {
+                    var merged = stamps
+                    for theirs in stored.stamps {
+                        if let index = merged.firstIndex(where: { $0.key == theirs.key }) {
+                            if theirs.earned < merged[index].earned { merged[index] = theirs }
+                        } else {
+                            merged.append(theirs)
+                        }
                     }
+                    stamps = merged.enumerated()
+                        .sorted { ($0.element.earned, $0.offset) < ($1.element.earned, $1.offset) }
+                        .map(\.element)
+                } else {
+                    let damaged = file.appendingPathExtension("damaged")
+                    try? manager.removeItem(at: damaged)
+                    guard (try? manager.moveItem(at: file, to: damaged)) != nil else { return }
                 }
-                stamps = merged.enumerated()
-                    .sorted { ($0.element.earned, $0.offset) < ($1.element.earned, $1.offset) }
-                    .map(\.element)
-            } else {
-                let damaged = file.appendingPathExtension("damaged")
-                try? manager.removeItem(at: damaged)
-                guard (try? manager.moveItem(at: file, to: damaged)) != nil else { return }
             }
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            try? manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? encoder.encode(Stored(version: Self.version, stamps: stamps)).write(to: file, options: .atomic)
         }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        try? manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? encoder.encode(Stored(version: Self.version, stamps: stamps)).write(to: file, options: .atomic)
     }
 }
 

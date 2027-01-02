@@ -291,14 +291,57 @@ final class WinterEventTests: XCTestCase {
 
     func testADamagedFileIsMovedAsideNotLost() throws {
         let file = directory.appendingPathComponent(WinterEventRecords.fileName)
-        try Data("not json".utf8).write(to: file)
+        let damagedFile = file.appendingPathExtension("damaged")
+        var facts = WinterMissionFacts()
+        facts.stationsLitAtNight = 3
+        for broken in ["not json", #"{"version":1}"#, #"{"version":0,"earned":{}}"#] {
+            let raw = Data(broken.utf8)
+            try? FileManager.default.removeItem(at: damagedFile)
+            try raw.write(to: file)
+            var records = WinterEventRecords(file: file)
+            XCTAssertEqual(records.earned, [:], broken)
+            XCTAssertNotNil(records.earn(meeting: facts, at: date(2026, 12, 1), calendar: calendar), broken)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: damagedFile.path), broken)
+            XCTAssertEqual(try Data(contentsOf: damagedFile), raw, broken)
+            XCTAssertEqual(WinterEventRecords(file: file).badges(season: 2026).map(\.id), ["lights"], broken)
+        }
+    }
+
+    /// Decision 2591: a file written by a newer version whose payload fields
+    /// changed must stay untouched byte-for-byte, never moved to `.damaged`
+    /// and never overwritten with v1.
+    func testANewerVersionWithChangedSchemaIsLeftUntouchedAndNotMovedAside() throws {
+        let file = directory.appendingPathComponent(WinterEventRecords.fileName)
+        let newer = Data(#"{"version":99,"seasonalMedals":[{"season":2028,"code":"lights"}]}"#.utf8)
+        try newer.write(to: file)
         var records = WinterEventRecords(file: file)
         XCTAssertEqual(records.earned, [:])
         var facts = WinterMissionFacts()
         facts.stationsLitAtNight = 3
-        XCTAssertNotNil(records.earn(meeting: facts, at: date(2026, 12, 1), calendar: calendar))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: file.appendingPathExtension("damaged").path))
-        XCTAssertEqual(WinterEventRecords(file: file).badges(season: 2026).map(\.id), ["lights"])
+        XCTAssertEqual(records.earn(meeting: facts, at: date(2026, 12, 1), calendar: calendar)?.id, "lights")
+        XCTAssertEqual(try Data(contentsOf: file), newer)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.appendingPathExtension("damaged").path))
+        XCTAssertEqual(WinterEventRecords(file: file).earned, [:], "never overwritten with v1")
+    }
+
+    func testConcurrentWritesSerializeWithoutLosingBadges() {
+        let file = directory.appendingPathComponent(WinterEventRecords.fileName)
+        let tz = calendar
+        let facts: WinterMissionFacts = {
+            var f = WinterMissionFacts()
+            f.stationsLitAtNight = 3
+            f.eveningMarketDepartures = 6
+            f.yesterdayRiders = 1_000
+            f.hasLiveriedLineRunning = true
+            f.hasLineAfterMidnight = true
+            return f
+        }()
+        let days = [1, 8, 15, 22, 29].map { date(2026, 12, $0) }
+        DispatchQueue.concurrentPerform(iterations: 20) { i in
+            var records = WinterEventRecords(file: file)
+            _ = records.earn(meeting: facts, at: days[i % days.count], calendar: tz)
+        }
+        XCTAssertTrue(WinterEventRecords(file: file).hasAllBadges(season: 2026))
     }
 
     /// The launcher's midnight check: a demo earns nothing, nor a day

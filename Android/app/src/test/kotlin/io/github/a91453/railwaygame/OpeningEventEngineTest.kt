@@ -25,7 +25,7 @@ class OpeningEventEngineTest {
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         assertEquals(
             "OpeningEvent.swift changed: carry the change over to OpeningEventEngine.kt, then lock the new one",
-            "b013b275872f618d4c83e73b95fdc8bb21fd8d1d37610dad4eb3784b42918327", hash,
+            "43a083d3d79b1a73ab24f988764ea1e2ed84436e733820eeba5ea42289a3da5f", hash,
         )
     }
 
@@ -162,7 +162,8 @@ class OpeningEventEngineTest {
 
     @Test
     fun whatCannotBeRead_isSetAside_notLost() {
-        for (damaged in listOf("not json", "", "[]", """{"version":1}""", """{"earned":{}}""", """{"version":1,"earned":{"drive":"x"}}""")) {
+        for (damaged in listOf("not json", "", "[]", """{"version":0,"earned":{}}""", """{"version":1}""", """{"earned":{}}""", """{"version":1,"earned":{"drive":"x"}}""")) {
+            assertEquals(damaged, OpeningEventRecords.DecodeResult.Damaged, OpeningEventRecords.decode(damaged))
             val store = InMemoryOpeningEventStore(damaged)
             val none = OpeningEventRecords.read(store)
             assertEquals(damaged, emptyMap<String, Long>(), none.earned)
@@ -175,12 +176,26 @@ class OpeningEventEngineTest {
     @Test
     fun aNewerVersionsRecords_areNeverWrittenOver() {
         val newer = """{"earned":{"drive":5,"other":6},"version":2}"""
+        assertEquals(OpeningEventRecords.DecodeResult.NewerVersion(2L), OpeningEventRecords.decode(newer))
         val store = InMemoryOpeningEventStore(newer)
         val none = OpeningEventRecords.read(store)
         assertEquals(emptyMap<String, Long>(), none.earned)
         assertEquals(all, none.earn(everything, at("2027-01-09T12:00:00"), taipei, store).records.badges)
         assertEquals(newer, store.records)
         assertNull(store.damaged)
+    }
+
+    @Test
+    fun aNewerVersionWithChangedSchema_isLeftUntouchedAndNotSetAside() {
+        val newer = """{"version":99,"badges":[{"id":"firstRun","awardedAt":1800000000000}]}"""
+        assertEquals(OpeningEventRecords.DecodeResult.NewerVersion(99L), OpeningEventRecords.decode(newer))
+        val store = InMemoryOpeningEventStore(newer)
+        val none = OpeningEventRecords.read(store)
+        assertEquals(emptyMap<String, Long>(), none.earned)
+        assertEquals(all, none.earn(everything, at("2027-01-09T12:00:00"), taipei, store).records.badges)
+        assertEquals(newer, store.records)
+        assertNull(store.damaged)
+        assertEquals("never overwritten with v1", emptyMap<String, Long>(), OpeningEventRecords.read(store).earned)
     }
 
     @Test

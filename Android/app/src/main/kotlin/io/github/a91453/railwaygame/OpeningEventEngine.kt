@@ -175,13 +175,12 @@ internal data class OpeningEventRecords(val earned: Map<String, Long> = emptyMap
     private fun saved(store: OpeningEventStore): OpeningEventRecords {
         var all = this
         store.readRecords()?.let { text ->
-            val stored = decode(text)
-            when {
-                stored == null -> store.setAside(text)
-                stored.version > VERSION -> return this
-                else -> all = OpeningEventRecords(
-                    (earned.keys + stored.earned.keys).associateWith { id ->
-                        min(earned[id] ?: Long.MAX_VALUE, stored.earned[id] ?: Long.MAX_VALUE)
+            when (val decoded = decode(text)) {
+                DecodeResult.Damaged -> store.setAside(text)
+                is DecodeResult.NewerVersion -> return this
+                is DecodeResult.Ok -> all = OpeningEventRecords(
+                    (earned.keys + decoded.earned.keys).associateWith { id ->
+                        min(earned[id] ?: Long.MAX_VALUE, decoded.earned[id] ?: Long.MAX_VALUE)
                     },
                 )
             }
@@ -197,22 +196,42 @@ internal data class OpeningEventRecords(val earned: Map<String, Long> = emptyMap
         ),
     )
 
-    private class Stored(val version: Long, val earned: Map<String, Long>)
+    internal sealed interface DecodeResult {
+        data class Ok(val earned: Map<String, Long>) : DecodeResult
+
+        data class NewerVersion(val version: Long) : DecodeResult
+
+        data object Damaged : DecodeResult
+    }
 
     companion object {
         const val VERSION = 1L
 
         fun read(store: OpeningEventStore): OpeningEventRecords {
-            val stored = store.readRecords()?.let(::decode)?.takeIf { it.version <= VERSION }
-            return OpeningEventRecords(stored?.earned.orEmpty())
+            val text = store.readRecords() ?: return OpeningEventRecords()
+            return when (val decoded = decode(text)) {
+                is DecodeResult.Ok -> OpeningEventRecords(decoded.earned)
+                is DecodeResult.NewerVersion, DecodeResult.Damaged -> OpeningEventRecords()
+            }
         }
 
-        /** `null` for a text that is not the records of any version. */
-        private fun decode(text: String): Stored? {
-            val all = MiniJson.parse(text) as? JsonValue.Object ?: return null
-            val version = all.long("version") ?: return null
-            val earned = all.obj("earned")?.members ?: return null
-            return Stored(version, earned.mapValues { (it.value as? JsonValue.Number ?: return null).value })
+        /**
+         * Decodes [text] by checking its `"version"` first so a newer version's
+         * changed payload shape is recognized as [DecodeResult.NewerVersion]
+         * rather than misclassified as [DecodeResult.Damaged] (decision 2591).
+         */
+        internal fun decode(text: String): DecodeResult {
+            val all = MiniJson.parse(text) as? JsonValue.Object ?: return DecodeResult.Damaged
+            val version = all.long("version") ?: return DecodeResult.Damaged
+            if (version > VERSION) return DecodeResult.NewerVersion(version)
+            if (version < 1L) return DecodeResult.Damaged
+            val earned = all.obj("earned")?.members ?: return DecodeResult.Damaged
+            val parsed = LinkedHashMap<String, Long>(earned.size)
+            for ((key, value) in earned) {
+                val number = value as? JsonValue.Number ?: return DecodeResult.Damaged
+                parsed[key] = number.value
+            }
+            return DecodeResult.Ok(parsed)
         }
     }
 }
