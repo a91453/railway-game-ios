@@ -378,7 +378,7 @@ internal object OverseasMapsEngine {
     }
 
     /** Map state plus the parameters passed on to the game's new-world factory. */
-    data class NewGame(val world: MapRulesWorld, val eventSeed: UInt, val farDemand: Boolean)
+    data class NewGame(val world: MapRulesWorld, val eventSeed: UInt, val farDemand: Boolean, val outsideConnections: Boolean)
 
     fun newOverseasGame(
         ground: OverseasGround<*>, balance: Money = Money(900_000_000L), eventSeed: UInt = 1u, start: Int = 0,
@@ -389,7 +389,8 @@ internal object OverseasMapsEngine {
         )
         // Growth grants the first start before the explicit start index is consulted.
         val opened = ground.grown(world) ?: if (layout.starts.isEmpty()) world else ground.grant(world, layout.startTiles(start)) ?: world
-        return NewGame(opened, eventSeed, farDemand = true)
+        // Decision 2565: not Rovaniemi, a town of 60,000 with forest round it.
+        return NewGame(opened, eventSeed, farDemand = true, outsideConnections = ground.city != OverseasMap.rovaniemi)
     }
 
     data class RailwaySystem(val id: String, val english: String, val chinese: String, val lineColors: Map<String, Int>) {

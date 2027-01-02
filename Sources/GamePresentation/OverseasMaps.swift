@@ -889,6 +889,7 @@ extension GameWorld {
         )
         world.setLandOnDemand()
         world.setFarDemand(true)
+        if !ground.city.hasOutsideConnections { world.setOutsideConnections(false) }
         if let grown = ground.grown(world) { return grown }
         // Decision 991: a map laid anew round its new extent begins round
         // the place picked, the rest bought tile by tile.

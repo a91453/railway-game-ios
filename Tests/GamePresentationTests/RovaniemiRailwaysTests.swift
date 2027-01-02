@@ -60,6 +60,22 @@ final class RovaniemiRailwaysTests: XCTestCase {
         XCTAssertEqual(AirRoutes(cities: [.rovaniemi]), AirRoutes())
     }
 
+    /// Decision 2565: a new game at Rovaniemi has no riders from beyond its
+    /// edge, whatever the land it begins with; the other maps keep theirs.
+    func testNoRidersComeFromBeyondTheEdge() throws {
+        XCTAssertEqual(OverseasMap.allCases.filter { !$0.hasOutsideConnections }, [.rovaniemi])
+        let ground = try Self.ground()
+        let edge = PlanPoint(x: 64, y: 64)
+        for wholeMap in [false, true] {
+            var world = GameWorld.newOverseasGame(ground, wholeMap: wholeMap)
+            XCTAssertFalse(world.outsideConnections)
+            XCTAssertFalse(world.isOutsideConnectionSite(edge))
+            // What a game begun before keeps.
+            world.setOutsideConnections(true)
+            XCTAssertTrue(world.isOutsideConnectionSite(edge))
+        }
+    }
+
     // MARK: - The railways
 
     /// The two lines out of Rovaniemi, with their stations in order, all

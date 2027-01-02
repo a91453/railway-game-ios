@@ -151,7 +151,7 @@ internal object FullSingleEndEngine {
             } else if (ops.bodyStretches(other).any { it.traversal.edge in platforms }) {
                 standing = standing ?: other.id
                 ahead += 1
-            } else if (goesOn(world, other, beyond = here, by = step, of = line)) {
+            } else if (goesOn(world, other, beyond = here, by = step, of = line, ops = ops)) {
                 ahead += 1
             }
         }
@@ -179,7 +179,9 @@ internal object FullSingleEndEngine {
 
     /**
      * Whether [train] of [line] runs along it by [by] (+1 or -1) with its next
-     * call beyond stop index [beyond] (`GameWorld.goesOn(_:beyond:by:of:memo:)`).
+     * call beyond stop index [beyond], and does not stand aside at a loop no
+     * nearer the end (decision 2565: it comes after the train that asks)
+     * (`GameWorld.goesOn(_:beyond:by:of:memo:)`).
      */
     fun goesOn(
         world: FullSingleWorld,
@@ -187,11 +189,16 @@ internal object FullSingleEndEngine {
         beyond: Int,
         by: Int,
         of: FullSingleLine,
+        ops: FullSingleOps,
     ): Boolean {
         val call: Int
         val isWaiting: Boolean
         when (val exec = train.execution) {
             is FullSingleExecution.TravellingToStop -> {
+                if (train.movement.edges.isEmpty()) {
+                    val aside = ops.stationsStoppedAt(train.id).firstNotNullOfOrNull { stop -> of.stops.indexOf(stop).takeIf { it >= 0 } }
+                    if (aside != null && (aside - beyond) * by <= 0) return false
+                }
                 call = exec.stop
                 isWaiting = false
             }

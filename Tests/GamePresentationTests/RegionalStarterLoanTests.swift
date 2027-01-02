@@ -32,7 +32,6 @@ final class RegionalStarterLoanTests: XCTestCase {
     private static let reusedKeys: Set<StartKey> = [
         StartKey(city: .kansai, start: 0, wholeMap: false, bundleID: "jrwest:O"),
         StartKey(city: .fukuoka, start: 0, wholeMap: false, bundleID: "fksubway:N"),
-        StartKey(city: .fukuoka, start: 2, wholeMap: false, bundleID: "kumamotocity:A+kumamotocity:B"),
     ]
 
     private static var taiwanBaseData: RealWorldData?
@@ -240,16 +239,10 @@ final class RegionalStarterLoanTests: XCTestCase {
             XCTAssertEqual(fukuoka.dailyCashInterest, .zero)
         }
 
-        // Kyushu local starts (0...7) & wholeMap scale cleanly to their measured cheapest bundle.
+        // Kyushu's Saga scales to its measured cheapest bundle. Decision 2565:
+        // the starts whose line loses money get none.
         let kyushuCases: [(start: Int, wholeMap: Bool, target: Int64, loan: Int64)] = [
             (1, false, 20_130_000_000, 19_230_000_000),  // Saga jrkyushu:RK NT$177,288,597
-            (2, false, 5_940_000_000, 5_040_000_000),    // Kumamoto tram NT$48,540,275
-            (3, false, 5_160_000_000, 4_260_000_000),    // Nagasaki tram NT$41,397,147
-            (4, false, 6_660_000_000, 5_760_000_000),    // Kagoshima tram NT$55,090,652
-            (5, false, 5_880_000_000, 4_980_000_000),    // Shimonoseki / Kitakyushu Monorail NT$47,824,275
-            (6, false, 50_610_000_000, 49_710_000_000),  // Oita jrkyushu:HH NT$454,628,326
-            (7, false, 196_380_000_000, 195_480_000_000), // Miyazaki jrkyushu:NP+NS NT$1,779,797,397
-            (0, true, 4_890_000_000, 3_990_000_000),     // Kyushu wholeMap Kitakyushu Monorail NT$38,986,035
         ]
         for entry in kyushuCases {
             let plan = RegionalStarterLoan.plan(
@@ -266,13 +259,22 @@ final class RegionalStarterLoanTests: XCTestCase {
             XCTAssertEqual((plan?.principal.amount ?? -1) % step, 0)
         }
 
+        for (city, start, wholeMap) in Self.startsWithoutLoan {
+            XCTAssertNil(
+                RegionalStarterLoan.plan(
+                    for: city, start: start, wholeMap: wholeMap, currentBalance: standard, mode: .management, unlimitedFunds: false, isDemo: false
+                ),
+                "\(city) start=\(start) wholeMap=\(wholeMap)"
+            )
+            XCTAssertNil(RegionalStarterLoan.targetOpeningCash(for: city, start: start, wholeMap: wholeMap))
+        }
+
         // Kansai local starts (0...5) & wholeMap scale cleanly to their measured cheapest bundle.
         let kansaiCases: [(start: Int, wholeMap: Bool, target: Int64, loan: Int64)] = [
             (1, false, 21_150_000_000, 20_250_000_000), // Kyoto hankyu:HK NT$186,748,399
             (2, false, 10_740_000_000, 9_840_000_000),  // Kobe jrwest:O (incl. land) NT$91,909,454
             (3, false, 11_010_000_000, 10_110_000_000), // Nara jrwest:O (incl. land) NT$94,459,454
             (4, false, 26_940_000_000, 26_040_000_000), // Otsu hankyu:HK (incl. land) NT$239,248,399
-            (5, false, 25_650_000_000, 24_750_000_000), // Wakayama jrwest:R+S NT$227,642,775
             (0, true, 9_300_000_000, 8_400_000_000),    // Kansai wholeMap jrwest:O NT$78,974,335
         ]
         for entry in kansaiCases {
@@ -409,23 +411,31 @@ final class RegionalStarterLoanTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(session.world.economy.balance, RegionalStarterLoan.workingCapitalBuffer)
             XCTAssertNil(session.world.accountsProblem())
         }
+    }
 
-        // 2. Kumamoto start (start=2): acquires Kumamoto City Tram (kumamotocity:A+B) with tailored starter loan.
-        do {
-            let prepared = try await prepareStart(city: .fukuoka, start: 2, bundleID: "kumamotocity:A+kumamotocity:B")
-            XCTAssertTrue(prepared.started, prepared.startMessage)
-            let session = try XCTUnwrap(prepared.opening)
-            defer { _ = session.kept() }
-            let world = session.world
-            XCTAssertEqual(world.economy.balance, Money(5_940_000_000))
-            XCTAssertEqual(world.accounts.termLoans.first?.principal, Money(5_040_000_000))
-            let bundle = try XCTUnwrap(session.realLineBundles.first { $0.id == "kumamotocity:A+kumamotocity:B" })
-            let offer = prepared.offer ?? session.realLineBundleOffer(for: bundle)
-            let price = try XCTUnwrap(offer.price, offer.problem ?? "")
-            XCTAssertGreaterThanOrEqual(world.economy.balance - price.total, RegionalStarterLoan.workingCapitalBuffer)
-            XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
-            XCTAssertGreaterThanOrEqual(session.world.economy.balance, RegionalStarterLoan.workingCapitalBuffer)
-            XCTAssertNil(session.world.accountsProblem())
+    /// Decision 2565: Kumamoto, Nagasaki, Kagoshima, Shimonoseki, Oita,
+    /// Miyazaki, the whole of Kyushu and Wakayama, whose cheapest real line
+    /// loses money every day.
+    private static let startsWithoutLoan: [(city: OverseasMap, start: Int, wholeMap: Bool)] =
+        (2...7).map { (.fukuoka, $0, false) } + [(.fukuoka, 0, true), (.kansai, 5, false)]
+
+    /// Decision 2565: such a start begins as Taiwan does: the standard cash,
+    /// nothing owed and the bank's revolving loan still to draw on.
+    func testStartsWhoseLineLosesMoneyBeginWithStandardCash() async throws {
+        for (city, start, wholeMap) in Self.startsWithoutLoan {
+            let label = "\(city) start=\(start) wholeMap=\(wholeMap)"
+            let directory = makeDirectory()
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let launcher = await makeLauncher(in: directory, overseas: [city], language: .traditionalChinese)
+            XCTAssertTrue(launcher.startOverseasMap(city, wholeMap: wholeMap, start: start), "\(label): \(launcher.message?.text ?? "")")
+            let session = try XCTUnwrap(launcher.session, label).kept()
+            var world = session.world
+            XCTAssertEqual(world.economy.balance, NewGameOptions.Difficulty.standard.startingBalance, label)
+            XCTAssertTrue(world.accounts.termLoans.isEmpty, label)
+            XCTAssertEqual(world.accounts.loan, .zero, label)
+            XCTAssertFalse(session.news.items.contains { $0.text(in: .english).contains("Opening financing") }, label)
+            XCTAssertNoThrow(try world.borrow(CompanyAccounts.maximumLoan), label)
+            XCTAssertNil(world.accountsProblem(), label)
         }
     }
 
@@ -755,29 +765,21 @@ final class RegionalStarterLoanTests: XCTestCase {
         XCTAssertEqual(failures, [], "Regional starter loan start-point failures:\n\(failures.joined(separator: "\n"))")
     }
 
-    /// Decision 1801: verifies all 8 Kyushu starts (`0...7`: Fukuoka, Saga,
-    /// Kumamoto, Nagasaki, Kagoshima, Shimonoseki, Oita, Miyazaki) plus
-    /// `wholeMap` receive enough opening financing to buy the cheapest
+    /// Decision 1801: verifies the Kyushu starts that get opening financing
+    /// (Fukuoka and Saga since decision 2565) get enough to buy the cheapest
     /// immediately-acquirable real line while keeping >= `workingCapitalBuffer`.
-    func testAllKyushuStartsAcquireCheapestRealLineWithWorkingCapital() async throws {
+    func testKyushuStartsWithLoanAcquireCheapestRealLineWithWorkingCapital() async throws {
         try await verifyEveryStartCanAcquireCheapestRealLine(
             city: .fukuoka,
             cases: [
                 .init(start: 0, wholeMap: false, label: "fukuoka start=0 (Fukuoka)", expectedCheapestBundleID: "fksubway:N"),
                 .init(start: 1, wholeMap: false, label: "fukuoka start=1 (Saga)", expectedCheapestBundleID: "jrkyushu:RK"),
-                .init(start: 2, wholeMap: false, label: "fukuoka start=2 (Kumamoto)", expectedCheapestBundleID: "kumamotocity:A+kumamotocity:B"),
-                .init(start: 3, wholeMap: false, label: "fukuoka start=3 (Nagasaki)", expectedCheapestBundleID: "nagasakitram:1+nagasakitram:3"),
-                .init(start: 4, wholeMap: false, label: "fukuoka start=4 (Kagoshima)", expectedCheapestBundleID: "kagoshimatram:1+kagoshimatram:2"),
-                .init(start: 5, wholeMap: false, label: "fukuoka start=5 (Shimonoseki)", expectedCheapestBundleID: "kitakyushumonorail:KM"),
-                .init(start: 6, wholeMap: false, label: "fukuoka start=6 (Oita)", expectedCheapestBundleID: "jrkyushu:HH"),
-                .init(start: 7, wholeMap: false, label: "fukuoka start=7 (Miyazaki)", expectedCheapestBundleID: "jrkyushu:NP+jrkyushu:NS"),
-                .init(start: 0, wholeMap: true, label: "fukuoka wholeMap", expectedCheapestBundleID: "kitakyushumonorail:KM"),
             ]
         )
     }
 
-    /// Decision 1801: verifies all 6 Kansai starts (`0...5`: Osaka, Kyoto, Kobe,
-    /// Nara, Otsu, Wakayama) plus `wholeMap` receive enough opening financing
+    /// Decision 1801: verifies the Kansai starts that get opening financing
+    /// (all but Wakayama since decision 2565) plus `wholeMap` get enough
     /// to buy the cheapest immediately-acquirable real line while keeping
     /// >= `workingCapitalBuffer`.
     func testAllKansaiStartsAcquireCheapestRealLineWithWorkingCapital() async throws {
@@ -789,7 +791,6 @@ final class RegionalStarterLoanTests: XCTestCase {
                 .init(start: 2, wholeMap: false, label: "kansai start=2 (Kobe)", expectedCheapestBundleID: "jrwest:O"),
                 .init(start: 3, wholeMap: false, label: "kansai start=3 (Nara)", expectedCheapestBundleID: "jrwest:O"),
                 .init(start: 4, wholeMap: false, label: "kansai start=4 (Otsu)", expectedCheapestBundleID: "hankyu:HK"),
-                .init(start: 5, wholeMap: false, label: "kansai start=5 (Wakayama)", expectedCheapestBundleID: "jrwest:R+jrwest:S"),
                 .init(start: 0, wholeMap: true, label: "kansai wholeMap", expectedCheapestBundleID: "jrwest:O"),
             ]
         )

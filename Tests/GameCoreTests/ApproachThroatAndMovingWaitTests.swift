@@ -33,8 +33,55 @@ final class ApproachThroatAndMovingWaitTests: XCTestCase {
     /// is far shorter than `approachReach`, B departs immediately instead of
     /// waiting 30 km for A.
     func testOpposingApproachCutOffAllowsDepartureOverShortSharedTerminalThroat() throws {
+        var (world, a, b, pStation, zStation) = try makeThroatScene()
+        // Advance to 10:01: A has departed P on its >30 km leg (> approachReach).
+        try world.advance(ticks: 6)
+        let trainA = try XCTUnwrap(world.train(id: a))
+        guard case .travellingToStop? = trainA.execution else {
+            return XCTFail("expected A to be travelling at 10:01, got \(String(describing: trainA.execution))")
+        }
+        XCTAssertGreaterThan(world.routeLength(of: trainA), GameWorld.approachReach)
+
+        // Advance past B's 10:02 departure (to 10:04): B must depart Z across
+        // the short shared throat while A is still > 20 km away on `upper`.
+        try world.advance(ticks: 3)
+        let trainB = try XCTUnwrap(world.train(id: b))
+        guard case .travellingToStop? = trainB.execution else {
+            return XCTFail("expected B to depart across short shared throat while A is far away, got \(String(describing: trainB.execution))")
+        }
+        XCTAssertTrue(world.deadlockedTrains().isEmpty)
+
+        // Run through arrival of both trains with zero deadlocks.
+        for _ in 0..<25 {
+            try world.advance(ticks: 1)
+            XCTAssertTrue(world.deadlockedTrains().isEmpty)
+        }
+        XCTAssertEqual(world.stationsStoppedAt(by: a), [zStation])
+        XCTAssertEqual(world.stationsStoppedAt(by: b), [pStation])
+    }
+
+    /// Decision 2565: the same line with 10 km of single track before Z,
+    /// less than `approachReach` and less than half the line. B waits at Z
+    /// until A is in, rather than setting off at it: the two would stand
+    /// face to face on the single track, as on the Taitung Line.
+    func testADepartureWaitsForATrainComingOverTheSingleTrackOfADoubleLine() throws {
+        var (world, a, b, pStation, zStation) = try makeThroatScene(throat: 640_000, leavingZ: 612)
+        try world.advance(ticks: 19)
+        guard case .travellingToStop? = world.train(id: a)?.execution else { return XCTFail("A is on its way at 10:14") }
+        XCTAssertEqual(world.stationsStoppedAt(by: b), [zStation], "B waits for A")
+        for _ in 0..<70 {
+            try world.advance(ticks: 1)
+            XCTAssertTrue(world.deadlockedTrains().isEmpty)
+        }
+        XCTAssertEqual(world.stationsStoppedAt(by: a), [zStation])
+        XCTAssertEqual(world.stationsStoppedAt(by: b), [pStation])
+    }
+
+    /// The line above, with `throat` units of single track, B leaving Z at
+    /// `leavingZ` minutes.
+    private func makeThroatScene(throat: Int64 = 25_600, leavingZ: Int64 = 602) throws -> (world: GameWorld, a: TrainID, b: TrainID, p: StationID, z: StationID) {
         var world = try GameWorld(
-            bounds: WorldBounds(width: 2_400_000, height: 65_536),
+            bounds: WorldBounds(width: 2_400_000 + throat, height: 65_536),
             economy: GameEconomy(balance: 1_000_000_000, costs: testCosts),
             clock: GameClock(now: GameTime(minutes: 595), speed: .normal)
         )
@@ -45,11 +92,11 @@ final class ApproachThroatAndMovingWaitTests: XCTestCase {
         let l1Pos = WorldCoordinate(x: 96_768, y: 40_960)
         let l2Pos = WorldCoordinate(x: 1_984_768, y: 40_960)
         let j2Pos = WorldCoordinate(x: 2_048_768, y: 32_768)
-        let j3Pos = WorldCoordinate(x: 2_074_368, y: 32_768)
-        let z1StartPos = WorldCoordinate(x: 2_138_368, y: 24_576)
-        let z1EndPos = WorldCoordinate(x: 2_180_000, y: 24_576)
-        let z2StartPos = WorldCoordinate(x: 2_138_368, y: 40_960)
-        let z2EndPos = WorldCoordinate(x: 2_180_000, y: 40_960)
+        let j3Pos = WorldCoordinate(x: 2_048_768 + throat, y: 32_768)
+        let z1StartPos = WorldCoordinate(x: 2_112_768 + throat, y: 24_576)
+        let z1EndPos = WorldCoordinate(x: 2_154_400 + throat, y: 24_576)
+        let z2StartPos = WorldCoordinate(x: 2_112_768 + throat, y: 40_960)
+        let z2EndPos = WorldCoordinate(x: 2_154_400 + throat, y: 40_960)
 
         let p = try world.buildTrackNode(at: pPos)
         let j1 = try world.buildTrackNode(at: j1Pos)
@@ -81,7 +128,7 @@ final class ApproachThroatAndMovingWaitTests: XCTestCase {
         XCTAssertLessThan(throatLen, GameWorld.approachReach)
 
         let pStation = try world.buildStation(named: "P", at: PlanPoint(x: 16_000, y: 32_768)).id
-        let zStation = try world.buildStation(named: "Z", at: PlanPoint(x: 2_160_000, y: 32_768)).id
+        let zStation = try world.buildStation(named: "Z", at: PlanPoint(x: 2_134_400 + throat, y: 32_768)).id
         try world.addTrackPlatform(pStation, on: eP, from: 4_096, to: 20_480)
         try world.addTrackPlatform(zStation, on: eZ1, from: 8_192, to: 32_000)
         try world.addTrackPlatform(zStation, on: eZ2, from: 8_192, to: 32_000)
@@ -89,7 +136,7 @@ final class ApproachThroatAndMovingWaitTests: XCTestCase {
         let lineA = try world.createLine(named: "A", stops: [pStation, zStation]).id
         try world.setLineRuns(lineA, to: [LineRun(from: 0, to: 1, times: [at(600), at(620)])])
         let lineB = try world.createLine(named: "B", stops: [zStation, pStation]).id
-        try world.setLineRuns(lineB, to: [LineRun(from: 0, to: 1, times: [at(602), at(622)])])
+        try world.setLineRuns(lineB, to: [LineRun(from: 0, to: 1, times: [at(leavingZ), at(leavingZ + 20)])])
 
         let a = try world.purchaseTrain(named: "A").id
         try world.setTrainCars(a, to: 2)
@@ -110,30 +157,7 @@ final class ApproachThroatAndMovingWaitTests: XCTestCase {
         try world.setTrafficControl(true)
         world.setBlockSections(true)
 
-        // Advance to 10:01: A has departed P on its >30 km leg (> approachReach).
-        try world.advance(ticks: 6)
-        let trainA = try XCTUnwrap(world.train(id: a))
-        guard case .travellingToStop? = trainA.execution else {
-            return XCTFail("expected A to be travelling at 10:01, got \(String(describing: trainA.execution))")
-        }
-        XCTAssertGreaterThan(world.routeLength(of: trainA), GameWorld.approachReach)
-
-        // Advance past B's 10:02 departure (to 10:04): B must depart Z across
-        // the short shared throat while A is still > 20 km away on `upper`.
-        try world.advance(ticks: 3)
-        let trainB = try XCTUnwrap(world.train(id: b))
-        guard case .travellingToStop? = trainB.execution else {
-            return XCTFail("expected B to depart across short shared throat while A is far away, got \(String(describing: trainB.execution))")
-        }
-        XCTAssertTrue(world.deadlockedTrains().isEmpty)
-
-        // Run through arrival of both trains with zero deadlocks.
-        for _ in 0..<25 {
-            try world.advance(ticks: 1)
-            XCTAssertTrue(world.deadlockedTrains().isEmpty)
-        }
-        XCTAssertEqual(world.stationsStoppedAt(by: a), [zStation])
-        XCTAssertEqual(world.stationsStoppedAt(by: b), [pStation])
+        return (world, a, b, pStation, zStation)
     }
 
     /// A waiting train at M that holds a scheduled traffic wait for an

@@ -145,7 +145,7 @@ internal class AndroidRealLineSource(
         fun point(system: String, name: String) = at.data.stations["$system|$name"]?.point?.let { at.frame.worldPosition(it.latitude, it.longitude) }
         val runs = { lines: Map<String, RealLineRuns> -> lines.mapValues { (_, line) -> Offers.Runs(line.stops, line.ring) } }
         return Offers.workOutRealLineSale(
-            runs(at.data.branchRuns), runs(at.data.metroRuns.filterKeys { it.substringBefore(' ') !in ON_ANOTHERS_TRACK }), world.acquisitions.mapTo(HashSet()) { it.realLine }, world.blockSections,
+            runs(at.data.branchRuns), runs(at.data.metroRuns.filterKeys { it.substringBefore(' ') !in ON_ANOTHERS_TRACK }), world.acquisitions.mapTo(HashSet()) { it.realLine }, Engine.sellsHighSpeedRail(world),
             onMap = { system, name -> point(system, name)?.let { WorldBoundsEngine.contains(world.bounds, it.plan) } == true },
             junctionDistance = distance@{ host, system, first ->
                 val here = point(system, first) ?: return@distance null

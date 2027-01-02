@@ -201,6 +201,7 @@ final class YilanLineSaleTests: XCTestCase {
         XCTAssertEqual(acquisition.stops.map(\.name), Self.stops)
         XCTAssertEqual(acquisition.cars, 8)
         XCTAssertEqual(acquisition.trains.count, 25)
+        XCTAssertNil(acquisition.blockSections, "on already in a game of realistic rules")
         let depots = ([acquisition.depot] + (acquisition.moreDepots ?? [])).compactMap { $0?.name }
         XCTAssertEqual(Set(depots), ["七堵調車場（八堵側）", "宜蘭機務分段", "蘇澳新調車場"])
         XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
@@ -216,6 +217,16 @@ final class YilanLineSaleTests: XCTestCase {
         let ruifang = try XCTUnwrap(session.world.stations.first { $0.name == "瑞芳" })
         let ruifangPlatforms = session.world.network.platforms(of: ruifang.id)
         XCTAssertEqual(ruifangPlatforms.count, 4)
+    }
+
+    /// Decision 2565: bought in a game of simple rules it turns block
+    /// sections on, for its expresses and stopping trains to follow one
+    /// another; the game still plays by the simple rules.
+    func testBoughtInASimpleGameItTurnsBlockSectionsOn() throws {
+        let world = try DepotReturnReportTests.bought(Self.id, rules: .simple, side: 1 << 23)
+        XCTAssertTrue(world.blockSections)
+        XCTAssertFalse(world.realisticOperation)
+        XCTAssertEqual(NewGameRules(of: world), .simple)
     }
 
     /// Decision 945 (continued) & 1093: Ruifang's dedicated studio station

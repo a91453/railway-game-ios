@@ -46,7 +46,7 @@ final class ThsrSaleTests: XCTestCase {
     /// Decision 993: on sale only where the trains run in block sections
     /// (realistic rules); a game with simple rules is not offered it, and
     /// is again once the rules turn realistic.
-    func testOnSaleOnlyWithBlockSections() throws {
+    func testOnSaleOnlyWithRealisticRules() throws {
         let session = try Self.game(at: 25.047882, 121.517219)
         XCTAssertTrue(session.world.blockSections)
         XCTAssertTrue(session.buyableRealLines.contains { $0.id == Self.id })
@@ -57,8 +57,16 @@ final class ThsrSaleTests: XCTestCase {
         XCTAssertFalse(session.world.blockSections)
         XCTAssertFalse(session.buyableRealLines.contains { $0.id == Self.id })
         XCTAssertFalse(session.buyableRealLines.isEmpty, "the other lines still on sale")
+        // Decision 2565: block sections alone, as buying the Yilan Line
+        // leaves a simple game with, do not put it on sale.
         session.perform { (world: inout GameWorld) throws(GameError) -> String in
             world.setBlockSections(true)
+            return ""
+        }
+        XCTAssertEqual(NewGameRules(of: session.world), .simple)
+        XCTAssertFalse(session.buyableRealLines.contains { $0.id == Self.id })
+        session.perform { (world: inout GameWorld) throws(GameError) -> String in
+            world.setRealisticOperation(true)
             return ""
         }
         XCTAssertTrue(session.buyableRealLines.contains { $0.id == Self.id })

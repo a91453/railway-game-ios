@@ -477,6 +477,16 @@ public struct RealBranchLine: Hashable, Sendable {
         "jrwest:HRK",
     ]
 
+    /// Decision 2565: the lines whose purchase turns block sections on in a
+    /// game of simple rules, which keeps the rest of them
+    /// (``NewGameRules/init(of:)``): the Taiwan Railway's long lines, whose
+    /// expresses and stopping trains take turns on legs of up to 20 km.
+    /// With each leg taken whole a second day left 39, 38, 10, 10 and 26
+    /// of their runs not sent; in block sections 0 to 2.
+    static let turnsBlockSectionsOn: Set<String> = [
+        yilanLine, northLinkLine, taitungLine, southLinkLine, pingtungLine,
+    ]
+
     /// Decision 993: what the Taiwan High Speed Rail pays a month for its
     /// upkeep once bought, NT$10,000,000. It is sold with realistic rules
     /// only, whose trains cost more to run: a day of a new Taiwan game
@@ -1882,6 +1892,11 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
     /// across this line and the line it joins; `nil` for none (and in the
     /// logs of before).
     public let through: ThroughService?
+    /// Decision 2565: whether buying it turns the world's block sections on
+    /// (decision 212), first: a game of simple rules buying one of
+    /// ``RealBranchLine/turnsBlockSectionsOn``; `nil` for not (and in the
+    /// logs of before).
+    public let blockSections: Bool?
 
     /// Decision 1341: every train the purchase buys and pays for: its own
     /// and, for a line that brings a through service (decision 1066), the
@@ -1894,7 +1909,7 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         realLine: String, pieces: [Piece], stops: [Stop], platforms: [Platform], lineName: String, color: LineColor?, runs: [LineRun],
         trains: [Start], cars: Int, trainType: TrainType? = nil, dailyRiders: Int64, tiles: [MapTile]?, tier: LineAcquisition.Tier? = nil,
         depot: Depot? = nil, moreDepots: [Depot]? = nil, clearing: RealLineClearing? = nil, ring: Bool? = nil, joins: Joining? = nil,
-        through: ThroughService? = nil
+        through: ThroughService? = nil, blockSections: Bool? = nil
     ) {
         self.realLine = realLine
         self.pieces = pieces
@@ -1915,6 +1930,7 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         self.ring = ring
         self.joins = joins
         self.through = through
+        self.blockSections = blockSections
     }
 
     /// It, taking `clearing` up first (decision 528).
@@ -1922,7 +1938,7 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         RealLineAcquisition(
             realLine: realLine, pieces: pieces, stops: stops, platforms: platforms, lineName: lineName, color: color, runs: runs, trains: trains,
             cars: cars, trainType: trainType, dailyRiders: dailyRiders, tiles: tiles, tier: tier, depot: depot, moreDepots: moreDepots,
-            clearing: clearing, ring: ring, joins: joins, through: through
+            clearing: clearing, ring: ring, joins: joins, through: through, blockSections: blockSections
         )
     }
 
@@ -2293,7 +2309,7 @@ extension GameSession {
     /// The lines on sale and those the map holds only part of, worked out
     /// again only when what they come from changes.
     var realLineSale: RealLineSale {
-        let key = BuyableRealLinesKey(bounds: world.bounds, anchor: world.geoAnchor, bought: world.acquisitions, railways: railwaysRevision, blockSections: world.blockSections)
+        let key = BuyableRealLinesKey(bounds: world.bounds, anchor: world.geoAnchor, bought: world.acquisitions, railways: railwaysRevision, highSpeedRail: RealBranchLine.sellsHighSpeedRail(world))
         if let memo = buyableRealLinesMemo, memo.key == key { return memo.sale }
         let sale = workOutRealLineSale()
         buyableRealLinesMemo = (key, sale)
@@ -6822,7 +6838,8 @@ extension RealLineLaying {
                         return joins
                     }
                 },
-                through: throughService
+                through: throughService,
+                blockSections: !blockSections && RealBranchLine.turnsBlockSectionsOn.contains(line.id) ? true : nil
             )
         }
 
@@ -7275,6 +7292,8 @@ extension RealLineLaying {
     /// passengers, as purchases were built before 0.5.0 (96.1)'s report:
     /// what the tests compare the one edit with.
     func buildStepByStep(_ acquisition: RealLineAcquisition, in world: inout GameWorld, recording: Bool = true) throws(GameError) -> RealLineAcquisitionPrice {
+        // Decision 2565: first, so its trains set off by them.
+        if acquisition.blockSections == true { world.setBlockSections(true) }
         let opening = world.economy.balance
         @inline(never) func buyLand() throws(GameError) {
             // Decision 401: the tiles under it first, their land and water read
@@ -8167,9 +8186,9 @@ struct BuyableRealLinesKey: Equatable {
     let bought: [LineAcquisition]
     /// ``GameSession/railwaysRevision``.
     let railways: Int
-    /// THSR-SALE: the High Speed Rail is sold only with block sections
-    /// (``RealBranchLine/onSale(_:in:railways:)``).
-    let blockSections: Bool
+    /// THSR-SALE: whether the High Speed Rail is sold
+    /// (``RealBranchLine/sellsHighSpeedRail(_:)``).
+    let highSpeedRail: Bool
 }
 
 /// The real lines of a map (decision 336): on sale, held only in part,

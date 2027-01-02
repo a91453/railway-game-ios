@@ -27,6 +27,13 @@ extension OverseasMap {
         }
     }
 
+    /// Decision 2565: whether the stations by its map's edge bring the riders
+    /// of the towns beyond it (decision 137, ``GameWorld/outsideConnections``):
+    /// some 6,000 a day each way from every edge station, whatever the city.
+    /// Not Rovaniemi's, whose whole city is 60,000 people with forest round
+    /// it: a short line by its edge earned more than every real one there.
+    public var hasOutsideConnections: Bool { self != .rovaniemi }
+
     /// The name of its map picker row that opens the whole map
     /// (``buysLand``).
     public func wholeMapName(in language: DisplayLanguage) -> String {

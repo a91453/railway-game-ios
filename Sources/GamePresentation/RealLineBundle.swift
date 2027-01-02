@@ -329,6 +329,14 @@ extension RealBranchLine {
 }
 
 extension RealBranchLine {
+    /// Decision 2565: whether `world` sells the lines of
+    /// ``onSaleInBlockSectionsOnly``: with block sections, but not in a
+    /// simple game where a line it bought turned them on, whose trains cost
+    /// nothing like a realistic game's.
+    static func sellsHighSpeedRail(_ world: GameWorld) -> Bool {
+        world.blockSections && NewGameRules(of: world) == .realistic
+    }
+
     /// The light rail or metro of ``urbanLines`` or ``overseasLines`` as
     /// it is sold in `world` (decision 400): from where it parts from the
     /// line it shares its first stations with when that is bought, the
@@ -345,7 +353,7 @@ extension RealBranchLine {
         // stations: a whole day under simple rules left 44 of its 202
         // runs not sent, under realistic none. Decision 1029: the Sanyo
         // Shinkansen too (``onSaleInBlockSectionsOnly``).
-        guard !onSaleInBlockSectionsOnly.contains(id) || world.blockSections else { return nil }
+        guard !onSaleInBlockSectionsOnly.contains(id) || sellsHighSpeedRail(world) else { return nil }
         // KS-OLD-SAVE-SOUTH (decision 1082's later note): Kumamoto to
         // Shin-Minamata only where the map does not hold the whole Kyushu
         // Shinkansen.

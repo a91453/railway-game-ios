@@ -291,6 +291,9 @@ internal object RouteNeedsEngine {
         ): Boolean = false
 
         fun crossesAtLoops(candidate: Train): Boolean = false
+
+        /** Decision 1674: the network's single track (`singleTrack(memo:)`). */
+        fun singleTrack(paths: PathMemo): Set<TrackEdgeID> = emptySet()
         fun longLegLimit(train: Train, envelopes: RouteFollowingEngine.AuthorityEnvelopes, paths: PathMemo): Long? = null
         fun singleTrackAhead(envelopes: RouteFollowingEngine.AuthorityEnvelopes, paths: PathMemo): Boolean = false
         fun homeLimit(train: Train, envelopes: RouteFollowingEngine.AuthorityEnvelopes): Long? = null
@@ -1364,7 +1367,7 @@ internal object RouteNeedsEngine {
         return result
     }
 
-    /** Decision 1363 / 1601 / 1752: opposing train on a long leg's moving approach window (`opposingApproachCutOff`). */
+    /** Decision 1363 / 1601 / 1752 / 2565: opposing train on a long leg's moving approach window (`opposingApproachCutOff`). */
     fun opposingApproachCutOff(
         world: World,
         candidate: Train,
@@ -1389,6 +1392,7 @@ internal object RouteNeedsEngine {
         var path: RouteResourcesEngine.TrackCover? = null
         var kept: List<List<TrackResource>>? = null
         var reach: Long? = null
+        var singles: Set<TrackEdgeID> = emptySet()
         var lastPlace = -1
         for (place in places) {
             if (place == lastPlace) continue
@@ -1403,14 +1407,17 @@ internal object RouteNeedsEngine {
                 } else {
                     APPROACH_REACH
                 }
+                if (!world.realisticOperation && ops.crossesAtLoops(candidate)) singles = ops.singleTrack(memo.paths)
             }
             var opposingLength = 0L
+            var onSingleTrack = 0L
             for (stretch in entry.envelopes.stretches) {
                 if (stretch.traversal !in opposingTraversals) continue
                 opposingLength += Math.subtractExact(stretch.to, stretch.from) // matches Swift &+=
-                if (opposingLength > reach) break
+                if (stretch.traversal.edge in singles) onSingleTrack += Math.subtractExact(stretch.to, stretch.from)
+                if (opposingLength > reach || onSingleTrack > CROSSING_SHARED_TRACK) break
             }
-            if (opposingLength <= reach) continue
+            if (opposingLength <= reach && onSingleTrack <= CROSSING_SHARED_TRACK) continue
             val route = entry.cover
             if (standing == null) standing = RouteFollowingEngine.occupied(world.network, candidate)
             if (standing.any { it in route } && !standsOnTheBerth(other, candidate)) continue
@@ -1835,7 +1842,8 @@ internal object RouteNeedsEngine {
             candidate.scheduledArrival(stop, cycle).seconds,
             candidate.scheduledDeparture(previousStop, previousCycle).seconds,
         )
-        val scheduled = if (world.realisticOperation) {
+        // Decision 2565: of real runs too in block sections, as on its own way (decision 306).
+        val scheduled = if (world.realisticOperation || (world.blockSections && ops.followsRealTimetable(candidate))) {
             ops.secondsToScheduledArrival(candidate, stop, cycle, world.clockNow)
         } else {
             timetabled

@@ -33,7 +33,7 @@ internal object RealLineAcquisitionOffers {
     }
 
     fun workOutRealLineSale(
-        branchRuns: Map<String, Runs>, metroRuns: Map<String, Runs>, owned: Set<String>, blockSections: Boolean,
+        branchRuns: Map<String, Runs>, metroRuns: Map<String, Runs>, owned: Set<String>, highSpeedRail: Boolean,
         onMap: (String, String) -> Boolean, junctionDistance: (String, String, String) -> Double? = { _, _, _ -> null },
     ): Sale {
         val lines = names.mapNotNull { (key, name) ->
@@ -46,7 +46,7 @@ internal object RealLineAcquisitionOffers {
             fun holds(runs: Runs) = runs.stops.all { onMap(rail.system, it) }
             val shortOnly = id == "kyushushinkansen:KS2"
             fun onSale(): RealBranchLine? {
-                if (!blockSections && id in Engine.blockSectionsOnly) return null
+                if (!highSpeedRail && id in Engine.blockSectionsOnly) return null
                 if (shortOnly && metroRuns["kyushushinkansen:KS"]?.let(::holds) != false) return null
                 val after = rail.shares?.takeIf { host ->
                     val first = metroRuns[id]?.stops?.firstOrNull()

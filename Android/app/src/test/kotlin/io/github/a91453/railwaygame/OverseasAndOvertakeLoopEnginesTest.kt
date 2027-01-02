@@ -23,7 +23,7 @@ class OverseasAndOvertakeLoopEnginesTest {
 
     @Test fun swiftSources() {
         fun source(name: String) = hash(StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/$name.swift").readBytes())
-        assertEquals("f789d9151e4ac650b4df5bd4a4d7ac613917114d0f4872b066e5e3db58acd3a8", source("OverseasMaps"))
+        assertEquals("e74bd9df92986a7e2e4a5d402774ca5664f4c294a3334b6b36c1e9cc0f86eef5", source("OverseasMaps"))
         assertEquals("8dedec1b4518777730ad8129c6adcffd0642fb6fe096f3976aa41b17249dffa1", source("OvertakeLoopPrioritySpec"))
     }
 
@@ -78,8 +78,8 @@ class OverseasAndOvertakeLoopEnginesTest {
                    {"name":"b","english":"B","latitude":34,"longitude":136}]}
     """.trimIndent()
 
-    private fun ground(layout: Maps.Layout, population: Maps.Population? = null) = Maps.OverseasGround<String>(
-        City.kansai, layout, Maps.Extent(35.0, 34.0, 135.0, 136.0), population, emptyList(), null, null, null, null,
+    private fun ground(layout: Maps.Layout, city: City = City.kansai, population: Maps.Population? = null) = Maps.OverseasGround<String>(
+        city, layout, Maps.Extent(35.0, 34.0, 135.0, 136.0), population, emptyList(), null, null, null, null,
     )
 
     // Swift 6.4.4, unmodified GamePresentation. Declaration order, sorted colour keys, then 300 projected layouts.
@@ -123,6 +123,12 @@ class OverseasAndOvertakeLoopEnginesTest {
         val before = text.replace(haruka, haruka.replaceFirst("jrwest:A -26.0", "jrwest:A -20.0").replaceFirst("jrwest:S 30.0 0.5 false", "jrwest:R 35.0 0.92 false\njrwest:S 30.0 0.5 false"))
             .replace("南海空港線 nankai:NK ", "南海空港線 - ")
         assertEquals("83ea4f58f5e21ec90627de531b3344340253b3e7641c1f6b5932502ca91cbf6b", hash(before.encodeToByteArray()))
+    }
+
+    /** Decision 2565: a new game at Rovaniemi has no riders from beyond its edge; the other maps keep theirs. */
+    @Test fun onlyRovaniemiHasNoOutsideConnections() {
+        val layout = requireNotNull(Maps.Layout.fromManifest(manifest.encodeToByteArray()))
+        for (city in City.entries) assertEquals(city.name, city != City.rovaniemi, Maps.newOverseasGame(ground(layout, city = city)).outsideConnections)
     }
 
     @Test fun sharedSystemAndLanes() {

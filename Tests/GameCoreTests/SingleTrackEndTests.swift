@@ -187,6 +187,25 @@ final class SingleTrackEndTests: XCTestCase {
         XCTAssertEqual(scene.filling(leaving), home)
     }
 
+    /// Decision 2565: a train for the end that stands aside no nearer it goes
+    /// after the one that asks, so it takes none of the end's tracks.
+    func testATrainStandingAsideTakesNoneOfTheEndsTracks() throws {
+        var scene = try makeScene(ends: 2) { self.shuttle($0) }
+        let out = try scene.stand("Out", on: scene.tracksS[0], offset: 53_248)
+        let home = try scene.stand("Home", on: scene.tracksE[0], offset: 40_960, back: true)
+        let leaving = try scene.leaving(out, on: 0)
+        let aside = try scene.stand("Aside", on: scene.tracksS[1])
+        let place = try XCTUnwrap(scene.world.trains.firstIndex { $0.id == aside })
+        let bound = try scene.leaving(aside, on: 0)
+        scene.world.trains[place].execution = bound.execution
+        scene.world.trains[place].timetable = bound.timetable
+        XCTAssertTrue(scene.world.trains[place].movement.edges.isEmpty)
+        XCTAssertNil(scene.filling(leaving), "E's other track is free for it")
+        // On its way, it has taken that track.
+        scene.world.trains[place].movement = bound.movement
+        XCTAssertEqual(scene.filling(leaving), home)
+    }
+
     /// A loop to wait at on the way counts as one more place, for one train.
     func testALoopOnTheWayIsAPlaceToWait() throws {
         var scene = try makeScene(ends: 1, loop: true) { self.shuttle($0) }

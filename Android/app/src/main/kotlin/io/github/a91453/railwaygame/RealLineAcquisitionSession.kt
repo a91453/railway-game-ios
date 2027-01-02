@@ -10,7 +10,7 @@ import io.github.a91453.railwaygame.RealLineAcquisitionPlanning.Offer
 internal class RealLineAcquisitionSession {
     private data class Key(
         val bounds: CatalogWorldBounds, val anchor: GeoAnchor?, val bought: List<LineAcquisitionEngine.LineAcquisition>,
-        val railways: Long, val blockSections: Boolean,
+        val railways: Long, val highSpeedRail: Boolean,
     )
     private var memo: Pair<Key, Sale>? = null
     data class Request(val bundle: List<RealBranchLine>, val revision: Long, val railways: Long, val releases: Long)
@@ -26,7 +26,7 @@ internal class RealLineAcquisitionSession {
         private set
 
     fun realLineSale(world: GameWorld, railways: Long, compute: () -> Sale): Sale {
-        val key = Key(world.bounds, world.geoAnchor, world.acquisitions.toList(), railways, world.blockSections)
+        val key = Key(world.bounds, world.geoAnchor, world.acquisitions.toList(), railways, RealLineAcquisitionEngine.sellsHighSpeedRail(world))
         memo?.let { if (it.first == key) return it.second }
         val sale = if (world.geoAnchor == null) Sale(emptyList(), emptyList(), false, emptyList()) else compute()
         memo = key to sale

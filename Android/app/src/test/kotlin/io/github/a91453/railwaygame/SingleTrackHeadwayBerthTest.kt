@@ -54,7 +54,7 @@ class SingleTrackHeadwayBerthTest {
             "HeadwayOvertake.swift" to "d5606a0f84c548b2b46e219d1eb611ffdd3b1de19ce8c69d77d721a21c2b453a",
             "HeldDeparture.swift" to "5323cbd33666a3e7beff9127a9923f717a13bd4188e4087876b9d3eb2c665f59",
             "FollowingToAnotherBerth.swift" to "b8639fb8ffd79579fcf94b03697a1271c678b6868b167a0cdf4bbde72575ed68",
-            "FullSingleEnd.swift" to "29cb2d762b0503a23c38431c764418db5a67a62586f5ff8e26fa17e040fb1901",
+            "FullSingleEnd.swift" to "fa6689a84ae9cfc9d159aa11b803a3c02a2f6635e6b4fdc2544e82b2259c7d7e",
             "SpacingRing.swift" to "9549503d02d27fc9a3e1ee59be2e39cf83d57c7d776dda96ab7c6168c3a380a3",
         )
         for ((file, digest) in expected) {
@@ -1160,7 +1160,8 @@ class SingleTrackHeadwayBerthTest {
                 singleTrackEdges = singleEdges,
             )
             val ops = object : FullSingleOps {
-                override fun stationsStoppedAt(trainId: Long) = listOf(stops[hereIdx])
+                // The others are on their way: decision 2565's one standing aside has its own test.
+                override fun stationsStoppedAt(trainId: Long) = if (trainId == cand.id) listOf(stops[hereIdx]) else emptyList()
                 override fun isSingleLine(line: FullSingleLine, length: Long) = isSingle
                 override fun berthEdges(station: Long, length: Long) = berthMap[station].orEmpty()
                 override fun bodyStretches(train: FullSingleTrain) = bodyMap[train.id].orEmpty()
@@ -1173,6 +1174,37 @@ class SingleTrackHeadwayBerthTest {
         assertEquals(201, lines.size)
         assertEquals("W0:-", lines[1])
         assertEquals("7662eec69d7b3ffc93bdfa0b52b4d4d3802ee6debe1eab4d01420b157b833550", sha256Lines(lines))
+    }
+
+    /** Decision 2565, as `SingleTrackEndTests.testATrainStandingAsideTakesNoneOfTheEndsTracks`: W, S and E with two tracks, one taken. */
+    @Test
+    fun aTrainStandingAsideTakesNoneOfTheEndsTracks() {
+        val single = BlockSectionsStretch(InterlockingTraversal(2L, InterlockingDirection.FORWARD), 0L, 1_024_000L)
+        val toE = listOf(FullSingleStop(20L), FullSingleStop(30L))
+        fun train(id: Long, execution: FullSingleExecution? = null, edges: List<Long> = emptyList(), timetable: List<FullSingleStop> = emptyList()) =
+            FullSingleTrain(id, 1_024L, isPlaced = true, execution = execution, movement = FullSingleMovement(edges), timetable = timetable)
+        val out = train(1L, FullSingleExecution.TravellingToStop(1, 0L), timetable = toE)
+        fun filling(asideAt: Long, edges: List<Long> = emptyList()): Long? {
+            val world = FullSingleWorld(
+                blockSections = true,
+                trains = listOf(out, train(2L), train(3L, FullSingleExecution.TravellingToStop(1, 0L), edges, toE)),
+                lines = listOf(FullSingleLine(1L, listOf(10L, 20L, 30L), listOf(1L, 2L, 3L), hasRuns = true, singleHops = listOf(false, true))),
+                singleTrackEdges = setOf(2L),
+            )
+            val ops = object : FullSingleOps {
+                override fun stationsStoppedAt(trainId: Long) = when (trainId) { 1L -> listOf(20L); 2L -> listOf(30L); else -> listOf(asideAt) }
+                override fun isSingleLine(line: FullSingleLine, length: Long) = false
+                override fun berthEdges(station: Long, length: Long) = if (station == 30L) listOf(300L, 301L) else listOf(station)
+                override fun bodyStretches(train: FullSingleTrain) =
+                    if (train.id == 2L) listOf(BlockSectionsStretch(InterlockingTraversal(300L, InterlockingDirection.FORWARD), 0L, 100L)) else emptyList()
+            }
+            return FullSingleEndEngine.trainFillingTheEnd(world, out, listOf(single), ops)
+        }
+        assertNull(filling(asideAt = 20L))
+        assertNull(filling(asideAt = 10L))
+        // At no stop of the line, or on its way, it has taken E's other track.
+        assertEquals(2L, filling(asideAt = 99L))
+        assertEquals(2L, filling(asideAt = 20L, edges = listOf(2L, 301L)))
     }
 
     // endregion
