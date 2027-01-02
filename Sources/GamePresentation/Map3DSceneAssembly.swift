@@ -191,6 +191,8 @@ extension Map3DScene {
         // Decision 1987: a hillside landmark's terraces, cut out of the
         // ground before it is laid.
         builder.planLandmarkTerraces(snapshot, frame: worldFrame)
+        // Decision 2579: and out of Hong Kong's slopes.
+        if heights?.slopes != nil { builder.planHongKongClearings(snapshot, frame: worldFrame) }
         // Decision 2041: a pond of theirs lower than the map's lake.
         real = real?.sinkingLakes(in: builder.state.terraces.ponds)
         builder.time("track cover")

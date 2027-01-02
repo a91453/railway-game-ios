@@ -27,6 +27,9 @@ import GameCore
 // - The stairs, ramps, escalators and lifts that land the bridges are the
 //   closest detail (``Target/close``): drawn only close up.
 //
+// Decision 2579: a landmark clears its own ground of a slope's face
+// (``Map3DHongKongClearing``).
+//
 // The faces, walls and bridges are the city in full (``Target/near``):
 // drawn only near, and none in a block built simplified, so the far view
 // keeps its budget; as the city's, a bridge between the camera and a train
@@ -50,6 +53,8 @@ extension Map3DScene.Builder {
         /// a cutting.
         var slopeTriangles = 0
         var slopeTrianglesOnRoads = 0
+        /// Decision 2579: the walls round what a landmark cuts out of a slope.
+        var clearedWalls = 0
         /// Retaining wall pieces drawn, and those left out beside a road
         /// (decision 1182's walls), in a cutting, a building or over the
         /// track, and the wall lines too long to be a straight wall.
@@ -140,11 +145,13 @@ extension Map3DScene.Builder {
     // MARK: Slopes
 
     /// The faces' triangles whose middle lies in the region.
-    mutating func addHongKongSlopeFaces(_ slopes: HKSlopes, frame: RealWorldFrame) {
+    mutating func addHongKongSlopeFaces(_ slopes: HKSlopes, frame: RealWorldFrame, only: Set<Int>? = nil) {
         let longest = Self.slopeEdge * Self.metre
-        for number in slopes.faceNumbers(in: region, frame: frame) {
+        for number in slopes.faceNumbers(in: region, frame: frame) where only?.contains(number) ?? true {
             let face = slopes.faces[number]
             let look = Self.slopeLook(face.surface)
+            // Decision 2579: what a landmark standing there cuts out of it.
+            let cleared = state.hongKongClearings.rings(of: number, in: slopes)
             for ring in face.rings {
                 let corners = slopes.ringCorners[ring].map { index -> (x: Double, y: Double) in
                     let corner = slopes.corners[index]
@@ -191,6 +198,20 @@ extension Map3DScene.Builder {
                         let anchor = Map3DPoint(Float(centre.x), 0, Float(centre.z))
                         let key = key(of: anchor)
                         var batch = byChunk[key] ?? (anchor: anchor, points: [], normals: [], triangles: [])
+                        guard cleared.isEmpty else {
+                            let corners = [a, b, c].map { corner in
+                                let x = Float((corner.x - originX) / Self.metre), z = Float((corner.y - originY) / Self.metre)
+                                return Map3DPoint(x, drawnGround(x: x, z: z) + Self.slopeLift, z)
+                            }
+                            guard let walls = addClearedSlope(corners, rings: cleared, to: &batch) else { continue }
+                            byChunk[key] = batch
+                            mesh(at: anchor) { mesh in
+                                for wall in walls { mesh.addQuad(wall[0], wall[1], wall[2], wall[3], color: look.colour, paint: look.paint) }
+                            }
+                            state.hongKongWalkways.slopeTriangles += 1
+                            state.hongKongWalkways.clearedWalls += walls.count
+                            continue
+                        }
                         for corner in [a, b, c] {
                             let x = Float((corner.x - originX) / Self.metre), z = Float((corner.y - originY) / Self.metre)
                             batch.triangles.append(batch.points.count)

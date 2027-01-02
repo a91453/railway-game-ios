@@ -1250,6 +1250,7 @@ Unfolded	展開中
 United Nations World Urbanization Prospects 2025	国連『世界都市化予測』2025年版
 United Nations, Department of Economic and Social Affairs, Population Division (2025). World Urbanization Prospects: The 2025 Revision. Under the Creative Commons Attribution 3.0 IGO licence; the game rounds each city’s figure to thousands.	United Nations, Department of Economic and Social Affairs, Population Division (2025). World Urbanization Prospects: The 2025 Revision. Creative Commons Attribution 3.0 IGO ライセンスに基づき利用。各都市の人数は千人単位に丸めています。
 University	大学
+University Hall in Pok Fu Lam joins Hong Kong's 3D map: a white, castle-like mansion on the hillside, with red roofs, turrets and arcades.	香港の3D地図に薄扶林の大学堂が加わりました。丘の斜面に建つ城のような白い洋館で、赤い屋根、小塔、アーケードが目を引きます。
 Unlimited	無制限
 Unlimited funds	資金無制限
 Unlimited funds: building and buying cost nothing. Fares and costs are still counted. Games with unlimited funds do not count for achievements.	資金無制限：建設・購入は無料で、運賃と費用は通常どおり計算されます。資金無制限のゲームは実績の対象外です。

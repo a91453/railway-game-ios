@@ -616,6 +616,9 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // banks (`Map3DDecision2571LandmarksTests`).
         "hk-landmark-tang-chung-ling-ancestral-hall", "hk-landmark-kau-yan-church", "hk-landmark-maryknoll-convent-school",
         "hk-landmark-kings-college", "hk-landmark-tin-hau-temple-causeway-bay",
+        // Decision 2579: its base stands 7 m down in the hillside, its
+        // forecourt cut out of it (`Map3DDecision2579LandmarksTests` holds its ground).
+        "hk-landmark-university-hall",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
