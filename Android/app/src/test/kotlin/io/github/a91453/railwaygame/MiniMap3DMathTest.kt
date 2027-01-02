@@ -353,6 +353,17 @@ class MiniMap3DMathTest {
         assertTrue(overlay.contains("tileSize = MINI_MAP_3D_BUTTON_SIZE_DP"))
     }
 
+    /** Decision 2607: the two buttons of the collapsed small map keep to the place of the open one. */
+    @Test
+    fun theWholeNetworksButton_saysSoWhereThereIsRoom() {
+        assertTrue(MINI_MAP_3D_MIN_LONGEST_SIDE_DP >= MINI_MAP_3D_BUTTON_TOUCH_DP * 2)
+        assertTrue("a phone on its side", networkButtonShowsWord(120.dp, 1f))
+        assertTrue("a phone upright, a tablet", networkButtonShowsWord(132.dp, 1f) && networkButtonShowsWord(168.dp, 1.3f))
+        assertFalse(networkButtonShowsWord(MINI_MAP_3D_MIN_LONGEST_SIDE_DP, 1f))
+        assertFalse(networkButtonShowsWord(120.dp, 1.3f))
+        assertFalse(networkButtonShowsWord(168.dp, 2.2f))
+    }
+
     @Test
     fun following_keepsOffTheTrainCard() {
         assertEquals(120.dp, followCardReserve(1f))

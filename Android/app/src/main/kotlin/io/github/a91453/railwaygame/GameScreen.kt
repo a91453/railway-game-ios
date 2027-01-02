@@ -1585,9 +1585,7 @@ fun GameScreen(
                             showDevTelemetry = enabled
                             onShowDevTelemetryChange(enabled)
                         },
-                        onLegacy2DChange = { use2d ->
-                            mode = if (use2d) ViewMode.MAP_2D else ViewMode.MAP_3D
-                        },
+                        onReturnTo3D = { mode = ViewMode.MAP_3D },
                         onHideHud = {
                             activePanel = HudPanel.NONE
                             hudHidden = true
@@ -2219,7 +2217,7 @@ private fun FirstFiveMinCoachCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnCardGlass
     val stepLabel = stringResource(R.string.coach_step_a11y_fmt, step.number, CoachStep.COUNT)
     val dismissLabel = stringResource(R.string.coach_dismiss_a11y)
     val soft = c.accentTeal.copy(alpha = 0.14f)
@@ -2264,6 +2262,7 @@ private fun FirstFiveMinCoachCard(
     // A new node per step, so TalkBack reads each newly shown step once.
     key(step) {
         AlongFloatingCard(
+            isSeeThrough = true,
             modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
             // Decision 2564: low, so the map keeps its middle: the button's 48 dp are most of its height.
             contentPadding = PaddingValues(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
@@ -2872,7 +2871,7 @@ fun GameHudOverlay(
     onLowPower3DChange: (Boolean) -> Unit = {},
     onRenderTierChange: (RenderTier3D) -> Unit = { tier -> onLowPower3DChange(tier == RenderTier3D.LOW_POWER) },
     onShowDevTelemetryChange: (Boolean) -> Unit = {},
-    onLegacy2DChange: (Boolean) -> Unit = {},
+    onReturnTo3D: () -> Unit = {},
     onHideHud: () -> Unit = {},
     onSecondRowWidth: (Dp) -> Unit = {},
     onShowHud: () -> Unit = {},
@@ -3072,7 +3071,7 @@ fun GameHudOverlay(
                         onLowPower3DChange = onLowPower3DChange,
                         onRenderTierChange = onRenderTierChange,
                         onShowDevTelemetryChange = onShowDevTelemetryChange,
-                        onLegacy2DChange = onLegacy2DChange,
+                        onReturnTo3D = onReturnTo3D,
                         onHideHud = onHideHud,
                     )
                     HudLayoutMode.PHONE_LANDSCAPE_RAIL -> PhoneLandscapeRailHudLayout(
@@ -3104,7 +3103,7 @@ fun GameHudOverlay(
                         onLowPower3DChange = onLowPower3DChange,
                         onRenderTierChange = onRenderTierChange,
                         onShowDevTelemetryChange = onShowDevTelemetryChange,
-                        onLegacy2DChange = onLegacy2DChange,
+                        onReturnTo3D = onReturnTo3D,
                         onHideHud = onHideHud,
                         onSecondRowWidth = onSecondRowWidth,
                     )
@@ -3137,7 +3136,7 @@ fun GameHudOverlay(
                         onLowPower3DChange = onLowPower3DChange,
                         onRenderTierChange = onRenderTierChange,
                         onShowDevTelemetryChange = onShowDevTelemetryChange,
-                        onLegacy2DChange = onLegacy2DChange,
+                        onReturnTo3D = onReturnTo3D,
                         onHideHud = onHideHud,
                     )
                 }
@@ -3185,7 +3184,7 @@ private fun TabletFoldableHudLayout(
     onLowPower3DChange: (Boolean) -> Unit,
     onRenderTierChange: (RenderTier3D) -> Unit,
     onShowDevTelemetryChange: (Boolean) -> Unit,
-    onLegacy2DChange: (Boolean) -> Unit,
+    onReturnTo3D: () -> Unit,
     onHideHud: () -> Unit,
 ) {
     val singleRowTop = maxWidth >= 900.dp
@@ -3246,7 +3245,7 @@ private fun TabletFoldableHudLayout(
                 if (mode == ViewMode.MAP_3D) {
                     CameraViewModesPill(regionId = ops.activeRegionId, selected = preset, onSelect = onPreset)
                 } else {
-                    Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+                    Legacy2DFallbackPill(onReturnTo3D = onReturnTo3D)
                 }
             }
         } else {
@@ -3311,7 +3310,7 @@ private fun TabletFoldableHudLayout(
                     if (mode == ViewMode.MAP_3D) {
                         CameraViewModesPill(regionId = ops.activeRegionId, selected = preset, onSelect = onPreset)
                     } else {
-                        Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+                        Legacy2DFallbackPill(onReturnTo3D = onReturnTo3D)
                     }
                 }
             }
@@ -3351,7 +3350,6 @@ private fun TabletFoldableHudLayout(
                         onLowPower3DChange = onLowPower3DChange,
                         onRenderTierChange = onRenderTierChange,
                         onShowDevTelemetryChange = onShowDevTelemetryChange,
-                        onLegacy2DChange = onLegacy2DChange,
                         onTogglePanel = onTogglePanel,
                         onClose = onClosePanel,
                     )
@@ -3445,7 +3443,7 @@ private fun PhoneLandscapeRailHudLayout(
     onLowPower3DChange: (Boolean) -> Unit,
     onRenderTierChange: (RenderTier3D) -> Unit,
     onShowDevTelemetryChange: (Boolean) -> Unit,
-    onLegacy2DChange: (Boolean) -> Unit,
+    onReturnTo3D: () -> Unit,
     onHideHud: () -> Unit,
     onSecondRowWidth: (Dp) -> Unit,
 ) {
@@ -3512,7 +3510,7 @@ private fun PhoneLandscapeRailHudLayout(
                     }
                     if (top.financeOnFirstRow) financeAndSights()
                     if (!top.showsCameraPlaces && mode == ViewMode.MAP_2D) {
-                        Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) }, compact = true)
+                        Legacy2DFallbackPill(onReturnTo3D = onReturnTo3D, compact = true)
                     }
                 }
                 if (!top.financeOnFirstRow || showDevTelemetry) {
@@ -3544,7 +3542,7 @@ private fun PhoneLandscapeRailHudLayout(
                         onSelect = onPreset,
                     )
                 } else {
-                    Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+                    Legacy2DFallbackPill(onReturnTo3D = onReturnTo3D)
                 }
             }
         }
@@ -3589,7 +3587,6 @@ private fun PhoneLandscapeRailHudLayout(
                             onLowPower3DChange = onLowPower3DChange,
                             onRenderTierChange = onRenderTierChange,
                             onShowDevTelemetryChange = onShowDevTelemetryChange,
-                            onLegacy2DChange = onLegacy2DChange,
                             onTogglePanel = onTogglePanel,
                             onClose = onClosePanel,
                         )
@@ -3665,7 +3662,7 @@ private fun NarrowBottomSheetHudLayout(
     onLowPower3DChange: (Boolean) -> Unit,
     onRenderTierChange: (RenderTier3D) -> Unit,
     onShowDevTelemetryChange: (Boolean) -> Unit,
-    onLegacy2DChange: (Boolean) -> Unit,
+    onReturnTo3D: () -> Unit,
     onHideHud: () -> Unit,
 ) {
     val c = AlongTheme.colors
@@ -3736,7 +3733,7 @@ private fun NarrowBottomSheetHudLayout(
                         )
                         if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
                         if (mode == ViewMode.MAP_2D) {
-                            Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+                            Legacy2DFallbackPill(onReturnTo3D = onReturnTo3D)
                         }
                         AlongHudIconTile(
                             glyph = AlongGlyph.Eye,
@@ -3803,7 +3800,7 @@ private fun NarrowBottomSheetHudLayout(
                             SpeedChipsRow(speed = speed, onSpeed = onSpeed)
                         }
                         if (mode == ViewMode.MAP_2D) {
-                            Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+                            Legacy2DFallbackPill(onReturnTo3D = onReturnTo3D)
                         } else {
                             SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
                         }
@@ -3818,7 +3815,7 @@ private fun NarrowBottomSheetHudLayout(
                         activePanel = activePanel,
                         onSpeed = onSpeed,
                         onTogglePanel = onTogglePanel,
-                        onLegacy2DChange = onLegacy2DChange,
+                        onReturnTo3D = onReturnTo3D,
                     )
                 }
             }
@@ -3880,7 +3877,6 @@ private fun NarrowBottomSheetHudLayout(
                             onLowPower3DChange = onLowPower3DChange,
                             onRenderTierChange = onRenderTierChange,
                             onShowDevTelemetryChange = onShowDevTelemetryChange,
-                            onLegacy2DChange = onLegacy2DChange,
                             onTogglePanel = onTogglePanel,
                             onClose = onClosePanel,
                         )
@@ -3924,7 +3920,7 @@ private fun NarrowStackedHudSecondRow(
     activePanel: HudPanel,
     onSpeed: (Speed) -> Unit,
     onTogglePanel: (HudPanel) -> Unit,
-    onLegacy2DChange: (Boolean) -> Unit,
+    onReturnTo3D: () -> Unit,
 ) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
@@ -3942,7 +3938,7 @@ private fun NarrowStackedHudSecondRow(
         )
         if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
         if (mode == ViewMode.MAP_2D) {
-            Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+            Legacy2DFallbackPill(onReturnTo3D = onReturnTo3D)
         }
     }
 }
@@ -4037,6 +4033,7 @@ private fun TabletBottomDock(
 ) {
     val minBtnW = if (compactButtons) 42.dp else 50.dp
     AlongFloatingCard(
+        isSeeThrough = true,
         modifier = Modifier
             .wrapContentWidth()
             .semantics { isTraversalGroup = true },
@@ -4113,6 +4110,7 @@ private fun PortraitBottomDock(
     onTogglePanel: (HudPanel) -> Unit,
 ) {
     AlongFloatingCard(
+        isSeeThrough = true,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { isTraversalGroup = true },
@@ -4245,7 +4243,7 @@ private fun ClockSpeedStatusPillLeaf(
     modifier: Modifier = Modifier,
 ) {
     val frame by frameFlow.collectAsStateWithLifecycle()
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnHudGlass
     AlongHudPill(
         modifier = modifier,
         // Decision 2564: the speed chips' 48 dp targets are its height, clear of what stands under the top HUD.
@@ -4304,7 +4302,7 @@ private fun CompactClockPillLeaf(
     modifier: Modifier = Modifier,
 ) {
     val frame by frameFlow.collectAsStateWithLifecycle()
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnHudGlass
     AlongHudPill(
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
@@ -4406,7 +4404,7 @@ private fun CameraViewModesPill(
     selected: CameraPreset3D,
     onSelect: (CameraPreset3D) -> Unit,
 ) {
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnHudGlass
     // Decision 1838: named after places on the live world's own map.
     val presets = remember(regionId) { CameraPresets3D.labels(regionId) }
     AlongHudPill(contentPadding = PaddingValues(start = 14.dp, end = 6.dp)) {
@@ -4467,7 +4465,7 @@ private fun CameraViewModesPill(
 
 @Composable
 private fun Legacy2DFallbackPill(onReturnTo3D: () -> Unit, compact: Boolean = false) {
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnHudGlass
     val interactionSource = remember { MutableInteractionSource() }
     AlongHudPill(contentPadding = PaddingValues(start = if (compact) 8.dp else 16.dp, end = 8.dp)) {
         Row(
@@ -4511,7 +4509,7 @@ private fun DevTelemetryLeaf(
 ) {
     val frame by frameFlow.collectAsStateWithLifecycle()
     val stats3d by stats3dFlow.collectAsStateWithLifecycle()
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnHudGlass
     AlongHudPill(
         shape = RoundedCornerShape(AlongTheme.dimens.cornerControl),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
@@ -4593,7 +4591,7 @@ private fun TrainFollowMiniCardLeaf(
     val followed by followedTrainFlow.collectAsStateWithLifecycle()
     val lines by linesFlow.collectAsStateWithLifecycle()
     val trainLines by trainLinesFlow.collectAsStateWithLifecycle()
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnCardGlass
     val trainCount = frame?.train3dCount ?: 0
     val liveFrame = frame
     val followState = followed?.takeIf { it.trainId == followedTrainId }
@@ -4621,6 +4619,7 @@ private fun TrainFollowMiniCardLeaf(
     }
 
     AlongFloatingCard(
+        isSeeThrough = true,
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     ) {
@@ -4805,7 +4804,6 @@ private fun PanelBody(
     onLowPower3DChange: (Boolean) -> Unit,
     onRenderTierChange: (RenderTier3D) -> Unit,
     onShowDevTelemetryChange: (Boolean) -> Unit,
-    onLegacy2DChange: (Boolean) -> Unit,
     onTogglePanel: (HudPanel) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -4911,7 +4909,6 @@ private fun PanelBody(
                 onFestiveDecorationsChange = ops.onFestiveDecorationsChange,
                 trafficDensity = ops.trafficDensity,
                 onTrafficDensityChange = ops.onTrafficDensityChange,
-                legacy2DEnabled = mode == ViewMode.MAP_2D,
                 showKeyboardHints = showKeyboardHints,
                 saveSlotsFlow = ops.saveSlotsFlow,
                 feedbackFlow = ops.actionFeedbackFlow,
@@ -4920,7 +4917,6 @@ private fun PanelBody(
                 onThemePreferenceChange = onThemePreferenceChange,
                 onRenderTierChange = onRenderTierChange,
                 onShowDevTelemetryChange = onShowDevTelemetryChange,
-                onLegacy2DChange = onLegacy2DChange,
                 onSaveCurrentGame = ops.onSaveCurrentGame,
                 onLoadSaveSlot = ops.onLoadSaveSlot,
                 onDeleteSaveSlot = ops.onDeleteSaveSlot,

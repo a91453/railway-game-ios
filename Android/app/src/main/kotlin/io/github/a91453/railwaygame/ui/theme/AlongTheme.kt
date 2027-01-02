@@ -6,6 +6,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -14,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.a91453.railwaygame.AndroidContrastPolicy
 import io.github.a91453.railwaygame.AndroidMotionPolicy
 import io.github.a91453.railwaygame.LocalReduceMotion
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
@@ -41,9 +43,14 @@ data class AlongGlassFill(val top: Color, val bottom: Color) {
  * dark theme's are the fills themselves, the light theme's are deep enough to read on paper.
  *
  * Decision 2564: what floats over the map is filled with [AlongColors.glassHud] or
- * [AlongColors.glassCard], lighter at its top, and the map shows through a little. The map is not
- * blurred: a SurfaceView cannot be. Their alphas are as low as text of every token allows over a
- * white and over a black map. [AlongColors.surfaceHud] and [AlongColors.surfaceCard] stay iOS's.
+ * [AlongColors.glassCard], lighter at its top. The map is not blurred: a SurfaceView cannot be.
+ * [AlongColors.surfaceHud] and [AlongColors.surfaceCard] stay iOS's.
+ *
+ * Decision 2607: the glass is clear, a fifth to a third of the map, as iOS's Liquid Glass. Its text
+ * is in [onGlass]'s inks, which read over the game's own days and nights. [glassHudHighContrast] and
+ * [glassCardHighContrast] are nearly solid: text of every token reads on them over a white and over a
+ * black map. They are for what is read at length, and for all glass when the player asks the system
+ * for more contrast ([withHighContrast], [AndroidContrastPolicy]).
  */
 @Immutable
 data class AlongColors(
@@ -53,7 +60,9 @@ data class AlongColors(
     val surfaceCard: Color,
     val glassHud: AlongGlassFill,
     val glassCard: AlongGlassFill,
-    /** The light along a glass surface's upper edge. */
+    val glassHudHighContrast: AlongGlassFill,
+    val glassCardHighContrast: AlongGlassFill,
+    /** The light along a glass surface's edge, strongest at its top. */
     val glassHighlight: Color,
     /** Under a small line of [textSecondary] or [textPrimary] written on the map itself. */
     val mapCaption: Color,
@@ -82,6 +91,8 @@ data class AlongColors(
     val statusOrangeBg: Color,
     val badgeStationGold: Color,
     val badgeStationInk: Color,
+    /** The clear glass this palette's text is written on ([onGlass]); none for the solid surfaces. */
+    val writtenOn: AlongGlassFill? = null,
 )
 
 val SlateCockpitDarkColors = AlongColors(
@@ -89,9 +100,11 @@ val SlateCockpitDarkColors = AlongColors(
     canvasBackdrop = Color(0xFF0A121A),
     surfaceHud = Color(0xF5111F2C),
     surfaceCard = Color(0xFC111F2C),
-    glassHud = AlongGlassFill(top = Color(0xF4182938), bottom = Color(0xE8111F2C)),
-    glassCard = AlongGlassFill(top = Color(0xF5182938), bottom = Color(0xF0111F2C)),
-    glassHighlight = Color(0x38FFFFFF),
+    glassHud = AlongGlassFill(top = Color(0xBA182938), bottom = Color(0xB2111F2C)),
+    glassCard = AlongGlassFill(top = Color(0xD6182938), bottom = Color(0xCC111F2C)),
+    glassHudHighContrast = AlongGlassFill(top = Color(0xF4182938), bottom = Color(0xE8111F2C)),
+    glassCardHighContrast = AlongGlassFill(top = Color(0xF5182938), bottom = Color(0xF0111F2C)),
+    glassHighlight = Color(0x66FFFFFF),
     mapCaption = Color(0xBF111F2C),
     surfaceInset = Color(0xFF182B3E),
     surfaceChip = Color(0xFF22384E),
@@ -125,8 +138,10 @@ val DaylightTransitLightColors = AlongColors(
     canvasBackdrop = Color(0xFFEEF1F6),
     surfaceHud = Color(0xFAFAFBFD),
     surfaceCard = Color(0xFFFAFBFD),
-    glassHud = AlongGlassFill(top = Color(0xF2FFFFFF), bottom = Color(0xEEFAFBFD)),
-    glassCard = AlongGlassFill(top = Color(0xF8FFFFFF), bottom = Color(0xF5FAFBFD)),
+    glassHud = AlongGlassFill(top = Color(0xCCFFFFFF), bottom = Color(0xC0FAFBFD)),
+    glassCard = AlongGlassFill(top = Color(0xDEFFFFFF), bottom = Color(0xD4FAFBFD)),
+    glassHudHighContrast = AlongGlassFill(top = Color(0xF2FFFFFF), bottom = Color(0xEEFAFBFD)),
+    glassCardHighContrast = AlongGlassFill(top = Color(0xF8FFFFFF), bottom = Color(0xF5FAFBFD)),
     glassHighlight = Color(0xFFFFFFFF),
     mapCaption = Color(0xD1FAFBFD),
     surfaceInset = Color(0xFFF2F5FA),
@@ -234,10 +249,12 @@ data class AlongDimens(
     val touchTargetMin: Dp = MIN_TOUCH_TARGET_DP,
     val hudEdgePadding: Dp = 12.dp,
     /** The edge of a glass surface. */
-    val hairline: Dp = 0.75.dp,
+    val hairline: Dp = 1.dp,
 )
 
 private val LocalAlongColors = staticCompositionLocalOf { SlateCockpitDarkColors }
+private val LocalColorsOnHudGlass = staticCompositionLocalOf { SlateCockpitDarkColors }
+private val LocalColorsOnCardGlass = staticCompositionLocalOf { SlateCockpitDarkColors }
 private val LocalAlongTypography = staticCompositionLocalOf { AlongTypography() }
 private val LocalAlongDimens = staticCompositionLocalOf { AlongDimens() }
 
@@ -246,6 +263,18 @@ object AlongTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalAlongColors.current
+
+    /** Decision 2607: for text on a pill of [AlongColors.glassHud]; inside an `AlongHudPill` [colors] is this. */
+    val colorsOnHudGlass: AlongColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalColorsOnHudGlass.current
+
+    /** For text on a see-through card of [AlongColors.glassCard]; inside one [colors] is this. */
+    val colorsOnCardGlass: AlongColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalColorsOnCardGlass.current
 
     val typography: AlongTypography
         @Composable
@@ -258,16 +287,29 @@ object AlongTheme {
         get() = LocalAlongDimens.current
 }
 
+/** [content] with [colors] as its [AlongTheme.colors]: a glass surface's own inks. */
+@Composable
+internal fun WithAlongColors(colors: AlongColors, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalAlongColors provides colors, content = content)
+}
+
 /** Provides AlongTheLine design tokens in either Dark Cockpit or Daylight Transit theme. */
 @Composable
 fun AlongTheme(
     darkTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val colors = if (darkTheme) SlateCockpitDarkColors else DaylightTransitLightColors
+    val highContrast by AndroidContrastPolicy.highContrast.collectAsState()
+    val colors = remember(darkTheme, highContrast) {
+        (if (darkTheme) SlateCockpitDarkColors else DaylightTransitLightColors).let { if (highContrast) it.withHighContrast() else it }
+    }
+    val onHudGlass = remember(colors) { colors.onGlass(colors.glassHud) }
+    val onCardGlass = remember(colors) { colors.onGlass(colors.glassCard) }
     val reduceMotion by AndroidMotionPolicy.reduceMotion.collectAsState()
     CompositionLocalProvider(
         LocalAlongColors provides colors,
+        LocalColorsOnHudGlass provides onHudGlass,
+        LocalColorsOnCardGlass provides onCardGlass,
         LocalAlongTypography provides AlongTypography(),
         LocalAlongDimens provides AlongDimens(),
         LocalReduceMotion provides reduceMotion,

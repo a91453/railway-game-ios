@@ -317,16 +317,10 @@ extension View {
 
     /// Glass behind this view, in `shape`, for the controls that float over
     /// the map: Liquid Glass, reacting to touches when `interactive`.
-    /// Decision 2572: under the words a veil of ``Theme/panel``, a point
-    /// inside the glass's own bright edge, so they read over snow and over
-    /// an unlit night alike (``MapSurfaceContrast``).
+    /// Decision 2607: the system's own clear glass, and nearly solid only
+    /// for a player who asks the system for that (``GlassBackground``).
     func glassBackground(in shape: some Shape, interactive: Bool = false) -> some View {
-        background {
-            shape.fill(Theme.panel.opacity(MapSurfaceContrast.veilOpacity))
-                .padding(1)
-                .allowsHitTesting(false)
-        }
-        .glassEffect(.regular.interactive(interactive), in: shape)
+        modifier(GlassBackground(shape: shape, interactive: interactive))
     }
 
     /// ``glassBackground(in:interactive:)`` in a rounded rectangle of
@@ -461,6 +455,29 @@ extension View {
                 Text(verbatim: message)
             }
         }
+    }
+}
+
+/// ``View/glassBackground(in:interactive:)``. With Reduce Transparency or
+/// Increase Contrast on, a veil of ``Theme/panel`` lies under the words, a
+/// point inside the glass's own bright edge, so they read over snow and over
+/// an unlit night alike (``MapSurfaceContrast``, decisions 2572 and 2607).
+private struct GlassBackground<Outline: Shape>: ViewModifier {
+    let shape: Outline
+    let interactive: Bool
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if MapSurfaceContrast.usesOpaqueVeil(reduceTransparency: reduceTransparency, increasedContrast: contrast == .increased) {
+                    shape.fill(Theme.panel.opacity(MapSurfaceContrast.veilOpacity))
+                        .padding(1)
+                        .allowsHitTesting(false)
+                }
+            }
+            .glassEffect(.regular.interactive(interactive), in: shape)
     }
 }
 

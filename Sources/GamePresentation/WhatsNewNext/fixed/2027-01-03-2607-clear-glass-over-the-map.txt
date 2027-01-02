@@ -1,0 +1,2 @@
+en: Buttons and cards over the map are clear glass again, so more of the map shows. They turn solid when your device is set to reduce transparency or increase contrast.
+zh: 地圖上的按鈕和卡片變回通透的玻璃，看得到更多地圖。裝置開了「減少透明度」或提高對比時，會自動變成實色，字更清楚。

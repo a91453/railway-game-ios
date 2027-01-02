@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         applyEdgeToEdgeCutoutWindow()
         AndroidMotionPolicy.watch(this)
+        AndroidContrastPolicy.watch(this)
         // Decision 2605: require compile-time debug AND runtime FLAG_DEBUGGABLE
         // so repackaged release binaries cannot enable debug-only intent extras.
         val isDebuggable = RuntimeIntegrityPolicy.isGenuineDebugBuild(

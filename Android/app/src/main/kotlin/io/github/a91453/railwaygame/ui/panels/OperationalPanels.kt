@@ -217,7 +217,7 @@ fun FinanceStatusPillLeaf(
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
     val insolvencyBanner by insolvencyBannerFlow.collectAsStateWithLifecycle()
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnHudGlass
     val locale = rememberUiLocale()
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()

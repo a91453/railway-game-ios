@@ -122,7 +122,7 @@ class ClosedBetaPreflightTest {
     /** Decision 2553: player-facing 2D view labels use natural language with no internal engineering jargon. */
     @Test
     fun twoDimensionalViewStrings_containNoEngineeringJargon() {
-        val keys = listOf("setting_legacy_2d_title", "setting_legacy_2d_sub", "legacy_2d_banner")
+        val keys = listOf("legacy_2d_banner", "notice_3d_unavailable_fallback_2d")
         val forbidden = listOf("spike", "fallback", "transitional", "maplibre", "過渡", "備援", "視圖", "移行")
         for (folder in listOf("values", "values-zh-rTW", "values-ja")) {
             val table = strings(folder)
@@ -134,7 +134,6 @@ class ClosedBetaPreflightTest {
                 }
             }
         }
-        assertEquals("Standard 2D map view", strings("values")["setting_legacy_2d_sub"])
     }
 
     // MARK: - Decision 2551: the released application ID, put in at build time

@@ -8,13 +8,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,7 +38,12 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,10 +61,12 @@ import io.github.a91453.railwaygame.MiniMapCameraCone
 import io.github.a91453.railwaygame.MiniMapCameraPose
 import io.github.a91453.railwaygame.MiniMapPoint
 import io.github.a91453.railwaygame.MiniMapProjection
+import io.github.a91453.railwaygame.NETWORK_BUTTON_PADDING_DP
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.latLonAt
 import io.github.a91453.railwaygame.miniMapLineDisplayRgb
 import io.github.a91453.railwaygame.miniMapFrame
+import io.github.a91453.railwaygame.networkButtonShowsWord
 import io.github.a91453.railwaygame.viewportBox
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.Job
@@ -99,6 +110,10 @@ class MiniMap2DBinding(
  *
  * Decision 1842: beside the close button a second one opens the network
  * overview ([onOpenOverview]); [miniMapFrame] says where the two go.
+ *
+ * Decision 2607: collapsed, the overview's own button stands beside the map's, so the whole network
+ * is one tap away whichever way the small map was left, as on iOS. With a train followed the corner
+ * has room for the map's button alone (`resolveCoachCardPlacement`).
  */
 @Composable
 fun MiniMap3DOverlay(
@@ -115,14 +130,16 @@ fun MiniMap3DOverlay(
     onOpenOverview: () -> Unit = {},
 ) {
     if (!expanded) {
-        AlongHudIconTile(
-            glyph = AlongGlyph.MapPin,
-            contentDescription = stringResource(R.string.preset_overview),
-            circular = true,
-            tileSize = MINI_MAP_3D_BUTTON_SIZE_DP,
-            onClick = { onExpandedChange(true) },
-            modifier = modifier,
-        )
+        Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+            AlongHudIconTile(
+                glyph = AlongGlyph.MapPin,
+                contentDescription = stringResource(R.string.preset_overview),
+                circular = true,
+                tileSize = MINI_MAP_3D_BUTTON_SIZE_DP,
+                onClick = { onExpandedChange(true) },
+            )
+            if (!lookOnly) NetworkOverviewButton(showsWord = networkButtonShowsWord(longestSide, LocalDensity.current.fontScale), onClick = onOpenOverview)
+        }
         return
     }
 
@@ -284,7 +301,7 @@ fun MiniMap3DOverlay(
             contentDescription = stringResource(R.string.network_overview_open),
             circular = true,
             elevated = frame.buttons != MiniMapButtonSide.INSIDE,
-            tileSize = 26.dp,
+            tileSize = 32.dp,
             onClick = onOpenOverview,
             modifier = at,
         )
@@ -318,6 +335,39 @@ fun MiniMap3DOverlay(
                 expand(Modifier)
             }
             map(Modifier) {}
+        }
+    }
+}
+
+/** Decision 2607: opens the whole network, in a word where the small map's place has room for it. */
+@Composable
+private fun NetworkOverviewButton(showsWord: Boolean, onClick: () -> Unit) {
+    val label = stringResource(R.string.network_overview_open)
+    if (!showsWord) {
+        AlongHudIconTile(
+            glyph = AlongGlyph.Expand,
+            contentDescription = label,
+            circular = true,
+            tileSize = MINI_MAP_3D_BUTTON_SIZE_DP,
+            onClick = onClick,
+        )
+        return
+    }
+    val interactionSource = remember { MutableInteractionSource() }
+    AlongTouchTargetBox(
+        onClick = onClick,
+        interactionSource = interactionSource,
+        modifier = Modifier.testTag("network-overview-open").semantics { contentDescription = label },
+    ) {
+        AlongHudPill(contentPadding = PaddingValues(horizontal = NETWORK_BUTTON_PADDING_DP), modifier = Modifier.height(MINI_MAP_3D_BUTTON_SIZE_DP)) {
+            Text(
+                text = stringResource(R.string.network_overview_button),
+                color = AlongTheme.colors.textPrimary,
+                style = AlongTheme.typography.chipLabel,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
         }
     }
 }
