@@ -3672,6 +3672,11 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
                 }
                 .padding(.bottom, miniMap != nil || openOverview != nil || stationMaster?.isCovered == false ? 8 : 0)
             }
+            if !driving, let greeting = session.tourTrainGreeting {
+                Map3DTourGreeting(greeting: greeting, session: session)
+                    .padding(.bottom, 8)
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            }
             if driving {
                 EmptyView()
             } else if let train = session.followedTrainID.flatMap({ session.map3DWorld.train(id: $0) }), train.position != nil {
@@ -3773,6 +3778,7 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
                     .glassBackground(in: Capsule())
             }
         }
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.tourTrainGreeting)
     }
 
     private func gestureHintText() -> String {

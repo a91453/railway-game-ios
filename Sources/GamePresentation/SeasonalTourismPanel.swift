@@ -14,7 +14,7 @@ public struct SeasonalTourismBoard: Equatable, Sendable {
     /// The game's month the board is for, 1 to 12.
     public let month: Int
     /// The country of the map being played, `nil` on a blank map or a
-    /// map with no specials of its own (Hong Kong, Rovaniemi).
+    /// map with no specials of its own.
     public let mapRegion: SeasonalTourismRegion?
     /// The specials of ``mapRegion``, in the board's order
     /// (``SeasonalTourismSpecialEngine/board(inMonth:openedStationNames:region:catalog:)``);
@@ -24,6 +24,10 @@ public struct SeasonalTourismBoard: Equatable, Sendable {
     /// ``mapRegion`` is `nil`.
     public let elsewhere: [SeasonalTourismSpecialEngine.Status]
 
+    /// Decision 2584: how each special can be seen now, by its id; one not
+    /// here is shown as not open.
+    public let visits: [String: SeasonalTourismVisit]
+
     /// Every special on the board, the featured ones first.
     public var statuses: [SeasonalTourismSpecialEngine.Status] { featured + elsewhere }
 
@@ -31,12 +35,14 @@ public struct SeasonalTourismBoard: Equatable, Sendable {
         month: Int,
         openedStationNames: [String],
         mapRegion: SeasonalTourismRegion?,
-        catalog: [SeasonalTourismSpecialSpec] = SeasonalTourismSpecialSpec.catalog
+        catalog: [SeasonalTourismSpecialSpec] = SeasonalTourismSpecialSpec.catalog,
+        visits: [String: SeasonalTourismVisit] = [:]
     ) {
         let month = SeasonalTourismSpecialEngine.normalizedMonth(month)
         let board = SeasonalTourismSpecialEngine.board(inMonth: month, openedStationNames: openedStationNames, catalog: catalog)
         self.month = month
         self.mapRegion = mapRegion
+        self.visits = visits
         if let mapRegion {
             featured = board.filter { $0.spec.region == mapRegion }
             elsewhere = board.filter { $0.spec.region != mapRegion }
@@ -48,11 +54,12 @@ public struct SeasonalTourismBoard: Equatable, Sendable {
 
     /// The board for `world` now: its month, its open stations and its
     /// map's country.
-    public init(world: GameWorld) {
+    public init(world: GameWorld, visits: [String: SeasonalTourismVisit] = [:]) {
         self.init(
             month: SeasonalTourismSpecialEngine.currentMonth(of: world),
             openedStationNames: SeasonalTourismSpecialEngine.openedStationNames(in: world),
-            mapRegion: Self.mapRegion(of: world)
+            mapRegion: Self.mapRegion(of: world),
+            visits: visits
         )
     }
 
@@ -62,14 +69,16 @@ public struct SeasonalTourismBoard: Equatable, Sendable {
         mapRegion(of: RailDiscoveryRegion.detect(for: world))
     }
 
-    /// The specials' country of a discovery region: Taiwan's, Japan's for
-    /// both Japanese maps (Kyushu, and Kansai with Nagoya east of it), none
-    /// for the others.
+    /// The specials' country of a discovery region: Japan's for both
+    /// Japanese maps (Kyushu, and Kansai with Nagoya east of it), its own
+    /// for each of the others.
     public static func mapRegion(of region: RailDiscoveryRegion?) -> SeasonalTourismRegion? {
         switch region {
         case .taiwan: .taiwan
         case .kyushu, .kansai: .japan
-        case .hongKong, .rovaniemi, nil: nil
+        case .hongKong: .hongKong
+        case .rovaniemi: .rovaniemi
+        case nil: nil
         }
     }
 
@@ -120,12 +129,16 @@ public struct SeasonalTourismBoard: Equatable, Sendable {
 
     /// The cards of ``featured``.
     public func featuredCards(in language: DisplayLanguage) -> [SeasonalTourismCard] {
-        featured.map { SeasonalTourismCard(status: $0, in: language) }
+        featured.map { card($0, in: language) }
     }
 
     /// The cards of ``elsewhere``.
     public func elsewhereCards(in language: DisplayLanguage) -> [SeasonalTourismCard] {
-        elsewhere.map { SeasonalTourismCard(status: $0, in: language) }
+        elsewhere.map { card($0, in: language) }
+    }
+
+    private func card(_ status: SeasonalTourismSpecialEngine.Status, in language: DisplayLanguage) -> SeasonalTourismCard {
+        SeasonalTourismCard(status: status, visit: visits[status.id] ?? .notOpen, in: language)
     }
 }
 
@@ -152,8 +165,15 @@ public struct SeasonalTourismCard: Identifiable, Equatable, Sendable {
     /// `nil` otherwise.
     public let forecastText: String?
     public let summary: String
+    /// Decision 2584: the button that goes to see it, whether it is on, and
+    /// why not when it is off.
+    public let visitText: String
+    public let canVisit: Bool
+    public let visitNote: String?
 
-    public init(status: SeasonalTourismSpecialEngine.Status, in language: DisplayLanguage) {
+    public init(
+        status: SeasonalTourismSpecialEngine.Status, visit: SeasonalTourismVisit = .notOpen, in language: DisplayLanguage
+    ) {
         let spec = status.spec
         id = spec.id
         title = spec.title(in: language)
@@ -168,6 +188,9 @@ public struct SeasonalTourismCard: Identifiable, Equatable, Sendable {
         isEligible = status.isEligible
         forecastText = status.isEligible || status.expectedExtraVisitors > 0 ? status.forecastText(in: language) : nil
         summary = spec.summary(in: language)
+        visitText = SeasonalTourismVisit.buttonTitle.text(in: language)
+        canVisit = visit == .ready
+        visitNote = visit.note?.text(in: language)
     }
 
     /// The garage's name of the train `key` (``Map3DShowcase/Entry/name(in:)``),
@@ -196,7 +219,7 @@ extension GameSession {
         if let memo = seasonalTourismBoardMemo, memo.commandRevision == commandRevision, memo.month == month {
             return memo.board
         }
-        let board = SeasonalTourismBoard(world: world)
+        let board = SeasonalTourismBoard(world: world, visits: seasonalTourismVisits(of: SeasonalTourismSpecialSpec.catalog))
         seasonalTourismBoardMemo = SeasonalTourismBoardMemo(commandRevision: commandRevision, month: month, board: board)
         seasonalTourismBoardsWorkedOut += 1
         return board

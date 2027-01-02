@@ -240,12 +240,12 @@ struct TourismPanel: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             ForEach(board.featuredCards(in: language)) { card in
-                SeasonalSpecialCard(card: card)
+                SeasonalSpecialCard(card: card) { visit(card) }
             }
             if !board.elsewhere.isEmpty {
                 DisclosureGroup(isExpanded: $showsOtherSpecials) {
                     ForEach(board.elsewhereCards(in: language)) { card in
-                        SeasonalSpecialCard(card: card)
+                        SeasonalSpecialCard(card: card) { visit(card) }
                     }
                 } label: {
                     Text(verbatim: board.elsewhereTitle(in: language))
@@ -258,6 +258,11 @@ struct TourismPanel: View {
         } footer: {
             Text(verbatim: board.footerText(in: language))
         }
+    }
+
+    /// Decision 2584: closes the panel onto the special's train or station.
+    private func visit(_ card: SeasonalTourismCard) {
+        if session.visitSeasonalSpecial(card.id) { dismiss() }
     }
 
     private func header(_ row: AttractionRow) -> some View {
@@ -329,6 +334,8 @@ struct TourismPanel: View {
 /// from ``SeasonalTourismCard``.
 private struct SeasonalSpecialCard: View {
     let card: SeasonalTourismCard
+    /// Decision 2584: goes to see it.
+    let visit: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -337,6 +344,28 @@ private struct SeasonalSpecialCard: View {
         let heading = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        VStack(alignment: .leading, spacing: 8) {
+            story(heading: heading)
+            if let note = card.visitNote {
+                Text(verbatim: note)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("tourism.special.\(card.id).note")
+            }
+            Button(action: visit) {
+                Text(verbatim: card.visitText)
+                    .frame(minHeight: 32)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(!card.canVisit)
+            .accessibilityIdentifier("tourism.special.\(card.id).visit")
+        }
+        .padding(.vertical, 2)
+    }
+
+    /// Everything but the button, read as one.
+    private func story(heading: AnyLayout) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             heading {
                 Text(verbatim: card.title)
@@ -374,7 +403,6 @@ private struct SeasonalSpecialCard: View {
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("tourism.special.\(card.id)")
     }

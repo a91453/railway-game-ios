@@ -895,6 +895,7 @@ Siding entry not assessed	専用線への進入は未判定
 Sidings where your trains stand for the night.	列車が夜を過ごす留置線です。
 Sight	名所
 Sights	観光地
+Sightseeing and night trains now welcome you aboard as they set off. Seasonal specials add Hong Kong and Rovaniemi, and View now takes you straight there.	観光列車と夜行列車が最初の駅を出ると、歓迎のメッセージが表示されます。季節の観光臨時列車に香港とロヴァニエミが加わり、「今すぐ見に行く」ですぐに行けます。
 Sightseeing chime	観光地のチャイム
 Sightseeing train: calling at a station within 800 m of a sight adds {0} to it, so more tourists come.	観光列車：名所から800 m以内の駅に停車すると星が{0}増え、観光客が増えます。
 Sign a term loan for {0}?	{0}の定期借入を契約しますか？
