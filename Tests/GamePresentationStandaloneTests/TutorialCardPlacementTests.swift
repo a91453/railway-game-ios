@@ -1,3 +1,4 @@
+import Foundation
 import GamePresentation
 import XCTest
 
@@ -825,5 +826,64 @@ final class TutorialCardPlacementTests: XCTestCase {
         let frame = placement.frame(in: screen, measure: pill)
         XCTAssertFalse(frame.intersects(cash), "card \(frame) covers the cash \(cash)")
         XCTAssertFalse(frame.intersects(speed), "card \(frame) covers the speed \(speed)")
+    }
+
+    /// "Tap one station, then the other" beside the lines panel (decision
+    /// 2558; measured in pull request #4673's run 53163618796, inside the
+    /// safe area). The folded card is as wide as its words and finds a free
+    /// place. Filling the width it is offered, it fitted only over the status
+    /// bar: the cash, the clock and the game menu were covered.
+    func testTheFoldedCardAsWideAsItsWordsLeavesTheStatusBarFree() throws {
+        let screen = Frame(x: 0, y: 0, width: 750, height: 382)
+        let statusBar = [
+            Frame(x: 24, y: 14, width: 150, height: 42), Frame(x: 190, y: 21, width: 257.3, height: 28),
+            Frame(x: 460.3, y: 13, width: 120.3, height: 44), Frame(x: 665.7, y: 13, width: 44, height: 44),
+        ]
+        let tools = [
+            Frame(x: 688, y: 266, width: 48, height: 52), Frame(x: 688, y: 318, width: 48, height: 52),
+            Frame(x: 10, y: 328, width: 44, height: 44), Frame(x: 595.7, y: 352, width: 88.3, height: 44),
+        ]
+        let panel = Frame(x: 404, y: 70, width: 270, height: 266)
+        let map = Frame(x: 0, y: 60, width: 404, height: 236)
+        let placement = TutorialCardPlacement(
+            target: map, controls: statusBar + tools, panels: [panel], required: [],
+            sites: [Frame(x: 257, y: 179, width: 44, height: 44)], map: map
+        ).folded
+        func card(wide width: Double) -> Frame {
+            placement.frame(in: screen) { Size(width: min(width, $0.width), height: 44) }
+        }
+        let asItsWords = card(wide: 340)
+        XCTAssertTrue(placement.leavesStepFree(asItsWords), "card \(asItsWords)")
+        for control in statusBar + tools {
+            XCTAssertFalse(asItsWords.intersects(control), "card \(asItsWords) covers \(control)")
+        }
+        // With "Skip this step" it is wider than the map beside the panel:
+        // narrower, its title on two lines, it still finds a free place.
+        let withSkip = placement.frame(in: screen) { offered in
+            Size(width: min(446, offered.width), height: offered.width < 446 ? 59 : 44)
+        }
+        XCTAssertEqual(withSkip.width, 382)
+        XCTAssertEqual(withSkip.height, 59)
+        XCTAssertTrue(placement.leavesStepFree(withSkip), "card \(withSkip)")
+        for control in statusBar + tools {
+            XCTAssertFalse(withSkip.intersects(control), "card \(withSkip) covers \(control)")
+        }
+        // Large text, whose title would be cut short: not narrowed.
+        XCTAssertEqual(card(wide: 600).width, 600)
+        let filled = card(wide: .infinity)
+        XCTAssertTrue(statusBar.allSatisfy(filled.intersects), "card \(filled)")
+    }
+
+    /// What makes it so: only the open card's progress line fills its width.
+    /// The app's target does not build on Linux, so the view is read as text.
+    func testOnlyTheOpenCardsProgressLineFillsItsWidth() throws {
+        let views = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Views/TutorialOverlay.swift")
+        let overlay = try String(contentsOf: views, encoding: .utf8)
+        XCTAssertEqual(overlay.components(separatedBy: "fillsWidth: true").count, 2)
+        XCTAssertTrue(overlay.contains("if fillsWidth, !stacked {"))
+        let folded = try XCTUnwrap(overlay.components(separatedBy: "private struct FoldedTutorialCard: View {").last)
+        XCTAssertFalse(folded.contains("fillsWidth") || folded.contains("Spacer("), "the folded card is as wide as its words")
     }
 }

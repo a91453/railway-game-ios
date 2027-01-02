@@ -128,7 +128,7 @@ public struct TutorialCardPlacement: Equatable, Sendable {
     public var maxHeight: Double
     /// Whether the card may be measured shorter or narrower to leave a
     /// band of the map free: the open card; not the folded one
-    /// (``folded``), one line as wide as its words.
+    /// (``folded``), as wide as its words.
     public var narrows = true
     /// Where the card stands now, in the screen's coordinates: its top
     /// leading corner is tried first, so the card stays put while it
@@ -189,6 +189,10 @@ public struct TutorialCardPlacement: Equatable, Sendable {
     /// The narrowest a card is measured to leave a band of the map free
     /// beside it.
     static let minimumCardWidth: Double = 240
+    /// The narrowest the folded card is measured to keep off the controls,
+    /// as a share of the width of its words: its title still fits on two
+    /// lines. With large text it would be cut short, and the card stays wide.
+    static let narrowestFolded = 0.75
     /// Above covering any ordinary control with the whole card, below
     /// covering a sliver of the step's own controls or of a panel.
     static let mapCoveredCost: Double = 400_000
@@ -214,7 +218,8 @@ public struct TutorialCardPlacement: Equatable, Sendable {
 
     /// This placement for the card folded to its title: as wide as
     /// its words, up to the bounds' width less the margins and never wider
-    /// (a long title is cut short), and never measured shorter or narrower.
+    /// (a long title is cut short), and never measured shorter; narrower only
+    /// to keep off the controls (``narrowestFolded``).
     public var folded: TutorialCardPlacement {
         var placement = self
         placement.maxWidth = .infinity
@@ -268,6 +273,22 @@ public struct TutorialCardPlacement: Equatable, Sendable {
                     }
                 }
                 narrow -= 20
+            }
+        }
+        // The folded card, too wide with "Skip this step" for the map beside
+        // a panel, went over the status bar and covered the speed and the
+        // game menu (decision 2558): as wide as the map leaves it, its title
+        // on two lines, if it covers less there.
+        if !narrows, best.cost > 0, let map {
+            let left = map.minX <= 0 ? margin : map.minX + Self.gap
+            let right = map.maxX >= bounds.width ? bounds.width - margin : map.maxX - Self.gap
+            if right - left < size.width, right - left >= size.width * Self.narrowestFolded {
+                let narrower = measured(Size(width: right - left, height: tallest))
+                let retry = placement(of: narrower, in: bounds, available: available)
+                if retry.cost < best.cost {
+                    size = narrower
+                    best = retry
+                }
             }
         }
         return Frame(x: best.origin.x, y: best.origin.y, width: size.width, height: size.height)

@@ -344,13 +344,6 @@ private struct TutorialCardSlot: View {
         chapterFold = value
     }
 
-    /// Whether the card offers "Skip this step" (decision 188): for an
-    /// action step not done, at once when something is wrong, else after
-    /// the step's wait.
-    private func offersSkip(hint: TutorialHint?, done: Bool) -> Bool {
-        !done && tutorial.step.goal != .read && (hint?.isProblem == true || waitedForSkip)
-    }
-
     /// Narrower and shorter on a phone on its side, whose map is short and
     /// wide: the explanation scrolls, so the map shows beside the card.
     private var sized: TutorialCardPlacement {
@@ -367,7 +360,7 @@ private struct TutorialCardSlot: View {
 
     var body: some View {
         let hint = session.tutorialHint
-        let skips = offersSkip(hint: hint, done: session.isTutorialStepDone)
+        let skips = tutorial.offersSkip(hint: hint, isDone: session.isTutorialStepDone, waited: waitedForSkip)
         // Read here: the animator's closures run off the main actor.
         let reduceMotion = self.reduceMotion, settle = self.settle
         TutorialCardLayout(placement: isFolded ? sized.folded : sized, shownHeight: isFolded ? Double(foldedHeight) : 0) {
@@ -541,7 +534,7 @@ private struct TutorialCard: View {
             HStack(spacing: 8) {
                 // Decision 118: the station master gives the tutorial.
                 StationMasterAvatar(size: isCompact ? 24 : 28, mood: session.isTutorialStepDone ? .happy : .normal)
-                TutorialProgressLine(session: session, tutorial: tutorial, progressIdentifier: "tutorial.progress")
+                TutorialProgressLine(session: session, tutorial: tutorial, progressIdentifier: "tutorial.progress", fillsWidth: true)
                 .font(.caption.weight(.bold))
                 .foregroundStyle(Theme.primary)
                 .padding(.horizontal, 8)
@@ -666,18 +659,28 @@ private struct TutorialCard: View {
             .accessibilityHidden(true)
     }
 
+    /// The height of Skip's and Back's words: with the 7 points a bordered
+    /// button of the regular size has above and below them, 44.
+    private var borderedLabelHeight: CGFloat? { isCompact ? 30 : nil }
+
     @ViewBuilder
     private var navigationButtons: some View {
-        Button("Skip") {
+        // Decision 2558: each at least 44 points tall on a phone on its side
+        // too, where the regular size's bordered buttons are 34.
+        Button {
             UITestTrace.action("tutorial.skip")
             session.skipTutorial()
+        } label: {
+            Text("Skip").frame(minHeight: borderedLabelHeight)
         }
             .buttonStyle(.bordered)
             .accessibilityIdentifier("tutorial.skip")
         if !tutorial.isFirstStep {
-            Button("Back") {
+            Button {
                 UITestTrace.action("tutorial.back")
                 session.showPreviousTutorialStep()
+            } label: {
+                Text("Back").frame(minHeight: borderedLabelHeight)
             }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("tutorial.back")
@@ -693,7 +696,7 @@ private struct TutorialCard: View {
                     Text("Next")
                 }
             }
-            .frame(minHeight: isCompact ? 36 : 44)
+            .frame(minHeight: 44)
         }
         .buttonStyle(ThemeProminentButtonStyle())
         .disabled(!session.isTutorialStepDone)
@@ -711,6 +714,11 @@ private struct TutorialProgressLine: View {
     var progressIdentifier: String?
     /// Marked when something is wrong (the folded card).
     var showsProblem = false
+    /// Takes the width it is offered: in the open card, whose fold button
+    /// stands at its trailing edge. Never in the folded card, as wide as its
+    /// words: filled, it was the screen's width, fitted only over the status
+    /// bar and covered the cash, the clock and the game menu (decision 2558).
+    var fillsWidth = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -731,7 +739,7 @@ private struct TutorialProgressLine: View {
             .layoutPriority(1)
             Text(verbatim: (stacked ? "" : " · ") + tutorial.step.chapter.title(in: session.language))
                 .lineLimit(1)
-            if !stacked {
+            if fillsWidth, !stacked {
                 Spacer(minLength: 0)
             }
         }

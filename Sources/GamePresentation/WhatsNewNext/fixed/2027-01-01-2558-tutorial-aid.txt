@@ -1,0 +1,2 @@
+en: Running out of money in a lesson no longer leaves you stuck: you get just enough tutorial aid to finish the step.
+zh: 課程中把錢花光不會再卡住，會收到剛好夠完成這一步的教學補助。

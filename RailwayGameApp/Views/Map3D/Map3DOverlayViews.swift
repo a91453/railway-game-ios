@@ -354,24 +354,26 @@ private struct Map3DExpandedMiniMap: View {
 struct Map3DCompassEdgeLabelsOverlay: View {
     let state: Map3DCompassEdgeLabelsState
     let language: DisplayLanguage
-    @Environment(\.alongTheme) private var theme
+    /// Decision 2558: not where the company bar stands
+    /// (``MapStageHUD/aheadLabelPlace(hasCompanyBar:middleIsTaken:showsMessage:)``).
+    let showsAhead: Bool
 
     var body: some View {
         let labels = state.labels
         if !labels.isEmpty {
             VStack(spacing: 0) {
-                if let ahead = labels.ahead {
-                    edgePill(ahead, accessibilityID: "map3D.edgeLabel.ahead")
+                if showsAhead, let ahead = labels.ahead {
+                    Map3DEdgePill(label: ahead, language: language, accessibilityID: "map3D.edgeLabel.ahead")
                         .padding(.top, CGFloat(HUDMargins.edge) + 2)
                 }
                 Spacer(minLength: 0)
                 HStack(alignment: .center, spacing: 8) {
                     if let left = labels.left {
-                        edgePill(left, accessibilityID: "map3D.edgeLabel.left")
+                        Map3DEdgePill(label: left, language: language, accessibilityID: "map3D.edgeLabel.left")
                     }
                     Spacer(minLength: 0)
                     if let right = labels.right {
-                        edgePill(right, accessibilityID: "map3D.edgeLabel.right")
+                        Map3DEdgePill(label: right, language: language, accessibilityID: "map3D.edgeLabel.right")
                     }
                 }
                 .padding(.horizontal, CGFloat(HUDMargins.edge))
@@ -380,8 +382,17 @@ struct Map3DCompassEdgeLabelsOverlay: View {
             .allowsHitTesting(false)
         }
     }
+}
 
-    private func edgePill(_ label: Map3DCompassEdgeLabels.Label, accessibilityID: String) -> some View {
+/// One of ``Map3DCompassEdgeLabelsOverlay``'s pills; the one ahead hangs under
+/// the company bar where there is one.
+struct Map3DEdgePill: View {
+    let label: Map3DCompassEdgeLabels.Label
+    let language: DisplayLanguage
+    let accessibilityID: String
+    @Environment(\.alongTheme) private var theme
+
+    var body: some View {
         HStack(spacing: 4) {
             if label.edge != .right {
                 Image(systemName: label.edge.symbolName)

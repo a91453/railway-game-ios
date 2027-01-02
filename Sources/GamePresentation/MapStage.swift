@@ -410,6 +410,27 @@ public struct MapStageHUD: Equatable, Hashable, Sendable {
     /// under the clock, which a narrow window has no room beside.
     public var companyBarHasOwnRow: Bool { mode == .portraitPhone }
 
+    // MARK: The top middle (decision 2558)
+
+    /// Where the place the map looks towards ("往○○") is named.
+    public enum AheadLabelPlace: Equatable, Sendable {
+        /// At the top edge, in the middle.
+        case topEdge
+        /// Hung under the company bar, which has the top middle.
+        case underCompanyBar
+    }
+
+    /// One thing at a time in the top middle: the label was drawn under the
+    /// company bar at the same height, and its words showed through the glass
+    /// (an iPad, the owner's report). `nil`: not at all, while something else
+    /// has the middle (`middleIsTaken`), or a message stands where the label
+    /// would hang.
+    public static func aheadLabelPlace(hasCompanyBar: Bool, middleIsTaken: Bool, showsMessage: Bool) -> AheadLabelPlace? {
+        if middleIsTaken { return nil }
+        guard hasCompanyBar else { return .topEdge }
+        return showsMessage ? nil : .underCompanyBar
+    }
+
     // MARK: The top leading corner (decision 2303)
 
     /// Whether Build stands in the corner too: only where there are no five

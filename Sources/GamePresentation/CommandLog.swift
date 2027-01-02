@@ -76,6 +76,9 @@ public struct CommandLog: Sendable {
         /// 298), as ``GameSession/applyTransfers(_:)`` set them: the values,
         /// so a replay needs no railways.
         case transfers([StationID: Int64])
+        /// Decision 2558: the cash raised to `upTo` in a lesson whose step
+        /// was a dead end (``GameSession/giveTutorialAidIfStuck()``).
+        case tutorialAid(upTo: Money)
         /// A change with no value yet: the function that made it. A replay
         /// stops before it.
         case unrecorded(String)
@@ -153,7 +156,7 @@ public struct RealWorldDataSet: Hashable, Sendable, Codable {
 
 extension CommandLog.Entry: Codable {
     private enum CodingKeys: String, CodingKey {
-        case time, action, refused, command, ticks, speed, data, reach, point, caller, points
+        case time, action, refused, command, ticks, speed, data, reach, point, caller, points, upTo
     }
 
     public init(from decoder: any Decoder) throws {
@@ -193,6 +196,7 @@ extension CommandLog.Entry: Codable {
                 points[StationID(rawValue: id)] = pair[1]
             }
             action = .transfers(points)
+        case "tutorialAid": action = .tutorialAid(upTo: try container.decode(Money.self, forKey: .upTo))
         case "unrecorded": action = .unrecorded(try container.decode(String.self, forKey: .caller))
         default:
             throw DecodingError.dataCorruptedError(forKey: .action, in: container, debugDescription: "Unknown action \(kind).")
@@ -216,6 +220,7 @@ extension CommandLog.Entry: Codable {
         case .transfers(let points):
             let pairs = points.sorted { $0.key < $1.key }.map { [Int64($0.key.rawValue), $0.value] }
             try container.encode(pairs, forKey: .points)
+        case .tutorialAid(let target): try container.encode(target, forKey: .upTo)
         case .unrecorded(let caller): try container.encode(caller, forKey: .caller)
         }
     }
@@ -235,6 +240,7 @@ extension CommandLog.Action {
         case .readLandRoundStations: "readLandRoundStations"
         case .readLand: "readLand"
         case .transfers: "transfers"
+        case .tutorialAid: "tutorialAid"
         case .unrecorded: "unrecorded"
         }
     }

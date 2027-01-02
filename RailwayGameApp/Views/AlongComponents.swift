@@ -185,11 +185,13 @@ extension AlongActionButton where Label == AlongActionButtonTextLabel {
     }
 }
 
-/// Default single-line icon + title label for ``AlongActionButton``.
+/// The usual icon and title of an ``AlongActionButton``: one line, or two with
+/// larger text (decision 2558; Android's `actionLabelMaxLines`).
 struct AlongActionButtonTextLabel: View {
     let title: String
     let systemImage: String?
     @Environment(\.alongTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(spacing: 6) {
@@ -200,7 +202,8 @@ struct AlongActionButtonTextLabel: View {
             }
             Text(verbatim: title)
                 .font(theme.typography.cardTitle.weight(.bold))
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(AccessibleLayout.actionLabelLines(isLargeText: dynamicTypeSize >= .xxLarge))
                 .minimumScaleFactor(0.85)
         }
     }

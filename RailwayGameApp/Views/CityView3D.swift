@@ -86,9 +86,14 @@ struct CityView3D: View {
                     .font(.title)
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(.white, .black.opacity(0.55))
+                    // Decision 2558: touched over 44 by 44 points, the ×
+                    // drawn where it was.
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .contentShape(Rectangle())
             .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in closeOnce() })
-            .padding(12)
+            .padding(7)
             .accessibilityLabel(Text(verbatim: language.text("Close", "關閉")))
             .accessibilityIdentifier("cityView.close")
         }

@@ -423,6 +423,8 @@ extension GameSession {
                 }
             }
         }
+        // Decision 2558: with the step set up, whether it is a dead end.
+        giveTutorialAidIfStuck()
     }
 
     // MARK: - Goals

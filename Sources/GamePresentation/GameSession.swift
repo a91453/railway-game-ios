@@ -662,6 +662,9 @@ public final class GameSession {
             noteMessageInNews()
             // Decision 184: something refused sounds so.
             if message?.kind == .failure { playSound?(.refused) }
+            // Decision 2558: a command in a lesson may have left too little
+            // for the step on screen.
+            if tutorial != nil { giveTutorialAidIfStuck() }
         }
     }
 

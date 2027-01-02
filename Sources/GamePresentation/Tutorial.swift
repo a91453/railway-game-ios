@@ -537,6 +537,16 @@ public struct Tutorial: Hashable, Sendable {
         index == steps.count - 1
     }
 
+    /// Whether the card offers "Skip this step" (decision 188): for an
+    /// action step not done, at once when something is wrong (`hint`), else
+    /// once the player has `waited` the step's while
+    /// (``TutorialStep/skipOfferSeconds``). Decision 2558: never on the
+    /// last step, which only Finish ends (``GameSession/skipTutorialStep()``
+    /// does nothing there), so the button did nothing.
+    public func offersSkip(hint: TutorialHint?, isDone: Bool, waited: Bool) -> Bool {
+        !isDone && step.goal != .read && !isLastStep && (hint?.isProblem == true || waited)
+    }
+
     /// Shows step `index` over `world`, by Back or going forward: `true`
     /// when it is shown for the first time.
     @discardableResult

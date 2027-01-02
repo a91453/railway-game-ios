@@ -1502,6 +1502,7 @@ Winter event: {0} done. The Christmas livery is yours to keep.	冬イベント�
 Wisteria Violet	ウィステリアバイオレット
 With Low Power Mode on, the High Quality 3D map now draws a little less while it cannot keep up, instead of dropping frames.	低電力モードがオンのとき、高画質の3D地図は描画が追いつかない間だけ少し描写を抑え、コマ落ちしにくくなりました。
 With Santa	そりの上
+With the largest text on a small phone, the game menu button is no longer cut off. On iPad, the name of the place ahead no longer shows through the bar at the top.	小さい画面のスマートフォンで文字を最大にしても、メニューボタンが切れなくなりました。iPadでは、上部のバーと奥の地名が重ならなくなりました。
 With Traffic control on, a train takes its whole route before it leaves, so two trains never share a track at once. Trains may wait for the route ahead to clear, and a busy line carries fewer trains. Turn it on or off under Whole network at the top of the Lines panel.	「運行管理」がオンだと、列車は発車前に経路全体を確保するので、2本の列車が同時に同じ線路に入ることはありません。前方の経路が空くまで列車が待つことがあり、混んだ路線では走れる本数が減ります。オンとオフは「路線」パネル上部の「路線網全体」で切り替えます。
 With a change	乗り換え
 With a passing loop	待避線1か所付き
@@ -1610,6 +1611,7 @@ You drive when it leaves the stop.	発車後はあなたが運転します。
 You fly it	運航中
 You fly the sleigh on from where it is.	今の位置から、自分でそりを操縦します。
 You get {0} now and pay {1} in one sum on {2}. Repaying before then costs an early fee.	今{0}を受け取り、{2}に{1}を一括で支払います。期日前の返済には繰上手数料がかかります。
+You got {0} in tutorial aid. Carry on with this step.	チュートリアルの補助金{0}を受け取りました。このままステップを続けられます。
 You have {0} contracts in hand. Finish or give up one to take on another.	すでに{0}件を契約中です。どれかを達成するか、やめると引き受けられます。
 You haven't chosen a free region yet. Other regions need {0}.	無料地域はまだ選ばれていません。ほかの地域には「{0}」が必要です。
 You need {0} to start a new game here. Tap to see.	ここで新しいゲームを始めるには「{0}」が必要です。タップして確認できます。
