@@ -257,9 +257,14 @@ static inline float map3dRoadDepthPushMetres(float layer, float eyeDistance) {
     return 0.0;
 }
 
+// Decision 2570: only a vertex inside the near plane (clip.z < clip.w) is
+// pushed. One between the eye and the near plane (0 < clip.w < near) already
+// has clip.z > clip.w: min(clip.w, ...) would pull it back, and interpolation
+// would sink the whole of a long road quad under the sidewalk.
+// Map3DRoadPresentation.biasedClipZ is the same sum in Swift.
 static inline float4 map3dApplyRoadDepthBias(float4 clip, float layer) {
     float push = map3dRoadDepthPushMetres(layer, clip.w);
-    if (push > 0.0 && clip.w > 0.0 && clip.z > 0.0) {
+    if (push > 0.0 && clip.w > 0.0 && clip.z > 0.0 && clip.z < clip.w) {
         clip.z = min(clip.w, clip.z + clip.z * (push / max(clip.w, 1.0)));
     }
     return clip;
