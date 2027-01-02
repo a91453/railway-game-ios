@@ -1307,7 +1307,7 @@ FAKE_MODE=drop SELECTED_TESTS='UnitTests' WHY='not the tests the shard selects' 
 # full-ci. In the same tree as the plans above.
 full_matrix="$("$script" matrix)"
 # expect_decision <swift> <tier> <matrix: full, none, or a jq-free fragment
-# the matrix must contain> <description> <VAR=value...> -- <path>...
+# the matrix= and tests= lines must contain> <description> <VAR=value...> -- <path>...
 expect_decision() {
   local want_swift="$1" want_tier="$2" want_matrix="$3" what="$4" got matrix ok=true
   shift 4
@@ -1318,9 +1318,9 @@ expect_decision() {
   matrix="$(sed -n 's/^matrix=//p' <<<"$got")"
   [[ "$(sed -n 's/^swift=//p' <<<"$got")" == "$want_swift" && "$(sed -n 's/^tier=//p' <<<"$got")" == "$want_tier" ]] || ok=false
   case "$want_matrix" in
-    full) [[ "$matrix" == "$full_matrix" ]] || ok=false ;;
+    full) [[ "$matrix" == "$full_matrix" && "$got" == *$'\ntests=\n'* ]] || ok=false ;;
     none) ;;
-    *) [[ "$matrix" == *"$want_matrix"* && "$matrix" != "$full_matrix" ]] || ok=false ;;
+    *) [[ "$got" == *"$want_matrix"* && "$matrix" != *tests* && "$matrix" != "$full_matrix" ]] || ok=false ;;
   esac
   if [[ "$ok" == true ]]; then
     echo "ok   pass  decide: $what -> $want_tier"
@@ -1332,9 +1332,9 @@ expect_decision() {
 }
 expect_decision true full full "a push to main of GameCore" EVENT=push LISTED=true -- Sources/GameCore/World/GameWorld.swift
 # A push to main runs the tier of its files, as a pull request does (decision 413).
-expect_decision true presentation '{"shard":"selected-24","tests":"GamePresentationStandaloneTests.* GamePresentationTests.*","part":"24/24"}' \
+expect_decision true presentation $'{"shard":"selected-24","part":"24/24"}]}\ntests=GamePresentationStandaloneTests.* GamePresentationTests.*\n' \
   "a push to main of GamePresentation runs it in 24 parts" EVENT=push LISTED=true -- "${pr414[@]}"
-expect_decision true tests-only '{"include":[{"shard":"selected","tests":"FlexDispatchPropertyTests","part":"1/1"}]}' \
+expect_decision true tests-only $'{"include":[{"shard":"selected","part":"1/1"}]}\ntests=FlexDispatchPropertyTests\n' \
   "a push to main of one test file runs its classes" EVENT=push LISTED=true -- "${pr401[@]}"
 expect_decision true presentation 'GamePresentationTests' "a push to main does not read labels" EVENT=push LISTED=true \
   LABELS="full-ci" -- "${pr414[@]}"
@@ -1343,9 +1343,9 @@ expect_decision true full full "a push to main whose files could not be listed" 
 expect_decision true full full "a manual run" EVENT=workflow_dispatch LISTED=false --
 expect_decision true full full "the nightly run" EVENT=schedule LISTED=false --
 expect_decision true full full "the nightly run, even with files listed" EVENT=schedule LISTED=true -- "${pr414[@]}"
-expect_decision true presentation '{"shard":"selected-24","tests":"GamePresentationStandaloneTests.* GamePresentationTests.*","part":"24/24"}' \
+expect_decision true presentation $'{"shard":"selected-24","part":"24/24"}]}\ntests=GamePresentationStandaloneTests.* GamePresentationTests.*\n' \
   "a pull request of GamePresentation runs it in 24 parts" EVENT=pull_request LISTED=true -- "${pr414[@]}"
-expect_decision true tests-only '{"include":[{"shard":"selected","tests":"FlexDispatchPropertyTests","part":"1/1"}]}' \
+expect_decision true tests-only $'{"include":[{"shard":"selected","part":"1/1"}]}\ntests=FlexDispatchPropertyTests\n' \
   "a pull request of one campaign file" EVENT=pull_request LISTED=true -- "${pr401[@]}"
 expect_decision true full full "a pull request labelled full-ci" EVENT=pull_request LISTED=true LABELS="full-ci" -- "${pr414[@]}"
 expect_decision true full full "a pull request with full-ci among other labels" EVENT=pull_request LISTED=true \
@@ -1356,9 +1356,9 @@ expect_decision true presentation 'GamePresentationTests' "a label that only loo
 expect_decision false none none "a pull request of docs skips" EVENT=pull_request LISTED=true -- docs/ROADMAP.md README.md
 # Decision 1269: a pull request or push of the app's code alone runs the
 # source scans that read it, in one job; an app file nothing reads skips.
-expect_decision true presentation '{"include":[{"shard":"selected","tests":"ViewsScanTests","part":"1/1"}]}' \
+expect_decision true presentation $'{"include":[{"shard":"selected","part":"1/1"}]}\ntests=ViewsScanTests\n' \
   "a pull request of an app view only runs the tests that read it (#3276)" EVENT=pull_request LISTED=true -- RailwayGameApp/Views/MapView.swift
-expect_decision true presentation '{"include":[{"shard":"selected","tests":"ShaderScanTests ViewsScanTests","part":"1/1"}]}' \
+expect_decision true presentation $'{"include":[{"shard":"selected","part":"1/1"}]}\ntests=ShaderScanTests ViewsScanTests\n' \
   "a push to main of the Metal shaders only" EVENT=push LISTED=true -- RailwayGameApp/Views/Map3D/Map3DShaders.metal
 expect_decision false none none "a pull request of an app file nothing reads skips" EVENT=pull_request LISTED=true -- \
   RailwayGameApp/App/GameAudio.swift docs/foo.md
@@ -1420,7 +1420,7 @@ expect_notes() {
   shift 2
   got="$(cd "$notes" && git diff --no-renames --name-only HEAD^1 HEAD | env "$@" "$script" decide 2>"$work/err.txt")" || got="exit $?"
   tier="$(sed -n 's/^tier=//p' <<<"$got")"
-  if [[ "$want" == notes && "$tier" == notes && "$got" == *"\"tests\":\"$notes_tests\",\"part\":\"1/1\""* && "$got" == *swift=true* ]] \
+  if [[ "$want" == notes && "$tier" == notes && "$got" == *$'"part":"1/1"}]}\n'"tests=$notes_tests"$'\n'* && "$got" == *swift=true* ]] \
     || [[ "$want" == not-notes && -n "$tier" && "$tier" != notes ]]; then
     echo "ok   pass  decide: $what -> ${tier}"
   else
@@ -1576,16 +1576,16 @@ final class Map3DTowerTests: XCTestCase {
 }
 SWIFT
 smoke='GoldenScenarioTests ReplayFixtureTests SavedGameTests'
-expect_decision true affected "\"tests\":\"GoldenScenarioTests Map3DTowerTests ReplayFixtureTests SavedGameTests\"" \
+expect_decision true affected $'\n'"tests=GoldenScenarioTests Map3DTowerTests ReplayFixtureTests SavedGameTests"$'\n' \
   "a Map3DMeshData file narrows through its GamePresentation owner (decision 1220)" \
   EVENT=pull_request LISTED=true -- Sources/Map3DMeshData/Map3DTowerMesh.swift
-expect_decision true affected "{\"include\":[{\"shard\":\"selected\",\"tests\":\"GoldenScenarioTests PackUserTests ReplayFixtureTests SavedGameTests TrainPackTests\",\"part\":\"1/1\"}]}" \
+expect_decision true affected $'{"include":[{"shard":"selected","part":"1/1"}]}\ntests=GoldenScenarioTests PackUserTests ReplayFixtureTests SavedGameTests TrainPackTests\n' \
   "a pull request of a source file runs the tests that name it, through a helper too" \
   EVENT=pull_request LISTED=true -- Sources/GamePresentation/TrainPack.swift docs/ROADMAP.md
-expect_decision true affected "\"tests\":\"CatalogueTests $smoke TrainPackTests\"" \
+expect_decision true affected $'\n'"tests=CatalogueTests $smoke TrainPackTests"$'\n' \
   "a pull request of a changed test file and bundled data a source file names" \
   EVENT=pull_request LISTED=true -- Tests/GamePresentationTests/TrainPackTests.swift RailwayGameApp/Resources/Catalogue/stations.json
-expect_decision true affected "\"tests\":\"GoldenScenarioTests ReplayFixtureTests SavedGameTests SourceScanTests\"" \
+expect_decision true affected $'\n'"tests=GoldenScenarioTests ReplayFixtureTests SavedGameTests SourceScanTests"$'\n' \
   "a test that reads a source folder by its path runs when a file in it changes" \
   EVENT=pull_request LISTED=true -- Sources/GamePresentation/Scan/Scanned.swift
 # Decision 1967: names are followed between GamePresentation's two test
@@ -1599,10 +1599,10 @@ final class PackPostcardTests: XCTestCase {
     func testTheCatalogue() { XCTAssertNotNil(Catalogue.self) }
 }
 SWIFT
-expect_decision true affected "\"tests\":\"GoldenScenarioTests PackPostcardTests ReplayFixtureTests SavedGameTests\"" \
+expect_decision true affected $'\n'"tests=GoldenScenarioTests PackPostcardTests ReplayFixtureTests SavedGameTests"$'\n' \
   "a changed file of the second GamePresentation test module runs its classes" \
   EVENT=pull_request LISTED=true -- Tests/GamePresentationStandaloneTests/PackPostcardTests.swift
-expect_decision true affected "\"tests\":\"CatalogueTests GoldenScenarioTests PackPostcardTests ReplayFixtureTests SavedGameTests\"" \
+expect_decision true affected $'\n'"tests=CatalogueTests GoldenScenarioTests PackPostcardTests ReplayFixtureTests SavedGameTests"$'\n' \
   "a source file reaches the tests that name it in both GamePresentation test modules" \
   EVENT=pull_request LISTED=true -- Sources/GamePresentation/Catalogue.swift
 rm "$tree/Tests/GamePresentationStandaloneTests/PackPostcardTests.swift"
@@ -1613,10 +1613,10 @@ expect_decision true full full "a pull request of a GameCore source file runs ev
   EVENT=pull_request LISTED=true -- Sources/GameCore/Scan.swift
 expect_decision true full full "a GameCore source file beside a GamePresentation one runs every shard" \
   EVENT=pull_request LISTED=true -- Sources/GamePresentation/TrainPack.swift Sources/GameCore/Scan.swift
-expect_decision true affected "\"tests\":\"GoldenScenarioTests LedgerFirstHalfTests LedgerSecondHalfTests ReplayFixtureTests SavedGameTests\"" \
+expect_decision true affected $'\n'"tests=GoldenScenarioTests LedgerFirstHalfTests LedgerSecondHalfTests ReplayFixtureTests SavedGameTests"$'\n' \
   "a base test class with no tests of its own runs as its subclasses" \
   EVENT=pull_request LISTED=true -- Sources/GamePresentation/Ledger.swift
-expect_decision true affected "\"tests\":\"GoldenScenarioTests LedgerFirstHalfTests LedgerSecondHalfTests ReplayFixtureTests SavedGameTests\"" \
+expect_decision true affected $'\n'"tests=GoldenScenarioTests LedgerFirstHalfTests LedgerSecondHalfTests ReplayFixtureTests SavedGameTests"$'\n' \
   "a changed test file holding a base class selects its subclasses, not the base" \
   EVENT=pull_request LISTED=true -- Tests/GamePresentationTests/LedgerTests.swift
 expect_decision true presentation '"shard":"selected-8"' "a push to main of the same file keeps the broad tier" \

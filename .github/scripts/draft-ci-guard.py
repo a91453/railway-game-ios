@@ -24,8 +24,10 @@ take a run without a Mac build for one that passed. Marking the pull request
 ready starts all three again (ready_for_review).
 
 Reads EVENT_NAME, PR_DRAFT, PR_TITLE, PR_LABELS (separated by spaces or new
-lines), and from ci.yml SHARD_TIER and SHARD_MATRIX_JSON (swift-shards.sh
-decide). --live asks GitHub for the pull request as it is now (GH_TOKEN,
+lines), and from ci.yml SHARD_TIER and SHARD_MATRIX_FILE, the file that holds
+the matrix of swift-shards.sh decide (or SHARD_MATRIX_JSON, the matrix itself,
+when no file is named; Linux takes at most 128 KiB in one variable, decision
+2577). --live asks GitHub for the pull request as it is now (GH_TOKEN,
 GITHUB_REPOSITORY, PR), because a re-run gets the event it first had; the
 variables hold when GitHub does not answer. A matrix that cannot be read is
 left alone, with mode=full. Standard library only.
@@ -37,6 +39,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 FULL, FAST, SKIP = "full", "draft_fast", "wip_skip"
 FULL_LABEL = "full-ci"
@@ -83,6 +86,22 @@ def light_matrix(tier, text):
     return {"include": selected[:FAST_SELECTED] or include[:FAST_OTHER]}
 
 
+def matrix_text(env):
+    """The matrix swift-shards.sh decided, or "" when none is given (the iOS
+    and Android runs). ValueError when the file it should be in gives none."""
+    path = env.get("SHARD_MATRIX_FILE", "")
+    if not path:
+        return env.get("SHARD_MATRIX_JSON", "")
+    try:
+        with open(path, encoding="utf-8") as file:
+            text = file.read()
+    except OSError as error:
+        raise ValueError(f"no file: {type(error).__name__}") from error
+    if not text.strip():
+        raise ValueError("an empty file")
+    return text
+
+
 def outputs(env):
     """The lines for $GITHUB_OUTPUT, and what to say about them."""
     mode, why = decide_mode(
@@ -91,9 +110,10 @@ def outputs(env):
     extra = {}
     if mode == SKIP:
         extra = {"swift": "false", "docs": "false", "tier": "none"}
-    elif mode == FAST and env.get("SHARD_MATRIX_JSON", ""):
+    elif mode == FAST:
         try:
-            light = light_matrix(env.get("SHARD_TIER", ""), env["SHARD_MATRIX_JSON"])
+            text = matrix_text(env)
+            light = light_matrix(env.get("SHARD_TIER", ""), text) if text else None
         except ValueError as error:
             mode, why = FULL, f"the shard matrix cannot be read ({error})"
         else:
@@ -177,10 +197,10 @@ def selftest():
     check("a label that only contains wip is not one", run(labels="wiper no-cities")["mode"], FAST)
 
     check("a draft's full tier keeps two shards", names(run()), ["campaigns-1", "campaigns-2"])
-    parts = json.dumps({"include": [{"shard": f"selected-{k}", "tests": "GamePresentationTests.*", "part": f"{k}/24"} for k in range(1, 25)]})
+    parts = json.dumps({"include": [{"shard": f"selected-{k}", "part": f"{k}/24"} for k in range(1, 25)]})
     heavy = run(tier="presentation", matrix=parts)
     check("a draft's presentation tier keeps four parts", names(heavy), ["selected-1", "selected-2", "selected-3", "selected-4"])
-    check("... with their tests and parts", json.loads(heavy["matrix"])["include"][3], {"shard": "selected-4", "tests": "GamePresentationTests.*", "part": "4/24"})
+    check("... with their parts", json.loads(heavy["matrix"])["include"][3], {"shard": "selected-4", "part": "4/24"})
     check("... on one line, nothing else changed", ("\n" in heavy["matrix"], {k: v for k, v in heavy.items() if k != "matrix"}), (False, only_fast))
     mixed = json.dumps({"include": json.loads(shards(6))["include"] + [{"shard": "selected"}]})
     check("selected shards come first", names(run(matrix=mixed)), ["selected"])
@@ -195,13 +215,46 @@ def selftest():
     check("a ready pull request runs everything", run(draft="false"), only_full)
     check("a ready pull request titled WIP and labelled no-ci too", run("WIP 交接", labels="no-ci", draft="false"), only_full)
     check("a draft state nobody gave is not a draft", run(draft=""), only_full)
-    notes = json.dumps({"include": [{"shard": "selected", "tests": "WhatsNewTests", "part": "1/1"}]})
+    notes = json.dumps({"include": [{"shard": "selected", "part": "1/1"}]})
     check("a ready release-notes pull request keeps its fast lane", run("chore: 0.9.0 whats new", draft="false", tier="notes", matrix=notes), only_full)
     for event in ("push", "schedule", "workflow_dispatch", ""):
         check(f"event {event!r} runs everything", run("WIP", labels="wip", event=event), only_full)
     for broken in ("{", "[]", "{}", '{"include":[]}', '{"include":[1]}', '{"include":[{"part":"1/2"}]}', "null"):
         check(f"a matrix {broken!r} is left alone, in full", run(matrix=broken), only_full)
     check("a skipped draft does not read the matrix", run("WIP", matrix="{"), skipped)
+
+    # Decision 2577: the matrix in a file, as ci.yml gives it, through a real
+    # process: 550 KB in a variable and Linux does not even start one.
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "shard-matrix.json")
+
+        def write(text):
+            with open(path, "w", encoding="utf-8") as file:
+                file.write(text)
+
+        def process(tier, **more):
+            env = {**os.environ, "EVENT_NAME": "pull_request", "PR_DRAFT": "true", "PR_TITLE": "feat: a station", "PR_LABELS": "",
+                   "SHARD_TIER": tier, "SHARD_MATRIX_FILE": path, **more}
+            done = subprocess.run([sys.executable, "-I", os.path.abspath(__file__)], env=env, capture_output=True, text=True, timeout=60)
+            return done.returncode, dict(line.split("=", 1) for line in done.stdout.splitlines())
+
+        huge = json.dumps({"include": [{"shard": f"selected-{k}", "tests": "AClassOfTests " * 1700, "part": f"{k}/24"} for k in range(1, 25)]})
+        check("the long matrix is over 550 KB", len(huge) > 550_000, True)
+        write(huge)
+        check("a 550 KB matrix in a file: an affected tier stays as it is", process("affected"), (0, only_fast))
+        code, lines = process("presentation")
+        check("... and a presentation tier is cut to four parts", (code, names(lines)), (0, ["selected-1", "selected-2", "selected-3", "selected-4"]))
+        check("... each job whole", json.loads(lines["matrix"])["include"], json.loads(huge)["include"][:4])
+        check("a ready pull request with it runs everything", process("affected", PR_DRAFT="false"), (0, only_full))
+        write(shards(28))
+        check("the file goes before the variable", names(process("full", SHARD_MATRIX_JSON=parts)[1]), ["campaigns-1", "campaigns-2"])
+        check("no file named: the variable is read", names(process("presentation", SHARD_MATRIX_FILE="", SHARD_MATRIX_JSON=parts)[1]),
+              ["selected-1", "selected-2", "selected-3", "selected-4"])
+        for broken in ("", "{"):
+            write(broken)
+            check(f"a file that holds {broken!r} is left alone, in full", process("full"), (0, only_full))
+        os.remove(path)
+        check("so is a file that is not there", process("full"), (0, only_full))
 
     event_env = {"EVENT_NAME": "pull_request", "PR_DRAFT": "true", "PR_TITLE": "WIP", "PR_LABELS": ""}
     pull = {"draft": True, "title": "WIP", "labels": [{"name": "full-ci"}]}
@@ -223,6 +276,10 @@ def selftest():
         check(f"{name}.yml runs again when a draft is made ready", "    types: [opened, synchronize, reopened, ready_for_review]\n" in text[name], True)
     red, wait = text["ci"].find("draft-ci-guard.py --gate"), text["ci"].find("swift-shards.sh ios-gate")
     check("ci.yml's gate turns a draft red before it would wait for iOS", 0 < red < wait, True)
+    check("ci.yml writes the matrix to a file for this script", '>"$RUNNER_TEMP/shard-matrix.json"\n' in text["ci"]
+          and "\n          SHARD_MATRIX_FILE: ${{ runner.temp }}/shard-matrix.json\n" in text["ci"], True)
+    check("no step of ci.yml gets the matrix in a variable",
+          re.findall(r"^ {6,}[A-Z][A-Z_]*: .*outputs\.matrix.*$", text["ci"], re.M), [])
     ios = re.split(r"\n  (?=[a-z][a-z-]*:\n)", text["ios-build"])
     jobs = {job.split(":", 1)[0]: job for job in ios}
     for name in ("pick", "build", "ipad-tutorial"):

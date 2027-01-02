@@ -52,7 +52,10 @@ decision 185, `swift-shards.sh plan`; pushes since decision 413):
   every file can be followed and the result is at most half the tier (decision
   1012, `affected-tests.py`); so a test should name the type it tests. A full
   tier (GameCore, the package, the CI scripts) is never narrowed: its pull
-  request runs every shard (decision 1012's later note).
+  request runs every shard (decision 1012's later note). The list of tests is
+  the Changes job's `tests` output, said once, never repeated in the matrix's
+  parts or put with it in a step's `env:` (Linux takes 128 KiB a variable, a
+  job's outputs 1 MB; decision 2577).
 - With the GamePresentation tests a pull request runs the short checkup,
   `TimetableCheckupTests` and `TimetableCheckupTaiwanTests`.
 - **Release notes only** (`WhatsNew.entries`, `WhatsNewNext/` lines, the

@@ -29,7 +29,8 @@
 #                                    stdin; print its tier and the tests it
 #                                    runs (pr_plan below)
 #   swift-shards.sh decide           ci.yml's change detection: whether the
-#                                    Swift jobs run, the tier, the matrix
+#                                    Swift jobs run, the tier, the matrix,
+#                                    the tests a partial tier runs
 #   swift-shards.sh head-full-run    print a successful full ci.yml run of
 #                                    HEAD (head_full_run below), or nothing
 #   swift-shards.sh gate             the "Swift CI (gate)" verdict
@@ -2458,8 +2459,13 @@ affected_plan() {
 #   EVENT    push, pull_request, workflow_dispatch or schedule
 #   LISTED   true when the changed files (on stdin) could be listed
 #   LABELS   the pull request's labels, separated by spaces or new lines
-# Prints swift=<true|false>, tier=<tier>, matrix=<JSON> and docs=<true|false>
-# for $GITHUB_OUTPUT (and the tests and tier on stderr). docs is true when a
+# Prints swift=<true|false>, tier=<tier>, matrix=<JSON>, tests=<SELECTED_TESTS
+# of every `selected` job; empty for full and none> and docs=<true|false>
+# for $GITHUB_OUTPUT (and the tests and tier on stderr). The tests stand beside
+# the matrix, not in each of its parts (decision 2577): an affected tier of 24
+# parts said the same 22,370 characters 24 times, 538 KB, more than Linux takes
+# in one environment variable (128 KiB) and, in the UTF-16 GitHub counts,
+# than a job's outputs may hold (1 MB). docs is true when a
 # listed file is one doc_numbers.py reads (doc_paths, decision 830), and
 # whenever the files are not listed (a manual run, the nightly run, a push
 # whose base cannot be found). A pull request and a push to main run
@@ -2476,7 +2482,7 @@ affected_plan() {
 # swift-shards-selftest.sh fails when one that does is not named here.
 NOTES_TESTS="WhatsNewTests ReviewL19FixTests JapaneseGameTests JapaneseTutorialCoverageTests MoneyTextSourceTests PhotoDriveKansaiPolishTests TranslationTableTests"
 ci_decide() {
-  local files swift=true tier=full matrix plan tests parts k sep docs=true
+  local files swift=true tier=full matrix plan tests="" parts k sep docs=true
   files="$(cat)"
   matrix="$("$0" matrix)"
   if [[ "${LISTED:-false}" == true ]]; then
@@ -2496,7 +2502,8 @@ ci_decide() {
         echo "Only the release notes changed (release-notes-only.py): $NOTES_TESTS." >&2
         tier=notes
         swift=true
-        matrix="{\"include\":[{\"shard\":\"selected\",\"tests\":\"$NOTES_TESTS\",\"part\":\"1/1\"}]}"
+        tests="$NOTES_TESTS"
+        matrix='{"include":[{"shard":"selected","part":"1/1"}]}'
       elif plan="$("$0" plan <<<"$files")"; then
         tier="$(sed -n 's/^tier=//p' <<<"$plan")"
         tests="$(sed -n 's/^tests=//p' <<<"$plan")"
@@ -2527,7 +2534,7 @@ ci_decide() {
             matrix='{"include":['
             sep=""
             for ((k = 1; k <= parts; k++)); do
-              matrix+="$sep{\"shard\":\"selected$([[ "$parts" -eq 1 ]] || echo "-$k")\",\"tests\":\"$tests\",\"part\":\"$k/$parts\"}"
+              matrix+="$sep{\"shard\":\"selected$([[ "$parts" -eq 1 ]] || echo "-$k")\",\"part\":\"$k/$parts\"}"
               sep=","
             done
             matrix+=']}' ;;
@@ -2541,9 +2548,11 @@ ci_decide() {
     fi
   fi
   [[ "$swift" == true ]] || tier=none
+  [[ "$tier" != full && "$tier" != none ]] || tests=""
   echo "swift=$swift"
   echo "tier=$tier"
   echo "matrix=$matrix"
+  echo "tests=$tests"
   echo "docs=$docs"
 }
 
