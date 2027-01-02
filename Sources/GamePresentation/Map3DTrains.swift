@@ -52,6 +52,25 @@ public enum Map3DTrains {
         /// The bodies and types of `world`'s trains now, without the rest of
         /// a snapshot (each tick's, on the main actor).
         public init(world: GameWorld) {
+            self.init(world: world) { _ in nil }
+        }
+
+        /// Decision 2611: ``init(world:)`` of `world`, these being `before`'s: a train that is as
+        /// it was, on the same track, keeps its body, and only the others' are worked out.
+        func updated(from before: GameWorld, to world: GameWorld) -> Heights {
+            guard before.network == world.network else { return Heights(world: world) }
+            // Both in ascending ID order.
+            var next = before.trains.startIndex
+            return Heights(world: world) { train in
+                while next < before.trains.endIndex, before.trains[next].id < train.id { next += 1 }
+                guard next < before.trains.endIndex, before.trains[next] == train,
+                      let body = bodies[train.id], let offset = headOffsets[train.id] else { return nil }
+                return (body, offset)
+            }
+        }
+
+        /// The bodies of `world`'s trains, each as `kept` has it or else worked out.
+        private init(world: GameWorld, kept: (Train) -> (body: [WorldCoordinate], headOffset: Double)?) {
             var bodies: [TrainID: [WorldCoordinate]] = [:]
             var types: [TrainID: String] = [:]
             var headOffsets: [TrainID: Double] = [:]
@@ -61,10 +80,15 @@ public enum Map3DTrains {
             for train in world.trains where train.position != nil {
                 // Decision 538: and the track past its two ends, where the
                 // halves of its end cars are laid, at that track's height.
-                let front = TrainTrackReach.front(of: train, in: world)
-                let back = TrainTrackReach.back(of: train, in: world)
-                bodies[train.id] = front.dropFirst().reversed() + (back.isEmpty ? world.bodyPath(of: train.id) : back)
-                headOffsets[train.id] = Self.planLength(of: front)
+                if let kept = kept(train) {
+                    bodies[train.id] = kept.body
+                    headOffsets[train.id] = kept.headOffset
+                } else {
+                    let front = TrainTrackReach.front(of: train, in: world)
+                    let back = TrainTrackReach.back(of: train, in: world)
+                    bodies[train.id] = front.dropFirst().reversed() + (back.isEmpty ? world.bodyPath(of: train.id) : back)
+                    headOffsets[train.id] = Self.planLength(of: front)
+                }
                 // Decision 318: or the set its performance has a model for.
                 types[train.id] = bought[train.id] ?? Map3DTrainSet.key(type: train.type, performance: train.performance)
             }

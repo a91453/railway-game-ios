@@ -535,7 +535,7 @@ extension GameWorld {
             }
         }
         /// The most of each it keeps: beyond it, it starts again.
-        static let limit = 20_000
+        static let limit = 80_000
         private var key: Key?
         private var serviceKey: ServiceKey?
         private var journeys: [LineID: [Int: LineJourney?]] = [:]

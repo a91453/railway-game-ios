@@ -976,6 +976,7 @@ On Taiwan's 3D map: all of Wenwu Temple at Sun Moon Lake, climbing the hill from
 On Taiwan's North-Link, South-Link, Yilan and Taitung lines, fewer trains wait for a free platform far ahead, and fewer runs are cancelled or late.	台鉄の北廻線・南廻線・宜蘭線・台東線で、遠方のホーム空き待ちによる停車や運休・遅延を減らしました。
 On Taiwan’s 3D map, how roads across the main island and Kinmen track surveyed 20 m terrain and fall back on outlying islets.	台湾の3Dマップで、台湾本島と金門の道路を実測20m地形に合わせ、離島では既存地形で補完するデータです。
 On Time	定刻
+On a large network, the game at 1× speed asks less of your device, and the streets on the 3D map are laid out sooner.	大きな路線網でも1倍速での動作が軽くなり、3D地図の道路が早く仕上がるようになりました。
 On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.	台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。
 On a map of the real place.	実在の場所の地図で。
 On a map that is bought tile by tile, tap Expand Map at the bottom left of the map (put the build tools away first; while building, the message about land not yet yours has the same button), then tap a tile next to one you own. The price depends on how many tiles you own, and you must have carried enough riders in a day to unlock the next. Track and stations can only be built on land you own.	区画ごとに買い足す地図では、地図左下の「地図を拡張」をタップし（先に建設ツールをしまいます。建設中は、まだ自社の土地でないことを知らせるメッセージに同じボタンがあります）、自社の区画の隣の区画をタップします。価格は持っている区画の数で決まり、次の区画を開けるには1日に十分な乗客を運んでいる必要があります。線路と駅は自社の土地にしか建設できません。

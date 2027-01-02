@@ -1732,7 +1732,6 @@ internal object Map3DRealGroundEngine {
                     }
                 }
             }
-            val lines = LinkedHashSet<ChunkKey>()
             sizing = FAR_DETAIL_CENTRE_LINES
             val centreLine = if (streets.hasYellowCentreLines) COLOR_CENTRE_LINE else COLOR_PAINT
             for (number in roads.indices) {
@@ -1750,7 +1749,8 @@ internal object Map3DRealGroundEngine {
                             raised = true,
                             onDeck = road.bridgeLevel > 0,
                             deckLevel = road.bridgeLevel,
-                            taken = lines,
+                            takesGround = false,
+                            taken = taken,
                         )
                     }
                     continue
@@ -1766,7 +1766,8 @@ internal object Map3DRealGroundEngine {
                         raised = true,
                         onDeck = road.bridgeLevel > 0,
                         deckLevel = road.bridgeLevel,
-                        taken = lines,
+                        takesGround = false,
+                        taken = taken,
                     )
                 }
             }
@@ -1977,6 +1978,7 @@ internal object Map3DRealGroundEngine {
             onDeck: Boolean = false,
             deckLevel: Int = 0,
             roadCuts: Boolean = true,
+            takesGround: Boolean = true,
             taken: MutableSet<ChunkKey>,
         ) {
             if (points.size < 2) return
@@ -2112,7 +2114,8 @@ internal object Map3DRealGroundEngine {
                         roadMarking = roadMarking,
                         hasNormals = false,
                     )
-                    take(a, b, half, taken)
+                    // Decision 2611: paint lies on a road that has taken its ground.
+                    if (takesGround) take(a, b, half, taken)
                 }
             }
             for (vertex in joined.indices) {

@@ -30,7 +30,7 @@ internal object ServiceDirectionsEngine {
     // region Constants
 
     /** Maximum entries retained in a bounded [RouteMemo] table (`RouteMemo.limit`). */
-    const val ROUTE_MEMO_LIMIT: Int = 20_000
+    const val ROUTE_MEMO_LIMIT: Int = 80_000
 
     /** Maximum recent snapshots kept per train in [DirectionMemo.serviceDirections] and [DirectionMemo.released]. */
     const val TRAIN_LRU_LIMIT: Int = 4
