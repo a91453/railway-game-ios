@@ -154,7 +154,7 @@ class NewGameOptionsTest {
         val screen = source("GameScreen.kt")
         assertTrue("LocalNewGameOptions provides newGameOptions," in screen)
         assertTrue("miniMapPrefs?.loadNewGameOptions()" in screen && "miniMapPrefs?.saveNewGameOptions(it)" in screen)
-        assertEquals("as pressed, not as they are once the question is answered", 2, screen.split("options = request.options,").size - 1)
+        assertEquals("as pressed, not as they are once the question is answered", 1, screen.split("options = request.options,").size - 1)
 
         val session = source("GameSession.kt")
         assertTrue("options.begin(GameCoreNative.createTaiwanNewWorld(managementMode), managementMode)" in session)

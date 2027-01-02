@@ -1310,7 +1310,7 @@ class GameSession internal constructor(
      * save is done (or there was nothing to save) within the wait.
      */
     fun autosaveIfChanged(waitMillis: Long = 0L): Boolean {
-        if (saveRepository == null || closed || _state.value !is SessionState.Running) return true
+        if (saveRepository == null || !continueSavedGame || closed || _state.value !is SessionState.Running) return true
         val done = CountDownLatch(1)
         pendingCommands.add { ctx ->
             try {
@@ -1652,6 +1652,7 @@ class GameSession internal constructor(
     }
 
     private fun openAndRun(load: WorldLoadDesk.Ticket) {
+        // Decision 2593 (AUD-07): first access runs SaveSlotRepository's lazy interrupted-write recovery off the main thread.
         saveRepository?.let { _saveSlots.value = it.listSlots() }
         // Decision 1419: where the player left, else the bundled game.
         val opened = try {
