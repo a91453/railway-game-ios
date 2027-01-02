@@ -225,6 +225,7 @@ struct Map3DView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
+        coordinator.teardown()
         if let view = uiView as? Map3DMetalView, coordinator.cameraLink?.view === view {
             coordinator.cameraLink?.attach(nil)
         }
@@ -330,7 +331,7 @@ struct Map3DView: UIViewRepresentable {
             || view.following?.windowSide != follow?.windowSide || view.following?.lowCab != follow?.lowCab
             || view.following?.windowSeat != follow?.windowSeat {
             view.follow(follow, reduceMotion: context.environment.accessibilityReduceMotion)
-            if follow == nil { context.coordinator.showHeading() }
+            if follow == nil { context.coordinator.scheduleDeferredOverlaySync(.heading) }
         }
         lookAtSight(on: view, context: context)
         // Decision 2001: whether the train followed stands at a station.
@@ -357,9 +358,20 @@ struct Map3DView: UIViewRepresentable {
         if let scene, context.coordinator.shownVersion != nil, let departure, context.coordinator.flownTo != departure {
             context.coordinator.flownTo = departure
             view.ringed = departure.train
+            // Decision 2595: `view.fly` clears trackside steering and invokes
+            // `onSteerCameraCleared` synchronously (mutating `@Observable`
+            // photo-mode state); defer that callback to the next main-actor
+            // turn while letting `view.fly` stop steering right away.
+            let steeringCleared = view.onSteerCameraCleared
+            if steeringCleared != nil {
+                view.onSteerCameraCleared = nil
+            }
             let world = world
             view.fly(reduceMotion: context.environment.accessibilityReduceMotion) { camera in
                 departure.camera(in: world, scene: scene, from: camera)
+            }
+            if let steeringCleared {
+                context.coordinator.scheduleDeferredSteeringCleared(steeringCleared)
             }
         }
     }
@@ -392,12 +404,19 @@ struct Map3DView: UIViewRepresentable {
             let needsForcePlace = isFirstScene || previous == nil || placeNamesArrived || landmarksArrived || railwaysArrived || languageChanged
             let needsForceEdge = isFirstScene || previous == nil || placeNamesArrived || railwaysArrived || languageChanged
             if sceneChanged || needsForcePlace || followChanged || stationCountChanged {
-                let now = CACurrentMediaTime()
-                context.coordinator.updateCurrentPlace(camera: view.camera, at: now, force: needsForcePlace)
+                var targets: Map3DDeferredOverlaySync.Targets = [.currentPlace, .miniMapCamera]
                 if sceneChanged || needsForceEdge || stationCountChanged {
-                    context.coordinator.updateCompassEdgeLabels(camera: view.camera, at: now, force: needsForceEdge)
+                    targets.insert(.edgeLabels)
                 }
-                context.coordinator.updateMiniMapCamera(camera: view.camera, at: now, force: sceneChanged || isFirstScene)
+                // Decision 2595: defer `@Observable` HUD, audio-focus and
+                // minimap mutations out of `updateUIView`, coalescing repeated
+                // requests within the same turn without losing flags or `force`.
+                context.coordinator.scheduleDeferredOverlaySync(
+                    targets,
+                    forceCurrentPlace: needsForcePlace,
+                    forceEdgeLabels: needsForceEdge,
+                    forceMiniMapCamera: sceneChanged || isFirstScene
+                )
             }
         }
     }
@@ -427,7 +446,7 @@ struct Map3DView: UIViewRepresentable {
         showTrains(in: scene, on: view, context: context)
         askFeed(in: scene, on: view, context: context)
         if first { openCamera(on: scene, view) }
-        context.coordinator.showHeading()
+        context.coordinator.scheduleDeferredOverlaySync(.heading)
         return true
     }
 
@@ -499,11 +518,12 @@ struct Map3DView: UIViewRepresentable {
     @inline(never)
     private func askFeed(in scene: Map3DScene, on view: Map3DMetalView, context: Context) {
         let feed = feed, labels = trainLabels, tag = stationTag, marks = airportMarks, alerts = alertBubbles, transit = transitMarks
-        marks.set(world.airports.map { airport in
+        let airportAnchors: [(id: Int, name: String, at: Map3DPoint)] = world.airports.map { airport in
             let flat = scene.point(worldX: Double(airport.point.x), worldY: Double(airport.point.y), height: 0)
-            return (airport.id, airport.title(in: DisplayLanguage.app),
-                    Map3DPoint(flat.x, scene.drawnGround.height(x: flat.x, z: flat.z, world: world) + Map3DAirportMarkState.height, flat.z))
-        })
+            return (id: airport.id, name: airport.title(in: DisplayLanguage.app),
+                    at: Map3DPoint(flat.x, scene.drawnGround.height(x: flat.x, z: flat.z, world: world) + Map3DAirportMarkState.height, flat.z))
+        }
+        context.coordinator.scheduleDeferredAirportAnchors(airportAnchors, for: marks)
         view.trainHeads = { heads, camera in
             labels.show(feed.labels(heads: heads, camera: camera))
             tag.place(seenBy: camera)
@@ -751,6 +771,12 @@ struct Map3DView: UIViewRepresentable {
         /// The turn back to north running, a frame at a time.
         private var northLink: CADisplayLink?
         private var northTurn: (start: Float, began: CFTimeInterval, seconds: Double)?
+        /// Decision 2595: coalesces overlay-state updates requested inside
+        /// `Map3DView.updateUIView(_:context:)` onto the next main-actor turn.
+        private var deferredOverlaySync = Map3DDeferredOverlaySync()
+        private let deferredOverlaySyncTask = Map3DDeferredTaskSlot()
+        private var pendingAirportAnchors: (marks: Map3DAirportMarkState, anchors: [(id: Int, name: String, at: Map3DPoint)])?
+        private var pendingSteeringCleared: (@MainActor () -> Void)?
 
         init(compass: Map3DCompassState, currentPlace: Map3DCurrentPlaceState, edgeLabels: Map3DCompassEdgeLabelsState,
              miniMapCamera: Map3DMiniMapState, cameraLink: Map3DCameraLink? = nil) {
@@ -764,6 +790,99 @@ struct Map3DView: UIViewRepresentable {
                 guard self?.view?.following == nil else { return }
                 self?.turnNorth(reduceMotion: reduceMotion)
             }
+        }
+
+        /// Decision 2595: merges `targets` into the pending deferred overlay
+        /// batch and schedules a single `@MainActor` flush task when none is
+        /// already queued.
+        func scheduleDeferredOverlaySync(
+            _ targets: Map3DDeferredOverlaySync.Targets,
+            forceCurrentPlace: Bool = false,
+            forceEdgeLabels: Bool = false,
+            forceMiniMapCamera: Bool = false
+        ) {
+            guard let token = deferredOverlaySync.enqueue(
+                targets,
+                forceCurrentPlace: forceCurrentPlace,
+                forceEdgeLabels: forceEdgeLabels,
+                forceMiniMapCamera: forceMiniMapCamera
+            ) else { return }
+            scheduleDeferredFlush(for: token)
+        }
+
+        func scheduleDeferredAirportAnchors(
+            _ anchors: [(id: Int, name: String, at: Map3DPoint)],
+            for marks: Map3DAirportMarkState
+        ) {
+            pendingAirportAnchors = (marks, anchors)
+            scheduleDeferredOverlaySync(.airportAnchors)
+        }
+
+        func scheduleDeferredSteeringCleared(_ cleared: @escaping @MainActor () -> Void) {
+            pendingSteeringCleared = cleared
+            scheduleDeferredOverlaySync(.steeringCleared)
+        }
+
+        private func scheduleDeferredFlush(for token: Map3DDeferredOverlaySync.Token) {
+            deferredOverlaySyncTask.replace { slotTag in
+                Task { @MainActor [weak self] in
+                    guard let self, !Task.isCancelled else { return }
+                    self.deferredOverlaySyncTask.clear(ifTagMatches: slotTag)
+                    self.flushDeferredOverlaySync(token)
+                }
+            }
+        }
+
+        private func flushDeferredOverlaySync(_ token: Map3DDeferredOverlaySync.Token) {
+            guard let batch = deferredOverlaySync.takeBatch(for: token) else { return }
+            let airportAnchors = batch.targets.contains(.airportAnchors) ? pendingAirportAnchors : nil
+            if batch.targets.contains(.airportAnchors) {
+                pendingAirportAnchors = nil
+            }
+            let steeringCleared = batch.targets.contains(.steeringCleared) ? pendingSteeringCleared : nil
+            if batch.targets.contains(.steeringCleared) {
+                pendingSteeringCleared = nil
+            }
+            if let steeringCleared {
+                guard !Task.isCancelled, deferredOverlaySync.isAlive(for: token) else { return }
+                if view?.steerCamera == nil {
+                    steeringCleared()
+                }
+            }
+            guard let view else { return }
+            if let airportAnchors {
+                guard !Task.isCancelled, deferredOverlaySync.isAlive(for: token) else { return }
+                airportAnchors.marks.set(airportAnchors.anchors)
+                airportAnchors.marks.place(seenBy: view.camera)
+            }
+            if batch.targets.contains(.heading) {
+                guard !Task.isCancelled, deferredOverlaySync.isAlive(for: token) else { return }
+                showHeading()
+            }
+            let camera = view.camera
+            let now = CACurrentMediaTime()
+            if batch.targets.contains(.currentPlace) {
+                guard !Task.isCancelled, deferredOverlaySync.isAlive(for: token) else { return }
+                updateCurrentPlace(camera: camera, at: now, force: batch.forceCurrentPlace)
+            }
+            if batch.targets.contains(.edgeLabels) {
+                guard !Task.isCancelled, deferredOverlaySync.isAlive(for: token) else { return }
+                updateCompassEdgeLabels(camera: camera, at: now, force: batch.forceEdgeLabels)
+            }
+            if batch.targets.contains(.miniMapCamera) {
+                guard !Task.isCancelled, deferredOverlaySync.isAlive(for: token) else { return }
+                updateMiniMapCamera(camera: camera, at: now, force: batch.forceMiniMapCamera)
+            }
+        }
+
+        /// Decision 2595: cancels pending deferred overlay work and any active
+        /// north-turn display link when the representable is dismantled.
+        func teardown() {
+            deferredOverlaySync.cancelAll()
+            deferredOverlaySyncTask.cancel()
+            pendingAirportAnchors = nil
+            pendingSteeringCleared = nil
+            stopTurningNorth()
         }
 
         /// Decision 1074 (CURRENT-PLACE-NAME): updates the current place pill
@@ -1126,12 +1245,21 @@ final class Map3DCameraLink {
     weak var view: Map3DMetalView?
     var onViewChanged: (@MainActor (Map3DMetalView?) -> Void)?
     var camera: Map3DCamera? { view?.camera }
+    /// Decision 2595: `attach(_:)` runs inside SwiftUI's `makeUIView` and
+    /// `dismantleUIView`, so `onViewChanged` (which syncs `@Observable`
+    /// photo-mode state) is deferred to the next main-actor turn.
+    private let viewChangeTask = Map3DDeferredTaskSlot()
 
     func attach(_ newView: Map3DMetalView?) {
         let changed = view !== newView
         view = newView
-        if changed {
-            onViewChanged?(newView)
+        guard changed else { return }
+        viewChangeTask.replace { tag in
+            Task { @MainActor [weak self] in
+                guard let self, !Task.isCancelled else { return }
+                self.viewChangeTask.clear(ifTagMatches: tag)
+                self.onViewChanged?(self.view)
+            }
         }
     }
 }
