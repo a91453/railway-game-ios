@@ -616,6 +616,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // banks (`Map3DDecision2571LandmarksTests`).
         "hk-landmark-tang-chung-ling-ancestral-hall", "hk-landmark-kau-yan-church", "hk-landmark-maryknoll-convent-school",
         "hk-landmark-kings-college", "hk-landmark-tin-hau-temple-causeway-bay",
+        // Decision 2578: the Hau Wong Temple, whose side stairs come down into
+        // the slope of Junction Road, and Béthanie, on a stone base down the
+        // hillside of Pok Fu Lam. As the map draws it the ground is over none of
+        // their floors, only over the lowest steps of the temple's stairs
+        // (`Map3DDecision2578LandmarksTests`).
+        "hk-landmark-hau-wong-temple-kowloon-city", "hk-landmark-bethanie",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
