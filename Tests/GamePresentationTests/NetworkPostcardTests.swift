@@ -272,6 +272,104 @@ final class NetworkPostcardTests: XCTestCase {
         XCTAssertEqual(PostcardSea.runs(of: sea, rows: 3, columns: 5), (0..<3).map { PostcardSea.Run(row: $0, columns: 0..<1) })
     }
 
+    // MARK: - A large network (decision 2610)
+
+    /// `count` stations along lines out from the middle, as places to name.
+    private func places(_ count: Int, size: ScreenSize, density: PostcardNetwork.Density) -> (places: [PostcardNetwork.Place], lines: [[ScreenPoint]]) {
+        let ways = [(1.0, 0.1), (0.8, 0.9), (-0.2, 1.0), (-1.0, 0.6), (-0.9, -0.5), (0.1, -1.0), (0.9, -0.8)]
+        var places: [PostcardNetwork.Place] = [], lines = ways.map { _ in [ScreenPoint(x: size.width / 2, y: size.height / 2)] }
+        for index in 0..<count {
+            let way = index % ways.count, out = Double(index / ways.count) / Double(count / ways.count)
+            let at = ScreenPoint(x: size.width / 2 * (1 + ways[way].0 * out * 0.97), y: size.height / 2 * (1 + ways[way].1 * out * 0.97))
+            lines[way].append(at)
+            let calls = index < ways.count ? 7 : index % 29 == 0 ? 2 : 1, isHub = calls > 1 || index >= count - ways.count
+            let mark = isHub ? density.hubDotRadius + density.hubDotEdge : density.plainDotRadius + density.plainDotEdge
+            places.append(PostcardNetwork.Place(
+                id: index, name: index < ways.count ? "中央" : "車站\(index)", at: at, tangent: ScreenPoint(x: 1, y: 0), reach: mark, calls: calls, isHub: isHub
+            ))
+        }
+        return (places, lines)
+    }
+
+    func testALargeNetworksNamesAreApartWholeAndTheGreatestInterchangesFirst() {
+        for count in [41, 100, 101, 285, 600] {
+            for size in [ScreenSize(width: 250, height: 384), ScreenSize(width: 372, height: 302)] {
+                let density = PostcardNetwork.Density(stations: count)
+                let (places, lines) = places(count, size: size, density: density)
+                let ranked = PostcardNetwork.ranked(places, lines: [])
+                XCTAssertEqual(ranked.first?.calls, 7)
+                XCTAssertEqual(ranked.map(\.calls), ranked.map(\.calls).sorted(by: >))
+                let labels = PostcardNetwork.placeClear(ranked, avoiding: lines, track: [], lineWidth: density.sharedLineWidth, density: density, size: size)
+                XCTAssertEqual(labels.first?.name, "中央", "\(count)")
+                XCTAssertEqual(labels.filter { $0.name == "中央" }.count, 1, "a name is written once")
+                XCTAssertGreaterThan(labels.count, 8, "\(count)")
+                if count > 100 { XCTAssertLessThan(labels.count, 60, "\(count)") }
+                for (index, label) in labels.enumerated() {
+                    XCTAssertGreaterThanOrEqual(min(label.frame.x, label.frame.y), PostcardNetwork.edgeInset - 1e-6, label.name)
+                    XCTAssertLessThanOrEqual(label.frame.maxX, size.width - PostcardNetwork.edgeInset + 1e-6, label.name)
+                    XCTAssertLessThanOrEqual(label.frame.maxY, size.height - PostcardNetwork.edgeInset + 1e-6, label.name)
+                    for other in labels[(index + 1)...] { XCTAssertFalse(label.frame.intersects(other.frame), "\(label.name) \(other.name)") }
+                }
+            }
+        }
+    }
+
+    func testEveryStationOfASmallMapIsNamedWhole() {
+        // Forty in a cramped corner: names may meet, but none is cut.
+        let size = ScreenSize(width: 250, height: 384)
+        let density = PostcardNetwork.Density(stations: 40)
+        let places = places(40, size: ScreenSize(width: 60, height: 60), density: density).places
+        let labels = PostcardNetwork.place(places, avoiding: [], track: [], lineWidth: density.sharedLineWidth, size: size)
+        XCTAssertEqual(labels.count, 40)
+        for label in labels {
+            XCTAssertGreaterThanOrEqual(min(label.frame.x, label.frame.y), PostcardNetwork.edgeInset - 1e-6, label.name)
+            XCTAssertLessThanOrEqual(label.frame.maxX, size.width - PostcardNetwork.edgeInset + 1e-6, label.name)
+        }
+    }
+
+    func testALinesMiddleIsNamedBeforeItsQuarters() {
+        XCTAssertEqual(PostcardNetwork.halvings(of: 7), [2, 1, 2, 0, 2, 1, 2])
+        XCTAssertEqual(PostcardNetwork.halvings(of: 0), [])
+    }
+
+    func testASmallMapKeepsItsMeasures() {
+        let small = PostcardNetwork.Density(stations: 40)
+        XCTAssertEqual(
+            [small.sharedLineWidth, small.lineSpacing, small.singleLineWidth, small.casing, small.labelSize],
+            [PostcardNetwork.sharedLineWidth, PostcardNetwork.lineSpacing, PostcardNetwork.singleLineWidth, PostcardNetwork.casing, PostcardNetwork.labelSize]
+        )
+        XCTAssertEqual([small.hubDotRadius, small.hubDotEdge, small.plainDotRadius, small.plainDotEdge], [PostcardNetwork.dotRadius, PostcardNetwork.dotEdge, PostcardNetwork.dotRadius, PostcardNetwork.dotEdge])
+        XCTAssertEqual([40, 41, 100, 101].map { PostcardNetwork.Density(stations: $0).plainDotRadius }, [2.6, 1.5, 1.5, 1.1])
+    }
+
+    /// Past the grid is what its edge is there: a sea runs on, land runs on,
+    /// and a river at the edge does not.
+    func testPastTheGridIsWhatItsEdgeIs() throws {
+        let world = LiuMingchuanChallenge.make()
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let region = NetworkPostcard(world: world, companyName: "", in: .english).region
+        let size = ScreenSize(width: 200, height: 200)
+        let projection = PostcardProjection(region: region, size: size)
+        func at(_ x: Double, _ y: Double) -> (latitude: Double, longitude: Double) {
+            let place = projection.worldPosition(at: ScreenPoint(x: x, y: y))
+            let there = frame.coordinate(worldX: place.x, worldY: place.y)
+            return (there.latitude, there.longitude)
+        }
+        // A grid over the middle half of the map, 40 cells of 2.5 points:
+        // its left ten are sea, and one in the middle a river.
+        let corner = at(50, 50), across = at(150, 50)
+        let cell = (across.longitude - corner.longitude) / 40
+        let rows = (0..<40).map { "[\($0),0,10,10,1]" }.joined(separator: ",")
+        let json = "{\"north\":\(corner.latitude),\"west\":\(corner.longitude),\"cellDegrees\":\(cell),\"rows\":40,\"columns\":40,\"water\":[\(rows)]}"
+        let sea = PostcardSea(water: try WaterGrid(data: Data(json.utf8)), frame: frame, projection: projection, size: size)
+        func isSea(_ x: Double, _ y: Double) -> Bool { sea.runs.contains { $0.row == Int(y / sea.cell) && $0.columns.contains(Int(x / sea.cell)) } }
+        for y in [5.0, 100, 195] {
+            XCTAssertTrue(isSea(5, y) && isSea(60, y), "the sea and past it, \(y)")
+            XCTAssertFalse(isSea(85, y) || isSea(195, y), "the land and past it, \(y)")
+        }
+        XCTAssertFalse(isSea(101.2, 5) || isSea(101.2, 195), "the river ends with the grid")
+    }
+
     func testAStrokeMovesToItsLeft() {
         // Going east, left is north: up the screen.
         let moved = PostcardNetwork.offset([ScreenPoint(x: 0, y: 0), ScreenPoint(x: 10, y: 0)], by: 2)

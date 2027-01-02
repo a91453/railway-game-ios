@@ -45,7 +45,21 @@ class PostcardGeographicPosterTest {
                 "sharedLineWidth = $SHARED_LINE_WIDTH", "lineSpacing = $LINE_SPACING", "singleLineWidth = $SINGLE_LINE_WIDTH", "casing = $CASING",
                 "trackWidth = $TRACK_WIDTH", "dotRadius = $DOT_RADIUS", "dotEdge = $DOT_EDGE", "labelSize = $LABEL_SIZE",
                 "platePadding = (x: $PLATE_PADDING_X, y: $PLATE_PADDING_Y)", "edgeInset = $EDGE_INSET", "tolerance = $TOLERANCE",
+                "plateCorner = $PLATE_CORNER", "plateOpacity = $PLATE_OPACITY", "hubPlateCorner = $HUB_PLATE_CORNER",
+                "hubPlateOpacity = $HUB_PLATE_OPACITY", "hubPlateEdge = $HUB_PLATE_EDGE", "hubPlateEdgeOpacity = $HUB_PLATE_EDGE_OPACITY",
             )) assertTrue(line, "static let $line\n" in network)
+        }
+        // Decision 2610: every size's measures.
+        for (stations in listOf(40, 100, 285)) with(PostcardNetwork.Density.of(stations)) {
+            val case = if (stations == 285) "default:" else "case ...$stations:"
+            assertEquals(
+                listOf(
+                    "(sharedLineWidth, lineSpacing, singleLineWidth, casing) = ($sharedLineWidth, $lineSpacing, $singleLineWidth, $casing)",
+                    "(hubDotRadius, hubDotEdge, plainDotRadius, plainDotEdge) = ($hubDotRadius, $hubDotEdge, $plainDotRadius, $plainDotEdge)",
+                    "(labelSize, isCompact, plainLabelRoom, plainDotEdgeOpacity) = ($labelSize, $isCompact, $plainLabelRoom, $plainDotEdgeOpacity)",
+                ),
+                network.substringAfter(case, "").lines().drop(1).take(3).map { it.trim() },
+            )
         }
         val postcard = ios("Sources/GamePresentation/NetworkPostcard.swift")
         assertTrue("static let margin = ${PostcardRegion.MARGIN}\n" in postcard)
@@ -55,7 +69,8 @@ class PostcardGeographicPosterTest {
         val scale = ios("Sources/GamePresentation/MapScale.swift")
         assertTrue("largestSize = 64.0" in scale && "referenceLength: Int64 = 1_024" in scale)
         assertEquals(4.0, PostcardProjection.CLOSEST, 0.0)
-        assertTrue("cell: Double = ${PostcardSea.CELL}" in ios("Sources/GamePresentation/PostcardSea.swift"))
+        val sea = ios("Sources/GamePresentation/PostcardSea.swift")
+        assertTrue("cell: Double = ${PostcardSea.CELL}" in sea && "static let leastBeyond = ${PostcardSea.LEAST_BEYOND}\n" in sea)
     }
 
     @Test
@@ -313,10 +328,57 @@ class PostcardGeographicPosterTest {
         val shore = projection.point(geo.sceneX(121.45), 0.0).x / sea.cell
         assertEquals("one run a row, from the edge to the shore", 604, sea.runs.size)
         assertTrue(sea.runs.all { it.start == 0 && kotlin.math.abs(it.end - shore) <= 1 })
-        // Past where the water is known is sea.
-        val beyond = PostcardSea.of(NetworkOverviewWater("t", 121.5, 24.5, 122.0, 25.5, emptyList()), geo, projection)
-        val edge = projection.point(geo.sceneX(121.5), 0.0).x / beyond.cell
-        assertTrue(beyond.runs.size == 604 && beyond.runs.all { it.start == 0 && kotlin.math.abs(it.end - edge) <= 1 })
+        // Decision 2610: past where the water is known is what its edge is
+        // there. Sea runs on, land runs on, and a river at the edge does not.
+        fun past(vararg rings: DoubleArray) = PostcardSea.of(NetworkOverviewWater("t", 121.47, 24.95, 121.55, 25.02, rings.toList()), geo, projection)
+        assertTrue("land all round", past().runs.isEmpty())
+        val west = past(ring(121.47, 24.95, 121.50, 25.02), ring(121.52, 24.95, 121.521, 25.02))
+        val coast = projection.point(geo.sceneX(121.50), 0.0).x / west.cell
+        for (row in listOf(2, 300, 601)) {
+            val run = west.runs.first { it.row == row }
+            assertTrue("sea west of the coast, row $row", run.start == 0 && kotlin.math.abs(run.end - coast) <= 1)
+        }
+        assertTrue("the river ends with what is known", west.runs.none { it.row in listOf(2, 601) && it.start > 0 })
+    }
+
+    // Decision 2610: a large network
+
+    @Test
+    fun aLargeNetworksNamesAreApartWholeAndTheInterchangesComeFirst() {
+        for (each in listOf(6, 14, 41, 90)) {
+            val ways = listOf(1.0 to 0.1, 0.8 to 0.9, -0.2 to 1.0, -1.0 to 0.6, -0.9 to -0.5, 0.1 to -1.0, 0.9 to -0.8)
+            val stations = mutableListOf(station(1, 0.0, 0.0, "中央"), station(2, 900.0, 900.0, "中央"))
+            val lines = ways.mapIndexed { i, (x, y) ->
+                val stops = (1..each).map { out ->
+                    val id = 100L * (i + 1) + out
+                    stations += station(id, x * out * 900, y * out * 900, "車站$id")
+                    id
+                }
+                Line(i + 1L, "L$i", 0x1273E0, stops = listOf(1L) + stops)
+            }
+            val tracks = lines.map { line -> line.stops.flatMap { id -> stations.first { it.id == id }.let { listOf(it.x, it.y) } }.toDoubleArray() }
+            val made = poster(stations, lines, *tracks.toTypedArray())
+            val network = made.network!!
+            val size = PostcardPosterLayout.parts(made.shape, 1, 0, made.aspect).map
+            assertEquals(PostcardNetwork.Density.of(stations.size), network.density)
+            assertEquals("中央", network.labels.first().name)
+            assertTrue(network.labels.first().isHub)
+            assertEquals("a name is written once", 1, network.labels.count { it.name == "中央" })
+            assertEquals("the middle and every line's other end", 8, network.dots.count { it.isHub })
+            assertTrue("${stations.size}: ${network.labels.size}", network.labels.size in 8..(if (stations.size > 100) 60 else 100))
+            fun box(frame: ScreenFrame) = PostcardNetwork.Box(frame.x, frame.y, frame.x + frame.width, frame.y + frame.height)
+            val inset = PostcardNetwork.EDGE_INSET
+            val map = PostcardNetwork.Box(inset, inset, size.width - inset, size.height - inset).expanded(1e-6)
+            for ((i, label) in network.labels.withIndex()) {
+                assertTrue(label.name, map.contains(box(label.frame)))
+                for (other in network.labels.drop(i + 1)) assertFalse("${label.name} ${other.name}", box(label.frame).intersects(box(other.frame)))
+            }
+        }
+    }
+
+    @Test
+    fun aLinesMiddleIsNamedBeforeItsQuarters() {
+        assertEquals(listOf(2, 1, 2, 0, 2, 1, 2), PostcardNetwork.halvings(7).toList())
     }
 
     @Test

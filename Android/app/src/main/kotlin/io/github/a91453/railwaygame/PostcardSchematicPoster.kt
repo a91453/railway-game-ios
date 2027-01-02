@@ -88,12 +88,16 @@ class PostcardSchematicPoster private constructor(
     override val isEmpty: Boolean get() = drawing.dots.isEmpty()
 
     companion object {
-        /** A plain station's mark, smaller than an interchange's. */
+        /** A plain station's mark on a map of up to 40 stations, smaller than an interchange's; `Density` has every map's. */
         const val PLAIN_DOT_RADIUS = 2.0
         const val PLAIN_DOT_EDGE = 0.9
 
         /** How far the edge round a line faint on the paper reaches past it. */
         const val FAINT_EDGE = 0.4
+
+        /** What is under a name: the paper, this opaque, this far inside the name's own frame. */
+        const val HALO_OPACITY = 0.85
+        const val HALO_INSET = 1.0
 
         fun of(input: PostcardSchematicInput, hasLegend: Boolean): PostcardSchematicPoster {
             // The wide card is always asked first. The drawing's own shape can

@@ -47,7 +47,8 @@ class PostcardSchematicPosterTest {
         }
         for (line in listOf(
             "plainDotRadius = ${PostcardSchematicPoster.PLAIN_DOT_RADIUS}", "plainDotEdge = ${PostcardSchematicPoster.PLAIN_DOT_EDGE}",
-            "faintEdge = ${PostcardSchematicPoster.FAINT_EDGE}",
+            "faintEdge = ${PostcardSchematicPoster.FAINT_EDGE}", "haloOpacity = ${PostcardSchematicPoster.HALO_OPACITY}",
+            "haloInset = ${PostcardSchematicPoster.HALO_INSET}",
         )) assertTrue(line, "public static let $line\n" in poster)
     }
 
@@ -105,8 +106,8 @@ class PostcardSchematicPosterTest {
     fun aSlantedNameClimbsToTheRight() {
         val frame = ScreenFrame(0.0, 0.0, 40.0, 10.0)
         // The canvas's y runs down, so a turn anticlockwise is below zero.
-        assertEquals(-45f, Label(1, "S", frame, 45, null).clockwiseDegrees, 0f)
-        assertEquals(0f, Label(1, "S", frame, 0, null).clockwiseDegrees, 0f)
+        assertEquals(-45f, Label(1, "S", frame, 45, null, false).clockwiseDegrees, 0f)
+        assertEquals(0f, Label(1, "S", frame, 0, null, false).clockwiseDegrees, 0f)
     }
 
     @Test
