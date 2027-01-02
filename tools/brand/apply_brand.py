@@ -12,6 +12,11 @@ This script writes them into the files the app is built from:
   RailwayGameApp/Resources/zh-Hant.lproj/InfoPlist.strings
   RailwayGameApp/Resources/ja.lproj/InfoPlist.strings  (decision 1034)
   RailwayGameApp/Info.plist                       the save type's name and extension
+  RailwayGameApp/project.yml                      INFOPLIST_KEY_CFBundleDisplayName for
+                                                  the app and MapPackDownloader (decision 2600)
+  RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj
+                                                  INFOPLIST_KEY_CFBundleDisplayName for
+                                                  both targets in Debug and Release (decision 2600)
   Android/app/src/main/res/values*/strings.xml    Android launcher app_name (decision 1811)
   Android/app/build.gradle.kts                    the applicationId, only when the brand
                                                   has androidApplicationId (decision 2551)
@@ -27,7 +32,8 @@ identifier with the App Group, iCloud container and save type made from it:
 
 It changes the working copy only: never commit what it writes
 (GameBrandTests and Android ClosedBetaPreflightTest fail when the committed
-files are not neutral). Undo it with
+files are not neutral). Undo it (including project.yml and project.pbxproj,
+which always receive INFOPLIST_KEY_CFBundleDisplayName) with
 
   git checkout -- RailwayGameApp/Resources/GameBrand.json \\
     RailwayGameApp/Resources/en.lproj/InfoPlist.strings \\
@@ -97,6 +103,24 @@ IOS_IDENTIFIERS = {
         ("<string>{}.save</string>", 2),
     ],
 }
+# Unlocalized INFOPLIST_KEY_CFBundleDisplayName in the XcodeGen spec and generated
+# Xcode project (decision 2600): MapPackDownloader has no InfoPlist.strings, and
+# the app's base Info.plist also inherits this key. Replace the longer extension
+# value before the app value so a brand ending in "map packs" cannot collide.
+IOS_DISPLAY_NAMES = {
+    "project.yml": [
+        ("INFOPLIST_KEY_CFBundleDisplayName: Railway Game map packs\n",
+         "INFOPLIST_KEY_CFBundleDisplayName: {} map packs\n", 1),
+        ("INFOPLIST_KEY_CFBundleDisplayName: Railway Game\n",
+         "INFOPLIST_KEY_CFBundleDisplayName: {}\n", 1),
+    ],
+    "RailwayGame.xcodeproj/project.pbxproj": [
+        ('INFOPLIST_KEY_CFBundleDisplayName = "Railway Game map packs";',
+         'INFOPLIST_KEY_CFBundleDisplayName = "{} map packs";', 2),
+        ('INFOPLIST_KEY_CFBundleDisplayName = "Railway Game";',
+         'INFOPLIST_KEY_CFBundleDisplayName = "{}";', 2),
+    ],
+}
 
 
 def fail(message):
@@ -161,6 +185,23 @@ def check_ios_identifiers():
                  f"found {found} (already applied?)")
 
 
+def check_ios_display_names():
+    """Stops before anything is written when project files lack the expected neutral display names."""
+    present = [name for name in IOS_DISPLAY_NAMES if (APP / name).is_file()]
+    if not present:
+        return False
+    for name, forms in IOS_DISPLAY_NAMES.items():
+        path = APP / name
+        if not path.is_file():
+            fail(f"RailwayGameApp/{name}: file is missing")
+        text = path.read_text(encoding="utf-8")
+        for old, _, count in forms:
+            found = text.count(old)
+            if found != count:
+                fail(f"RailwayGameApp/{name}: expected {count} of {old!r}, found {found} (already applied?)")
+    return True
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     if len(args) != 1 or any(a not in ("--github-mask", "--skip-ios-bundle-id") for a in argv if a.startswith("--")):
@@ -176,6 +217,7 @@ def main(argv):
     bundle_id = None if "--skip-ios-bundle-id" in argv else brand.get("iosBundleId")
     if bundle_id is not None:
         check_ios_identifiers()
+    has_ios_project = check_ios_display_names()
     english, chinese = brand["english"], brand["chinese"]
     japanese = brand.get("japanese") or english
     replace(APP / "Resources/en.lproj/InfoPlist.strings", [
@@ -215,6 +257,9 @@ def main(argv):
         replace(ANDROID_GRADLE, [
             (f'applicationId = "{NEUTRAL_APPLICATION_ID}"', f'applicationId = "{application_id}"', 1),
         ])
+    if has_ios_project:
+        for name, forms in IOS_DISPLAY_NAMES.items():
+            replace(APP / name, [(old, new.format(english), count) for old, new, count in forms])
     if bundle_id is not None:
         for name, forms in IOS_IDENTIFIERS.items():
             replace(APP / name, [(form.format(NEUTRAL_BUNDLE_ID), form.format(bundle_id), count) for form, count in forms])
