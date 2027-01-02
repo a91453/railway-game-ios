@@ -78,4 +78,67 @@ final class Scene3DOriginTests: XCTestCase {
             }
         }
     }
+
+    /// Hills outside Taiwan with a building on every cell of a square.
+    private func town() throws -> GameWorld {
+        var world = GameWorld(bounds: try WorldBounds(width: 131_072, height: 65_536), economy: GameEconomy(balance: 0))
+        let side = GroundBlock.side
+        try world.setGround(try (0..<2).map { block in
+            let heights = (0..<side * side).map { index -> Int16 in
+                let x = Double(block * (side - 1) + index % side), y = Double(index / side)
+                return Int16(60 + 40 * sin(x / 4) * cos(y / 3))
+            }
+            return try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: block), heights: heights))
+        })
+        var number = 0
+        for row in 1..<15 {
+            for column in 1..<31 {
+                number += 1
+                world.buildings.append(Building(id: BuildingID(rawValue: number), kind: .city, use: .residential, density: .d1, cells: [CellPosition(row: row, column: column)]))
+            }
+        }
+        return world
+    }
+
+    /// The four walls' lowest corners of each box drawn with a house's walls.
+    private func houses(_ mesh: Scene3DMesh) -> [[RGVertex3D]] {
+        let walls = mesh.vertices.filter { $0.surface == .urbanFloorWall || $0.surface == .urbanCurtainWall }
+        return stride(from: 0, to: walls.count - 15, by: 16).map { at in
+            let box = walls[at..<at + 16], low = box.map(\.y).min()!
+            return box.filter { $0.y == low }
+        }
+    }
+
+    /// Taipei's river, parks, avenues and landmarks left holes in every other
+    /// city's houses, at the same metres from its own origin.
+    func testAnotherCityHasItsHousesWhereTaipeiHasItsAvenues() throws {
+        let world = try town()
+        XCTAssertFalse(Scene3DBuilder.isTaipeiWorld(world))
+        let origin = Scene3DBuilder.sceneOrigin(of: world)
+        let mesh = Scene3DBuilder.build(world: world, centerX: 0, centerZ: 0, radiusMetres: 2_000)
+        let under = world.buildings.all.filter { building in
+            let cell = building.cells[0]
+            let z = (Double(cell.row) + 0.5) * 64 - origin.y / 64
+            return abs(z - 215) < 32 || abs(z + 15) < 28
+        }
+        XCTAssertGreaterThan(under.count, 20)
+        XCTAssertEqual(houses(mesh).count, world.buildings.all.count)
+    }
+
+    /// On a slope a house's walls began a metre under the ground at its
+    /// middle, and hung over the ground at its lowest corner.
+    func testAHouseOnASlopeReachesTheGroundAtEachCorner() throws {
+        let world = try town(), origin = Scene3DBuilder.sceneOrigin(of: world)
+        let mesh = Scene3DBuilder.build(world: world, centerX: 0, centerZ: 0, radiusMetres: 2_000)
+        var steep = 0
+        for house in houses(mesh) {
+            let grounds = house.map { corner in
+                Scene3DBuilder.groundHeightMetres(world: world, worldX: origin.x + Double(corner.x) * 64, worldY: origin.y + Double(corner.z) * 64)
+            }
+            XCTAssertEqual(grounds.count, 8)
+            XCTAssertLessThanOrEqual(house[0].y, grounds.min()! - 0.49)
+            if grounds.max()! - grounds.min()! > 2.5 { steep += 1 }
+        }
+        XCTAssertGreaterThan(steep, 20)
+    }
 }

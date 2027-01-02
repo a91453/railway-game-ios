@@ -718,7 +718,7 @@ public enum Scene3DBuilder {
         // 5. Taipei urban fabric & GameCore city buildings (strictly cleared of landmarks, river, parks & tracks).
         addBuildings(
             world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
-            trackClearBoxes: trackBoxes, applyTaipeiDecor: applyTaipeiDecor, mesh: &mesh
+            trackClearBoxes: trackBoxes, applyTaipeiDecor: applyTaipeiDecor, terrain: terrain, mesh: &mesh
         )
 
         return mesh
@@ -1750,7 +1750,7 @@ public enum Scene3DBuilder {
     private static func addBuildings(
         world: GameWorld, origin: (x: Double, y: Double),
         centerX: Float, centerZ: Float, radius: Float,
-        trackClearBoxes: [ClearBox], applyTaipeiDecor: Bool, mesh: inout Scene3DMesh
+        trackClearBoxes: [ClearBox], applyTaipeiDecor: Bool, terrain: Scene3DTerrain, mesh: inout Scene3DMesh
     ) {
         let walls: [UInt32] = [
             Scene3DPalette.terrazzo,
@@ -1788,20 +1788,36 @@ public enum Scene3DBuilder {
         ]
 
         func isCleared(x: Float, z: Float) -> Bool {
-            if isInRiver(x: x, z: z) || isInTaipeiPark(x: x, z: z) { return true }
-            // Keep major avenues clear
-            if abs(z - 215.0) < 32.0 && x > -1100 && x < 5400 { return true }
-            if abs(z + 15.0) < 28.0 && x > -1100 && x < 5400 { return true }
-            if abs(x - 560.0) < 28.0 && z > -1600 && z < 2600 { return true }
-            if abs(x + 370.0) < 28.0 && z > -400 && z < 2000 { return true }
-            for lm in landmarkClears {
-                let dx = x - lm.x, dz = z - lm.z
-                if dx * dx + dz * dz < lm.r * lm.r { return true }
+            // Decision 2606: Taipei's river, parks, avenues and landmarks are
+            // in Taipei alone: elsewhere they left the houses out.
+            if applyTaipeiDecor {
+                if isInRiver(x: x, z: z) || isInTaipeiPark(x: x, z: z) { return true }
+                // Keep major avenues clear
+                if abs(z - 215.0) < 32.0 && x > -1100 && x < 5400 { return true }
+                if abs(z + 15.0) < 28.0 && x > -1100 && x < 5400 { return true }
+                if abs(x - 560.0) < 28.0 && z > -1600 && z < 2600 { return true }
+                if abs(x + 370.0) < 28.0 && z > -400 && z < 2000 { return true }
+                for lm in landmarkClears {
+                    let dx = x - lm.x, dz = z - lm.z
+                    if dx * dx + dz * dz < lm.r * lm.r { return true }
+                }
             }
             for box in trackClearBoxes {
                 if x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ { return true }
             }
             return false
+        }
+
+        /// Decision 2606: the ground at the lowest of a building's four
+        /// corners, where its walls begin: on a slope they began a metre under
+        /// its middle, over the ground at the corner lowest down. The ground is
+        /// drawn in squares of 120 m, which may lie lower than it is.
+        func footing(x: Float, z: Float, halfW: Float, halfD: Float) -> Float {
+            func ground(_ x: Float, _ z: Float) -> Float {
+                min(groundHeightMetres(world: world, worldX: origin.x + Double(x) * unitsPerMetre, worldY: origin.y + Double(z) * unitsPerMetre),
+                    terrain.height(x: x, z: z))
+            }
+            return min(ground(x - halfW, z - halfD), ground(x + halfW, z - halfD), ground(x - halfW, z + halfD), ground(x + halfW, z + halfD)) - 0.5
         }
 
         // 5a. Real GameCore buildings within radius
@@ -1825,7 +1841,7 @@ public enum Scene3DBuilder {
             let seed = UInt8(truncatingIfNeeded: hHash)
             let isCurtain = building.density >= .d3 || (wall == Scene3DPalette.paleBlue && stories >= 6)
             mesh.addBox(
-                cx: bx, cz: bz, halfW: hw, halfD: hd, y0: g - 1.0, y1: g + height,
+                cx: bx, cz: bz, halfW: hw, halfD: hd, y0: min(g, footing(x: bx, z: bz, halfW: hw, halfD: hd)), y1: g + height,
                 wallColor: wall, roofColor: roof,
                 wallSurface: isCurtain ? .urbanCurtainWall : .urbanFloorWall,
                 roofSurface: .concrete,
@@ -1887,7 +1903,7 @@ public enum Scene3DBuilder {
                         || ((h & 7) == 5 && height > 34.0)
 
                     mesh.addBox(
-                        cx: px, cz: pz, halfW: hw, halfD: hd, y0: g - 1.0, y1: g + height,
+                        cx: px, cz: pz, halfW: hw, halfD: hd, y0: min(g, footing(x: px, z: pz, halfW: hw, halfD: hd)), y1: g + height,
                         wallColor: wall, roofColor: roof,
                         wallSurface: isCurtain ? .urbanCurtainWall : .urbanFloorWall,
                         roofSurface: .concrete,
