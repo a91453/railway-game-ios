@@ -13,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -68,7 +70,8 @@ internal object MapUnlockPresenter {
             is PlayStorePhase.RestoreCompleted -> when (phase.outcome) {
                 is IapRestoreOutcome.RestoredCount -> good(R.string.unlock_result_restored)
                 IapRestoreOutcome.NoPurchasesFound -> neutral(R.string.unlock_result_none)
-                IapRestoreOutcome.NetworkUnavailableKeptLocalCache -> bad(R.string.unlock_result_offline_restore)
+                // Nothing was lost: not an error, as on iOS.
+                IapRestoreOutcome.NetworkUnavailableKeptLocalCache -> neutral(R.string.unlock_result_offline_restore)
             }
             is PlayStorePhase.Failed -> when (phase.failure) {
                 PlayPurchaseFailure.STORE_UNREACHABLE -> bad(R.string.unlock_result_offline)
@@ -79,9 +82,9 @@ internal object MapUnlockPresenter {
         }
     }
 
-    /** Why there is no price, when nothing else is being said. */
+    /** Why nothing is for sale, when nothing else is being said: there is no price, or it is owned already. */
     fun priceNotice(store: PlayBillingSnapshot): MapUnlockNotice? = when {
-        store.unlockedAll -> null
+        store.unlockedAll -> MapUnlockNotice(R.string.unlock_result_bought, MapUnlockNotice.Tone.NEUTRAL)
         store.product == PlayProductState.NotFound -> MapUnlockNotice(R.string.unlock_result_unavailable, MapUnlockNotice.Tone.NEUTRAL)
         store.product == PlayProductState.Unavailable -> MapUnlockNotice(R.string.unlock_result_offline, MapUnlockNotice.Tone.BAD)
         else -> null
@@ -127,9 +130,20 @@ internal class MapUnlockControls(
 internal val LocalMapUnlock = staticCompositionLocalOf<MapUnlockControls?> { null }
 
 /** The controls of [billing] for [LocalMapUnlock]; `null` while the paywall is off. */
-internal fun mapUnlockControls(billing: PlayBillingCoordinator?, store: PlayBillingSnapshot?, onOpen: () -> Unit): MapUnlockControls? {
+internal fun mapUnlockControls(
+    billing: PlayBillingCoordinator?,
+    store: PlayBillingSnapshot?,
+    isPageOpen: Boolean,
+    onOpen: () -> Unit,
+): MapUnlockControls? {
     if (billing == null || store == null || !store.isPaywallActive) return null
-    return MapUnlockControls(store, onOpen, billing::restorePurchases, billing::dismissPhase)
+    return MapUnlockControls(
+        store = store,
+        onOpen = onOpen,
+        onRestore = billing::restorePurchases,
+        // Decision 2573: turning the phone makes the settings anew under the page, whose result is still being read.
+        onResultRead = { if (!isPageOpen) billing.dismissPhase() },
+    )
 }
 
 /** The purchase page while [isOpen], and the one notice that the unlock was lost. */
@@ -209,7 +223,8 @@ internal fun MapUnlockSettingsSection(controls: MapUnlockControls) {
     val c = AlongTheme.colors
     val store = controls.store
     // The result was read once the page is left; the next visit starts clean.
-    DisposableEffect(Unit) { onDispose(controls.onResultRead) }
+    val onResultRead by rememberUpdatedState(controls.onResultRead)
+    DisposableEffect(Unit) { onDispose { onResultRead() } }
     Text(text = stringResource(R.string.unlock_settings_heading), color = c.textSecondary, style = AlongTheme.typography.microLabel)
     val status = MapUnlockPresenter.status(store)
     val starter = store.starterRegion

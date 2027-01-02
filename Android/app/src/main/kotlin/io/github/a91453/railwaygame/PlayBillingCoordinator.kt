@@ -28,6 +28,9 @@ import kotlinx.coroutines.withContext
 // - One purchase or restore at a time; a second tap starts nothing.
 // - A purchase is stored before it is acknowledged, and never written to a log.
 // - A store that cannot be reached takes nothing away.
+// - An acknowledgement that failed is tried again while the game runs (decision 2573): Play
+//   returns the money after three days without one.
+// - What comes after the player left the page is carried out but not told (iOS decision 1801).
 
 /** Where the machine's record is kept. */
 interface PlayEntitlementStorage {
@@ -96,6 +99,10 @@ class PlayBillingCoordinator(
     /** The purchase the sheet was last opened for: Play's callback does not say which it answers. */
     private var launchedOperationId = 0
 
+    /** Decision 2573: the operation the player left the page on. */
+    private var leftOperationId: Int? = null
+    private var isAcknowledgementWatched = false
+
     /** Hashes of the tokens being acknowledged now: the sheet's answer and a refresh may both ask. */
     private val acknowledging = HashSet<Long>()
     private val writing = Mutex()
@@ -150,8 +157,11 @@ class PlayBillingCoordinator(
         apply(machine.claimStarter(state, region).step)
     }
 
-    /** The player read a result. */
-    fun dismissPhase() = apply(PlayEntitlementStep(machine.dismissPhase(state)))
+    /** The player read the result, or left the page before there was one: then it is not told on the next visit. */
+    fun dismissPhase() {
+        leftOperationId = state.operation?.id
+        apply(PlayEntitlementStep(machine.dismissPhase(state)))
+    }
 
     fun dismissLossNotice() = apply(machine.dismissLossNotice(state))
 
@@ -165,6 +175,11 @@ class PlayBillingCoordinator(
     private fun apply(step: PlayEntitlementStep, activity: Activity? = null) {
         val before = state.operation?.id
         state = step.state
+        if (before != null && before == leftOperationId && state.operation?.id != before) {
+            // "Already owned" goes on as a restore, which was left as well.
+            leftOperationId = state.operation?.id
+            state = machine.dismissPhase(state)
+        }
         publish()
         state.operation?.id?.takeIf { it != before }?.let(::watch)
         if (step.effects.isNotEmpty()) scope.launch { for (effect in step.effects) carryOut(effect, activity) }
@@ -179,7 +194,9 @@ class PlayBillingCoordinator(
             is PlayEntitlementEffect.LaunchPurchase -> {
                 launchedOperationId = effect.operationId
                 val refused = asking<PlayPurchaseAnswer?>(PlayPurchaseAnswer.Unreachable) {
-                    store().launchPurchase(activity, effect.productId)
+                    store().launchPurchase(activity, effect.productId) {
+                        state.operation?.id == effect.operationId && leftOperationId != effect.operationId
+                    }
                 }
                 if (refused != null) apply(machine.purchaseAnswered(state, effect.operationId, refused, nowSec()))
             }
@@ -190,6 +207,7 @@ class PlayBillingCoordinator(
                 try {
                     val answer = asking(PlayQueryAnswer.Unreachable) { store().queryPurchases() }
                     apply(machine.queryAnswered(state, answer, nowSec(), effect.operationId))
+                    if (answer == PlayQueryAnswer.Unreachable) watchAcknowledgement()
                 } finally {
                     if (isQuiet) isRefreshing = false
                 }
@@ -198,13 +216,33 @@ class PlayBillingCoordinator(
                 val hash = PlayEntitlementStateMachine.tokenHash(effect.purchaseToken)
                 if (!acknowledging.add(hash)) return
                 try {
-                    // Not now: the next answer that lists it asks again, within Play's three days.
                     val confirmed = asking(false) { store().acknowledge(effect.purchaseToken) }
                     if (confirmed) apply(machine.acknowledged(state, effect.purchaseToken))
                 } finally {
                     acknowledging.remove(hash)
                 }
+                // Not now: the next answer that lists it asks again, within Play's three days.
+                watchAcknowledgement()
             }
+        }
+    }
+
+    private val owesAcknowledgement: Boolean get() = state.purchases.any { !it.isRefunded && !it.isAcknowledged }
+
+    /**
+     * Decision 2573: reads the purchases again, less and less often, until the one that is owed an
+     * acknowledgement has it. The token is not kept, so only Play's list can bring it back.
+     */
+    private fun watchAcknowledgement() {
+        if (isAcknowledgementWatched || !owesAcknowledgement) return
+        isAcknowledgementWatched = true
+        scope.launch {
+            var tries = 0
+            while (owesAcknowledgement) {
+                sleepSec(ACKNOWLEDGE_AGAIN_SECONDS[minOf(tries++, ACKNOWLEDGE_AGAIN_SECONDS.lastIndex)])
+                if (owesAcknowledgement) carryOut(PlayEntitlementEffect.QueryPurchases(null), activity = null)
+            }
+            isAcknowledgementWatched = false
         }
     }
 
@@ -260,6 +298,9 @@ class PlayBillingCoordinator(
     }
 
     companion object {
+        /** The waits before an acknowledgement is tried again; the last one repeats. */
+        internal val ACKNOWLEDGE_AGAIN_SECONDS = listOf(15L, 60L, 300L, 900L, 3_600L)
+
         /** The app's own: on the main thread, against Google Play, its record in a preferences file of its own. */
         fun create(context: Context, configuration: PlayStoreConfiguration): PlayBillingCoordinator {
             val app = context.applicationContext
