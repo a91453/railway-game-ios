@@ -1,0 +1,2 @@
+en: On a large network, the game at 1× speed asks less of your device, and the streets on the 3D map are laid out sooner.
+zh: 大型路網用 1× 速度時更省效能，3D 地圖的道路也更快鋪好。

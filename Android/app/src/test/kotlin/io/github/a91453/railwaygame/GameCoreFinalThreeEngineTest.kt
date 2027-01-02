@@ -78,8 +78,8 @@ class GameCoreFinalThreeEngineTest {
             ),
             Lock(
                 path = "Railway/ServiceDirections.swift",
-                raw = "a633c3b6704b159cfe369b8542b3c520e5394ea36b49a2251ab7547583b47de6",
-                bare = "869dd35b0ece8ccaf6dc3c738dd423ee3b12120b4fe1d219332506fcb91d9fab",
+                raw = "36eba88bc68183c357ddbd842d1ec8ceabee5d01ba98110c3c0f7b5d4e1b4c99",
+                bare = "9e86ef0196eae4ca0c8062a176bcddefa13cf94a0ef0f4916b52668a9ca0343e",
             ),
             Lock(
                 path = "Railway/WorldAdvance.swift",
@@ -106,9 +106,9 @@ class GameCoreFinalThreeEngineTest {
         assertEquals(7_200L, DepotTurnBackEngine.RUN_DEPOT_LOOKAHEAD)
 
         val sd = swift("Railway/ServiceDirections.swift")
-        assertTrue(sd.contains("static let limit = 20_000"))
+        assertTrue(sd.contains("static let limit = 80_000"))
         assertTrue(sd.contains("if known.count > 4 { known.removeLast() }"))
-        assertEquals(20_000, ServiceDirectionsEngine.ROUTE_MEMO_LIMIT)
+        assertEquals(80_000, ServiceDirectionsEngine.ROUTE_MEMO_LIMIT)
         assertEquals(4, ServiceDirectionsEngine.TRAIN_LRU_LIMIT)
 
         val wa = swift("Railway/WorldAdvance.swift")
@@ -1475,7 +1475,7 @@ class GameCoreFinalThreeEngineTest {
         qm.curves.clear()
         assertEquals("curve-1", rmA.curve(curveQ)?.value)
 
-        // 20,000-entry bound: <= 20,000 kept, 20,001 evicted
+        // 80,000-entry bound: <= 80,000 kept, 80,001 evicted
         val dmBig = ServiceDirectionsEngine.DirectionMemo()
         for (i in 0..ServiceDirectionsEngine.ROUTE_MEMO_LIMIT) {
             dmBig.curves[ServiceDirectionsEngine.CurveQuery(i.toLong(), 10L, TrainPerformance.STANDARD, emptyList())] = i

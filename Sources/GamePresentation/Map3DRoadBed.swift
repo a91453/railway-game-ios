@@ -1000,8 +1000,31 @@ extension Map3DScene.Builder {
         // Decision 1196: embedded streetcars flush directly onto this unified roadbed instead of lifting roads).
         var railPinned: [Set<Int>] = Array(repeating: [], count: result.pieces.count)
         // Surface track level crossings: pin crossing spot so road matches track's ground height.
-        let surfaceTracks = trackCover.pieces.filter { !$0.isTunnel && !$0.isViaduct && !$0.isEmbedded }
-        if !surfaceTracks.isEmpty {
+        let allSurfaceTracks = trackCover.pieces.filter { !$0.isTunnel && !$0.isViaduct && !$0.isEmbedded }
+        if !allSurfaceTracks.isEmpty {
+            /// Decision 2611: the surface track in the squares the road from `a` to `b` may touch, in
+            /// the pieces' order: what crosses it there, without asking the whole network's track.
+            func surfaceTracks(near a: Point, _ b: Point) -> [Map3DTrackCover.Piece] {
+                let low = Map3DTrackCover.key(x: Float(min(a.x, b.x)), z: Float(min(a.z, b.z)))
+                let high = Map3DTrackCover.key(x: Float(max(a.x, b.x)), z: Float(max(a.z, b.z)))
+                // (A road so long that its squares are more than the track.)
+                guard (high.column - low.column + 1) * (high.row - low.row + 1) <= allSurfaceTracks.count else { return allSurfaceTracks }
+                var found: [Int] = []
+                for row in low.row...high.row {
+                    for column in low.column...high.column {
+                        if let here = trackCover.cells[Map3DScene.ChunkKey(column: column, row: row)] { found += here }
+                    }
+                }
+                guard !found.isEmpty else { return [] }
+                found.sort()
+                var last = -1
+                return found.compactMap { number in
+                    guard number != last else { return nil }
+                    last = number
+                    let piece = trackCover.pieces[number]
+                    return piece.isTunnel || piece.isViaduct || piece.isEmbedded ? nil : piece
+                }
+            }
             for r in result.pieces.indices where !result.pieces[r].onBridge && result.pieces[r].kind != .motorway {
                 let pts = result.pieces[r].points
                 var anchors: [(s: Double, target: Float, plateau: Double)] = []
@@ -1010,7 +1033,7 @@ extension Map3DScene.Builder {
                     let dx = b.x - a.x, dz = b.z - a.z, len = hypot(dx, dz)
                     guard len > 0.01 else { continue }
                     let way = (dx / len, dz / len)
-                    for piece in surfaceTracks {
+                    for piece in surfaceTracks(near: a, b) {
                         let ta = Point(x: Double(piece.a.x), z: Double(piece.a.z)), tb = Point(x: Double(piece.b.x), z: Double(piece.b.z))
                         guard let share = Map3DRoadBridges.crossing(a, b, ta, tb) else { continue }
                         let p = Point(x: a.x + dx * share, z: a.z + dz * share)

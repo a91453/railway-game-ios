@@ -89,15 +89,25 @@ struct Map3DRoadSlope: Sendable {
         var local = [Int](repeating: -1, count: nodes.count)
         for (key, square) in members.sorted(by: { ($0.key.row, $0.key.column) < ($1.key.row, $1.key.column) }) {
             for (place, index) in square.enumerated() { local[index] = place }
-            let heights = levelled(square, local: local, links: square.flatMap { linked[$0] }.filter { local[links[$0].to] >= 0 }, met: met)
+            defer { for index in square { local[index] = -1 } }
+            let inside = square.flatMap { linked[$0] }.filter { local[links[$0].to] >= 0 }
+            // Decision 2611: nothing in it to hold to a grade or to bring level, so nothing moves.
+            guard inside.contains(where: { !keeps(links[$0]) }) else { continue }
+            let heights = levelled(square, local: local, links: inside, met: met)
             for (place, index) in square.enumerated() {
-                local[index] = -1
                 let x = 1 - abs(nodes[index].x / half - Double(key.column + 1)), z = 1 - abs(nodes[index].z / half - Double(key.row + 1))
                 guard x > 0, z > 0 else { continue }
                 moved[index] += Double(heights[place] - nodes[index].height) * x * z
             }
         }
         return nodes.indices.map { nodes[$0].height + Float(moved[$0]) }
+    }
+
+    /// Decision 2611: whether the heights `link` joins are left as they are where neither end is
+    /// moved by another: no steeper than it may be, and already level where it is to be level.
+    private func keeps(_ link: Link) -> Bool {
+        let apart = abs(nodes[link.from].height - nodes[link.to].height)
+        return link.climb == 0 ? apart == 0 : apart <= link.climb + 0.005
     }
 
     /// The squares (by their first half's number) that read `metres` along one axis.
@@ -114,7 +124,7 @@ struct Map3DRoadSlope: Sendable {
             var place = [Int](repeating: -1, count: square.count)
             for (index, node) in own.enumerated() { place[local[node]] = index }
             var wanted = own.map { nodes[$0].height }, low = own.map { nodes[$0].low }, high = own.map { nodes[$0].high }
-            var joined = [Int]()
+            var joined = [Int](), isMoved = false
             for (index, node) in own.enumerated() where low[index] < high[index] {
                 for meeting in met[node] {
                     let one = meetings[meeting]
@@ -124,12 +134,15 @@ struct Map3DRoadSlope: Sendable {
                     low[index] = wanted[index]
                     high[index] = wanted[index]
                     joined.append(index)
+                    if wanted[index] != nodes[node].height { isMoved = true }
                     break
                 }
             }
-            let web = Web(count: own.count, links: inside.compactMap { number in
+            let owned = inside.filter { nodes[links[$0].from].rank == rank }
+            // Decision 2611: a class no higher road moves, with nothing steep in it, stays as it is.
+            guard isMoved || owned.contains(where: { !keeps(links[$0]) }) else { continue }
+            let web = Web(count: own.count, links: owned.map { number in
                 let link = links[number]
-                guard nodes[link.from].rank == rank else { return nil }
                 return (place[local[link.from]], place[local[link.to]], link.climb, link.length)
             })
             // A junction's level middle goes with the road met there.
@@ -189,6 +202,11 @@ struct Map3DRoadSlope: Sendable {
         private var starts: [Int]
         private var ends: [(to: Int, climb: Float, length: Float)]
 
+        private init(starts: [Int], ends: [(to: Int, climb: Float, length: Float)]) {
+            self.starts = starts
+            self.ends = ends
+        }
+
         init(count: Int, links: [(from: Int, to: Int, climb: Float, length: Float)]) {
             starts = [Int](repeating: 0, count: count + 1)
             for link in links { starts[link.from + 1] += 1; starts[link.to + 1] += 1 }
@@ -241,6 +259,65 @@ struct Map3DRoadSlope: Sendable {
                 (starts[node]..<starts[node + 1]).contains { abs(heights[node] - heights[ends[$0].to]) > ends[$0].climb + 0.005 }
             }
             guard steep else { return heights }
+            // Decision 2611: roads not joined to each other have no say in each other's heights,
+            // so each is tried steeper only as often as it needs, and one that is nowhere near
+            // its grade is not worked out at all.
+            var levelled = heights
+            var place = [Int](repeating: -1, count: heights.count)
+            for road in roads() where !isAtRest(road, heights, low: low, high: high) {
+                let found = part(road, place: &place).held(road.map { heights[$0] }, low: road.map { low[$0] }, high: road.map { high[$0] })
+                for (index, node) in road.enumerated() { levelled[node] = found[index] }
+            }
+            return levelled
+        }
+
+        /// The nodes joined to each other, each such set in ascending order.
+        private func roads() -> [[Int]] {
+            var seen = [Bool](repeating: false, count: starts.count - 1)
+            var roads: [[Int]] = []
+            for first in seen.indices where !seen[first] {
+                seen[first] = true
+                var road = [first], next = 0
+                while next < road.count {
+                    for index in starts[road[next]]..<starts[road[next] + 1] where !seen[ends[index].to] {
+                        seen[ends[index].to] = true
+                        road.append(ends[index].to)
+                    }
+                    next += 1
+                }
+                road.sort()
+                roads.append(road)
+            }
+            return roads
+        }
+
+        /// Whether `road`'s heights are all within what they may be and each link clear of its
+        /// climb by more than a height's rounding: held to them, they are what they were.
+        private func isAtRest(_ road: [Int], _ heights: [Float], low: [Float], high: [Float]) -> Bool {
+            road.allSatisfy { node in
+                low[node] <= heights[node] && heights[node] <= high[node] && (starts[node]..<starts[node + 1]).allSatisfy {
+                    let apart = abs(heights[node] - heights[ends[$0].to])
+                    return apart == 0 || apart + 0.001 <= ends[$0].climb
+                }
+            }
+        }
+
+        /// `road`, all the nodes joined to each other, as a web of its own. `place` is all -1,
+        /// and left so.
+        private func part(_ road: [Int], place: inout [Int]) -> Web {
+            guard road.count < place.count else { return self }
+            for (index, node) in road.enumerated() { place[node] = index }
+            var starts = [0], ends: [(to: Int, climb: Float, length: Float)] = []
+            for node in road {
+                for end in self.ends[self.starts[node]..<self.starts[node + 1]] { ends.append((place[end.to], end.climb, end.length)) }
+                starts.append(ends.count)
+            }
+            for node in road { place[node] = -1 }
+            return Web(starts: starts, ends: ends)
+        }
+
+        /// ``levelled(_:low:high:)`` of nodes all joined to each other.
+        private func held(_ heights: [Float], low: [Float], high: [Float]) -> [Float] {
             var web = self
             var low = low
             var needed = [Float](repeating: 1, count: heights.count)

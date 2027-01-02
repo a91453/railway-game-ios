@@ -333,6 +333,10 @@ extension GameSession {
         let timeBefore = world.clock.now
         let worldBefore = world
         let revisionBefore = worldRevision
+        // Decision 2611: at 1×, nine ticks of ten move the clock by a tenth of a second and
+        // nothing else. What follows a step has nothing to find in one, unless a command came
+        // since it last looked.
+        let isIdle = step.arrived.isEmpty && step.world.isStill(since: worldBefore) && followedRevision == commandRevision && nightSkipRun == nil
         meter.measure(.stepWorld) {
             // The map's bubbles the tick worked out, in place before the
             // new world's marks read them (``situationAlerts``).
@@ -381,7 +385,7 @@ extension GameSession {
             endFollowIfGone()
             trainSpeedometer.observe(followedTrainID, from: worldBefore, to: world)
         }
-        meter.measure(.stepPlatforms) { platformUse.record(world) }
+        if !isIdle { meter.measure(.stepPlatforms) { platformUse.record(world) } }
         meter.measure(.stepSound) {
             if let playSound, let cue = SoundCue.arrivalCue(for: step.arrived, watched: watchedTrainIDs, speed: world.clock.speed, in: world) {
                 playSound(cue)
@@ -391,6 +395,7 @@ extension GameSession {
             noteRailEvents()
             noteDeparture(from: worldBefore)
         }
+        guard !isIdle else { return }
         meter.measure(.stepIncome) {
             // Decision 117: fares and rent settled within the step.
             noteIncome(since: lastEntry)
@@ -432,6 +437,7 @@ extension GameSession {
         }
         // Decision 305: the night's skip goes on, ends or starts.
         meter.measure(.stepNightSkip) { continueNightSkip(aheadOffTheMainActor: fromLoop) }
+        followedRevision = commandRevision
     }
 
     /// A tick of the game loop being worked out off the main actor
@@ -454,6 +460,9 @@ extension GameSession {
         /// The last reading, whose kinds of scheduled waits the tick's
         /// reading keeps (decision 210).
         var previousTraffic: TrafficReading?
+        /// Decision 2611: whether ``previousTraffic`` was read from ``world`` itself, not from a
+        /// world a command or a tick has changed since.
+        var previousTrafficIsOfWorld = false
         /// Decision 330: what the tick needs to work out the station
         /// master's advice, which the news reads once a game hour.
         var advice: AdviceProbe?
@@ -467,6 +476,9 @@ extension GameSession {
         /// Decision 485: whether the 3D map shows the trains, whose body
         /// heights the tick then reads when it moved them.
         var trainHeights = false
+        /// Decision 2611: ``world``'s own train heights, when the session has them: the trains the
+        /// tick leaves where they were keep theirs.
+        var previousHeights: Map3DTrains.Heights?
         /// CABVIEW-2 (decision 379 續三): more ticks of the same step come
         /// after this one, back to back (``glidesOnThroughTheStep``).
         var stepGoesOn = false
@@ -503,7 +515,7 @@ extension GameSession {
                 return FrameCostMeter.shared.measure(.step) {
                     Result { () throws(GameError) in
                         var step = try GameSession.advanced(world, by: 1, listening: tick.listening)
-                        tick.enrich(&step, previousTrains: world.trains)
+                        tick.enrich(&step, from: world)
                         return step
                     }
                 }
@@ -515,11 +527,16 @@ extension GameSession {
         /// not inflate the stack frame active while ``GameSession/advanced(_:by:listening:)``
         /// runs on the 512 KB cooperative pool thread.
         @inline(never)
-        private func enrich(_ step: inout TickStep, previousTrains: [Train]) {
+        private func enrich(_ step: inout TickStep, from before: GameWorld) {
             let world = step.world
             let period = world.clock.now.seconds / GameSession.situationAlertsPeriod
             let needsAlerts = period != alertsPeriod
-            if readsTraffic, needsAlerts {
+            if readsTraffic, !needsAlerts, previousTrafficIsOfWorld, var kept = previousTraffic, kept.language == language, world.isStill(since: before) {
+                // Decision 2611: the clock has not reached the next second and no train has
+                // moved, so the trains wait for what they waited for.
+                if let train { _ = kept.waitText(of: train, in: world, language: language) }
+                step.traffic = kept
+            } else if readsTraffic, needsAlerts {
                 // Share a single query memo between TrafficReading and situationAlerts.
                 let (held, waits) = world.heldDeparturesAndRouteWaits()
                 step.traffic = TrafficReading(world: world, waits: waits, train: train, in: language, previous: previousTraffic)
@@ -546,8 +563,8 @@ extension GameSession {
             }
             // Decision 485: the 3D map's train heights, tens of
             // ms with 35 trains, when the tick moved a train.
-            if trainHeights, world.trains != previousTrains {
-                step.trainHeights = Map3DTrains.Heights(world: world)
+            if trainHeights, world.trains != before.trains {
+                step.trainHeights = previousHeights.map { $0.updated(from: before, to: world) } ?? Map3DTrains.Heights(world: world)
             }
         }
     }
@@ -560,13 +577,15 @@ extension GameSession {
         return LoopTick(
             world: world, revision: worldRevision, listening: playSound != nil, train: selectedTrainID, language: language,
             previousTraffic: trafficMemo?.reading,
+            previousTrafficIsOfWorld: trafficMemo?.revision == worldRevision,
             advice: AdviceProbe(
                 hour: newsWatch.hour, leader: lineLossLeaderMemo.kept(atRevision: commandRevision),
                 placeToPass: placeToPassMemo.kept(atRevision: commandRevision)
             ),
             glide: world.clock.speed == .x1 ? nil : glideToGoOnFrom,
             alertsPeriod: situationAlertsMemo.flatMap { $0.revision == commandRevision ? $0.period : nil },
-            trainHeights: isMap3DOpen
+            trainHeights: isMap3DOpen,
+            previousHeights: trainHeightsMemo.flatMap { $0.revision == worldRevision ? $0.heights : nil }
         )
     }
 
@@ -928,5 +947,13 @@ extension GameSession {
         speedMeter.reset()
         speedLagWatch.pause()
         speedLagHint = nil
+    }
+}
+
+extension GameWorld {
+    /// Decision 2611: whether this world, `before` advanced, differs from it by less than a second
+    /// of its clock alone: every rule reads whole seconds, so nothing has happened.
+    func isStill(since before: GameWorld) -> Bool {
+        clock.now == before.clock.now && trains == before.trains
     }
 }
