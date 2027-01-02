@@ -129,6 +129,12 @@ final class GameAudio {
     @ObservationIgnored private var isActive = false
     /// Whether the app is active, as the scene last said.
     @ObservationIgnored private var appIsActive = false
+    /// Decision 2615: whether a call or another app has the sound now.
+    @ObservationIgnored private var isInterrupted = false
+    /// Decision 2615: how far a cabin announcement has the music down.
+    @ObservationIgnored private var cabDuck = 1.0
+    /// Half, -6 dB: the voice stands clear and the tune goes on under it.
+    private static let cabAnnouncementDuck = 0.5
     /// Decision 184: the latest tap of the phone a cue asked for, which
     /// the app's scene gives (`sensoryFeedback`): a refusal, a warning or
     /// something put up.
@@ -176,11 +182,40 @@ final class GameAudio {
             forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
         ) { [weak self] note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            guard let raw, AVAudioSession.InterruptionType(rawValue: raw) == .ended, let self else { return }
+            guard let raw, let type = AVAudioSession.InterruptionType(rawValue: raw), let self else { return }
             // Delivered on the main queue.
             MainActor.assumeIsolated {
-                self.interruptionEnded()
+                switch type {
+                case .began: self.interruptionBegan()
+                case .ended: self.interruptionEnded()
+                @unknown default: break
+                }
             }
+        }
+        // Decision 2615: headphones in or out, a Bluetooth speaker gone: a
+        // player the change stopped starts again.
+        _ = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            guard let raw, let reason = AVAudioSession.RouteChangeReason(rawValue: raw), let self else { return }
+            MainActor.assumeIsolated {
+                self.routeChanged(reason)
+            }
+        }
+        // Decision 2615: a restart of the audio server leaves every player
+        // made before it silent for good.
+        _ = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            MainActor.assumeIsolated {
+                self.mediaServicesWereReset()
+            }
+        }
+        // Decision 2615: the music steps back while the cabin speaks.
+        cabAnnouncer.onSpeakingChanged = { [weak self] speaking in
+            self?.setCabAnnouncementDucking(speaking)
         }
         // Decision 1690: memory running short lets go of the cues' players
         // and the melody instruments' samples not sounding now, made again
@@ -199,22 +234,108 @@ final class GameAudio {
         jointlessLoads.values.forEach { $0.cancel() }
     }
 
+    /// Decision 2615: a call or Siri has taken the sound. What waits to
+    /// sound (the next turn of the music, thunder, a bird, a cabin
+    /// announcement) is called off, and the loops stop where they are. Nothing
+    /// is barred until the end: iOS does not always tell of it, and then the
+    /// next change of a sound is what brings it back.
+    private func interruptionBegan() {
+        isInterrupted = true
+        stopWaiting()
+        stopFadingOutMusic()
+        music?.pause()
+        pauseLoops()
+    }
+
+    /// Calls off whatever waits to sound; ``updatePlayers()`` sets each
+    /// going again that is still asked for.
+    private func stopWaiting() {
+        musicRest?.cancel()
+        musicRest = nil
+        thunderTask?.cancel()
+        thunderTask = nil
+        biomeAccentTask?.cancel()
+        biomeAccentTask = nil
+        stopCabAnnouncement()
+    }
+
+    /// The loops there are, heard or not.
+    private var loops: [AVAudioPlayer] {
+        var all = [bridgePlayer, garbageTruckPlayer, sleighBellsPlayer, platformPlayer].compactMap { $0 }
+        all.append(contentsOf: runningLoops.values)
+        all.append(contentsOf: motorLoops.values)
+        all.append(contentsOf: weatherLoops.values)
+        all.append(contentsOf: biomeBedPlayers.values)
+        return all
+    }
+
+    /// Decision 2615: stops every loop now, without its fade: in the
+    /// background there is no time left for one.
+    private func pauseLoops() {
+        for player in loops where player.isPlaying { player.pause() }
+    }
+
     /// Decision 1256 (`[AVAudioSession Hang Risk]`): after an interruption
     /// the session is made active again on ``sessionQueue`` before the
     /// music resumes, so the player's `play()` does not make it active on
-    /// the main thread itself.
+    /// the main thread itself. Decision 2615: the loops resume with it.
     private func interruptionEnded() {
+        isInterrupted = false
         guard plays, isActive else {
-            updateMusic()
+            updatePlayers()
             return
         }
         Self.sessionQueue.async {
             _ = try? AVAudioSession.sharedInstance().setActive(true)
-            Task { @MainActor in
-                self.updateMusic()
-                self.updateSpeedAcoustics()
-            }
+            Task { @MainActor in self.updatePlayers() }
         }
+    }
+
+    private func routeChanged(_ reason: AVAudioSession.RouteChangeReason) {
+        switch reason {
+        case .newDeviceAvailable, .oldDeviceUnavailable, .override, .wakeFromSleep, .noSuitableRouteForCategory, .routeConfigurationChange:
+            // A call changes the route too; its end brings the sound back.
+            if plays, isActive, !isInterrupted { interruptionEnded() }
+        case .categoryChange, .unknown:
+            // The game's own setting of the session.
+            break
+        @unknown default:
+            break
+        }
+    }
+
+    /// Decision 2615: the audio server started again. The players made
+    /// before are let go of, the session is set anew, and each sound still
+    /// asked for gets a new player.
+    private func mediaServicesWereReset() {
+        isInterrupted = false
+        stopWaiting()
+        discardPlayers()
+        cues.discardPlayers()
+        isActive = false
+        guard plays, appIsActive else { return }
+        setSession()
+    }
+
+    private func discardPlayers() {
+        fadingOutMusicTask?.cancel()
+        fadingOutMusicTask = nil
+        fadingOutMusic = nil
+        music?.delegate = nil
+        music = nil
+        musicTrack = nil
+        jointlessLoads.values.forEach { $0.cancel() }
+        jointlessLoads.removeAll()
+        runningLoops.removeAll()
+        motorLoops.removeAll()
+        bridgePlayer = nil
+        weatherLoops.removeAll()
+        thunderPlayers.removeAll()
+        garbageTruckPlayer = nil
+        sleighBellsPlayer = nil
+        platformPlayer = nil
+        biomeBedPlayers.removeAll()
+        biomeAccentPlayers.removeAll()
     }
 
     func setMusicOn(_ on: Bool) {
@@ -381,6 +502,17 @@ final class GameAudio {
         music?.setVolume(musicLevel, fadeDuration: fade)
     }
 
+    /// Decision 2615: takes the music down by half (-6 dB) while a cabin
+    /// announcement speaks, and brings it back when it ends or is cut off,
+    /// whatever else has the music down (``duckMusic(_:)``).
+    func setCabAnnouncementDucking(_ speaking: Bool) {
+        let gain = speaking ? Self.cabAnnouncementDuck : 1
+        guard gain != cabDuck else { return }
+        cabDuck = gain
+        // Quickly out of the voice's way, back more gently.
+        music?.setVolume(musicLevel, fadeDuration: speaking ? 0.3 : 0.8)
+    }
+
     /// Decision 1088 (REF-MUSIC-MOOD-POOLS): switches between automatic
     /// scenery/time tracking and a player-locked mood pool, persisted on device.
     func setMoodMode(_ mode: MusicMoodMode) {
@@ -428,7 +560,7 @@ final class GameAudio {
     /// What the music plays at: its own volume, the player's, the duck and the
     /// active mood pool's period balance.
     private var musicLevel: Float {
-        volumes.volume(Self.musicVolume, for: .music) * Float(musicDuck) * activeMoodPool.profile.volumeScale
+        volumes.volume(Self.musicVolume, for: .music) * Float(musicDuck * cabDuck) * activeMoodPool.profile.volumeScale
     }
 
     /// Follows the app in and out of the foreground: the music plays only
@@ -449,6 +581,10 @@ final class GameAudio {
             cues.stopPreviews()
             stopCabAnnouncement()
             isActive = false
+            isInterrupted = false
+            // Decision 2615: now, not at the end of a fade the app may not
+            // be there for.
+            pauseLoops()
             updatePlayers()
             return
         }
@@ -458,6 +594,11 @@ final class GameAudio {
             updatePlayers()
             return
         }
+        setSession()
+    }
+
+    /// Sets the audio session on ``sessionQueue``, then plays.
+    private func setSession() {
         Self.sessionQueue.async {
             let session = AVAudioSession.sharedInstance()
             _ = try? session.setCategory(.ambient)
@@ -906,7 +1047,7 @@ final class GameAudio {
             player.setVolume(0, fadeDuration: 0.5)
             Task { @MainActor [weak self, weak player] in
                 try? await Task.sleep(for: .milliseconds(600))
-                guard let self, let player, !(self.plays && self.soundsOn && self.isActive && self.sleighBells != nil) else { return }
+                guard let self, let player, !self.sleighBellsHeard else { return }
                 player.pause()
             }
         }
@@ -936,7 +1077,7 @@ final class GameAudio {
             player.setVolume(0, fadeDuration: 0.8)
             Task { @MainActor [weak self, weak player] in
                 try? await Task.sleep(for: .milliseconds(900))
-                guard let self, let player, !(self.plays && self.soundsOn && self.isActive && self.platformAmbience != nil) else { return }
+                guard let self, let player, !self.platformAmbienceHeard else { return }
                 player.pause()
             }
         }
@@ -1052,12 +1193,24 @@ final class GameAudio {
 
     /// Whether the garbage truck's tune is asked for and can be heard.
     private var garbageTruckHeard: Bool {
-        plays && soundsOn && isActive && garbageTruck != nil
+        plays && soundsOn && isActive && garbageTruck != nil && volumes.level(of: .effects) > 0
+    }
+
+    /// The same of the sleigh's bells and the platform's murmur. With the
+    /// effects at nothing none is heard, and its loop rests (decision 2615).
+    private var sleighBellsHeard: Bool {
+        plays && soundsOn && isActive && sleighBells != nil && volumes.level(of: .effects) > 0
+    }
+
+    private var platformAmbienceHeard: Bool {
+        plays && soundsOn && isActive && platformAmbience != nil && volumes.level(of: .effects) > 0
     }
 
     /// The tune's own volume at its loudest, before the player's (decision
-    /// 437): a street's loudspeaker, under a watched train's chime.
-    private static let garbageTruckVolume: Float = 0.3
+    /// 437): a street's loudspeaker, under a watched train's chime. Its file
+    /// is mastered loud (-7.9 LUFS), so it plays lower than its place in the
+    /// mix would say (decision 2615; 0.3 before).
+    private static let garbageTruckVolume: Float = 0.18
 
     /// Plays one clap of thunder on a free player, rotating across the bundled variants.
     private func playThunder(_ clap: WeatherSound.Thunder) {
@@ -1630,6 +1783,18 @@ private final class CuePlayers: @unchecked Sendable {
             synthesizedCache.removeAll(where: { !sounding($0) })
             staticPlayers = staticPlayers.filter { sounding($0.value) }
             synths.removeAll()
+        }
+    }
+
+    /// Decision 2615: lets go of every player, sounding or not: after a
+    /// restart of the audio server none of them sounds again. The
+    /// instruments' samples are the game's own and stay.
+    func discardPlayers() {
+        queue.async { [self] in
+            previewedPlayers = []
+            activeCabChimePlayers = []
+            staticPlayers.removeAll()
+            synthesizedCache.removeAll(where: { _ in true })
         }
     }
 

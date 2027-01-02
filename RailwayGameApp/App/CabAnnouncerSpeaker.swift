@@ -49,6 +49,14 @@ final class CabAnnouncerSpeaker {
 
     private var usesDefaultContextualResolver: Bool
 
+    /// Decision 2615: told when an announcement begins to speak and when it
+    /// ends or is cut off, for the music to step back meanwhile.
+    var onSpeakingChanged: ((Bool) -> Void)?
+
+    private var isSpeaking = false {
+        didSet { if isSpeaking != oldValue { onSpeakingChanged?(isSpeaking) } }
+    }
+
 #if canImport(AVFoundation)
     private var audioEngine: AVAudioEngine?
     private var playerNode: AVAudioPlayerNode?
@@ -138,12 +146,14 @@ final class CabAnnouncerSpeaker {
             ?? segments.compactMap(\.language).first
         let stationAudioContext = announcement.stationAudioContext
 
+        isSpeaking = true
         playbackTask = Task { @MainActor [weak self] in
             guard let self else { return }
             defer {
                 if self.playbackGeneration == generation {
                     self.pauseEngineIfIdle()
                     self.playbackTask = nil
+                    self.isSpeaking = false
                 }
             }
             if !segments.isEmpty {
@@ -177,8 +187,7 @@ final class CabAnnouncerSpeaker {
         playbackTask = nil
 
         audioCallbackToken &+= 1
-        playerNode?.stop()
-        Self.onEngineQueue(audioEngine) { engine in engine.pause() }
+        Self.onEngineQueue(audioEngine, playerNode) { engine, player in player.stop(); engine.pause() }
 
         activeUtteranceID = nil
         if let synthesizer, synthesizer.isSpeaking || synthesizer.isPaused {
@@ -186,6 +195,7 @@ final class CabAnnouncerSpeaker {
         }
 
         resumePendingContinuations()
+        isSpeaking = false
 #endif
     }
 
@@ -456,7 +466,7 @@ final class CabAnnouncerSpeaker {
         engine.connect(eq, to: reverb, format: format)
         engine.connect(reverb, to: engine.mainMixerNode, format: format)
         // Decision 1256: prepared and started on ``sessionQueue``
-        // (``startOffMain(_:)``), not here on the main thread.
+        // (``start(_:on:volume:finished:failed:)``), not here on the main thread.
 
         engineGeneration &+= 1
         let expectedEngineGeneration = engineGeneration
@@ -487,52 +497,63 @@ final class CabAnnouncerSpeaker {
     /// system's audio server, as ``GameAudio``'s session does on its own
     /// queue (MENUSTALL); one queue keeps a pause sent first ahead of the
     /// next start.
+    ///
+    /// Decision 2615: so is its player node. `play()` on a node whose
+    /// engine has stopped raises an Objective-C exception Swift cannot
+    /// catch; with the check, the buffer and `play()` in one turn of this
+    /// queue, no pause or stop of the game's own comes between them.
     private nonisolated static let sessionQueue = DispatchQueue(label: "RailwayGame.cabAnnouncerEngine", qos: .userInitiated)
 
-    /// The engine handed to ``sessionQueue``, touched only there.
-    private struct EngineHandle: @unchecked Sendable {
+    /// The engine and its player handed to ``sessionQueue``, touched only
+    /// there.
+    private struct BusHandle: @unchecked Sendable {
         let engine: AVAudioEngine
+        let player: AVAudioPlayerNode
     }
 
-    private nonisolated static func onEngineQueue(_ engine: AVAudioEngine?, _ work: @escaping @Sendable (AVAudioEngine) -> Void) {
-        guard let engine else { return }
-        let handle = EngineHandle(engine: engine)
-        sessionQueue.async { work(handle.engine) }
+    private nonisolated static func onEngineQueue(
+        _ engine: AVAudioEngine?, _ player: AVAudioPlayerNode?, _ work: @escaping @Sendable (AVAudioEngine, AVAudioPlayerNode) -> Void
+    ) {
+        guard let engine, let player else { return }
+        let bus = BusHandle(engine: engine, player: player)
+        sessionQueue.async { work(bus.engine, bus.player) }
     }
 
-    /// Prepares and starts `engine` on ``sessionQueue`` unless it runs;
-    /// whether it runs afterwards.
-    private nonisolated static func startOffMain(_ engine: AVAudioEngine) async -> Bool {
-        let handle = EngineHandle(engine: engine)
-        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-            sessionQueue.async {
-                let engine = handle.engine
-                if engine.isRunning {
-                    continuation.resume(returning: true)
-                    return
-                }
+    /// Starts the engine unless it runs, and plays `clip` from its
+    /// beginning, all in one turn of ``sessionQueue``. One of the two is
+    /// told: `finished` once the clip has sounded (or was stopped),
+    /// `failed` when the engine does not run. After `failed` a `finished`
+    /// can still come, for the buffer then thrown away.
+    private nonisolated static func start(
+        _ clip: DecodedAudioBuffer, on bus: BusHandle, volume: Float,
+        finished: @escaping @Sendable () -> Void, failed: @escaping @Sendable () -> Void
+    ) {
+        sessionQueue.async {
+            let engine = bus.engine, player = bus.player
+            if !engine.isRunning {
                 engine.prepare()
-                do {
-                    try engine.start()
-                    continuation.resume(returning: true)
-                } catch {
-                    continuation.resume(returning: false)
-                }
+                guard (try? engine.start()) != nil else { return failed() }
             }
+            guard player.engine === engine, engine.isRunning else { return failed() }
+            player.stop()
+            player.volume = volume
+            player.scheduleBuffer(clip.buffer, at: nil, options: [], completionCallbackType: .dataPlayedBack) { _ in finished() }
+            // The system stops the engine on a thread of its own when the
+            // route changes: looked at again at the last moment.
+            guard engine.isRunning else { return failed() }
+            player.play()
         }
     }
 
     private func pauseEngineIfIdle() {
         guard activeAudioContinuation == nil else { return }
-        playerNode?.stop()
-        Self.onEngineQueue(audioEngine) { engine in engine.pause() }
+        Self.onEngineQueue(audioEngine, playerNode) { engine, player in player.stop(); engine.pause() }
     }
 
     private func resetAudioEngine() {
         engineGeneration &+= 1
         engineObservers.removeAll()
-        playerNode?.stop()
-        Self.onEngineQueue(audioEngine) { engine in engine.stop() }
+        Self.onEngineQueue(audioEngine, playerNode) { engine, player in player.stop(); engine.stop() }
         audioEngine = nil
         playerNode = nil
         eqUnit = nil
@@ -614,59 +635,32 @@ final class CabAnnouncerSpeaker {
         guard let bus = ensurePAEngine() else { return false }
         // Decision 1256: started on ``sessionQueue`` (starting the engine
         // makes the audio session active and waits for the audio server),
-        // after any pause or stop already sent there.
-        let started = await Self.startOffMain(bus.engine)
-        guard !Task.isCancelled, playbackGeneration == generation,
-              audioEngine === bus.engine, playerNode === bus.player else { return false }
-        if !started {
-            // Reset cached engine graph so a subsequent call after an audio
-            // route change or interruption rebuilds cleanly.
-            resetAudioEngine()
-            return false
-        }
-        // The session can stop independently of the main actor, even after
-        // a successful start. Read the live graph at each player operation.
-        func canPlay() -> Bool {
-            !Task.isCancelled && playbackGeneration == generation
-                && audioEngine === bus.engine && playerNode === bus.player
-                && bus.player.engine === bus.engine && bus.engine.isRunning
-        }
-
-        guard canPlay() else { return false }
-        bus.player.stop()
-        bus.player.volume = volume
-
+        // after any pause or stop already sent there. Decision 2615: played
+        // there too; a ``stop()`` from here on is sent after it.
+        let clip = DecodedAudioBuffer(buffer: buffer)
+        let handle = BusHandle(engine: bus.engine, player: bus.player)
         let played = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-            guard canPlay() else {
-                continuation.resume(returning: false)
-                return
-            }
             audioCallbackToken &+= 1
-            let expectedToken = audioCallbackToken
+            let token = audioCallbackToken
             activeAudioContinuation = continuation
-            bus.player.scheduleBuffer(
-                buffer,
-                at: nil,
-                options: [],
-                completionCallbackType: .dataPlayedBack
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.completeAudioPlayback(token: expectedToken)
-                }
-            }
-            if !bus.player.isPlaying {
-                guard canPlay() else {
-                    // Discard the scheduled buffer and invalidate its late callback.
-                    audioCallbackToken &+= 1
-                    resetAudioEngine()
-                    activeAudioContinuation = nil
-                    continuation.resume(returning: false)
-                    return
-                }
-                bus.player.play()
+            Self.start(clip, on: handle, volume: volume) { [weak self] in
+                Task { @MainActor [weak self] in self?.completeAudioPlayback(token: token) }
+            } failed: { [weak self] in
+                Task { @MainActor [weak self] in self?.failAudioPlayback(token: token) }
             }
         }
         return played && !Task.isCancelled && playbackGeneration == generation
+    }
+
+    /// The engine did not run: the graph is let go of, so that the next
+    /// clip after a route change or an interruption builds a new one, and
+    /// the late callback of a buffer already handed over is not heard.
+    private func failAudioPlayback(token: UInt64) {
+        guard token == audioCallbackToken, let continuation = activeAudioContinuation else { return }
+        audioCallbackToken &+= 1
+        activeAudioContinuation = nil
+        resetAudioEngine()
+        continuation.resume(returning: false)
     }
 
     private func completeAudioPlayback(token: UInt64) {
