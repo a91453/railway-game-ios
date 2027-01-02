@@ -283,6 +283,62 @@ class ClosedBetaPreflightTest {
         }
     }
 
+    /** Decision 2563: a device without Wi-Fi or a touchscreen still finds the game on Google Play. */
+    @Test
+    fun everyMergedManifestLeavesWifiAndTouchscreenOptional() {
+        val reports = File(mainDir().absoluteFile, "../../build/reports/manifestFeatures").canonicalFile
+        for (variant in listOf("debug", "release")) {
+            val features = File(reports, "$variant.txt").readLines()
+            for (name in listOf("android.hardware.wifi", "android.hardware.touchscreen")) {
+                assertEquals(variant, listOf("$name required=false"), features.filter { it.startsWith(name) })
+            }
+        }
+        // Said by the app itself, and over any library: the merger would take a library's required="true".
+        val manifest = File(mainDir(), "AndroidManifest.xml").readText()
+        val wifi = Regex("""<uses-feature\s[^>]*"android\.hardware\.wifi"[^>]*>""").findAll(manifest).single().value
+        assertTrue(wifi, wifi.contains("""android:required="false""""))
+        assertTrue(wifi, wifi.contains("""tools:replace="android:required""""))
+    }
+
+    // MARK: - Decision 2563: The Languages Google Play Lists
+
+    @Test
+    fun localeFilters_nameTheGamesThreeLanguagesOnly() {
+        val gradle = File(mainDir().absoluteFile, "../../build.gradle.kts").canonicalFile.readLines()
+            .filterNot { it.trim().startsWith("//") }.joinToString("\n")
+        assertTrue(gradle.contains("""val packagedLocales = listOf("en", "zh-rTW", "ja")"""))
+        assertEquals(listOf("localeFilters += packagedLocales"), Regex("""localeFilters\s*[+=].*""").findAll(gradle).map { it.value }.toList())
+        // English is values/; a language added as a folder must be added to the filter too, or it is cut out.
+        val folders = File(mainDir(), "res").list()!!.filter { it.startsWith("values") }.toSet()
+        assertEquals(setOf("values", "values-zh-rTW", "values-ja"), folders)
+    }
+
+    /** What the build found in each variant's compiled resources: the libraries' other languages gone, no text of ours lost. */
+    @Test
+    fun theCompiledResources_keepEveryTextOfTheThreeLanguages_andNoOtherLanguage() {
+        val reports = File(mainDir().absoluteFile, "../../build/reports/packagedLocales").canonicalFile
+        for (variant in listOf("debug", "release")) {
+            val compiled = File(reports, "$variant.txt").readLines().filter { it.isNotEmpty() }
+                .groupBy({ it.substringBefore(' ') }, { it.substringAfter(' ') }).mapValues { it.value.toSet() }
+            assertEquals(variant, setOf("default", "ja", "zh-rTW"), compiled.keys)
+            for ((folder, locale) in mapOf("values" to "default", "values-zh-rTW" to "zh-rTW", "values-ja" to "ja")) {
+                val ours = textNames(folder)
+                assertTrue("$folder holds only ${ours.size} texts", ours.size > 1_000)
+                assertEquals("$variant lost texts of $folder", emptySet<String>(), ours - compiled.getValue(locale))
+            }
+        }
+    }
+
+    /** `string/…` and `plurals/…` of every file of texts in a folder, as the compiled resources name them. */
+    private fun textNames(folder: String): Set<String> =
+        File(mainDir(), "res/$folder").listFiles()!!.filter { it.name.startsWith("strings") }.flatMap { file ->
+            val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            listOf("string", "plurals").flatMap { tag ->
+                val nodes = document.getElementsByTagName(tag)
+                (0 until nodes.length).map { "$tag/${nodes.item(it).attributes.getNamedItem("name").nodeValue}" }
+            }
+        }.toSet()
+
     @Test
     fun settingsDisplayTabMountsAudioSettingsSection() {
         val panels = File(mainDir(), "kotlin/io/github/a91453/railwaygame/ui/panels/InteractivePanels.kt").readText()

@@ -15,6 +15,13 @@
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
+    <!-- Decision 2563: MapLibre's manifest names Wi-Fi as well. tools:replace, for
+         the merger otherwise takes required="true" from any library that says so,
+         and Google Play would hide the game from devices without Wi-Fi. -->
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false"
+        tools:replace="android:required" />
     <!-- Decision 1876: Require Vulkan 1.3 (0x00403000) on Play Store so
          legacy low-end GPUs and unmaintained Vulkan 1.1 drivers are filtered
          out before install, matching the iOS 26 (A12/A13) hardware floor while
