@@ -231,7 +231,13 @@ private fun Scenic(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AlongGlyphIcon(glyph = AlongGlyph.Star, tint = c.accentTealOnTint, size = 18.dp)
-            Text(stringResource(R.string.photo_scenic), color = c.textPrimary, style = AlongTheme.typography.chipLabel, maxLines = 1)
+            Text(
+                stringResource(R.string.photo_scenic),
+                color = c.textPrimary,
+                style = AlongTheme.typography.chipLabel,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -357,7 +363,13 @@ private fun Lights(look: PhotoLook, onChoose: (PhotoLightingOverride) -> Unit, m
             val title = stringResource(photoLightTitle(light))
             val isChosen = look.light == light
             Choice(isChosen, stringResource(R.string.photo_light_fmt, title), { onChoose(light) }) {
-                Text(title, color = if (isChosen) c.onAccentTeal else c.textPrimary, style = AlongTheme.typography.chipLabel, maxLines = 1)
+                Text(
+                    title,
+                    color = if (isChosen) c.onAccentTeal else c.textPrimary,
+                    style = AlongTheme.typography.chipLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -374,8 +386,22 @@ private fun Lenses(look: PhotoLook, language: AdvisorLanguage, onChoose: (PhotoL
             val ink = if (isChosen) c.onAccentTeal else c.textPrimary
             Choice(isChosen, "${lens.title(words)}. ${lens.hint(words)}", { onChoose(lens.takeUnless { isChosen }) }) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${lens.focalLength}", color = ink, style = AlongTheme.typography.chipLabel, maxLines = 1)
-                    Text("mm", color = ink, style = AlongTheme.typography.microLabel, maxLines = 1)
+                    Text(
+                        "${lens.focalLength}",
+                        color = ink,
+                        style = AlongTheme.typography.chipLabel,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        "mm",
+                        color = ink,
+                        style = AlongTheme.typography.microLabel,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

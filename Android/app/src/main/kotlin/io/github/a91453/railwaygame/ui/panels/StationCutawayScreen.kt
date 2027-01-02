@@ -418,6 +418,7 @@ private fun CutawayLabels(plan: StationCutaway.Plan, drawn: Pair<CameraOrbitalSt
                     style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

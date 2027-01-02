@@ -1823,6 +1823,9 @@ struct CameraSpotsSheet: View {
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .truncationMode(.middle)
+                            .accessibilityLabel(Text(verbatim: suggestedName))
                     }
                     Spacer(minLength: 8)
                     Text(verbatim: "\(spots.count)/\(CameraSpotStore.maximumSpots)")

@@ -99,8 +99,10 @@ struct TrainShowcaseScreen: View {
                     .ignoresSafeArea()
                     .accessibilityIdentifier("trainShowcase.view")
             } else {
+                // Decorative loading backdrop; VoiceOver uses the dedicated reveal button below.
                 Theme.background.ignoresSafeArea()
                     .onTapGesture { if controlsHidden { reveal() } }
+                    .accessibilityHidden(true)
                 ProgressView()
                     .controlSize(.large)
             }

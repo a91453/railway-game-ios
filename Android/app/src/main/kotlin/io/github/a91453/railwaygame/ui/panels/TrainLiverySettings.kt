@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.a91453.railwaygame.R
@@ -154,6 +155,7 @@ private fun LiveryChoiceChip(label: String, description: String, selected: Boole
             color = if (selected) c.onAccentTeal else c.textSecondary,
             style = AlongTheme.typography.chipLabel.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .clip(shape)
                 .background(if (selected) c.accentTeal else c.surfaceChip, shape)
