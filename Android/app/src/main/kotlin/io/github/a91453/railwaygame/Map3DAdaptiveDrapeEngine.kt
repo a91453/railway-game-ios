@@ -33,13 +33,14 @@ internal data class Map3DDrapeRect(val minX: Double, val minZ: Double, val maxX:
     val isSound: Boolean
         get() = minX.isFinite() && minZ.isFinite() && maxX.isFinite() && maxZ.isFinite() && minX <= maxX && minZ <= maxZ
 
-    /** 1 inside the box, falling to 0 over [feather] metres outside it. */
+    /** 1 inside the box, falling to 0 over [feather] metres outside it; 0 for non-finite coordinates. */
     fun weight(x: Double, z: Double, feather: Double): Double {
+        if (!x.isFinite() || !z.isFinite()) return 0.0
         val dx = max(max(minX - x, 0.0), x - maxX)
         val dz = max(max(minZ - z, 0.0), z - maxZ)
         val distance = sqrt(dx * dx + dz * dz)
         if (distance <= 0) return 1.0
-        return if (distance < feather) smoothstep(1 - distance / feather) else 0.0
+        return if (feather.isFinite() && distance < feather) smoothstep(1 - distance / feather) else 0.0
     }
 }
 
@@ -55,10 +56,10 @@ internal class Map3DDrapeGrid private constructor(
     val rows: Int,
     val heights: ShortArray,
 ) {
-    /** The bilinear blend of the four postings round the point; past the grid's edge, the height at the edge. */
+    /** The bilinear blend of the four postings round the point; past the grid's edge (or for non-finite coordinates), clamped to the edge. */
     fun height(x: Double, z: Double): Double {
-        val across = min(max((x - originX) / stepX, 0.0), (columns - 1).toDouble())
-        val down = min(max((z - originZ) / stepZ, 0.0), (rows - 1).toDouble())
+        val across = if (x.isFinite()) min(max((x - originX) / stepX, 0.0), (columns - 1).toDouble()) else 0.0
+        val down = if (z.isFinite()) min(max((z - originZ) / stepZ, 0.0), (rows - 1).toDouble()) else 0.0
         val column = min(across.toInt(), columns - 2)
         val row = min(down.toInt(), rows - 2)
         val dx = across - column

@@ -319,10 +319,15 @@ extension Map3DFieldSeason {
     }
 
     /// World-space 64 m cell coordinate of a scene coordinate (`x` or `z`, metres)
-    /// relative to scene `origin` (world units).
+    /// relative to scene `origin` (world units). Non-finite inputs return `0`, and
+    /// extreme coordinates clamp into `Int32` bounds for 1:1 Android parity.
     public static func cellCoordinate(sceneMetres value: Float, origin: Double) -> Int {
+        guard value.isFinite, origin.isFinite else { return 0 }
         let worldUnits = origin + Double(value) * Double(WorldCoordinate.unitsPerMetre)
-        return Int((worldUnits / Double(Land.cellLength)).rounded(.down))
+        guard worldUnits.isFinite else { return 0 }
+        let floored = (worldUnits / Double(Land.cellLength)).rounded(.down)
+        let clamped = min(max(floored, Double(Int32.min)), Double(Int32.max))
+        return Int(clamped)
     }
 
     /// Deterministic 4-level tone index (`0...3`) for 64 m world cell `(cellColumn, cellRow)`.

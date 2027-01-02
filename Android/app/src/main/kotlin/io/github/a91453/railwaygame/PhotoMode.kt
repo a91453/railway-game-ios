@@ -283,11 +283,19 @@ internal class PhotoMode {
         }
         val spot = spots[(spots.indexOfFirst { it.preset.id == scenic?.preset?.id } + 1) % spots.size]
         scenic = spot
-        if (stand.camera.lens == null) ownLensDegrees = stand.lensDegrees
+        if (stand.camera.lens == null && stand.lensDegrees.isFinite() && stand.lensDegrees > 0.0 && stand.lensDegrees < 180.0) {
+            ownLensDegrees = stand.lensDegrees
+        }
+        val safeOwnLensDegrees = if (ownLensDegrees.isFinite() && ownLensDegrees > 0.0 && ownLensDegrees < 180.0) {
+            ownLensDegrees
+        } else {
+            Math.toDegrees(Map3DFollowEngine.Camera.FIELD_OF_VIEW.toDouble())
+        }
         // The catalog's distances are for iOS's lens.
         val pose = spot.preset.clampedCameraPose
-        val scale = PhotoLensPreset.framingDistanceScale(Map3DFollowEngine.Camera.FIELD_OF_VIEW, Math.toRadians(ownLensDegrees).toFloat())
-        val distance = (pose.distanceMeters * scale).coerceIn(PhotoCamera3D.PHOTO_DISTANCES)
+        val scale = PhotoLensPreset.framingDistanceScale(Map3DFollowEngine.Camera.FIELD_OF_VIEW, Math.toRadians(safeOwnLensDegrees).toFloat())
+        val scaledDistance = pose.distanceMeters * scale
+        val distance = (if (scaledDistance.isFinite()) scaledDistance else pose.distanceMeters).coerceIn(PhotoCamera3D.PHOTO_DISTANCES)
         val targetY = stand.ground(spot.x.toFloat(), spot.z.toFloat()).toDouble()
         val own = PhotoCamera3D(
             spot.x, targetY, spot.z, pose.bearingDegrees, distance,
@@ -295,7 +303,7 @@ internal class PhotoMode {
         )
         ownDistance = own.distance
         ownPitchDeg = own.pitchDeg ?: ownPitchDeg
-        map.show(look?.lens?.let { framed(it, stand, own.copy(lens = it), ownLensDegrees) } ?: own)
+        map.show(look?.lens?.let { framed(it, stand, own.copy(lens = it), safeOwnLensDegrees) } ?: own)
         isSettling = !stand.knowsGround(spot.x.toFloat(), spot.z.toFloat())
         choose(spot.light)
         say(PhotoNotice.Kind.SCENIC, spot.preset.description(language), spot.preset.title(language))

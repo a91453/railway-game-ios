@@ -32,8 +32,12 @@ enum class Map3DTrafficDensity(val level: Int) {
      * than they need.
      */
     internal fun places(length: Float, perHundred: Float, buses: Boolean): Places? {
+        if (!length.isFinite() || !perHundred.isFinite() || !(length > 0f) || !(perHundred > 0f) || multiplier <= 0f) return null
+        val desired = length / 100f * perHundred * multiplier
+        val cap = length / LEAST_SPACING
+        if (!desired.isFinite() || !cap.isFinite()) return null
         // Never negative, so Kotlin's rounding is Swift's `rounded()`.
-        var count = min((length / 100f * perHundred * multiplier).roundToInt(), (length / LEAST_SPACING).toInt())
+        var count = min(desired.roundToInt(), cap.toInt())
         if (buses && multiplier > 1f) {
             val normal = NORMAL.places(length, perHundred, buses)
             if (normal != null && normal.spacing >= BUS_SPACING) count = min(count, (length / BUS_SPACING).toInt())

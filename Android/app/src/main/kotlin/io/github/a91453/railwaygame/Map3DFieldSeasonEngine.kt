@@ -210,8 +210,11 @@ internal object Map3DFieldSeasonEngine {
     }
 
     fun cellCoordinate(sceneMetres: Float, origin: Double): Int {
+        if (!sceneMetres.isFinite() || !origin.isFinite()) return 0
         val worldUnits = origin + sceneMetres.toDouble() * Map3DRealGroundEngine.METRE
-        return StrictMath.floor(worldUnits / Map3DRealGroundEngine.CELL_LENGTH).toInt()
+        if (!worldUnits.isFinite()) return 0
+        val floored = StrictMath.floor(worldUnits / Map3DRealGroundEngine.CELL_LENGTH)
+        return floored.coerceIn(Int.MIN_VALUE.toDouble(), Int.MAX_VALUE.toDouble()).toInt()
     }
 
     fun toneIndex(cellColumn: Int, cellRow: Int): Int {

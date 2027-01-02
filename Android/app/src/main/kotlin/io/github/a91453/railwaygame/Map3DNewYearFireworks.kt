@@ -158,11 +158,20 @@ internal data class FireworkPoint(val x: Double, val y: Double, val z: Double) {
 /** A show set in the scene: its launch points and its tower's foot, on the ground. */
 internal class FireworkStage(val show: FireworkShow, val points: List<FireworkPoint>, val tower: FireworkPoint?) {
     /** The middle of its sky: how far off the show is, is measured to here. */
-    val centre = FireworkPoint(
-        points.sumOf { it.x } / points.size,
-        points.sumOf { it.y } / points.size + (Map3DNewYearFireworks.LOWEST_BLOOM + Map3DNewYearFireworks.HIGHEST_BLOOM) / 2,
-        points.sumOf { it.z } / points.size,
-    )
+    val centre = if (points.isEmpty()) {
+        val base = tower ?: FireworkPoint(0.0, 0.0, 0.0)
+        FireworkPoint(
+            base.x,
+            base.y + (Map3DNewYearFireworks.LOWEST_BLOOM + Map3DNewYearFireworks.HIGHEST_BLOOM) / 2,
+            base.z,
+        )
+    } else {
+        FireworkPoint(
+            points.sumOf { it.x } / points.size,
+            points.sumOf { it.y } / points.size + (Map3DNewYearFireworks.LOWEST_BLOOM + Map3DNewYearFireworks.HIGHEST_BLOOM) / 2,
+            points.sumOf { it.z } / points.size,
+        )
+    }
 }
 
 /** One shell, from its launch to its last spark. */
@@ -474,6 +483,7 @@ internal object Map3DNewYearFireworks {
 
     /** The shells of salvo [salvo] at [stage], in the order they go up. */
     fun salvo(mode: FireworkMode, stage: FireworkStage, salvo: Long): List<FireworkShell> {
+        if (stage.points.isEmpty() && stage.tower == null) return emptyList()
         val show = stage.show
         val beat = beat(salvo)
         val launches = when (mode) {
@@ -559,6 +569,7 @@ internal object Map3DNewYearFireworks {
 
     /** The finale's shells at [stage] that may be on at some moment from [from] to [until]. */
     fun finale(stage: FireworkStage, newYear: Long, from: Long = newYear, until: Long = newYear + FINALE_MILLIS): List<FireworkShell> {
+        if (stage.points.isEmpty() && stage.tower == null) return emptyList()
         val show = stage.show
         // None is on for longer than a great willow.
         val longest = RISE_MILLIS + FireworkPattern.WILLOW.lifeMillis + LATEST

@@ -39,12 +39,14 @@ public struct Map3DDrapeRect: Hashable, Sendable {
         minX.isFinite && minZ.isFinite && maxX.isFinite && maxZ.isFinite && minX <= maxX && minZ <= maxZ
     }
 
-    /// 1 inside the box, falling to 0 over `feather` metres outside it.
+    /// 1 inside the box, falling to 0 over `feather` metres outside it; 0 for non-finite coordinates.
     public func weight(x: Double, z: Double, feather: Double) -> Double {
+        guard x.isFinite, z.isFinite else { return 0 }
         let dx = max(minX - x, 0, x - maxX), dz = max(minZ - z, 0, z - maxZ)
         let distance = (dx * dx + dz * dz).squareRoot()
         if distance <= 0 { return 1 }
-        return distance < feather ? smoothstep(1 - distance / feather) : 0
+        guard feather.isFinite, distance < feather else { return 0 }
+        return smoothstep(1 - distance / feather)
     }
 }
 
@@ -73,10 +75,10 @@ public struct Map3DDrapeGrid: Sendable {
     }
 
     /// The bilinear blend of the four postings round the point; past the
-    /// grid's edge, the height at the edge.
+    /// grid's edge (or for non-finite coordinates), clamped to the edge.
     public func height(x: Double, z: Double) -> Double {
-        let across = min(max((x - originX) / stepX, 0), Double(columns - 1))
-        let down = min(max((z - originZ) / stepZ, 0), Double(rows - 1))
+        let across = x.isFinite ? min(max((x - originX) / stepX, 0), Double(columns - 1)) : 0
+        let down = z.isFinite ? min(max((z - originZ) / stepZ, 0), Double(rows - 1)) : 0
         let column = min(Int(across), columns - 2), row = min(Int(down), rows - 2)
         let dx = across - Double(column), dz = down - Double(row)
         let at = row * columns + column
