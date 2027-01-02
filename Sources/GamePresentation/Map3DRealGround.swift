@@ -306,7 +306,6 @@ extension Map3DScene.Builder {
         let markings = Map3DRoadMarkings(roads, origin: Map3DBaseMap.Point(x: originX / Double(WorldCoordinate.unitsPerMetre),
                                                                            z: originY / Double(WorldCoordinate.unitsPerMetre)),
                                          region: streets)
-        var lines = Set<Map3DScene.ChunkKey>()
         sizing = Map3DFarDetail.centreLines
         // Decision 732: Hong Kong's centre lines white.
         let centreLine = streets.hasYellowCentreLines ? Map3DPalette.centreLine : Self.paint
@@ -320,12 +319,12 @@ extension Map3DScene.Builder {
                 if road.oneway {
                     for dash in Map3DRoadMarkings.laneLines(along: piece, width: Double(road.kind.width(ramp: road.isRamp)), region: streets, kind: road.kind) {
                         addStrip(dash, bounds: road.bounds, width: Float(Map3DRoadMarkings.laneLineWidth), lift: Self.centreLineLift, color: Self.paint,
-                                 paint: nil, roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, deckLevel: road.bridgeLevel, taking: &lines)
+                                 paint: nil, roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, deckLevel: road.bridgeLevel, takesGround: false, taking: &taken)
                     }
                     continue
                 }
                 addStrip(piece, bounds: road.bounds, width: 0.3, lift: Self.centreLineLift, color: centreLine, paint: nil,
-                         roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, deckLevel: road.bridgeLevel, taking: &lines)
+                         roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, deckLevel: road.bridgeLevel, takesGround: false, taking: &taken)
             }
         }
         mark("centre lines")
@@ -749,7 +748,7 @@ extension Map3DScene.Builder {
     /// past its own ends at their height.
     mutating func addStrip(_ points: [Map3DBaseMap.Point], bounds: Map3DBaseMap.Bounds, width: Float, lift: Float, color: UInt32,
                            paint: Map3DPaint?, water: Bool = false, roadMarking: Bool = false, raised: Bool = false, onDeck: Bool = false,
-                           deckLevel: Int = 0, roadCuts: Bool = true, taking taken: inout Set<Map3DScene.ChunkKey>) {
+                           deckLevel: Int = 0, roadCuts: Bool = true, takesGround: Bool = true, taking taken: inout Set<Map3DScene.ChunkKey>) {
         guard points.count >= 2 else { return }
         let half = Double(width) / 2
         // Each segment kept to `bounds`, and whether it reaches its own
@@ -882,7 +881,8 @@ extension Map3DScene.Builder {
                     if water { $0.makeWater(from: start) { _, _ in Map3DWaterAtmosphereOptical.channelProximity } }
                     if roadMarking { $0.makeRoadMarking(from: start) }
                 }
-                take(from: a, to: b, half: half, into: &taken)
+                // Decision 2611: paint lies on a road that has taken its ground.
+                if takesGround { take(from: a, to: b, half: half, into: &taken) }
             }
         }
         for vertex in joined.indices where joined[vertex] {

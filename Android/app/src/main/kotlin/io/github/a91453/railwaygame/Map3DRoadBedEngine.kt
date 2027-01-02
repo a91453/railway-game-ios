@@ -2235,8 +2235,33 @@ internal object Map3DRoadBedEngine {
 
             // 4c. Tier 100: Surface level crossings
             val railPinned = Array(result.pieces.size) { LinkedHashSet<Int>() }
-            val surfaceTracks = trackCover.pieces.filter { !it.isTunnel && !it.isViaduct && !it.isEmbedded }
-            if (surfaceTracks.isNotEmpty()) {
+            val allSurfaceTracks = trackCover.pieces.filter { !it.isTunnel && !it.isViaduct && !it.isEmbedded }
+            if (allSurfaceTracks.isNotEmpty()) {
+                /**
+                 * Decision 2611: the surface track in the squares the road from `a` to `b` may touch, in
+                 * the pieces' order: what crosses it there, without asking the whole network's track.
+                 */
+                fun surfaceTracks(a: Point, b: Point): List<TrackPiece> {
+                    val low = Trenches.trackCoverKey(SwiftMath.min(a.x, b.x).toFloat(), SwiftMath.min(a.z, b.z).toFloat())
+                    val high = Trenches.trackCoverKey(SwiftMath.max(a.x, b.x).toFloat(), SwiftMath.max(a.z, b.z).toFloat())
+                    // (A road so long that its squares are more than the track.)
+                    if ((high.column - low.column + 1).toLong() * (high.row - low.row + 1) > allSurfaceTracks.size) return allSurfaceTracks
+                    val found = mutableListOf<Int>()
+                    for (row in low.row..high.row) {
+                        for (column in low.column..high.column) trackCover.cells[ChunkKey(column, row)]?.let { found.addAll(it) }
+                    }
+                    if (found.isEmpty()) return emptyList()
+                    found.sort()
+                    val tracks = mutableListOf<TrackPiece>()
+                    var last = -1
+                    for (number in found) {
+                        if (number == last) continue
+                        last = number
+                        val piece = trackCover.pieces[number]
+                        if (!piece.isTunnel && !piece.isViaduct && !piece.isEmbedded) tracks.add(piece)
+                    }
+                    return tracks
+                }
                 for (r in result.pieces.indices) {
                     if (result.pieces[r].onBridge || result.pieces[r].kind == RoadKind.MOTORWAY) continue
                     val pts = result.pieces[r].points
@@ -2249,7 +2274,7 @@ internal object Map3DRoadBedEngine {
                         val len = SwiftMath.hypot(dx, dz)
                         if (!(len > 0.01)) continue
                         val way = Dir(dx / len, dz / len)
-                        for (piece in surfaceTracks) {
+                        for (piece in surfaceTracks(a, b)) {
                             val ta = Point(piece.a.x.toDouble(), piece.a.z.toDouble())
                             val tb = Point(piece.b.x.toDouble(), piece.b.z.toDouble())
                             val share = SwiftMath.crossing(a, b, ta, tb) ?: continue

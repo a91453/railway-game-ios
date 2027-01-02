@@ -66,6 +66,11 @@ internal object Map3DRoadSlopeEngine {
                 for ((place, index) in square.withIndex()) local[index] = place
                 val inside = ArrayList<Int>()
                 for (index in square) for (link in linked[index]) if (local[links[link].to] >= 0) inside.add(link)
+                // Decision 2611: nothing in it to hold to a grade or to bring level, so nothing moves.
+                if (inside.all { keeps(links[it]) }) {
+                    for (index in square) local[index] = -1
+                    continue
+                }
                 val heights = levelled(square, local, inside, met)
                 for ((place, index) in square.withIndex()) {
                     local[index] = -1
@@ -76,6 +81,15 @@ internal object Map3DRoadSlopeEngine {
                 }
             }
             return nodes.indices.map { nodes[it].height + moved[it].toFloat() }
+        }
+
+        /**
+         * Decision 2611: whether the heights `link` joins are left as they are where neither end is
+         * moved by another: no steeper than it may be, and already level where it is to be level.
+         */
+        private fun keeps(link: Link): Boolean {
+            val apart = abs(nodes[link.from].height - nodes[link.to].height)
+            return if (link.climb == 0f) apart == 0f else apart <= link.climb + 0.005f
         }
 
         private fun squares(metres: Double): IntRange {
@@ -94,6 +108,7 @@ internal object Map3DRoadSlopeEngine {
                 val low = FloatArray(own.size) { nodes[own[it]].low }
                 val high = FloatArray(own.size) { nodes[own[it]].high }
                 val joined = ArrayList<Int>()
+                var isMoved = false
                 for ((index, node) in own.withIndex()) {
                     if (!(low[index] < high[index])) continue
                     for (meeting in met[node]) {
@@ -105,10 +120,14 @@ internal object Map3DRoadSlopeEngine {
                         low[index] = wanted[index]
                         high[index] = wanted[index]
                         joined.add(index)
+                        if (wanted[index] != nodes[node].height) isMoved = true
                         break
                     }
                 }
-                val web = Web(own.size, inside.map { links[it] }.filter { nodes[it.from].rank == rank }.map {
+                val owned = inside.map { links[it] }.filter { nodes[it.from].rank == rank }
+                // Decision 2611: a class no higher road moves, with nothing steep in it, stays as it is.
+                if (!isMoved && owned.all { keeps(it) }) continue
+                val web = Web(own.size, owned.map {
                     Link(place[local[it.from]], place[local[it.to]], it.climb, it.length)
                 })
                 // A junction's level middle goes with the road met there.
@@ -205,11 +224,81 @@ internal object Map3DRoadSlopeEngine {
 
         private fun negated(heights: FloatArray): FloatArray = FloatArray(heights.size) { -heights[it] }
 
-        fun levelled(heights: FloatArray, lows: FloatArray, high: FloatArray): FloatArray {
+        fun levelled(heights: FloatArray, low: FloatArray, high: FloatArray): FloatArray {
             val steep = heights.indices.any { node ->
                 (starts[node] until starts[node + 1]).any { abs(heights[node] - heights[tos[it]]) > climbs[it] + 0.005f }
             }
             if (!steep) return heights
+            // Decision 2611: roads not joined to each other have no say in each other's heights,
+            // so each is tried steeper only as often as it needs, and one that is nowhere near
+            // its grade is not worked out at all.
+            val levelled = heights.copyOf()
+            val place = IntArray(heights.size) { -1 }
+            for (road in roads()) {
+                if (isAtRest(road, heights, low, high)) continue
+                fun own(values: FloatArray) = FloatArray(road.size) { values[road[it]] }
+                val found = part(road, place).held(own(heights), own(low), own(high))
+                for ((index, node) in road.withIndex()) levelled[node] = found[index]
+            }
+            return levelled
+        }
+
+        /** The nodes joined to each other, each such set in ascending order. */
+        private fun roads(): List<IntArray> {
+            val seen = BooleanArray(starts.size - 1)
+            val roads = ArrayList<IntArray>()
+            for (first in seen.indices) {
+                if (seen[first]) continue
+                seen[first] = true
+                val road = arrayListOf(first)
+                var next = 0
+                while (next < road.size) {
+                    for (index in starts[road[next]] until starts[road[next] + 1]) {
+                        if (seen[tos[index]]) continue
+                        seen[tos[index]] = true
+                        road.add(tos[index])
+                    }
+                    next += 1
+                }
+                road.sort()
+                roads.add(road.toIntArray())
+            }
+            return roads
+        }
+
+        /**
+         * Whether `road`'s heights are all within what they may be and each link clear of its
+         * climb by more than a height's rounding: held to them, they are what they were.
+         */
+        private fun isAtRest(road: IntArray, heights: FloatArray, low: FloatArray, high: FloatArray): Boolean = road.all { node ->
+            low[node] <= heights[node] && heights[node] <= high[node] && (starts[node] until starts[node + 1]).all {
+                val apart = abs(heights[node] - heights[tos[it]])
+                apart == 0f || apart + 0.001f <= climbs[it]
+            }
+        }
+
+        /** `road`, all the nodes joined to each other, as a web of its own. `place` is all -1, and left so. */
+        private fun part(road: IntArray, place: IntArray): Web {
+            if (road.size == place.size) return this
+            for ((index, node) in road.withIndex()) place[node] = index
+            val begins = IntArray(road.size + 1)
+            for ((index, node) in road.withIndex()) begins[index + 1] = begins[index] + starts[node + 1] - starts[node]
+            val ends = IntArray(begins[road.size])
+            val climb = FloatArray(ends.size)
+            val length = FloatArray(ends.size)
+            for ((index, node) in road.withIndex()) {
+                for (offset in 0 until starts[node + 1] - starts[node]) {
+                    ends[begins[index] + offset] = place[tos[starts[node] + offset]]
+                    climb[begins[index] + offset] = climbs[starts[node] + offset]
+                    length[begins[index] + offset] = lengths[starts[node] + offset]
+                }
+            }
+            for (node in road) place[node] = -1
+            return Web(begins, ends, climb, length)
+        }
+
+        /** [levelled] of nodes all joined to each other. */
+        private fun held(heights: FloatArray, lows: FloatArray, high: FloatArray): FloatArray {
             var web = this
             val low = lows.copyOf()
             val needed = FloatArray(heights.size) { 1f }

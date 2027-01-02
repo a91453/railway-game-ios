@@ -326,6 +326,8 @@ public struct TrafficReading: Sendable {
     /// The kinds of the scheduled waits still going on (decision 210),
     /// for the next reading.
     let kinds: ScheduledWaitKinds
+    /// Decision 2611: the language of ``texts``; `nil` for ``empty``.
+    let language: DisplayLanguage?
 
     /// Empty placeholder reading returned while the initial off-main-actor
     /// traffic read is in flight on save open (decision 1254).
@@ -336,6 +338,7 @@ public struct TrafficReading: Sendable {
         waiting = []
         blocked = [:]
         kinds = ScheduledWaitKinds()
+        language = nil
     }
 
     /// The reading of `world`, with the words of `train`'s wait if it has
@@ -348,6 +351,7 @@ public struct TrafficReading: Sendable {
     /// Decision 1254: ``init(world:train:in:previous:)`` reusing precomputed
     /// `waits` from ``GameWorld/heldDeparturesAndRouteWaits()``.
     init(world: GameWorld, waits: [RouteWait], train: TrainID? = nil, in language: DisplayLanguage, previous: TrafficReading? = nil) {
+        self.language = language
         // Decision 805: with traffic control off, those of a ring.
         blocked = world.isTrafficControlEnabled ? [:] : Dictionary(waits.map { ($0.train, $0.holder) }, uniquingKeysWith: { first, _ in first })
         var kinds = previous?.kinds ?? ScheduledWaitKinds()

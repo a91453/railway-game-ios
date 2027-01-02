@@ -190,6 +190,9 @@ public final class GameSession {
     /// tool's previews, ``networkPreview``) is worked out
     /// once for them, not at every tick.
     @ObservationIgnored public private(set) var commandRevision = 0
+    /// Decision 2611: ``commandRevision`` when what follows a tick (the news, the night's skip,
+    /// the pulses) last looked at the world; `nil` before the first.
+    @ObservationIgnored var followedRevision: Int?
     /// The losing line the station master names, kept between commands and
     /// days (decision 194, later; ``worstLosingLine``).
     @ObservationIgnored let lineLossLeaderMemo = LineLossLeaderMemo()
