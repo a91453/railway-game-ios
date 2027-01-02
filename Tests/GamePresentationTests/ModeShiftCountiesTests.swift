@@ -63,4 +63,100 @@ final class ModeShiftCountiesTests: XCTestCase {
         options.apply(to: &world, modeShiftCap: 370)
         XCTAssertEqual(world.modeShift, .simple)
     }
+
+    /// Decision 2599: whole-Taiwan starts use Taipei City's cap (`370`,
+    /// matching a Taipei real-world start) instead of the rural-weighted
+    /// national average (`720`), while overseas maps explicitly resolve
+    /// through `ModeShiftCounties.cap(for:)` and stay on `nationalShare`
+    /// until official regional travel surveys are bundled and credited.
+    func testWholeTaiwanAndOverseasCaps() throws {
+        let names = try names()
+        let taipei = try anchor(25.04780, 121.51700)
+        XCTAssertEqual(ModeShiftCounties.wholeTaiwanCap, 370)
+        XCTAssertEqual(ModeShiftCounties.wholeTaiwanCap, ModeShiftCounties.cap(at: taipei, in: names))
+        XCTAssertNotEqual(ModeShiftCounties.wholeTaiwanCap, ModeShift.nationalShare)
+        for city in OverseasMap.allCases {
+            XCTAssertEqual(ModeShiftCounties.cap(for: city), ModeShift.nationalShare, city.rawValue)
+        }
+    }
+
+    @MainActor
+    func testStartWholeTaiwanUsesTaipeiCapUnderRealisticRules() throws {
+        let names = try names()
+        let taipei = try anchor(25.04780, 121.51700)
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ModeShiftWholeTaiwan-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .english)
+        var options = NewGameOptions()
+        options.rules = .realistic
+        launcher.newGameOptions = options
+
+        // Works even before `placeNames` is loaded.
+        launcher.startWholeTaiwan()
+        let wholeWorld = try XCTUnwrap(launcher.session?.world)
+        XCTAssertEqual(wholeWorld.modeShift, ModeShift(rule: .realistic, cap: 370))
+        XCTAssertNotEqual(wholeWorld.modeShift?.cap, ModeShift.nationalShare)
+
+        // Matches a real-world Taipei start under the same realistic options.
+        launcher.placeNames = names
+        launcher.startNewGame(at: taipei)
+        let taipeiWorld = try XCTUnwrap(launcher.session?.world)
+        XCTAssertEqual(taipeiWorld.modeShift, wholeWorld.modeShift)
+
+        // Simple rules still keep the simple cap (200).
+        options.rules = .simple
+        launcher.newGameOptions = options
+        launcher.startWholeTaiwan()
+        XCTAssertEqual(launcher.session?.world.modeShift, .simple)
+    }
+
+    @MainActor
+    func testStartOverseasMapAppliesExplicitOverseasCap() throws {
+        let extents: [OverseasMap: (north: Double, south: Double, west: Double, east: Double)] = [
+            .hongKong: (22.56, 22.15, 113.83, 114.44),
+            .rovaniemi: (66.75, 66.35, 25.30, 27.50),
+            .fukuoka: (33.70, 33.50, 130.25, 130.55),
+            .kansai: (34.80, 34.60, 135.40, 135.60),
+        ]
+        for city in OverseasMaps.open.sorted(by: { $0.rawValue < $1.rawValue }) {
+            let box = try XCTUnwrap(extents[city], city.rawValue)
+            let base = FileManager.default.temporaryDirectory
+                .appendingPathComponent("ModeShiftOverseas-\(city.rawValue)-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: base) }
+            let packDir = base.appendingPathComponent("pack", isDirectory: true)
+            try FileManager.default.createDirectory(at: packDir, withIntermediateDirectories: true)
+            let manifest = """
+            {"extent":{"north":\(box.north),"south":\(box.south),"west":\(box.west),"east":\(box.east)},"files":{}}
+            """
+            try Data(manifest.utf8).write(to: packDir.appendingPathComponent("pack.json"))
+            let ground = try OverseasGround(city: city, pack: MapPack(root: packDir))
+
+            let launcher = GameLauncher(library: SaveLibrary(directory: base.appendingPathComponent("saves", isDirectory: true)), language: .english)
+            launcher.overseasGrounds = [ground]
+
+            var options = NewGameOptions()
+            options.rules = .realistic
+            launcher.newGameOptions = options
+            XCTAssertTrue(launcher.startOverseasMap(city), "\(city.rawValue): \(launcher.message?.text ?? "")")
+            XCTAssertEqual(
+                launcher.session?.world.modeShift,
+                ModeShift(rule: .realistic, cap: ModeShiftCounties.cap(for: city)),
+                city.rawValue
+            )
+
+            XCTAssertTrue(launcher.startOverseasMap(city, wholeMap: true), "\(city.rawValue) whole: \(launcher.message?.text ?? "")")
+            XCTAssertEqual(
+                launcher.session?.world.modeShift,
+                ModeShift(rule: .realistic, cap: ModeShiftCounties.cap(for: city)),
+                "\(city.rawValue) wholeMap"
+            )
+
+            options.rules = .simple
+            launcher.newGameOptions = options
+            XCTAssertTrue(launcher.startOverseasMap(city), "\(city.rawValue) simple: \(launcher.message?.text ?? "")")
+            XCTAssertEqual(launcher.session?.world.modeShift, .simple, "\(city.rawValue) simple")
+        }
+    }
 }
