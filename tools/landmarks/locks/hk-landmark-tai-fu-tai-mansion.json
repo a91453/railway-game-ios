@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-tai-fu-tai-mansion: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-tai-fu-tai-mansion" : {
+      "hash" : "7af124bafbee5194",
+      "triangles" : 5926
+    },
+    "hk-landmark-tai-fu-tai-mansion-far" : {
+      "hash" : "63cd98c0c159b4fc",
+      "triangles" : 2578
+    }
+  }
+}

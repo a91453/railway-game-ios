@@ -625,6 +625,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // their floors, only over the lowest steps of the temple's stairs
         // (`Map3DDecision2578LandmarksTests`).
         "hk-landmark-hau-wong-temple-kowloon-city", "hk-landmark-bethanie",
+        // Decision 2589: Tai Fu Tai Mansion and the Datun District Office, whose
+        // buried bases go 0.4 m and 2 m under their lowest floors. As the map
+        // draws it the ground is over none of their floors
+        // (`Map3DDecision2589LandmarksTests`).
+        "hk-landmark-tai-fu-tai-mansion", "tw-landmark-taichung-datun-district-office",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

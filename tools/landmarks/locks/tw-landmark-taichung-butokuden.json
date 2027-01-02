@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taichung-butokuden: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taichung-butokuden" : {
+      "hash" : "56e71c7b072cf710",
+      "triangles" : 5972
+    },
+    "tw-landmark-taichung-butokuden-far" : {
+      "hash" : "03cf66289450ae36",
+      "triangles" : 2612
+    }
+  }
+}
