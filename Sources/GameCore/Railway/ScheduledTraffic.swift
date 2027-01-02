@@ -118,6 +118,16 @@ extension GameWorld {
         /// they read (see ``TrafficTrackSpec``), kept in ``TrafficParts``
         /// from plan to plan, for every train that runs the same way.
         var trackSpecs: [TrafficTrackSpec: TrafficTrackAnswers] = [:]
+
+        /// Decision 2606: the plan without what ``TrafficParts`` keeps from
+        /// plan to plan, which only working out a plan reads. A plan kept for
+        /// its waits and services holds none of it: while it did, every entry
+        /// the next plan added copied each of those tables whole.
+        func withoutKeptTables() -> TrafficPlan {
+            var plan = self
+            (plan.tracks, plan.hasSiding, plan.nominal, plan.corridorSpecs, plan.trackSpecs) = ([:], [:], [:], [:], [:])
+            return plan
+        }
     }
     struct TrafficCorridorKey: Hashable {
         var train: TrainID
@@ -342,7 +352,7 @@ extension GameWorld {
             planCache = PlanCacheBox(
                 tracks: plan.tracks,
                 hasSiding: plan.hasSiding,
-                nominal: plan.nominal,
+                nominal: runs.map { Self.active(plan.nominal, in: $0) } ?? plan.nominal,
                 opposite: nextOpposite,
                 corridorSpecs: plan.corridorSpecs,
                 trackSpecs: plan.trackSpecs.count > RouteMemo.limit ? [:] : plan.trackSpecs,
@@ -350,6 +360,44 @@ extension GameWorld {
                 pairs: box?.pairs ?? TrafficPairTable()
             )
             for (id, entry) in plan.kept { kept[id]?[0] = entry }
+        }
+
+        /// Decision 2606: moves the tables ``keep(_:runs:)`` keeps into
+        /// `plan`, which is about to add to them, and keeps them here no
+        /// longer: `plan` is then the only one to hold them, and adds to
+        /// them in place.
+        mutating func moveTables(to plan: inout TrafficPlan) {
+            guard let box = planCache else { return }
+            (plan.tracks, plan.hasSiding, plan.nominal) = (box.tracks, box.hasSiding, box.nominal)
+            (plan.corridorSpecs, plan.trackSpecs) = (box.corridorSpecs, box.trackSpecs)
+            planCache = PlanCacheBox(opposite: box.opposite, core: box.core, pairs: box.pairs)
+        }
+
+        /// Decision 2606: how many runs' points, and how many services'
+        /// directions, are kept at least before those of runs over are let
+        /// go (see ``letGo(ofAllBut:)``).
+        static let leastKeptRuns = 256
+
+        /// The most of each kept for a plan of `runs` services.
+        static func mostKept(for runs: Int) -> Int { max(leastKeptRuns, runs * 4) }
+
+        /// Decision 2606: a run's timetable has the day's own times in it, so
+        /// no run is ever asked about again once it is over; but its points
+        /// were kept until ``RouteMemo/limit`` of them (20,000) were. Once
+        /// there are more than ``mostKept(for:)`` only those of `runs`, the
+        /// services of the plan being worked out, stay.
+        mutating func letGo(ofAllBut runs: [Run]) {
+            guard points.count > Self.mostKept(for: runs.count) else { return }
+            let active = Set(runs)
+            points = points.filter { active.contains($0.key) }
+        }
+
+        /// ``letGo(ofAllBut:)`` for the services' directions, by the train
+        /// and timetable each was worked out for.
+        private static func active(_ nominal: [Nominal: Set<TrackTraversal>], in runs: [Run]) -> [Nominal: Set<TrackTraversal>] {
+            guard nominal.count > mostKept(for: runs.count) else { return nominal }
+            let timetables = Dictionary(runs.map { ($0.train, $0.timetable) }, uniquingKeysWith: { first, _ in first })
+            return nominal.filter { timetables[$0.key.train] == $0.key.timetable }
         }
 
         /// Puts what is kept for `service`, of `run`, first among its
@@ -415,7 +463,7 @@ extension GameWorld {
         let key = trafficPlanKey()
         if let kept = memo.traffic, kept.key == key { return kept.plan }
         if memo.trafficCore == nil { memo.trafficCore = memo.trafficParts.core }
-        let plan = trafficPlan(parts: &memo.trafficParts, paths: &memo.paths, core: &memo.trafficCore)
+        let plan = trafficPlan(parts: &memo.trafficParts, paths: &memo.paths, core: &memo.trafficCore).withoutKeptTables()
         memo.trafficParts.core = memo.trafficCore
         memo.traffic = (key, plan)
         return plan
@@ -559,6 +607,7 @@ extension GameWorld {
                 parts.keep(plan.services[plan.services.count - 1], run: run)
             }
         }
+        parts.letGo(ofAllBut: runs)
         guard plan.services.count >= 2 else { return plan }
         // Decision 1039: what the meets and overtakes read of the trains.
         let key = TrafficCoreKey(blockSections: blockSections, entries: zip(plan.services, runs).map { service, run in
@@ -576,6 +625,7 @@ extension GameWorld {
         if let kept = core, kept.key == key {
             let services = plan.services
             plan = kept.plan
+            parts.moveTables(to: &plan)
             index = kept.index
             for index in plan.services.indices { plan.services[index].train = services[index].train }
             if let audit = Self.answerAudit {
@@ -589,11 +639,7 @@ extension GameWorld {
                              "a traffic plan's meets and overtakes kept were not those worked out again")
             }
         } else {
-            plan.tracks = parts.tracks
-            plan.hasSiding = parts.hasSiding
-            plan.nominal = parts.nominal
-            plan.corridorSpecs = parts.corridorSpecs
-            plan.trackSpecs = parts.trackSpecs
+            parts.moveTables(to: &plan)
             for service in plan.services { plan.kept[service.train.id] = parts.kept[service.train.id]?.first }
             if let known = parts.opposite, known.runs == runs { plan.opposite = known.counts }
             index = TrafficPointIndex(plan)
@@ -606,7 +652,7 @@ extension GameWorld {
             for _ in 0..<8 {
                 if !planTrafficOvertakes(&plan, context: overtakeContext) { break }
             }
-            core = TrafficCore(key: key, plan: plan, index: index)
+            core = TrafficCore(key: key, plan: plan.withoutKeptTables(), index: index)
         }
         defer { parts.keep(plan, runs: runs) }
         // Decision 366: trips of lines that run at a headway.
@@ -618,7 +664,8 @@ extension GameWorld {
             // it found along the way (the sidings, and the ways through a
             // station) is kept with the meets and overtakes for the next
             // plan of the same runs, which asked for it all again.
-            core?.plan = plan
+            // Decision 2606: those of them kept in `parts` are kept there alone.
+            core?.plan = plan.withoutKeptTables()
             core?.plan.waits = waits
         }
         plan.waits.sort(by: Self.trafficWaitOrder)
