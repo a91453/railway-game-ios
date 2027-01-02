@@ -83,3 +83,22 @@
 -keepclassmembers class * implements android.os.Parcelable {
     public static final ** CREATOR;
 }
+
+# ---------------------------------------------------------------------------
+# 8. AndroidX Room, WorkManager & App Startup under R8 full mode (decision 2562)
+# ---------------------------------------------------------------------------
+# com.google.android.play:asset-delivery brings in androidx.work:work-runtime,
+# initialized automatically by androidx.startup.InitializationProvider before
+# MainActivity.onCreate(). Room reflects on <Database>_Impl's no-arg constructor,
+# which R8 full mode strips unless explicitly kept on RoomDatabase subclasses.
+-keep class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+-keep class androidx.work.impl.WorkDatabase { *; }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class * extends androidx.startup.Initializer {
+    <init>();
+}
