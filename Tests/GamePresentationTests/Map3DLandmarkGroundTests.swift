@@ -606,6 +606,16 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (`Map3DDecision2561LandmarksTests`). Daigo-ji and Shimogamo Shrine of
         // the same decision are not under it even so.
         "jp-landmark-kinkakuji", "jp-landmark-ryoanji", "jp-landmark-tenryuji",
+        // Decision 2571: the Tang Chung Ling Ancestral Hall, whose courts step
+        // up with its ground; Kau Yan Church and King's College, cut into the
+        // hill of Sai Ying Pun by their terraces, the college's ground 11 m
+        // higher at Bonham Road than at its rear; Maryknoll Convent School on
+        // its grass banks; and the Tin Hau Temple, whose rear hall stands into
+        // the hill behind it. As the map draws it the ground is over none of
+        // their floors, only over their outermost steps and the foot of those
+        // banks (`Map3DDecision2571LandmarksTests`).
+        "hk-landmark-tang-chung-ling-ancestral-hall", "hk-landmark-kau-yan-church", "hk-landmark-maryknoll-convent-school",
+        "hk-landmark-kings-college", "hk-landmark-tin-hau-temple-causeway-bay",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

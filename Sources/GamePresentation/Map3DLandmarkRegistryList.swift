@@ -542,5 +542,10 @@ extension Map3DLandmarkRegistry {
         Map3DTenryuji.registration,
         Map3DDaigoji.registration,
         Map3DShimogamoShrine.registration,
+        Map3DHKTangChungLingHall.registration,
+        Map3DHKKauYanChurch.registration,
+        Map3DHKMaryknollConventSchool.registration,
+        Map3DHKKingsCollege.registration,
+        Map3DHKTinHauTempleCausewayBay.registration,
     ]
 }

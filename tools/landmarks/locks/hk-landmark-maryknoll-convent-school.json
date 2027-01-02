@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-maryknoll-convent-school: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-maryknoll-convent-school" : {
+      "hash" : "dd7db249cb5c8a62",
+      "triangles" : 8496
+    },
+    "hk-landmark-maryknoll-convent-school-far" : {
+      "hash" : "bc6a3696a19889f1",
+      "triangles" : 3730
+    }
+  }
+}

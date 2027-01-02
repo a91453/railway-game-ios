@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-kau-yan-church: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-kau-yan-church" : {
+      "hash" : "cc5b5a043a36cc99",
+      "triangles" : 5496
+    },
+    "hk-landmark-kau-yan-church-far" : {
+      "hash" : "acb1f4055ec14c73",
+      "triangles" : 2416
+    }
+  }
+}
