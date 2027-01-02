@@ -47,10 +47,11 @@ class GameLauncherEngineTest {
         val bytes = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/GameLauncher.swift").readBytes()
         val bare = bytes.decodeToString().replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
         // iOS's decision 2322 made the launcher keep the railway passport too; Android's is kept by
-        // PassportDesk (decision 2323). Since decision 2552 both take a map as its game begins, and
-        // since decision 2560 a loading stopped ends only itself.
+        // PassportDesk (decision 2323). Since decision 2552 both take a map as its game begins,
+        // since decision 2560 a loading stopped ends only itself, and since decision 2599 whole-
+        // Taiwan and overseas starts pass their mode-shift cap explicitly.
         val locks = listOf(
-            "28bafcb46ef3ea934e136551fbd45882cde856266412c384c18e548b9016eca2" to "d0bb79c923f205d0ad982ec634498d1ba6d54a0a0f0f22bc6b1746c4694e6ce5",
+            "4d529a19a9953ab515fd4bf7e522674f3d6a0cfef669303116a141f5dd0cac21" to "ff9aad1aa5854f0878956bf3095a0632f60cbadec841ec4ced852c9a5613683e",
         )
         val lock = sha(bytes) to sha(bare.encodeToByteArray())
         assertTrue("GameLauncher.swift changed: $lock", lock in locks)
@@ -63,6 +64,8 @@ class GameLauncherEngineTest {
         assertEquals("launcher-preferences.data", preferencesFileName)
         assertEquals(67_108_864, maximumSaveBytes)
         assertEquals(setOf("fukuoka", "kansai"), highStartCostRealLineRegions)
+        assertEquals(370L, wholeTaiwanModeShiftCap)
+        for (city in OverseasMap.entries) assertEquals(ModeShift.NATIONAL_SHARE, overseasModeShiftCap(city))
     }
 
     @Test fun launcherStaysInOneObjectWithAnInjectedClock() {
@@ -416,7 +419,7 @@ class GameLauncherEngineTest {
         override fun water(anchor: GeoAnchor, grid: Any) = no()
         override fun steep(anchor: GeoAnchor, grid: Any) = no()
         override fun setLandLocations(world: GameWorldEngine.GameWorld, anchor: GeoAnchor, prices: Any) = no()
-        override fun applyOptions(world: GameWorldEngine.GameWorld, options: Options, anchor: GeoAnchor?, placeNames: Any?) = no()
+        override fun applyOptions(world: GameWorldEngine.GameWorld, options: Options, anchor: GeoAnchor?, placeNames: Any?, modeShiftCap: Long?) = no()
         override fun layOut(plan: WorldPlan, data: RealWorldData) = no()
         override fun mapGround(world: GameWorldEngine.GameWorld, heights: Any) = no()
         override fun starterLoan(world: GameWorldEngine.GameWorld, plan: WorldPlan, demo: Boolean) = no()
@@ -1010,6 +1013,7 @@ class GameLauncherEngineTest {
     private inner class Builder : GameLauncherEngine.WorldBuilder {
         val calls = mutableListOf<String>()
         val plans = mutableListOf<WorldPlan>()
+        val appliedModeShiftCaps = mutableListOf<Long?>()
         private fun <T> note(name: String, value: T) = value.also { calls.add(name) }
         override fun ridersStep(anchor: GeoAnchor, data: RealWorldData) = note("riders", 7L)
         override fun land(anchor: GeoAnchor, population: Any, places: Any?, water: Any?) = note("land", null)
@@ -1017,7 +1021,8 @@ class GameLauncherEngineTest {
         override fun water(anchor: GeoAnchor, grid: Any) = note("water", emptyList<LandBlockPosition>())
         override fun steep(anchor: GeoAnchor, grid: Any) = note("steep", emptyList<LandBlockPosition>())
         override fun setLandLocations(world: GameWorldEngine.GameWorld, anchor: GeoAnchor, prices: Any) = note("prices", Unit)
-        override fun applyOptions(world: GameWorldEngine.GameWorld, options: Options, anchor: GeoAnchor?, placeNames: Any?) = note("options", Unit)
+        override fun applyOptions(world: GameWorldEngine.GameWorld, options: Options, anchor: GeoAnchor?, placeNames: Any?, modeShiftCap: Long?) =
+            note("options", Unit).also { appliedModeShiftCaps.add(modeShiftCap) }
         override fun layOut(plan: WorldPlan, data: RealWorldData) = note("layOut", world()).also { plans.add(plan) }
         override fun mapGround(world: GameWorldEngine.GameWorld, heights: Any) = note("ground", Unit)
         override fun starterLoan(world: GameWorldEngine.GameWorld, plan: WorldPlan, demo: Boolean) = note("loan", "Borrowed")
@@ -1073,6 +1078,28 @@ class GameLauncherEngineTest {
         g.removedParts = setOf("kansai-nara")
         assertTrue(g.startOverseasMap(OverseasMap.KANSAI, builder))
         assertEquals("Borrowed", g.session!!.message!!.text)
+    }
+
+    /** Decision 2599: whole-Taiwan and overseas starts pass their mode-shift cap explicitly. */
+    @Test fun wholeTaiwanAndOverseasGamesPassTheirModeShiftCap() {
+        val g = launcher()
+        val builder = Builder()
+        g.install(RealWorldData(
+            layers = mapOf("placeNames" to "names"),
+            overseas = OverseasMap.entries.map { city -> Ground(Place(city) { true }, { true }) },
+        ))
+        assertTrue(g.startWholeTaiwan(builder))
+        assertEquals(370L, builder.appliedModeShiftCaps.last())
+        assertNotEquals(ModeShift.NATIONAL_SHARE, builder.appliedModeShiftCaps.last())
+        g.returnToStart()
+        assertTrue(g.startNewGame(builder, anchor))
+        assertNull("anchor-based starts resolve county cap from anchor and placeNames", builder.appliedModeShiftCaps.last())
+        g.returnToStart()
+        for (city in listOf(OverseasMap.HONG_KONG, OverseasMap.FUKUOKA, OverseasMap.KANSAI, OverseasMap.ROVANIEMI)) {
+            assertTrue(g.startOverseasMap(city, builder))
+            assertEquals(ModeShift.NATIONAL_SHARE, builder.appliedModeShiftCaps.last())
+            g.returnToStart()
+        }
     }
 
     @Test fun demosReadTheirRoadsBeforeTheyOpen() {

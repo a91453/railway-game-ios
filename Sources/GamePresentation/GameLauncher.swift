@@ -1158,7 +1158,7 @@ public final class GameLauncher {
         guard canTakeMap(AirMap.taiwan.id) else { return }
         let options = newGameOptions
         var world = GameWorld.newWholeTaiwanGame(balance: options.startingBalance, eventSeed: options.eventSeed())
-        options.apply(to: &world)
+        options.apply(to: &world, modeShiftCap: ModeShiftCounties.wholeTaiwanCap)
         if isDemoMode { world.setUnlimitedFunds(true) }
         begin(Self.grounded(world, options.ground, heights: heights), keepingAutosave: true, taking: AirMap.taiwan.id)
     }
@@ -1202,7 +1202,7 @@ public final class GameLauncher {
         var world = GameWorld.newOverseasGame(
             ground, wholeMap: wholeMap || isDemoMode, balance: options.startingBalance, eventSeed: options.eventSeed(), start: start
         )
-        options.apply(to: &world)
+        options.apply(to: &world, modeShiftCap: ModeShiftCounties.cap(for: city))
         if isDemoMode { world.setUnlimitedFunds(true) }
         // Decision 1786: pre-approve opening construction financing on
         // high-cost overseas maps (Kansai and Kyushu) under standard limited-

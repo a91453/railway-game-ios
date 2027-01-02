@@ -23,6 +23,13 @@ public enum ModeShiftCounties {
         "屏東縣": 888, "彰化縣": 891,
     ]
 
+    /// The realistic rule's cap for a whole-Taiwan game
+    /// (``GameLauncher/startWholeTaiwan()``, decision 2599): Taipei City's
+    /// share from table 4 (`370`, matching a four-tile start in Taipei), so
+    /// urban metro networks on the island-wide map are not hit by the rural-
+    /// weighted national average (`720`) while a world carries one cap.
+    public static let wholeTaiwanCap: Int64 = shares["臺北市"] ?? ModeShift.nationalShare
+
     /// The realistic rule's cap for a new game round `anchor`: the share
     /// of the county or city it is in, or the national one
     /// (``ModeShift/nationalShare``) on a blank map, abroad, at sea or
@@ -31,5 +38,19 @@ public enum ModeShiftCounties {
         guard let anchor, let names else { return ModeShift.nationalShare }
         let point = RealRailways.Coordinate(latitude: anchor.latitudeDegrees, longitude: anchor.longitudeDegrees)
         return names.county(containing: point).flatMap { shares[$0] } ?? ModeShift.nationalShare
+    }
+
+    /// The realistic rule's cap for an overseas map
+    /// (``GameLauncher/startOverseasMap(_:wholeMap:start:)``, decision 2599).
+    ///
+    /// Overseas travel-survey datasets (Hong Kong, Japan, Finland) are not
+    /// yet bundled or credited in ``DataSourceCredits``, so every overseas
+    /// map intentionally stays on ``ModeShift/nationalShare`` (`720`) until
+    /// an official regional survey is added, credited and balanced.
+    public static func cap(for city: OverseasMap) -> Int64 {
+        switch city {
+        case .hongKong, .rovaniemi, .fukuoka, .kansai, .tokyo:
+            ModeShift.nationalShare
+        }
     }
 }
