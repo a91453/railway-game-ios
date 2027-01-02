@@ -1107,7 +1107,7 @@ Trains just right	列車がちょうど良い
 Trains keep their speed through curves, every train costs the same, and there is no weather or building materials.	列車はカーブでも減速せず、どの列車も同じ価格で、天気や建設資材はありません。
 Trains leave in pairs: the second {0} min after the first.	列車は2本1組で発車します：2本目は1本目の{0}分後です。
 Trains leave one after another, evenly apart.	列車は均等な間隔で次々に発車します。
-Trains now light up their destination on LED boards, on iPhone, iPad and Android.	列車に LED の行先表示が点くようになりました。iPhone、iPad、Android のどれでも見られます。
+Trains now light up their destination on LED boards.	列車に LED の行先表示が点くようになりました。
 Trains of a line bought after 04:00 wait where they are for the next morning and are no longer marked stuck; neither are trains standing at a platform overnight.	4:00以降に買収した路線の列車はその場で翌朝の始発を待ち、「立ち往生」と表示されなくなりました。夜間にホームで待機する列車も同様です。
 Trains on lines	運用中の列車
 Trains on the 3D map look rounder: noses and roof edges are smooth curves instead of small flat panels.	3D地図の列車がより丸みのある姿になりました。先頭部や屋根の縁が、小さな平面の集まりではなく、なめらかな曲面になっています。
@@ -1452,7 +1452,7 @@ When the station is full, those who come are turned away. A busy station that fi
 When the two ends met, one was well above the other, and we had to even it out. That's why the north arch stands taller. The governor had 'the heavens open onto a vast land' carved over the south portal.	両側がつながったとき、片方がずいぶん高くて、ならさなければならなかった。だから北口のアーチのほうが高いんだ。巡撫は南口の上に「曠宇天開」と刻ませた。
 When trains cannot run part of a line, its page now says why and what to do, and Show me takes you to the spot.	路線の一部を列車が通れないとき、路線画面に理由と直し方が表示され、「見に行く」でその場所へ移動します。
 When you drive a train, carry on to the next station, and see a score for the whole run at the end.	列車を運転しながら次の駅へ続けて走れるようになり、最後に乗務全体の評価が見られます。
-When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map. On Android, at some stations with platform screen doors.	手動運転で駅に近づくときと停車中に、左右どちらのドアが開くか（両側の場合も）を、3Dマップのホームに合わせて表示します。Android版は、ホームドアのある一部の駅で表示します。
+When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map.	手動運転で駅に近づくときと停車中に、左右どちらのドアが開くか（両側の場合も）を、3Dマップのホームに合わせて表示します。
 When you follow or manually drive a train at 1× or 10× speed, the game automatically announces the next stop, connecting lines and the terminus in the game's display language (Traditional Chinese, English or Japanese). Faster speeds stay quiet. Tap the Cab Announcements button on the follow bar, or switch off Cab Announcements in Settings, to mute it at any time.	1倍速（1×）または10倍速（10×）で列車を追従・手動運転しているとき、ゲームの表示言語（日本語・英語・繁体字中国語）で次の駅、乗り換え路線、終点を自動案内します。それ以上の倍速では流れません。静かに楽しみたいときは、追従バーの「車内放送」ボタンか「設定」の「車内放送」からいつでもミュートできます。
 Where Taiwan lives and works	台湾の居住と就業
 Where a double line enters a tunnel, no slope of earth stands across the track any more.	複線がトンネルに出入りする際、線路の前に斜面が立ちはだかる不具合を修正しました。

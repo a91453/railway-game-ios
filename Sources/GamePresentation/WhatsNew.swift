@@ -119,8 +119,8 @@ public enum WhatsNew {
                     chinese: "iPad 的 3D 地圖支援鍵盤、觸控板和 Apple Pencil：長按 ⌘ 看快捷鍵，點兩下筆換工具，鍵盤也能開車。"
                 ),
                 Line(
-                    english: "When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map. On Android, at some stations with platform screen doors.",
-                    chinese: "手動駕駛進站與停站時，會顯示左側、右側或雙側開門，與 3D 月台一致；Android 版先在部分有月台門的車站顯示。"
+                    english: "When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map.",
+                    chinese: "手動駕駛進站與停站時，會顯示左側、右側或雙側開門，與 3D 月台一致。"
                 ),
                 Line(
                     english: "HSR Hsinchu Station and Taiwan Railway's Liujia Station beside it have their own 3D models: two great curving wings of roof, and the curved white footbridge that joins the two.",
@@ -171,10 +171,6 @@ public enum WhatsNew {
                 Line(
                     english: "On the Taipei Circular Line between Zhonghe, Qiaohe and Zhongyuan, the two tracks now run on upper and lower decks instead of passing through each other.",
                     chinese: "新北環狀線中和到中原段改回真實的上下雙層高架，雙向列車各走一層，不再同高互穿。"
-                ),
-                Line(
-                    english: "On Android, the windows of the EMU500, the Kaohsiung Metro, the Taipei Metro's high-capacity trains and others now light up at night.",
-                    chinese: "Android 版的 EMU500、高雄捷運、臺北捷運高運量列車等，夜裡車窗會亮了。"
                 ),
                 Line(
                     english: "On the Hong Kong map, trains of a newly bought Tung Chung Line now open their doors on the correct side at Olympic, onto platforms between the two tracks.",
@@ -229,14 +225,6 @@ public enum WhatsNew {
                 Line(
                     english: "Passengers now wait on the platforms of 22 stations with their own 3D models, such as Taichung, HSR Zuoying and Maibara.",
                     chinese: "臺中、高鐵左營、米原等 22 座有專屬 3D 模型的車站，月台上現在有旅客候車。"
-                ),
-                Line(
-                    english: "Drive several stops in a row and get a grade for the whole trip.",
-                    chinese: "Android 手動駕駛也能連跑挑戰：連續開好幾站，整趟給一個評級。"
-                ),
-                Line(
-                    english: "On Android, a station can now have shops: build a convenience store in the station panel, upgrade it to an arcade and a mall, or demolish it.",
-                    chinese: "Android 版可以在車站面板開店了：先蓋便利商店，再升級成站內商店街和車站商場，也可以拆除。"
                 ),
                 Line(
                     english: "On the 3D map, Taiwan High Speed Rail's elevated stations now have sound barriers between the through tracks and the platform tracks.",
@@ -339,8 +327,8 @@ public enum WhatsNew {
                     chinese: "臺中捷運市政府站換上波浪外殼的專屬 3D 模型，旁邊新增臺中市政大樓與臺中市議會兩座地標。"
                 ),
                 Line(
-                    english: "Trains now light up their destination on LED boards, on iPhone, iPad and Android.",
-                    chinese: "列車亮起 LED 目的地燈箱，iPhone、iPad 與 Android 都看得到。"
+                    english: "Trains now light up their destination on LED boards.",
+                    chinese: "列車會亮起 LED 目的地燈箱了。"
                 ),
                 Line(
                     english: "Taiwan's Taroko tilting train has a more lifelike 3D shape: a longer nose, fuller shoulders, and upper headlamps at the real train's height.",
@@ -387,10 +375,6 @@ public enum WhatsNew {
                 Line(
                     english: "Hong Kong's Mid-Levels roads no longer sink under buildings or leave gaps between upper and lower roads.",
                     chinese: "香港半山的道路不再被建物蓋住，上下兩層道路之間也不再露出空隙。"
-                ),
-                Line(
-                    english: "On Android's 3D map, water ripples, street-light glows and the map's edge no longer slide as the camera moves.",
-                    chinese: "Android 的 3D 地圖：水面波紋、路燈光暈和地圖邊緣不再跟著鏡頭滑動。"
                 ),
                 Line(
                     english: "In the demo city, Taiwan Railway's second track is laid on the same side as the real one.",
