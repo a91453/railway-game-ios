@@ -79,6 +79,24 @@ final class Scene3DOriginTests: XCTestCase {
         }
     }
 
+    func testTheSceneIsLetGoOnceItIsCopiedOut() throws {
+        let handle = try XCTUnwrap("taiwan".withCString { worldCreateRegionNew($0, 0) })
+        defer { worldFree(handle) }
+        let box = try XCTUnwrap(WorldBox.from(handle))
+        var vertexCount: Int32 = 0, indexCount: Int32 = 0
+        XCTAssertEqual(worldSceneMesh(handle, 0, 0, 800, nil, 0, nil, 0, &vertexCount, &indexCount), 1)
+        XCTAssertEqual(box.cachedScene3D?.vertices.count, Int(vertexCount), "counted: kept for the copy")
+        let counted = try XCTUnwrap(box.cachedScene3D)
+        let first = copied(handle, round: .zero)
+        XCTAssertEqual(first.vertices, counted.vertices)
+        XCTAssertEqual(first.indices, counted.indices)
+        XCTAssertTrue(box.cachedScene3D == nil)
+        XCTAssertTrue(box.cachedScene3DKey == nil)
+        // Asked for again, it is the same scene.
+        XCTAssertEqual(copied(handle, round: .zero).vertices, first.vertices)
+        XCTAssertTrue(box.cachedScene3D == nil)
+    }
+
     /// Hills outside Taiwan with a building on every cell of a square.
     private func town() throws -> GameWorld {
         var world = GameWorld(bounds: try WorldBounds(width: 131_072, height: 65_536), economy: GameEconomy(balance: 0))

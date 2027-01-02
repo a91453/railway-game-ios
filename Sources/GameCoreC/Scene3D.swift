@@ -2026,6 +2026,10 @@ public func worldSceneMesh(
                 outIndices.update(from: base, count: src.count)
             }
         }
+        // Decision 2606: kept only between being counted and being copied out:
+        // the caller has it now, and asks again only for another.
+        box.cachedScene3D = nil
+        box.cachedScene3DKey = nil
     }
     return 1
 }
