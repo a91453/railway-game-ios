@@ -1560,6 +1560,10 @@ public final class GameSession {
     }
     @ObservationIgnored var cabAnnouncerPlanner = CabAnnouncerPlanner()
     @ObservationIgnored var cabAnnouncerSilenced = true
+    /// Decision 2584: the welcome of the sightseeing train followed, while it
+    /// is on the screen, and the last trip each train showed its own for.
+    public internal(set) var tourTrainGreeting: TourTrainGreeting?
+    @ObservationIgnored var greetedTrips: [TrainID: TourTrainGreeting.Trip] = [:]
 
     /// The last thing the player put up, which the map marks (decision
     /// 117, ``notePutUp(at:)``); `nil` before any. Never saved.

@@ -1,7 +1,7 @@
 import GameCore
 
 // Decision 1591: the seasonal sightseeing specials and event extras of
-// Taiwan and Japan, as contracts the operations board reads (see
+// Taiwan and Japan (decision 2584: and of Hong Kong and Rovaniemi), as contracts the operations board reads (see
 // ``SeasonalTourismSpecialEngine``). Every number is a whole number: the
 // peak demand is in basis points (10,000 = 1×), so nothing here is a
 // floating-point value. Nothing is kept; the board is read from the month
@@ -11,6 +11,8 @@ import GameCore
 public enum SeasonalTourismRegion: String, CaseIterable, Hashable, Sendable, Identifiable {
     case taiwan
     case japan
+    case hongKong
+    case rovaniemi
 
     public var id: String { rawValue }
 
@@ -19,6 +21,8 @@ public enum SeasonalTourismRegion: String, CaseIterable, Hashable, Sendable, Ide
         switch self {
         case .taiwan: GarageTrainStories.Trilingual("Taiwan", "台灣", "台湾")
         case .japan: GarageTrainStories.Trilingual("Japan", "日本", "日本")
+        case .hongKong: GarageTrainStories.Trilingual("Hong Kong", "香港", "香港")
+        case .rovaniemi: GarageTrainStories.Trilingual("Rovaniemi", "羅瓦涅米", "ロヴァニエミ")
         }
     }
 
@@ -108,7 +112,7 @@ public struct SeasonalTourismSpecialSpec: Identifiable, Equatable, Sendable {
 extension SeasonalTourismSpecialSpec {
     /// Every contract, Taiwan's first; the board keeps this order among
     /// specials of the same standing.
-    public static let catalog: [SeasonalTourismSpecialSpec] = taiwan + japan
+    public static let catalog: [SeasonalTourismSpecialSpec] = taiwan + japan + hongKong + rovaniemi
 
     /// The contract `id`.
     public static func spec(_ id: String) -> SeasonalTourismSpecialSpec? {
@@ -338,6 +342,65 @@ extension SeasonalTourismSpecialSpec {
                 "Golden Week, summer and autumn leaves fill the hot-spring towns: add Yufuin no Mori runs from Hakata to Yufuin and Beppu.",
                 "黃金週、暑假與賞楓季節溫泉鄉客滿，加開由布院之森從博多前往由布院與別府。",
                 "GW・夏休み・紅葉の季節は温泉地が満員。博多から由布院・別府へゆふいんの森を増発しよう。"
+            )
+        ),
+    ]
+
+    static let hongKong: [SeasonalTourismSpecialSpec] = [
+        SeasonalTourismSpecialSpec(
+            id: "hk-mid-autumn-overnight",
+            region: .hongKong,
+            months: [9, 10],
+            peakDemandBasisPoints: 15_000,
+            suggestedExtraRuns: 8,
+            baseDailyVisitors: 30_000,
+            seatsPerConsist: 2_500,
+            stations: [
+                ExplorationStop(nameZH: "尖沙咀", nameEN: "Tsim Sha Tsui", nameJA: "尖沙咀"),
+                ExplorationStop(nameZH: "金鐘", nameEN: "Admiralty", nameJA: "金鐘"),
+                ExplorationStop(nameZH: "銅鑼灣", nameEN: "Causeway Bay", nameJA: "銅鑼湾"),
+                ExplorationStop(nameZH: "天后", nameEN: "Tin Hau", nameJA: "天后"),
+            ],
+            requiredStationCount: 3,
+            trainKey: "mtrUrbanLine",
+            title: GarageTrainStories.Trilingual(
+                "Mid-Autumn overnight trains",
+                "中秋通宵列車",
+                "中秋節の終夜運転"
+            ),
+            summary: GarageTrainStories.Trilingual(
+                "On Mid-Autumn night most city lines run until dawn: see the moon over the harbour at Tsim Sha Tsui, then the lanterns near Tin Hau.",
+                "中秋夜大多數市區線通宵行駛，先到尖沙咀看海港上的月亮，再搭往天后看維園花燈。",
+                "中秋節の夜は市街地のほとんどの路線が終夜運転。尖沙咀で港に浮かぶ月を眺め、天后の近くで灯籠を楽しもう。"
+            )
+        ),
+    ]
+
+    static let rovaniemi: [SeasonalTourismSpecialSpec] = [
+        SeasonalTourismSpecialSpec(
+            id: "fi-christmas-night-train",
+            region: .rovaniemi,
+            months: [1, 2, 3, 12],
+            peakDemandBasisPoints: 16_000,
+            suggestedExtraRuns: 2,
+            baseDailyVisitors: 600,
+            seatsPerConsist: 240,
+            stations: [
+                ExplorationStop(nameZH: "羅瓦涅米", nameEN: "Rovaniemi", nameJA: "ロヴァニエミ"),
+                ExplorationStop(nameZH: "米西", nameEN: "Misi", nameJA: "ミシ"),
+                ExplorationStop(nameZH: "凱米耶爾維", nameEN: "Kemijärvi", nameJA: "ケミヤルヴィ"),
+            ],
+            requiredStationCount: 3,
+            trainKey: "finlandNight",
+            title: GarageTrainStories.Trilingual(
+                "Christmas night train season",
+                "聖誕夜車季",
+                "クリスマスの夜行列車シーズン"
+            ),
+            summary: GarageTrainStories.Trilingual(
+                "Double-deck sleepers carry travellers from the south up to the Arctic Circle, for snowy forests and, on clear nights, the northern lights.",
+                "雙層臥鋪夜車載著旅客從南方開往北極圈，窗外是積雪的森林，天氣晴朗的夜裡還有機會看到極光。",
+                "2階建ての寝台列車が、南から北極圏へ旅人を運ぶ。車窓には雪の森、晴れた夜にはオーロラが見えることも。"
             )
         ),
     ]

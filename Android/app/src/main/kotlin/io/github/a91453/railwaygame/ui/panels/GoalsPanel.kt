@@ -97,6 +97,8 @@ class GoalsPanelProps internal constructor(
     /** Decision 2485: live insolvency countdown state and direct jump to Finance -> Loans. */
     internal val insolvencyBannerFlow: StateFlow<InsolvencyBannerState?> = MutableStateFlow(null),
     internal val onOpenFinanceLoans: (() -> Unit)? = null,
+    /** Decision 2584: the seasonal sightseeing specials; `null` leaves them out. */
+    internal val seasonal: SeasonalSpecialsProps? = null,
 )
 
 /** Why there are no fireworks to send up. */
@@ -240,6 +242,7 @@ private fun OverviewGoalsTab(
         }
         if (economy != null) NextStepsCard(steps)
         props.passport?.let { PassportEntry(it) }
+        props.seasonal?.let { SeasonalSpecialsSection(it) }
     }
 }
 
