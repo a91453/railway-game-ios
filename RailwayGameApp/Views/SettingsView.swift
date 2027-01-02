@@ -98,6 +98,8 @@ struct SettingsView: View {
     @AppStorage(MapAmbienceSettings.cabInteriorKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): native system TTS cabin announcements while following a train.
     @AppStorage(MapAmbienceSettings.cabAnnouncerKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
+    /// Decision 2583: landmarks told of before they come by the window.
+    @AppStorage(Map3DWindowSights.storageKey) private var showsWindowSights = Map3DWindowSights.defaultEnabled
     /// Decision 1964: which way the driving lever goes for power, on the device.
     @AppStorage(ManualDrive.LeverDirectionMode.key) private var leverDirectionMode: ManualDrive.LeverDirectionMode = .regional
     /// Decision 216: the lines' colours, on the device.
@@ -596,6 +598,14 @@ struct SettingsView: View {
                     audio.handleCabAnnouncement(nil)
                 }
             }
+            Toggle(isOn: $showsWindowSights) {
+                Label {
+                    Text(verbatim: Map3DWindowSights.settingTitle(in: DisplayLanguage.app))
+                } icon: {
+                    Image(systemName: "binoculars.fill")
+                }
+            }
+            .accessibilityIdentifier("settings.windowSights")
             Toggle(isOn: $showsFrameRate) {
                 Label("Frame Rate", systemImage: "speedometer")
             }

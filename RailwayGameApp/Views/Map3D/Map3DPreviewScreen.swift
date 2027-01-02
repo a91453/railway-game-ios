@@ -178,6 +178,8 @@ struct Map3DPreviewScreen: View {
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
     /// Decision 2258: the window seat the player picked in a train.
     @State private var windowSeats = Map3DWindowSeats()
+    /// Decision 2583: the landmarks coming by the window.
+    @State private var windowSights = Map3DWindowSightsState()
     /// Decision 1966: whether the cab view of a train is the low one.
     @AppStorage(Map3DFollow.lowCabKey) private var lowCab = false
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior in `.cab` follow view.
@@ -448,7 +450,7 @@ struct Map3DPreviewScreen: View {
                   weather: Map3DWeather(world: world), rain: Map3DRain(world: world),
                   feed: feed, trainLabels: trainLabels,
                   start: handedOver, openedAt: openedAt, resumes: resumes, pinchedOut: pointAtOverview, unavailable: unavailable, compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, miniMapCamera: miniMapCamera, cameraLink: cameraLink, quality: quality.drawn,
-                  follow: followed(ambient: ambient),
+                  follow: followed(ambient: ambient), sight: lookedAtSight(ambient: ambient)?.id,
                   departure: departure, world: world, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
                   stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: effectiveShowsUnderground,
                   showsClayOverview: showsClayOverview,
@@ -651,6 +653,7 @@ struct Map3DPreviewScreen: View {
             followView: $followView,
             trainView: $followView[leavingCabTo: outsideCab],
             windowSeats: windowSeats,
+            windowSights: windowSights,
             reduceMotion: reduceMotion,
             santaDrone: feed.santaDrone,
             takeSantaReins: takeSantaReins,
@@ -1858,6 +1861,13 @@ struct Map3DPreviewScreen: View {
         ambientScreen?.ambient == nil ? photoMode.followView ?? followView : nil
     }
 
+    /// Decision 2583: the landmark the view is turned to, in the player's
+    /// own ride only.
+    private func lookedAtSight(ambient: AmbientScreen?) -> Map3DWindowSightsState.Look? {
+        guard ambient == nil, !photoMode.isOpen, session.manualDrivePhase == nil, Map3DWindowSights.allows(view: followView) else { return nil }
+        return windowSights.look
+    }
+
     private func followed(ambient: AmbientScreen?) -> Map3DFollow? {
         // Decision 987: a train the photo mode follows, from its own view.
         var view = ambient?.view3D ?? photoMode.followView ?? followView
@@ -1881,6 +1891,10 @@ struct Map3DPreviewScreen: View {
             // Decision 1966: from the driver's seat while driving by hand,
             // where the follow bar and its button are away.
             follow.lowCab = lowCab && ambient == nil && session.manualDrivePhase == nil
+            // Decision 2583: out of the landmark's side while looked at.
+            if let look = lookedAtSight(ambient: ambient) {
+                return Map3DWindowSights.facing(look.side, follow, of: train, in: session.map3DWorld)
+            }
             return follow
         }
         if let bus = session.followedBusID, session.busFollowBar != nil { return Map3DFollow(bus: bus, view: view == .station ? .back : view) }
@@ -3583,6 +3597,8 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     @Binding var trainView: Map3DFollow.View
     /// Decision 2258: the window seat picked in a train.
     let windowSeats: Map3DWindowSeats
+    /// Decision 2583: the landmarks coming by the window.
+    let windowSights: Map3DWindowSightsState
     let reduceMotion: Bool
     /// Decision 1954: Santa's sleigh flown by the player, and its taking
     /// over from the pass followed.
@@ -3677,6 +3693,10 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
             } else if let train = session.followedTrainID.flatMap({ session.map3DWorld.train(id: $0) }), train.position != nil {
                 // Decision 2361: ``GameSession/followedTrain`` as the 3D map
                 // is told of it, so that a new name shows at once.
+                if Map3DWindowSights.allows(view: followView) {
+                    Map3DWindowSightStrip(train: train, session: session, state: windowSights, reduceMotion: reduceMotion)
+                        .id(train.id)
+                }
                 Map3DFollowBar(train: train, session: session, view: $trainView, seats: windowSeats, takePhoto: takePhoto,
                                openPhotoMode: openPhotoMode, gauge: hud.joinsSpeedToBar ? driver : nil)
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))

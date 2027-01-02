@@ -213,8 +213,12 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         let view = try metalView()
         XCTAssertTrue(view.contains("let wanted = following.guardsTunnels ? Map3DFollow.enclosure(head: pose, openings: openings) : 0"))
         XCTAssertTrue(view.contains("let share = Map3DFollow.enclosure(followEnclosure, toward: wanted, elapsed: elapsed)"))
-        XCTAssertTrue(view.contains("camera = following.sensed(following.guarded(open, head: pose, enclosure: share), motion: sense)"))
-        XCTAssertTrue(view.contains("camera = flight.camera(toward: following.sensed(following.guarded(open, head: pose, enclosure: wanted), motion: sense), at: now)"))
+        // Decision 2583: turned to a landmark looked at after the guard, so
+        // the eye stays where it put it.
+        XCTAssertTrue(view.contains("let seen = turnedToSight(following.guarded(open, head: pose, enclosure: share), from: following.view)"))
+        XCTAssertTrue(view.contains("camera = following.sensed(seen, motion: sense)"))
+        XCTAssertTrue(view.contains("let seen = turnedToSight(following.guarded(open, head: pose, enclosure: wanted), from: following.view)"))
+        XCTAssertTrue(view.contains("camera = flight.camera(toward: following.sensed(seen, motion: sense), at: now)"))
         XCTAssertTrue(view.contains("from = followOpen"))
     }
 }
