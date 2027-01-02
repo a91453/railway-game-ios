@@ -16,7 +16,8 @@
 #                     temporary folder); never inside this public repository
 #
 # Needs: JDK 17 or later, the Android SDK with its emulator and platform-tools,
-# an arm64-v8a AVD of API 33 or later, and bundletool (brew install bundletool).
+# an arm64-v8a AVD of API 33 or later (release AABs ship arm64-v8a only,
+# decision 2605), and bundletool (brew install bundletool).
 #
 # The emulator has no window and is started read-only: the AVD's own data is
 # left as it was. It is shut down on exit, also after a failure or Ctrl-C; no

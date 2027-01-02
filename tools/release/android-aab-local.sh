@@ -196,13 +196,12 @@ if [[ -n "$run_id" ]]; then
 fi
 symbols="$parts_dir/$symbols_name"
 packs="$parts_dir/$packs_name"
-for abi in arm64-v8a x86_64; do
-  [[ -f "$symbols/$abi/libGameCoreC.so" ]] || die "$symbols_name has no $abi/libGameCoreC.so."
-done
+# Decision 2605: release AAB ships arm64-v8a only (tolerates older parts dirs that also carry x86_64).
+[[ -f "$symbols/arm64-v8a/libGameCoreC.so" ]] || die "$symbols_name has no arm64-v8a/libGameCoreC.so."
 [[ -d "$packs" ]] || die "the parts have no $packs_name."
 # Unstripped: AGP strips them and writes their symbol tables into the bundle.
 mkdir -p "$jni_libs"
-cp -R "$symbols/arm64-v8a" "$symbols/x86_64" "$jni_libs/"
+cp -R "$symbols/arm64-v8a" "$jni_libs/"
 
 step "Brand"
 python3 -I tools/brand/apply_brand.py "$brand"
@@ -253,8 +252,8 @@ grep -q '^jar verified' "$scratch/jarsigner.txt" || die "jarsigner does not veri
 echo "jar verified."
 
 step "Output"
-# arm64-v8a/ and x86_64/ at the zip's root, as Play Console takes them.
-(cd "$symbols" && zip -qr "$scratch/native-debug-symbols-unstripped.zip" arm64-v8a x86_64)
+# arm64-v8a/ at the zip's root, as Play Console takes it (decision 2605).
+(cd "$symbols" && zip -qr "$scratch/native-debug-symbols-unstripped.zip" arm64-v8a)
 cp "$scratch/native-debug-symbols-unstripped.zip" "$aab" "$out_dir/"
 for file in app-release.aab native-debug-symbols-unstripped.zip; do
   printf '%s  %s\n' "$(du -h "$out_dir/$file" | cut -f1)" "$out_dir/$file"

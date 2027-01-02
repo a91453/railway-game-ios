@@ -600,7 +600,11 @@ private class MapColors(
  * ([TrainMapStyleRewriter]); an override is drawn as it is written.
  */
 private fun styleJson(context: Context, dark: Boolean, sources: ResolvedBasemapSources): String {
-    if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+    if (RuntimeIntegrityPolicy.isGenuineDebugBuild(
+            isDebugBuild = BuildConfig.DEBUG,
+            isFlagDebuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+        )
+    ) {
         val override = File(context.getExternalFilesDir(null), "style-override.json")
         if (override.isFile) return override.readText()
     }

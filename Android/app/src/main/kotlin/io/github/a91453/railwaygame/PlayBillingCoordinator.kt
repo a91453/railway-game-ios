@@ -2,7 +2,6 @@ package io.github.a91453.railwaygame
 
 import android.app.Activity
 import android.content.Context
-import androidx.core.content.edit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 // Decision 2556 (docs/decisions/2556.md): Google Play Billing behind decision 1862's
 // state machine, iOS's `AppStoreIAPCoordinator` (decision 1673) for Android. It
@@ -301,32 +299,18 @@ class PlayBillingCoordinator(
         /** The waits before an acknowledgement is tried again; the last one repeats. */
         internal val ACKNOWLEDGE_AGAIN_SECONDS = listOf(15L, 60L, 300L, 900L, 3_600L)
 
-        /** The app's own: on the main thread, against Google Play, its record in a preferences file of its own. */
+        /**
+         * The app's own: on the main thread, against Google Play, its record HMAC-signed
+         * via Android Keystore in a preferences file of its own (decisions 2556 & 2605).
+         */
         fun create(context: Context, configuration: PlayStoreConfiguration): PlayBillingCoordinator {
             val app = context.applicationContext
             return PlayBillingCoordinator(
                 configuration = configuration,
-                storage = SharedPreferencesPlayEntitlementStorage(app),
+                storage = SignedPlayEntitlementStorage.forContext(app),
                 gatewayFactory = { onAnswer -> GooglePlayBillingGateway(app, configuration.licensingPublicKey, onAnswer) },
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             )
         }
-    }
-}
-
-/** The record holds no purchase token ([PlayEntitlementCodec]); the file is opened at the first use, never with the paywall off. */
-internal class SharedPreferencesPlayEntitlementStorage(private val context: Context) : PlayEntitlementStorage {
-    private val prefs by lazy { context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE) }
-
-    override fun load(): String? = prefs.getString(KEY_RECORD, null)
-
-    override suspend fun save(record: String) = withContext(Dispatchers.IO) {
-        // commit, not apply: the purchase is acknowledged right after.
-        prefs.edit(commit = true) { putString(KEY_RECORD, record) }
-    }
-
-    private companion object {
-        const val FILE_NAME = "play_entitlement"
-        const val KEY_RECORD = "record"
     }
 }

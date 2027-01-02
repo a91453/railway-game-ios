@@ -65,7 +65,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         applyEdgeToEdgeCutoutWindow()
         AndroidMotionPolicy.watch(this)
-        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        // Decision 2605: require compile-time debug AND runtime FLAG_DEBUGGABLE
+        // so repackaged release binaries cannot enable debug-only intent extras.
+        val isDebuggable = RuntimeIntegrityPolicy.isGenuineDebugBuild(
+            isDebugBuild = BuildConfig.DEBUG,
+            isFlagDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+        )
         // Decision 2564: `--ez portrait true`, ignored in release builds.
         allowPortraitForTest = ScreenOrientationPolicy.allowsPortraitForTest(
             isDebuggable = isDebuggable,

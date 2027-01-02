@@ -187,4 +187,38 @@ class ReleaseBundleWiringTest {
             assertTrue("stage-pad-packs.py missing ${pack.packName}", scriptText.contains("(\"${pack.packName}\", ($keys), ())"))
         }
     }
+
+    /** Decision 2605: release AAB packages arm64-v8a only while debug keeps arm64-v8a + x86_64 for CI emulators. */
+    @Test
+    fun decision2605_releaseShipsArm64Only_whileDebugKeepsBothAbis() {
+        val code = gradle.lines().filterNot { it.trim().startsWith("//") }.joinToString("\n")
+        val defaults = code.substringAfter("defaultConfig {").substringBefore("\n    }\n")
+        assertFalse("defaultConfig must not set abiFilters or AGP unions x86_64 into release", defaults.contains("abiFilters"))
+
+        val buildTypes = code.substringAfter("buildTypes {").substringBefore("\n    }\n\n    compileOptions")
+        val debug = buildTypes.substringAfter("getByName(\"debug\") {").substringBefore("\n        }\n")
+        assertTrue("debug must keep arm64-v8a and x86_64", debug.contains("""abiFilters += listOf("arm64-v8a", "x86_64")"""))
+
+        val release = buildTypes.substringAfter("getByName(\"release\") {").substringBefore("\n        }\n")
+        assertTrue(
+            "release must default to arm64-v8a only with opt-in x86_64 flag",
+            release.contains("""abiFilters += if (includeX86InRelease) listOf("arm64-v8a", "x86_64") else listOf("arm64-v8a")"""),
+        )
+        assertTrue(code.contains("providers.gradleProperty(\"androidIncludeX86InRelease\")"))
+        assertTrue(code.contains("buildConfig = true"))
+
+        val workflow = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-release-aab.yml").readText()
+        assertTrue(workflow.contains("SYMBOLS_DIR=native-debug-symbols tools/android-probe/build-jnilibs.sh arm64-v8a\n"))
+        assertFalse("release workflow must not build x86_64 jnilibs", workflow.contains("build-jnilibs.sh arm64-v8a x86_64"))
+        assertTrue(workflow.contains("zip -qr \"\$out/native-debug-symbols-unstripped.zip\" arm64-v8a)"))
+
+        val localScript = StringsAndWiringTestSources.repositoryFile("tools/release/android-aab-local.sh").readText()
+        assertTrue(localScript.contains("""cp -R "${'$'}symbols/arm64-v8a" "${'$'}jni_libs/""""))
+        assertFalse("local release script must not require x86_64", localScript.contains("for abi in arm64-v8a x86_64"))
+        assertTrue(localScript.contains("""zip -qr "${'$'}scratch/native-debug-symbols-unstripped.zip" arm64-v8a)"""))
+
+        val emulatorScript = StringsAndWiringTestSources.repositoryFile("tools/release/verify-android-aab-emulator.sh").readText()
+        assertTrue(emulatorScript.contains("abi\\.type *= *arm64-v8a"))
+        assertTrue(emulatorScript.contains("bundletool build-apks"))
+    }
 }

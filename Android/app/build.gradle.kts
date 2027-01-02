@@ -284,6 +284,12 @@ val releaseVersionName: String? = releaseInput("androidVersionName", "ANDROID_VE
 // one, has no locale and is always kept.
 val packagedLocales = listOf("en", "zh-rTW", "ja")
 
+// Decision 2605: Google Play release AABs ship arm64-v8a only (blocks native
+// x86_64 PC emulator execution and halves bundle native-lib size). Pass
+// -PandroidIncludeX86InRelease=true only when an x86_64 release test is needed.
+val includeX86InRelease: Boolean = providers.gradleProperty("androidIncludeX86InRelease")
+    .orNull?.trim()?.equals("true", ignoreCase = true) == true
+
 class ReleaseKey(val path: File, val storePassword: String, val alias: String, val password: String)
 
 val releaseKeyVariables = listOf("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD")
@@ -326,10 +332,6 @@ android {
         // Decision 1739: a release bundle's version, when one is given.
         releaseVersionCode?.let { versionCode = it }
         releaseVersionName?.let { versionName = it }
-        ndk {
-            // The two the Swift SDK for Android builds (decision 1103).
-            abiFilters += listOf("arm64-v8a", "x86_64")
-        }
     }
 
     signingConfigs {
@@ -345,6 +347,13 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            ndk {
+                // Decision 1103 & 2605: Debug keeps both ABIs so Linux CI x86_64
+                // emulators and Apple Silicon arm64 emulators both run debug builds.
+                abiFilters += listOf("arm64-v8a", "x86_64")
+            }
+        }
         // Decision 1704: the release build, unsigned, so that it builds with
         // no key here. Signing for Google Play is given from outside at release
         // time (environment, CI secrets), never written into the repository.
@@ -357,8 +366,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Decision 1737: the native libraries' symbol table goes into the
             // bundle, so Play Console can read a native crash's stack.
+            // Decision 2605: release AABs package arm64-v8a only by default.
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
+                abiFilters += if (includeX86InRelease) listOf("arm64-v8a", "x86_64") else listOf("arm64-v8a")
             }
             // Decision 1739: the upload key when given, else unsigned (1704).
             signingConfig = signingConfigs.findByName("release")
@@ -371,6 +382,10 @@ android {
     }
     buildFeatures {
         compose = true
+        // Decision 2605: compile-time BuildConfig.DEBUG lets runtime integrity
+        // checks reject local entitlement caches if a release APK is repackaged
+        // with android:debuggable="true".
+        buildConfig = true
     }
     sourceSets {
         getByName("main") {
@@ -493,6 +508,7 @@ abstract class VerifyMergedManifestFeatures : DefaultTask() {
         private const val ANDROID = "http://schemas.android.com/apk/res/android"
         const val VULKAN = "android.hardware.vulkan.version version=0x00403000 required=true"
         const val GLES = "glEsVersion=0x00030000 required=true"
+        const val TOUCHSCREEN = "android.hardware.touchscreen required=true"
 
         /** Each `<uses-feature>` in one line, as declared; Android takes one with no `required` for required. */
         fun features(manifest: String): List<String> {
@@ -510,10 +526,14 @@ abstract class VerifyMergedManifestFeatures : DefaultTask() {
             }
         }
 
-        /** What is wrong with the floor: Vulkan 1.3 and OpenGL ES 3.0, each declared once, required, at that version. */
+        /** What is wrong with the floor: Vulkan 1.3, OpenGL ES 3.0 and touchscreen (decision 1876, 2605), each declared once, required. */
         fun problems(manifest: String): List<String> {
             val all = features(manifest)
-            return listOf("android.hardware.vulkan.version" to VULKAN, "glEsVersion=" to GLES).mapNotNull { (start, wanted) ->
+            return listOf(
+                "android.hardware.vulkan.version" to VULKAN,
+                "glEsVersion=" to GLES,
+                "android.hardware.touchscreen" to TOUCHSCREEN,
+            ).mapNotNull { (start, wanted) ->
                 val found = all.filter { it.startsWith(start) }
                 if (found == listOf(wanted)) null else "expected \"$wanted\", found $found"
             }
@@ -654,7 +674,7 @@ androidComponents {
         verifyManifestTasks += verify
         val verifyFeatures = tasks.register<VerifyMergedManifestFeatures>("verify${suffix}MergedManifestFeatures") {
             group = "verification"
-            description = "Fails when the ${variant.name} merged manifest does not require Vulkan 1.3 and OpenGL ES 3.0 (decision 1876, 1938)."
+            description = "Fails when the ${variant.name} merged manifest does not require Vulkan 1.3, OpenGL ES 3.0 and a touchscreen (decision 1876, 1938, 2605)."
             mergedManifest.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST))
             report.set(layout.buildDirectory.file("reports/manifestFeatures/${variant.name}.txt"))
         }
@@ -721,25 +741,28 @@ val verifyManifestPermissionGuard = tasks.register("verifyManifestPermissionGuar
 }
 tasks.named("check") { dependsOn(verifyManifestPermissionGuard) }
 
-// Decision 1938: and that the hardware floor guard refuses a floor that is
-// missing, optional, lower, or declared a second time.
+// Decision 1938 & 2605: and that the hardware floor guard refuses a floor that
+// is missing, optional, lower, or declared a second time.
 val verifyManifestFeatureGuard = tasks.register("verifyManifestFeatureGuard") {
     group = "verification"
-    description = "Checks that the merged-manifest hardware floor guard refuses a weaker floor (decision 1938)."
+    description = "Checks that the merged-manifest hardware floor guard refuses a weaker floor (decision 1938, 2605)."
     doLast {
         val vulkan = "<uses-feature android:name=\"android.hardware.vulkan.version\" android:required=\"true\" android:version=\"0x00403000\" />"
         val gles = "<uses-feature android:glEsVersion=\"0x00030000\" android:required=\"true\" />"
+        val touch = "<uses-feature android:name=\"android.hardware.touchscreen\" android:required=\"true\" />"
         fun isRefused(features: String) = VerifyMergedManifestFeatures.problems(
             "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">$features</manifest>",
         ).isNotEmpty()
-        check(!isRefused(vulkan + gles)) { "hardware floor guard refused the floor itself" }
+        check(!isRefused(vulkan + gles + touch)) { "hardware floor guard refused the floor itself" }
         val weaker = mapOf(
-            "no Vulkan" to gles,
-            "no OpenGL ES" to vulkan,
-            "Vulkan only in a comment" to "<!-- $vulkan -->$gles",
-            "optional Vulkan" to vulkan.replace("true", "false") + gles,
-            "Vulkan 1.1" to vulkan.replace("0x00403000", "0x00401000") + gles,
-            "a second Vulkan" to vulkan + vulkan.replace("0x00403000", "0x00401000") + gles,
+            "no Vulkan" to gles + touch,
+            "no OpenGL ES" to vulkan + touch,
+            "no touchscreen" to vulkan + gles,
+            "optional touchscreen" to vulkan + gles + touch.replace("true", "false"),
+            "Vulkan only in a comment" to "<!-- $vulkan -->$gles$touch",
+            "optional Vulkan" to vulkan.replace("true", "false") + gles + touch,
+            "Vulkan 1.1" to vulkan.replace("0x00403000", "0x00401000") + gles + touch,
+            "a second Vulkan" to vulkan + vulkan.replace("0x00403000", "0x00401000") + gles + touch,
         )
         for ((name, features) in weaker) check(isRefused(features)) { "hardware floor guard accepted $name" }
     }
@@ -795,6 +818,8 @@ tasks.withType<Test>().configureEach {
         rootDir.resolve("pack_taiwan_3d/build.gradle.kts"),
         repository.resolve("tools/android-probe/build-jnilibs.sh"),
         repository.resolve("tools/android-probe/stage-pad-packs.py"),
+        repository.resolve("tools/release/android-aab-local.sh"),
+        repository.resolve("tools/release/verify-android-aab-emulator.sh"),
         repository.resolve(".github/workflows/android-release-aab.yml"),
         // Decision 1811: ClosedBetaPreflightTest checks brand patching and iOS product name parity.
         repository.resolve("tools/brand/apply_brand.py"),
