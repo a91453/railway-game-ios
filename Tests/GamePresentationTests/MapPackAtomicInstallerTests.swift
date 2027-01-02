@@ -83,6 +83,87 @@ final class MapPackAtomicInstallerTests: XCTestCase {
         XCTAssertEqual(allowed, .allowed)
     }
 
+    // MARK: - Decision 2580: the real size, and the room a broken pack gives back
+
+    /// A whole pack's size as the downloader reads it: the files of the base
+    /// pack its `pack.json` lists, and the `pack.json` itself.
+    private func realBytes(_ city: OverseasMap) throws -> Int64 {
+        let manifest = try Data(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Resources/MapPacks/\(city.packFolder)/pack.json"))
+        return MapPackDownloads.baseBytes(listedIn: manifest) + Int64(manifest.count)
+    }
+
+    func testAWholePackIsJudgedByItsRealSize() throws {
+        let reserve = OfflineMapCacheBudgetSpec.osReserveFloorBytes
+        let free: Int64 = 1_200_000_000
+        for city in [OverseasMap.rovaniemi, .hongKong, .fukuoka, .kansai] {
+            let bytes = try realBytes(city)
+            XCTAssertGreaterThan(bytes, 10_000_000, "\(city)")
+            XCTAssertEqual(MapPackAtomicInstaller.evaluateDownloadAdmission(
+                city: city, freeBytes: free, network: .wifi, requiredBytesOverride: bytes
+            ), .allowed, "\(city)")
+            XCTAssertEqual(MapPackAtomicInstaller.evaluateCopyAdmission(
+                city: city, requiredBytes: bytes, freeBytes: free, isFullPack: true
+            ), .allowed, "\(city)")
+            // The reserve is still kept, to the byte.
+            XCTAssertEqual(MapPackAtomicInstaller.evaluateDownloadAdmission(
+                city: city, freeBytes: reserve + bytes - 1, network: .wifi, requiredBytesOverride: bytes
+            ), .blockedInsufficientSpace(shortfallBytes: 1), "\(city)")
+            XCTAssertEqual(MapPackAtomicInstaller.evaluateCopyAdmission(
+                city: city, requiredBytes: bytes, freeBytes: reserve + bytes - 1, isFullPack: true
+            ), .blockedInsufficientSpace(shortfallBytes: 1), "\(city)")
+        }
+    }
+
+    func testTheEstimateIsAskedOnlyWhereTheSizeIsNotKnown() throws {
+        let estimate = OfflineMapCacheBudgetEngine.requiredFreeBytes(for: try XCTUnwrap(OfflineMapCacheBudgetSpec.manifest(for: .finland)))
+        XCTAssertEqual(MapPackAtomicInstaller.evaluateCopyAdmission(
+            city: .rovaniemi, requiredBytes: 0, freeBytes: estimate - 7, isFullPack: true
+        ), .blockedInsufficientSpace(shortfallBytes: 7))
+        XCTAssertEqual(MapPackAtomicInstaller.evaluateDownloadAdmission(
+            city: .rovaniemi, freeBytes: estimate - 7, network: .wifi
+        ), .blockedInsufficientSpace(shortfallBytes: 7))
+        // One file of unknown size is not a whole city.
+        XCTAssertEqual(MapPackAtomicInstaller.evaluateCopyAdmission(
+            city: .rovaniemi, requiredBytes: 0, freeBytes: OfflineMapCacheBudgetSpec.osReserveFloorBytes, isFullPack: false
+        ), .allowed)
+    }
+
+    func testABrokenPackFetchedAgainCountsAsRoom() throws {
+        let reserve = OfflineMapCacheBudgetSpec.osReserveFloorBytes
+        let bytes = try realBytes(.hongKong)
+        func verdict(free: Int64, replaced: Int64, real: Int64?) -> MapPackAtomicInstaller.AdmissionVerdict {
+            MapPackAtomicInstaller.evaluateDownloadAdmission(
+                city: .hongKong, freeBytes: free, network: .wifi, requiredBytesOverride: real, replacedBytes: replaced
+            )
+        }
+        XCTAssertEqual(verdict(free: reserve, replaced: 0, real: bytes), .blockedInsufficientSpace(shortfallBytes: bytes))
+        XCTAssertEqual(verdict(free: reserve, replaced: bytes, real: bytes), .allowed)
+        XCTAssertEqual(verdict(free: reserve, replaced: bytes - 5, real: bytes), .blockedInsufficientSpace(shortfallBytes: 5))
+        XCTAssertEqual(verdict(free: reserve, replaced: -bytes, real: bytes), .blockedInsufficientSpace(shortfallBytes: bytes))
+        XCTAssertEqual(verdict(free: reserve, replaced: .max, real: bytes), .allowed, "no overflow")
+        // By the estimate too.
+        let estimate = OfflineMapCacheBudgetEngine.requiredFreeBytes(for: try XCTUnwrap(OfflineMapCacheBudgetSpec.manifest(for: .hongKong)))
+        XCTAssertEqual(verdict(free: estimate - bytes, replaced: bytes, real: nil), .allowed)
+        XCTAssertEqual(verdict(free: estimate - bytes, replaced: bytes - 9, real: nil), .blockedInsufficientSpace(shortfallBytes: 9))
+    }
+
+    func testWhatRemovingAPackGivesBack() throws {
+        func bytes(copies: Int64, system: Int64, onDevice: Bool) -> Int64 {
+            MapPackAtomicInstaller.replacedBytes(copyBytes: copies, systemBytes: system, listedBytes: 100, isOnDevice: onDevice)
+        }
+        XCTAssertEqual(bytes(copies: 0, system: 0, onDevice: false), 0, "nothing there")
+        XCTAssertEqual(bytes(copies: 40, system: 70, onDevice: true), 110, "both as measured")
+        XCTAssertEqual(bytes(copies: 40, system: 0, onDevice: true), 140, "listed where the system's files cannot be seen")
+        XCTAssertEqual(bytes(copies: 40, system: 0, onDevice: false), 40)
+
+        let folder = workspace.appendingPathComponent("rovaniemi", isDirectory: true)
+        XCTAssertEqual(MapPackAtomicInstaller.fileBytes(under: folder), 0)
+        try writeText("12345", to: folder.appendingPathComponent("pack.json"))
+        try writeText("123", to: folder.appendingPathComponent("deep/tiles.dat"))
+        try writeText("12", to: folder.appendingPathComponent(".copied-versions.json"))
+        XCTAssertEqual(MapPackAtomicInstaller.fileBytes(under: folder), 10)
+    }
+
     func testAvailableDiskBytesQueriesFilesystemCapacity() throws {
         let free = try XCTUnwrap(MapPackAtomicInstaller.availableDiskBytes(at: workspace))
         XCTAssertGreaterThan(free, 0)
@@ -236,5 +317,10 @@ final class MapPackAtomicInstallerTests: XCTestCase {
         XCTAssertTrue(downloader.contains("MapPackAtomicInstaller.evaluateCopyAdmission("))
         XCTAssertTrue(downloader.contains("MapPackAtomicInstaller.installDirectoryAtomically("))
         XCTAssertTrue(downloader.contains("MapPackAtomicInstaller.replaceFileAtomically("))
+        // Decision 2580: every pack by its real size, and what it replaces.
+        XCTAssertTrue(downloader.contains("requiredBytesOverride: requiredBytes > 0 ? requiredBytes : nil,"))
+        XCTAssertTrue(downloader.contains("verdict(replacedBytes: replacedBytes(of: target))"))
+        XCTAssertEqual(downloader.components(separatedBy: "MapPackAtomicInstaller.evaluateDownloadAdmission(").count - 1, 1, "one place asks")
+        XCTAssertFalse(downloader.contains("\"insufficient storage"), "the words MapPackTrouble reads are its own")
     }
 }

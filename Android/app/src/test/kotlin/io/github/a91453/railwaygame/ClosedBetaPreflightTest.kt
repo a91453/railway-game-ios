@@ -360,11 +360,12 @@ class ClosedBetaPreflightTest {
         assertTrue(current.validationIssues.isEmpty())
         assertFalse(current.isPaywallActive)
 
-        val enabledValid = PlayStoreConfiguration("unlock_all_maps", isPaywallEnabled = true)
+        val key = TEST_LICENSING_KEY
+        val enabledValid = PlayStoreConfiguration("unlock_all_maps", isPaywallEnabled = true, licensingPublicKey = key)
         assertTrue(enabledValid.validationIssues.isEmpty())
         assertTrue(enabledValid.isPaywallActive)
 
-        val emptyId = PlayStoreConfiguration("", isPaywallEnabled = true)
+        val emptyId = PlayStoreConfiguration("", isPaywallEnabled = true, licensingPublicKey = key)
         assertEquals(listOf(PlayStoreConfigurationIssue.EMPTY_PRODUCT_ID), emptyId.validationIssues)
         assertFalse("empty product id must fail open", emptyId.isPaywallActive)
 
@@ -376,10 +377,26 @@ class ClosedBetaPreflightTest {
             "_unlock_all_maps",
             "a".repeat(151),
         )) {
-            val broken = PlayStoreConfiguration(badId, isPaywallEnabled = true)
+            val broken = PlayStoreConfiguration(badId, isPaywallEnabled = true, licensingPublicKey = key)
             assertEquals(badId, listOf(PlayStoreConfigurationIssue.MALFORMED_PRODUCT_ID), broken.validationIssues)
             assertFalse("$badId must fail open", broken.isPaywallActive)
         }
+    }
+
+    /** Decision 2580: on without a key purchases can be checked with, Play would take the money and nothing would unlock. */
+    @Test
+    fun playStoreConfiguration_failsOpenWithoutAUsableLicensingKey() {
+        for (noKey in listOf("", "  ", "not base64 !", "AAAA", TEST_LICENSING_KEY.dropLast(40))) {
+            val on = PlayStoreConfiguration("unlock_all_maps", isPaywallEnabled = true, licensingPublicKey = noKey)
+            assertEquals(noKey, listOf(PlayStoreConfigurationIssue.UNUSABLE_LICENSING_KEY), on.validationIssues)
+            assertFalse("'$noKey' must fail open", on.isPaywallActive)
+            assertEquals("the key is asked for only while the paywall is on", emptyList<PlayStoreConfigurationIssue>(), on.copy(isPaywallEnabled = false).validationIssues)
+            assertTrue("a copy is judged by its own key", on.copy(licensingPublicKey = TEST_LICENSING_KEY).isPaywallActive)
+        }
+        assertEquals(
+            listOf(PlayStoreConfigurationIssue.EMPTY_PRODUCT_ID, PlayStoreConfigurationIssue.UNUSABLE_LICENSING_KEY),
+            PlayStoreConfiguration("", isPaywallEnabled = true).validationIssues,
+        )
     }
 
     @Test

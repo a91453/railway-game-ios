@@ -216,6 +216,20 @@ internal object MapPackDownloadsEngine {
                     )
                 }
                 is MapPackStatus.Failed -> when {
+                    // Decision 2580: connecting does not help where there is no room.
+                    Trouble.fromFailure(status.error) == Trouble.INSUFFICIENT_STORAGE ->
+                        when (val free = Trouble.megabytesToFree(status.error)) {
+                            null -> language.pick(
+                                "There is not enough storage on this device for the map of $name. Free up some space, then try again.",
+                                "這台裝置的儲存空間不足，放不下${name}的地圖。請先清出一些空間，再試一次。",
+                                "この端末の空き容量が足りず、${name}の地図を保存できません。空きを増やしてから、もう一度お試しください。",
+                            )
+                            else -> language.pick(
+                                "There is not enough storage on this device for the map of $name. Free up about $free MB, then try again.",
+                                "這台裝置的儲存空間不足，放不下${name}的地圖。請先清出約 $free MB，再試一次。",
+                                "この端末の空き容量が足りず、${name}の地図を保存できません。約$free MB空けてから、もう一度お試しください。",
+                            )
+                        }
                     canTap -> language.pick(
                         "The map of $name failed to download. Tap here to try again.",
                         "${name}的地圖下載失敗。點這裡再試一次。",
@@ -619,6 +633,9 @@ internal object MapPackDownloadsEngine {
     enum class Trouble {
         STALLED,
         SYSTEM_CACHE,
+
+        /** Decision 2580: too little room on the device; [megabytesToFree] says how much. */
+        INSUFFICIENT_STORAGE,
         ;
 
         companion object {
@@ -632,7 +649,10 @@ internal object MapPackDownloadsEngine {
 
             fun fromFailure(text: String): Trouble? {
                 val codes = ErrorText.codes(text)
-                return if (
+                // Decision 2580: first, as freeing room costs the player nothing.
+                return if (text.contains(STORAGE_MARKER) || codes.any { it in DISK_FULL_CODES }) {
+                    INSUFFICIENT_STORAGE
+                } else if (
                     ErrorText.code("NSCocoaErrorDomain", 513) in codes ||
                     codes.any { it.endsWith("(-88404)") } ||
                     SYSTEM_CACHE_SIGNS.any { text.contains(it) }
@@ -643,6 +663,22 @@ internal object MapPackDownloadsEngine {
                 } else {
                     null
                 }
+            }
+
+            private const val STORAGE_MARKER = "insufficient storage"
+            private val DISK_FULL_CODES = listOf(
+                ErrorText.code("NSCocoaErrorDomain", 640),
+                ErrorText.code("NSPOSIXErrorDomain", 28),
+            )
+
+            /** Decision 2580: how many megabytes, rounded up, a failure for want of room says to free, where it does. */
+            fun megabytesToFree(text: String): Long? {
+                if (fromFailure(text) != INSUFFICIENT_STORAGE) return null
+                val marker = "$STORAGE_MARKER: need "
+                val start = text.indexOf(marker)
+                if (start < 0) return null
+                val bytes = text.substring(start + marker.length).takeWhile { it in '0'..'9' }.toLongOrNull() ?: return null
+                return if (bytes > 0) bytes / 1_000_000 + (if (bytes % 1_000_000 > 0) 1 else 0) else null
             }
 
             fun needsReinstall(failures: List<String>): Boolean =
@@ -697,6 +733,8 @@ internal object MapPackDownloadsEngine {
                 language.pick("Built-in data", "使用內建資料", "内蔵データ")
             }
             is Failed -> when {
+                !carried && Trouble.fromFailure(error) == Trouble.INSUFFICIENT_STORAGE ->
+                    language.pick("Not enough storage", "儲存空間不足", "空き容量不足")
                 !carried && Trouble.fromFailure(error) != null ->
                     language.pick("Download stopped", "下載停住了", "ダウンロード停止")
                 carried -> language.pick("Built-in data", "使用內建資料", "内蔵データ")

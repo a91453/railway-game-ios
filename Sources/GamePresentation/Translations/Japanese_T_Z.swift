@@ -802,6 +802,8 @@ There is no room for a passing loop on {0}'s single track: build a second track 
 There is no room for the second track 5 m beside this stretch. Try the other side, or turn double track off.	この区間の5 m横に2本目の線路を置く場所がありません。反対側を試すか、複線をオフにしてください。
 There is no room for the second track 5 m beside this track. Try the other side.	この線路の5 m横に2本目の線路を置く余地がありません。反対側を試してください。
 There is no such attraction.	その観光地はありません。
+There is not enough storage on this device for the map of {0}. Free up about {1} MB, then try again.	この端末の空き容量が足りず、{0}の地図を保存できません。約{1} MB空けてから、もう一度お試しください。
+There is not enough storage on this device for the map of {0}. Free up some space, then try again.	この端末の空き容量が足りず、{0}の地図を保存できません。空きを増やしてから、もう一度お試しください。
 There is not enough track either side of the platform for the turnouts: the platform's track must run on past each end.	ホームの両側に分岐器を置ける線路が足りません：ホームの線路は両端の先まで延びている必要があります。
 There's a road here already.	ここにはすでに道路があります。
 There's no purchase to restore for this Apple Account.	この Apple アカウントには復元できる購入がありません。

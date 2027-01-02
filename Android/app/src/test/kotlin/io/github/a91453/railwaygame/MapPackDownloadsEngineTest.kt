@@ -109,6 +109,7 @@ class MapPackDownloadsEngineTest {
             null -> "nil"
             Trouble.STALLED -> "Optional(GamePresentation.MapPackTrouble.stalled)"
             Trouble.SYSTEM_CACHE -> "Optional(GamePresentation.MapPackTrouble.systemCache)"
+            Trouble.INSUFFICIENT_STORAGE -> "Optional(GamePresentation.MapPackTrouble.insufficientStorage)"
         }
 
         fun makeJSON(bytes: Int): ByteArray {
@@ -1263,6 +1264,40 @@ class MapPackDownloadsEngineTest {
 
     // endregion
 
+    // region Decision 2580: want of room (iOS `testWantOfRoomIsToldWithHowMuchToFree`)
+
+    @Test
+    fun wantOfRoomIsToldWithHowMuchToFree() {
+        val words = "insufficient storage: need 15466142 more bytes"
+        val clue = "NSCocoaErrorDomain (513): url(for:) said x; copy said MapPacks/rovaniemi/pack.json: $words; 3 files"
+        for (text in listOf(words, clue)) {
+            assertEquals(Trouble.INSUFFICIENT_STORAGE, Trouble.fromFailure(text))
+            assertEquals(16L, Trouble.megabytesToFree(text))
+            assertFalse(Trouble.needsReinstall(listOf(text)))
+        }
+        assertEquals(1L, Trouble.megabytesToFree("insufficient storage: need 1 more bytes"))
+        assertEquals(2L, Trouble.megabytesToFree("insufficient storage: need 2000000 more bytes"))
+        for (full in listOf("NSCocoaErrorDomain (640): no space", "Error Domain=NSPOSIXErrorDomain Code=28 \"No space\"", "insufficient storage")) {
+            assertEquals(full, Trouble.INSUFFICIENT_STORAGE, Trouble.fromFailure(full))
+            assertEquals(full, null, Trouble.megabytesToFree(full))
+        }
+        assertEquals(null, Trouble.megabytesToFree("stalled: no progress for 60 s at 1%"))
+
+        val failed = MapPackStatus.Failed(words)
+        assertEquals(listOf("Not enough storage", "儲存空間不足", "空き容量不足"), LANGUAGES.map { failed.text(it, carried = false) })
+        assertEquals(Choices.Offer.RETRY, Choices.offer(OverseasMap.ROVANIEMI, failed, carried = false, playing = false))
+        for (canTap in listOf(false, true)) {
+            for (language in LANGUAGES) {
+                val name = OverseasMap.ROVANIEMI.pickerName(language)
+                val free = OverseasMap.ROVANIEMI.notDownloadedText(failed, language, canTap = canTap)
+                assertTrue(free, name in free && "16 MB" in free)
+                val some = OverseasMap.ROVANIEMI.notDownloadedText(MapPackStatus.Failed("insufficient storage"), language, canTap = canTap)
+                assertTrue(some, name in some && "MB" !in some)
+            }
+        }
+    }
+
+    // endregion
     // region Swift Source SHA-256 Lock & Engine Hygiene
 
     @Test
@@ -1271,13 +1306,13 @@ class MapPackDownloadsEngineTest {
         val rawText = file.readText()
         assertEquals(
             "MapPackDownloads.swift full SHA-256 changed: update MapPackDownloadsEngine first, then this lock",
-            "f080206c5cad91bfe99ec1e83cf7210adfef57f09b01c5a6fce1064bb7e8fc2c",
+            "e8aaeac91938ca5883dde613d89ec10c0523327c698c633429a88357cf617ec7",
             sha256Hex(rawText),
         )
         val bare = rawText.replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
         assertEquals(
             "MapPackDownloads.swift bare SHA-256 changed: update MapPackDownloadsEngine first, then this lock",
-            "60f3e01cc2ab2d8d305e9d04d7c84bb14ed18119e18dc4ecf20e75724b5c4902",
+            "3bd0b1ba6a2a0e6e407bf5d37bbfe18fffdfd633d1006a2804fd9d2e6bc945ce",
             sha256Hex(bare),
         )
     }

@@ -13,7 +13,7 @@ import org.junit.Test
  * tested on their own.
  */
 class PlayEntitlementStateMachineTest {
-    private val on = PlayStoreConfiguration(PlayStoreConfiguration.PLACEHOLDER_ALL_REGIONS_PRODUCT_ID, isPaywallEnabled = true)
+    private val on = PlayStoreConfiguration(PlayStoreConfiguration.PLACEHOLDER_ALL_REGIONS_PRODUCT_ID, isPaywallEnabled = true, licensingPublicKey = TEST_LICENSING_KEY)
     private val machine = PlayEntitlementStateMachine(on)
     private val sharing = PlayEntitlementStateMachine(on.copy(familySharingEnabled = true))
     private val all = IapRegion.entries.toList()
@@ -171,8 +171,9 @@ class PlayEntitlementStateMachineTest {
         assertFalse(shipped.configuration.familySharingEnabled)
         assertEquals("unlock_all_maps", shipped.configuration.allRegionsProductId)
         val badProduct = PlayEntitlementStateMachine(on.copy(allRegionsProductId = ""))
+        val badKey = PlayEntitlementStateMachine(on.copy(licensingPublicKey = "not a key"))
         val badTimeout = PlayEntitlementStateMachine(on.copy(purchaseTimeoutSeconds = 0))
-        for (inert in listOf(shipped, badProduct, badTimeout)) {
+        for (inert in listOf(shipped, badProduct, badKey, badTimeout)) {
             val state = PlayEntitlementState()
             val nothing = PlayEntitlementStep(state)
             assertEquals(nothing, inert.start(state, IapStarterFallbackInput(earliestRealWorldSave = IapRegion.KANSAI)))

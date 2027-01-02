@@ -829,7 +829,7 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
         }
         // Decision 1288: why it stopped.
-        if offer == .retry, let trouble = MapPackDownloads.trouble(city) {
+        if let trouble = MapPackDownloads.trouble(city), trouble.isShown(beside: offer) {
             Text(verbatim: trouble.note(in: language))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -1004,7 +1004,7 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
         }
         // Decision 1288: why it stopped.
-        if offer == .retry, let trouble = MapPackDownloads.trouble(part) {
+        if let trouble = MapPackDownloads.trouble(part), trouble.isShown(beside: offer) {
             Text(verbatim: trouble.note(in: language))
                 .font(.footnote)
                 .foregroundStyle(.secondary)

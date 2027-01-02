@@ -41,6 +41,17 @@ class RealLineAcquisitionEngineTest {
         assertEquals("984820a184e92d793bf7944102dffc9f5cb519c34f80c5f224cec56b7ecda7f9", sha(output.toByteArray()))
     }
 
+    /** Decision 2580: as iOS's `relayGentler`; Kotlin once took the fast trains' stretches for a part of the `else`. */
+    @Test fun steepStretchesKeepTheFastTrainsWhereASecondTrackCannotBeLaid() {
+        fun limit(at: Int) = listOf(Geometry.GradeLimit(at.toDouble()..at + 1.0, 0.9))
+        val main = limit(0)
+        val express = limit(30)
+        assertEquals(main + limit(10) + limit(20) + express, Laying.steepStretches(main, listOf(limit(10), limit(20)), express))
+        assertEquals("the second tracks' only are left out", main + express, Laying.steepStretches(main, listOf(limit(10), null), express))
+        assertEquals(main + express, Laying.steepStretches(main, emptyList(), express))
+        assertEquals(emptyList<Geometry.GradeLimit>(), Laying.steepStretches(emptyList(), listOf(null), emptyList()))
+    }
+
     @Test fun geographicBranchContinuesFromPurchasedDoubleTrack() {
         val world = GameWorld(CatalogWorldBounds(800000, 800000), GameEconomy(Money(100_000_000_000)))
         world.geoAnchor = GeoAnchor.create(250000000, 1210000000)

@@ -21,9 +21,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Decision 2580: a paywall is active only with a usable key; one key for every test of a run. */
+internal val TEST_LICENSING_KEY: String by lazy { PlayPurchaseSignature.throwawayKey() }
+
 /** Decision 2556: the coordinator between Google Play and decision 1862's state machine, against a Play of the test's own. */
 class PlayBillingCoordinatorTest {
-    private val on = PlayStoreConfiguration(PlayStoreConfiguration.PLACEHOLDER_ALL_REGIONS_PRODUCT_ID, isPaywallEnabled = true)
+    private val on = PlayStoreConfiguration(PlayStoreConfiguration.PLACEHOLDER_ALL_REGIONS_PRODUCT_ID, isPaywallEnabled = true, licensingPublicKey = TEST_LICENSING_KEY)
     private val day = 86_400L
     private val token = "secret-purchase-token"
     private val paid = purchase()
@@ -128,7 +131,9 @@ class PlayBillingCoordinatorTest {
     @Test
     fun paywallOff_asksNothing_readsNothing_andEverythingIsOpen() {
         assertFalse("the shipped configuration", PlayStoreConfiguration.current.isPaywallEnabled)
-        for (configuration in listOf(PlayStoreConfiguration.current, on.copy(allRegionsProductId = ""), on.copy(purchaseTimeoutSeconds = 0))) {
+        for (configuration in listOf(
+            PlayStoreConfiguration.current, on.copy(allRegionsProductId = ""), on.copy(purchaseTimeoutSeconds = 0), on.copy(licensingPublicKey = ""),
+        )) {
             val world = World(configuration, record = "never read")
             val billing = world.open(IapStarterFallbackInput(launcherPreferencesFreeMap = IapRegion.TAIWAN))
             val first = billing.now

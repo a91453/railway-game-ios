@@ -10,6 +10,8 @@ enum class PlayStoreConfigurationIssue {
     MALFORMED_PRODUCT_ID,
     /** Decision 1862: a purchase could never be released from "in progress". */
     NON_POSITIVE_PURCHASE_TIMEOUT,
+    /** Decision 2580: on, and no purchase could be checked: Play would take the money and the game unlock nothing. */
+    UNUSABLE_LICENSING_KEY,
 }
 
 /**
@@ -38,19 +40,23 @@ data class PlayStoreConfiguration(
     val licensingPublicKey: String = "",
 ) {
     /** Empty when the configuration is valid to gate regions. */
-    val validationIssues: List<PlayStoreConfigurationIssue>
-        get() = buildList {
+    val validationIssues: List<PlayStoreConfigurationIssue> by lazy {
+        buildList {
             if (allRegionsProductId.isEmpty()) {
                 add(PlayStoreConfigurationIssue.EMPTY_PRODUCT_ID)
             } else if (!isWellFormedProductId(allRegionsProductId)) {
                 add(PlayStoreConfigurationIssue.MALFORMED_PRODUCT_ID)
             }
             if (purchaseTimeoutSeconds <= 0) add(PlayStoreConfigurationIssue.NON_POSITIVE_PURCHASE_TIMEOUT)
+            if (isPaywallEnabled && !PlayPurchaseSignature.isUsableKey(licensingPublicKey)) {
+                add(PlayStoreConfigurationIssue.UNUSABLE_LICENSING_KEY)
+            }
         }
+    }
 
     /**
-     * Only locks when switched on AND valid. Any missing or malformed product id
-     * fails open (all available regions stay open with no buy dead-end).
+     * Only locks when switched on AND valid. Any missing or malformed product id,
+     * or licensing key, fails open (all available regions stay open with no buy dead-end).
      */
     val isPaywallActive: Boolean get() = isPaywallEnabled && validationIssues.isEmpty()
 

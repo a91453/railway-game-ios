@@ -666,25 +666,20 @@ enum MapPackDownloader {
     /// Decision 1828 (L3-01): whether `target` may be removed and fetched
     /// whole. Not while the app keeps copies of it that today's copy budget
     /// could not make again: the map would stay unreadable until tomorrow.
-    /// Decision 2557 (P1-5): nor while offline or when free disk capacity
-    /// cannot satisfy `OfflineMapCacheBudgetEngine.evaluateDownloadAdmission`.
-    private static func mayRemoveForRefetch(_ target: Target) -> Bool {
+    /// Decision 2557 (P1-5): nor while offline. Decision 2580: nor where the
+    /// room its removal gives back is not enough for it; that is thrown, for
+    /// the player to be told of the room and not of the copy budget.
+    private static func mayRemoveForRefetch(_ target: Target) throws -> Bool {
         if NetworkReachability.shared.isOfflineNow {
             log.notice("map pack \(target.assetPackID, privacy: .public) not removed: device is offline")
             return false
         }
         if let city = target.city {
-            let storageURL = copiesFolder?.deletingLastPathComponent() ?? URL(fileURLWithPath: NSHomeDirectory())
-            let freeBytes = MapPackAtomicInstaller.availableDiskBytes(at: storageURL)
-            let bytes = manifestBytes(for: target)
-            let isPart: Bool = if case .part = target { true } else { false }
-            let admission = MapPackAtomicInstaller.evaluateDownloadAdmission(
-                city: city,
-                freeBytes: freeBytes,
-                network: NetworkReachability.shared.latestKind ?? .wifi,
-                requiredBytesOverride: isPart && bytes > 0 ? bytes : nil,
-                isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled
-            )
+            let admission = downloadAdmission(for: target, of: city, network: NetworkReachability.shared.latestKind ?? .wifi)
+            if case let .blockedInsufficientSpace(shortfallBytes) = admission {
+                log.notice("map pack \(target.assetPackID, privacy: .public) not removed: \(shortfallBytes) B short of room to fetch it again")
+                throw FetchError.insufficientStorage(shortfallBytes: shortfallBytes)
+            }
             if admission != .allowed {
                 log.notice("map pack \(target.assetPackID, privacy: .public) not removed: storage/network admission blocked")
                 return false
@@ -818,6 +813,46 @@ enum MapPackDownloader {
         }
     }
 
+    /// Decision 2580: whether there is room for `target`'s pack by its real
+    /// size, and a network. What is on the device of it counts as room, as it
+    /// goes before the pack is fetched whole again; it is measured only where
+    /// the pack does not fit without.
+    private static func downloadAdmission(
+        for target: Target, of city: OverseasMap, network: NetworkKind
+    ) -> MapPackAtomicInstaller.AdmissionVerdict {
+        let storageURL = copiesFolder?.deletingLastPathComponent() ?? URL(fileURLWithPath: NSHomeDirectory())
+        let freeBytes = MapPackAtomicInstaller.availableDiskBytes(at: storageURL)
+        let requiredBytes = manifestBytes(for: target)
+        func verdict(replacedBytes: Int64) -> MapPackAtomicInstaller.AdmissionVerdict {
+            MapPackAtomicInstaller.evaluateDownloadAdmission(
+                city: city,
+                freeBytes: freeBytes,
+                network: network,
+                requiredBytesOverride: requiredBytes > 0 ? requiredBytes : nil,
+                replacedBytes: replacedBytes,
+                isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled
+            )
+        }
+        let beside = verdict(replacedBytes: 0)
+        guard case .blockedInsufficientSpace = beside else { return beside }
+        return verdict(replacedBytes: replacedBytes(of: target))
+    }
+
+    /// Decision 2580: the bytes of `target`'s pack on the device now, the
+    /// system's and the app's own copies, which removing it gives back.
+    private static func replacedBytes(of target: Target) -> Int64 {
+        let copies = copiesFolder.map {
+            MapPackAtomicInstaller.fileBytes(under: $0.appendingPathComponent(target.folderName, isDirectory: true))
+        } ?? 0
+        let files = sharedFolder.map { MapPackDownloads.mapPackFiles(under: $0) } ?? [:]
+        let system = files.filter { $0.key.hasPrefix("MapPacks/\(target.folderName)/") }.values.reduce(Int64(0)) { total, url in
+            total + Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+        return MapPackAtomicInstaller.replacedBytes(
+            copyBytes: copies, systemBytes: system, listedBytes: manifestBytes(for: target), isOnDevice: isOnDevice(target)
+        )
+    }
+
     /// Decision 2557 (P1-5): verifies network reachability (`NWPathMonitor`)
     /// and real available disk capacity
     /// (`volumeAvailableCapacityForImportantUsageKey`) through
@@ -826,24 +861,13 @@ enum MapPackDownloader {
     private static func preflightDownloadAdmission(for target: Target) async throws {
         guard let city = target.city else { return }
         let network = await NetworkReachability.shared.currentKind()
-        let storageURL = copiesFolder?.deletingLastPathComponent() ?? URL(fileURLWithPath: NSHomeDirectory())
-        let freeBytes = MapPackAtomicInstaller.availableDiskBytes(at: storageURL)
-        let requiredBytes = manifestBytes(for: target)
-        let isPart: Bool = if case .part = target { true } else { false }
-        let verdict = MapPackAtomicInstaller.evaluateDownloadAdmission(
-            city: city,
-            freeBytes: freeBytes,
-            network: network,
-            requiredBytesOverride: isPart && requiredBytes > 0 ? requiredBytes : nil,
-            isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled
-        )
-        switch verdict {
+        switch downloadAdmission(for: target, of: city, network: network) {
         case .allowed:
             return
         case .blockedOffline:
             throw FetchError(text: "offline: network unavailable", stalled: false)
         case let .blockedInsufficientSpace(shortfallBytes):
-            throw FetchError(text: "insufficient storage: need \(shortfallBytes) more bytes", stalled: true)
+            throw FetchError.insufficientStorage(shortfallBytes: shortfallBytes)
         case .rejectedManifest:
             throw FetchError(text: "invalid pack manifest budget", stalled: true)
         }
@@ -1754,7 +1778,7 @@ enum MapPackDownloader {
                 // player's word (Try Again, Update), it is removed and
                 // fetched whole once, at once.
                 if (initialError as? FetchError)?.stalled == true {
-                    guard refetch, !target.isCarried, mayRemoveForRefetch(target) else {
+                    guard refetch, !target.isCarried, try mayRemoveForRefetch(target) else {
                         throw FetchError(text: ([initialText] + updateProblems).joined(separator: "; "), stalled: true)
                     }
                     log.notice("map pack \(target.assetPackID, privacy: .public) stood still; removing it and fetching it whole at the player's word")
@@ -1789,7 +1813,7 @@ enum MapPackDownloader {
                         // REVIEW-L47: short-circuit `refetch` before side-effectful `take(..., expected: nil)`.
                         let shouldCleanRetry = !target.isCarried
                             && (refetch || !(hasUsablePack(target) || take(target, from: manager, expected: nil) == nil))
-                        guard shouldCleanRetry, mayRemoveForRefetch(target) else {
+                        guard shouldCleanRetry, try mayRemoveForRefetch(target) else {
                             throw FetchError(
                                 text: (["initial: \(initialText) | retry-latest: \(latestText)"] + updateProblems).joined(separator: "; "),
                                 stalled: (latestError as? FetchError)?.stalled == true
@@ -1913,6 +1937,13 @@ enum MapPackDownloader {
                 keptForBudget = true
                 log.notice("map pack \(target.assetPackID, privacy: .public) not copied: today's copy budget is used up; stopping until tomorrow")
             }
+            // Decision 2580: nor are those not copied for want of room:
+            // fetched again, they would find no more of it.
+            // A damaged one is mended by fetching it again, so that goes on.
+            switch (taken.refusal, taken.storageShortfallBytes) {
+            case (nil, _), (.some(.damaged), _), (_, nil): break
+            case let (_, .some(shortfallBytes)): throw FetchError.insufficientStorage(shortfallBytes: shortfallBytes)
+            }
             // MAP-PACK-UPDATE & Decision 1812 (F1/F2): at the player's word, a
             // pack the newest version of which did not come by asking, or that
             // was not taken, is removed and fetched whole — unless the retry
@@ -1929,7 +1960,7 @@ enum MapPackDownloader {
                     showFuseNotice(for: target)
                     addToClue(target, "retry fuse blocked manual refetch (\(fuseDecision.logTag))")
                     log.notice("map pack \(target.assetPackID, privacy: .public) manual refetch blocked by retry fuse: \(fuseDecision.logTag, privacy: .public)")
-                } else if !mayRemoveForRefetch(target) {
+                } else if try !mayRemoveForRefetch(target) {
                     keptForBudget = true
                 } else {
                     log.notice("map pack \(target.assetPackID, privacy: .public) not the app's after updating (\(String(describing: currentRefusal), privacy: .public)); removing it and fetching it whole")
@@ -2000,7 +2031,7 @@ enum MapPackDownloader {
                     showFuseNotice(for: target)
                     addToClue(target, "retry fuse blocked automatic clean-retry (\(fuseDecision.logTag))")
                     log.notice("map pack \(target.assetPackID, privacy: .public) automatic clean-retry blocked by retry fuse: \(fuseDecision.logTag, privacy: .public)")
-                } else if !mayRemoveForRefetch(target) {
+                } else if try !mayRemoveForRefetch(target) {
                     keptForBudget = true
                 } else {
                     try checkCancelled(target)
@@ -2135,7 +2166,11 @@ enum MapPackDownloader {
             // device, and no pack in the app: that one is read meanwhile
             // (taken once; asking again goes on).
             let existingPack = hasUsablePack(target)
-            if !target.isCarried, existingPack || take(target, from: AssetPackManager.shared, expected: nil) == nil {
+            // Decision 2580: or, where room was wanting, the copies kept.
+            let forStorage = MapPackTrouble(failure: errorText)?.isInsufficientStorage == true
+            if !target.isCarried, existingPack || take(target, from: AssetPackManager.shared, expected: nil) == nil
+                || (forStorage && takeKeptCopies(target) == nil)
+            {
                 let errorText = "fetch error: \(failure.prefix(240))"
                 let copied = way(of: target).flatMap { $0.hasPrefix("copied out:") ? $0 : nil }
                 let parts = [
@@ -2178,6 +2213,9 @@ enum MapPackDownloader {
         /// (``MapPackCopyBudget``) did not hold it: a file missing then is
         /// not missing from the pack.
         let outOfCopyBudget: Bool
+        /// Decision 2580: how much room a file wanted that was not copied
+        /// for want of it; `nil` when none was.
+        var storageShortfallBytes: Int64?
     }
 
     /// ``look(_:from:expected:)``, for a caller that asks only why not.
@@ -2276,7 +2314,7 @@ enum MapPackDownloader {
             let copied = copier.errors.isEmpty ? "copy gave no error" : "copy said \(copier.errors.joined(separator: " | "))"
             addToClue(target, MapPackErrorText.codesFirst("\(said); \(copied); \(MapPackDownloads.describeMapPackFiles(sharedFiles()))"))
         }
-        return Taken(refusal: refusal, outOfCopyBudget: copier.budgetExceeded)
+        return Taken(refusal: refusal, outOfCopyBudget: copier.budgetExceeded, storageShortfallBytes: copier.storageShortfallBytes)
     }
 
     /// MAP-PACK-COPY: where the files copied out of the system's lie, a
@@ -2324,6 +2362,9 @@ enum MapPackDownloader {
         private var atomicallyStaged: Set<String> = []
         /// Decision 1812 (F4): whether any copy was skipped due to daily budget.
         private(set) var budgetExceeded = false
+        /// Decision 2580: how much room the first file not copied for want
+        /// of it was short of.
+        private(set) var storageShortfallBytes: Int64?
         /// Decision 1828 (L3-01): today's budget does not hold the new version
         /// whole: the copies there are stay, and are handed over as they are.
         private var keepsHeld = false
@@ -2644,7 +2685,8 @@ enum MapPackDownloader {
         /// budget reserve; preserve any existing held copy untouched.
         private func insufficientDiskSpace(_ path: String, shortfall: Int64, held: URL?) -> URL? {
             if held != nil { keepsHeld = true }
-            if errors.count < 2 { errors.append("\(path): insufficient storage (shortfall \(shortfall) B)") }
+            if storageShortfallBytes == nil { storageShortfallBytes = shortfall }
+            if errors.count < 2 { errors.append("\(path): \(MapPackTrouble.insufficientStorageText(shortfallBytes: shortfall))") }
             return held
         }
 
@@ -2734,6 +2776,12 @@ enum MapPackDownloader {
         /// Decision 1331: or a call to the system given up on.
         var stalled = false
         var description: String { text }
+
+        /// Decision 2580: it is not tried again by itself: the player frees
+        /// some room first.
+        static func insufficientStorage(shortfallBytes: Int64) -> FetchError {
+            FetchError(text: MapPackTrouble.insufficientStorageText(shortfallBytes: shortfallBytes), stalled: true)
+        }
     }
 
     /// Decision 1331: the player cancelled a fetch while it ran.

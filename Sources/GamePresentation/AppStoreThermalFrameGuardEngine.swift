@@ -186,6 +186,9 @@ enum AppStoreThermalFrameGuardEngine {
     /// of exported diagnostic report text while leaving technical diagnostics
     /// (versions, frame timings, clock timestamps and crash stack dSYM UUIDs)
     /// intact. Deterministic and idempotent.
+    ///
+    /// Decision 2580: a path with spaces in it goes whole
+    /// (``spacedPathEnd(_:from:to:)``).
     public static func sanitizeDiagnosticPayload(_ text: String) -> String {
         guard !text.isEmpty else { return text }
         var output = ""
@@ -227,11 +230,19 @@ enum AppStoreThermalFrameGuardEngine {
             previousToken = token
         }
 
-        for scalar in text.unicodeScalars {
+        let scalars = Array(text.unicodeScalars)
+        var index = 0
+        while index < scalars.count {
+            let scalar = scalars[index]
             if isSanitizeSeparator(scalar) {
                 if !current.isEmpty {
                     let pendingKey = String(current)
                     flushToken()
+                    let pathEnd = spacedPathEnd(scalars, from: index - pendingKey.unicodeScalars.count, to: index)
+                    if pathEnd > index {
+                        index = pathEnd
+                        continue
+                    }
                     if scalar == "=" && isSensitiveKeyName(pendingKey) {
                         redactNextValue = true
                     }
@@ -244,9 +255,88 @@ enum AppStoreThermalFrameGuardEngine {
             } else {
                 current.append(scalar)
             }
+            index += 1
         }
         flushToken()
         return output
+    }
+
+    /// Most words after a path's last separator that may belong to its file's
+    /// name (`My Folder/night train 2.json`).
+    private static let spacedFileNameWords = 6
+
+    /// Decision 2580: where the path that begins with the token at
+    /// `start..<end` ends, `end` when that token is no path or holds all of
+    /// it. Between two quotation marks everything is the path. Otherwise a
+    /// space belongs to it where a later word of the same stretch of text
+    /// still has a path separator, or ends a file's name; any other
+    /// separator, another path or address, or a word ending in a colon
+    /// (`pack.json: not found`) ends it. Where a word may be either the
+    /// path's or the report's it goes: hiding too much is the safe side.
+    private static func spacedPathEnd(_ scalars: [Unicode.Scalar], from start: Int, to end: Int) -> Int {
+        func word(_ from: Int, _ to: Int) -> String {
+            var view = String.UnicodeScalarView()
+            view.append(contentsOf: scalars[from..<to])
+            return String(view)
+        }
+        guard startsPath(word(start, end)) else { return end }
+        if start > 0, scalars[start - 1] == "\"" || scalars[start - 1] == "'" {
+            var at = end
+            while at < scalars.count, scalars[at] != "\n", scalars[at] != "\r" {
+                // An apostrophe inside a name has a letter after it.
+                if scalars[at] == scalars[start - 1], at + 1 == scalars.count || !isASCIIAlphanumeric(scalars[at + 1]) { return at }
+                at += 1
+            }
+        }
+        guard scalars[end - 1] != ":" else { return end }
+        var pathEnd = end
+        var namesFile = endsInFileName(word(start, end))
+        var wordsSince = 0
+        var at = end
+        while at < scalars.count, scalars[at] == " " {
+            var from = at
+            while from < scalars.count, scalars[from] == " " { from += 1 }
+            var to = from
+            while to < scalars.count, !isSanitizeSeparator(scalars[to]) { to += 1 }
+            let next = word(from, to)
+            if next.isEmpty || startsPath(next) || next.contains("://") { break }
+            if next.utf8.contains(UInt8(ascii: "/")) || next.utf8.contains(UInt8(ascii: "\\")) {
+                pathEnd = to
+                namesFile = endsInFileName(next)
+                wordsSince = 0
+            } else if !namesFile {
+                wordsSince += 1
+                if wordsSince <= spacedFileNameWords, endsInFileName(next) {
+                    pathEnd = to
+                    namesFile = true
+                }
+            }
+            if scalars[to - 1] == ":" { break }
+            at = to
+        }
+        return pathEnd
+    }
+
+    private static func isASCIIAlphanumeric(_ scalar: Unicode.Scalar) -> Bool {
+        scalar.isASCII && (isLetter(UInt8(scalar.value)) || isDigit(UInt8(scalar.value)))
+    }
+
+    /// Whether `token` is an absolute path, or a key with one (`path:/var/x`).
+    private static func startsPath(_ token: String) -> Bool {
+        if isAbsolutePath(token) { return true }
+        guard !isHTTPURL(token), let colon = token.utf8.firstIndex(of: UInt8(ascii: ":")) else { return false }
+        return isAbsolutePath(String(decoding: token.utf8[token.utf8.index(after: colon)...], as: UTF8.self))
+    }
+
+    /// Whether `token` ends as a file's name does: a point, then 1 to 8
+    /// ASCII letters and digits, a letter among them (so `1.0.0` does not).
+    /// A full stop or a colon after it is the sentence's.
+    private static func endsInFileName(_ token: String) -> Bool {
+        var bytes = Array(token.utf8)
+        while let last = bytes.last, last == UInt8(ascii: ".") || last == UInt8(ascii: ":") { bytes.removeLast() }
+        guard let point = bytes.lastIndex(of: UInt8(ascii: ".")) else { return false }
+        let suffix = bytes[(point + 1)...]
+        return suffix.count <= 8 && suffix.allSatisfy { isLetter($0) || isDigit($0) } && suffix.contains(where: isLetter)
     }
 
     private static let extraSanitizeSeparators: Set<Unicode.Scalar> = [
