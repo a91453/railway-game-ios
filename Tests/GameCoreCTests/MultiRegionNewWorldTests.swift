@@ -106,7 +106,8 @@ final class MultiRegionNewWorldTests: XCTestCase {
                 XCTAssertEqual(world.disruptions?.country, region.countryCode, label)
                 XCTAssertEqual(world.clock.now.seconds, 7 * 3_600, label)
                 XCTAssertEqual(world.clock.speed, .x10, label)
-                XCTAssertTrue(world.outsideConnections, label)
+                // Decision 2565: Rovaniemi has forest beyond its edge.
+                XCTAssertEqual(world.outsideConnections, region.region != .rovaniemi, label)
                 XCTAssertTrue(world.realisticOperation, label)
                 XCTAssertTrue(world.ground.isMapped, label)
                 XCTAssertEqual(world.economy.balance.amount, 15_000_000_000, label)

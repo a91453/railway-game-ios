@@ -137,8 +137,9 @@ public struct NewWorldRegion: Equatable, Sendable {
         // GameWorld.newOverseasGame: a city's far stations draw less.
         world.setFarDemand(true)
         // newGame: every map but the whole of Taiwan ends on land or on
-        // a neighbour's railway.
-        world.setOutsideConnections(true)
+        // a neighbour's railway. Decision 2565: but Rovaniemi's, as
+        // OverseasMap.hasOutsideConnections, with forest round it.
+        world.setOutsideConnections(region != .rovaniemi)
         world.setDoorCrowding(true)
         world.setKeepLeft(keepLeft)
         world.setRealisticOperation(true)
