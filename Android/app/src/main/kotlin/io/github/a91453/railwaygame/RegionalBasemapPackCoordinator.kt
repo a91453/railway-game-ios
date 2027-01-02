@@ -71,7 +71,7 @@ internal sealed interface RegionalBasemapDownloadState {
         val problem: RegionalBasemapInstallProblem,
         val httpStatus: Int? = null,
         val headerProblem: PmtilesHeaderProblem? = null,
-        /** With [RegionalBasemapInstallProblem.INSUFFICIENT_SPACE]: all that must be free, always more than [availableBytes]. */
+        /** With [RegionalBasemapInstallProblem.INSUFFICIENT_SPACE]: all that must be free. More than [availableBytes], unless it was Play that refused (decision 2609). */
         val requiredBytes: Long? = null,
         val availableBytes: Long? = null,
     ) : RegionalBasemapDownloadState
@@ -110,8 +110,8 @@ internal class RegionalBasemapPackCoordinator(
     private val playAssetDelivery: PlayAssetPackDeliverySource? = null,
     private val onMapInstalled: ((RegionalBasemapMap, RegionalBasemapMapResult) -> Unit)? = null,
 ) {
-    /** One download. */
-    private class Run(val share: PackSpaceReservationLedger.Share) {
+    /** One download; [play] is its hold on Play's, where Play brings the map. */
+    private class Run(val share: PackSpaceReservationLedger.Share, val play: PlayDownloadHold?) {
         lateinit var job: Job
 
         /** Set before [job] is cancelled for another reason than the player's word: how it then ends. */
@@ -162,7 +162,7 @@ internal class RegionalBasemapPackCoordinator(
      * nothing changed, when a download of [map] is already under way.
      */
     fun startInstall(map: RegionalBasemapMap, parts: List<BasemapPackFolder> = listOfNotNull(map.main) + map.parts): Boolean {
-        val run = Run(ledger.Share())
+        val run = Run(ledger.Share(), PlayDownloadHold.of(playAssetDelivery, PlayRegionalAssetPack.ofBasemapMap(map)))
         val wanted = parts.toSet()
         synchronized(running) {
             if (running.putIfAbsent(map, run) != null) return false
@@ -188,14 +188,21 @@ internal class RegionalBasemapPackCoordinator(
      * are gone: at the next piece read, or after the 30 seconds a silent host is
      * given. The folders already in their place stay, and when the last is just
      * being put there it ends as installed.
+     *
+     * Decision 2609: Play is told so on the calling thread, which waits for it: not for
+     * the main thread. With [keepsPlayDownload] Play is not told, and brings the map
+     * all the same, for the 3D pack that came to wait for it too.
      */
-    fun cancel(map: RegionalBasemapMap): Boolean {
+    fun cancel(map: RegionalBasemapMap, keepsPlayDownload: Boolean = false): Boolean {
         val run = synchronized(running) { running[map] } ?: return false
-        run.job.cancel()
-        if (playAssetDelivery != null) {
-            PlayRegionalAssetPack.ofBasemapMap(map)?.let { playAssetDelivery.cancel(it) }
-        }
+        end(run, keepsPlayDownload)
         return true
+    }
+
+    private fun end(run: Run, keepsPlayDownload: Boolean = false) {
+        // Play first: once the state says it is over, no word to Play is left to reach a later download.
+        run.play?.letGo(cancelsDownload = !keepsPlayDownload)
+        run.job.cancel()
     }
 
     private fun finish(map: RegionalBasemapMap, run: Run, end: RegionalBasemapDownloadState) {
@@ -221,19 +228,19 @@ internal class RegionalBasemapPackCoordinator(
         if (states.getValue(map).value !is RegionalBasemapDownloadState.AwaitingConfirmation) return false
         if (delivery.showConfirmation()) return true
         // Meanwhile it may have gone on by itself.
-        val isWaiting = synchronized(running) {
-            (states.getValue(map).value is RegionalBasemapDownloadState.AwaitingConfirmation).also {
-                if (it) running[map]?.failure = RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.CONFIRMATION_UNAVAILABLE)
-            }
+        val waiting = synchronized(running) {
+            running[map]?.takeIf { states.getValue(map).value is RegionalBasemapDownloadState.AwaitingConfirmation }
+                ?.also { it.failure = RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.CONFIRMATION_UNAVAILABLE) }
         }
-        if (isWaiting) cancel(map)
+        // Decision 2609: this is the main thread, and Play answers a cancel only after a while.
+        if (waiting != null) scope.launch(Dispatchers.IO) { end(waiting) }
         return false
     }
 
     /**
      * Decision 2250: what the player answered in Play's dialog. Accepted, each download goes
      * on as Play reports it. Refused or closed, every one that still waits is cancelled,
-     * and may be started again.
+     * and may be started again. Not for the main thread, as [cancel].
      */
     fun confirmationAnswered(accepted: Boolean) {
         if (accepted) return
@@ -247,7 +254,8 @@ internal class RegionalBasemapPackCoordinator(
         if (playAssetDelivery != null) {
             val regional = PlayRegionalAssetPack.ofBasemapMap(map)
             if (regional != null) {
-                return installViaPlayAssetDelivery(map, main, regional, playAssetDelivery, isCancelled)
+                val hold = run.play ?: return End(RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.NOT_IN_MANIFEST))
+                return installViaPlayAssetDelivery(map, main, regional, playAssetDelivery, hold, isCancelled)
             }
             if (manifestUrl.isBlank()) {
                 return End(RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.NOT_IN_MANIFEST))
@@ -304,6 +312,7 @@ internal class RegionalBasemapPackCoordinator(
         main: BasemapPackFolder,
         regional: PlayRegionalAssetPack,
         delivery: PlayAssetPackDeliverySource,
+        hold: PlayDownloadHold,
         isCancelled: () -> Boolean,
     ): End {
         val state = states.getValue(map)
@@ -314,7 +323,16 @@ internal class RegionalBasemapPackCoordinator(
             return End(RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.NOT_IN_MANIFEST))
         }
         if (isCancelled()) return End(RegionalBasemapDownloadState.Cancelled)
-        val started = delivery.fetch(regional)
+        shortOfSpaceForPlay(delivery, regional, space)?.let { short ->
+            return End(
+                RegionalBasemapDownloadState.Failed(
+                    RegionalBasemapInstallProblem.INSUFFICIENT_SPACE,
+                    requiredBytes = short.requiredBytes,
+                    availableBytes = short.availableBytes,
+                ),
+            )
+        }
+        val started = hold.fetch() ?: return End(RegionalBasemapDownloadState.Cancelled)
         if (!started) {
             return terminalPadEnd(map, main, regional, delivery.status(regional).value)
                 ?: End(RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.NOT_IN_MANIFEST))
@@ -322,7 +340,7 @@ internal class RegionalBasemapPackCoordinator(
         val terminal = try {
             delivery.status(regional).first { status ->
                 if (isCancelled()) {
-                    delivery.cancel(regional)
+                    hold.letGo()
                     true
                 } else {
                     when (status) {
@@ -361,11 +379,11 @@ internal class RegionalBasemapPackCoordinator(
                 }
             }
         } catch (_: CancellationException) {
-            delivery.cancel(regional)
+            hold.letGo()
             return End(RegionalBasemapDownloadState.Cancelled)
         }
         if (isCancelled()) {
-            delivery.cancel(regional)
+            hold.letGo()
             return End(RegionalBasemapDownloadState.Cancelled)
         }
         return terminalPadEnd(map, main, regional, terminal) ?: End(RegionalBasemapDownloadState.Cancelled)
@@ -384,17 +402,12 @@ internal class RegionalBasemapPackCoordinator(
         PlayAssetPackStatus.Canceled -> End(RegionalBasemapDownloadState.Cancelled)
         is PlayAssetPackStatus.Failed -> {
             val failed = if (status.error == PlayAssetPackError.INSUFFICIENT_STORAGE) {
-                val available = runCatching { space.availableBytes() }.getOrDefault(-1L)
-                val required = status.totalBytes
-                if (required != null && required > 0L && available >= 0L && required > available) {
-                    RegionalBasemapDownloadState.Failed(
-                        RegionalBasemapInstallProblem.INSUFFICIENT_SPACE,
-                        requiredBytes = required,
-                        availableBytes = available,
-                    )
-                } else {
-                    RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.STORAGE)
-                }
+                // Decision 2609: Play's word is enough, whatever the free space looks like from here.
+                RegionalBasemapDownloadState.Failed(
+                    RegionalBasemapInstallProblem.INSUFFICIENT_SPACE,
+                    requiredBytes = status.totalBytes ?: estimatedRegionBytes(regional),
+                    availableBytes = space.availableBytesOrNull(),
+                )
             } else {
                 RegionalBasemapDownloadState.Failed(status.error.toBasemapProblem())
             }

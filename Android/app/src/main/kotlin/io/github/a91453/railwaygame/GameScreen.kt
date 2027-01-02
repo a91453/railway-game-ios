@@ -272,6 +272,7 @@ private class OperationalHudProps(
     val stationDetailFlow: StateFlow<StationDetail?>,
     val buyableLinesFlow: StateFlow<List<BuyableLineSummary>>,
     val saveSlotsFlow: StateFlow<List<SaveSlotSummary>>,
+    val onInspectSaveHealth: (() -> SaveHealthReport?)? = null,
     val actionFeedbackFlow: StateFlow<InteractiveActionFeedback?>,
     val followedTrainFlow: StateFlow<TrainFollowState?>,
     val trainLinesFlow: StateFlow<Map<Long, Int>>,
@@ -1540,6 +1541,7 @@ fun GameScreen(
                         stationDetailFlow = session.selectedStationDetail,
                         buyableLinesFlow = session.buyableLines,
                         saveSlotsFlow = session.saveSlots,
+                        onInspectSaveHealth = { session.inspectSaveHealth() },
                         actionFeedbackFlow = session.actionFeedback,
                         followedTrainFlow = session.followedTrain,
                         trainLinesFlow = session.trainLines,
@@ -2814,6 +2816,7 @@ fun GameHudOverlay(
     stationDetailFlow: StateFlow<StationDetail?> = EmptyOperationalFlows.stationDetail,
     buyableLinesFlow: StateFlow<List<BuyableLineSummary>> = EmptyOperationalFlows.buyableLines,
     saveSlotsFlow: StateFlow<List<SaveSlotSummary>> = EmptyOperationalFlows.saveSlots,
+    onInspectSaveHealth: (() -> SaveHealthReport?)? = null,
     actionFeedbackFlow: StateFlow<InteractiveActionFeedback?> = EmptyOperationalFlows.actionFeedback,
     followedTrainFlow: StateFlow<TrainFollowState?> = EmptyOperationalFlows.followedTrain,
     // Decision 1421: each train's line index by the train's number ([GameSession.trainLines]).
@@ -2924,6 +2927,7 @@ fun GameHudOverlay(
         stationDetailFlow = stationDetailFlow,
         buyableLinesFlow = buyableLinesFlow,
         saveSlotsFlow = saveSlotsFlow,
+        onInspectSaveHealth = onInspectSaveHealth,
         actionFeedbackFlow = actionFeedbackFlow,
         followedTrainFlow = followedTrainFlow,
         trainLinesFlow = trainLinesFlow,
@@ -4895,6 +4899,7 @@ private fun PanelBody(
         )
         HudPanel.SETTINGS -> SettingsPanelLeaf(
             saveSlotsFlow = ops.saveSlotsFlow,
+            onInspectSaveHealth = ops.onInspectSaveHealth,
             runtimeGuard = ops.runtimeGuard,
             packDownloadHub = ops.packDownloadHub,
             activeRegionId = ops.activeRegionId,
@@ -4978,6 +4983,7 @@ private class SettingsStorageState(
 @Composable
 private fun SettingsPanelLeaf(
     saveSlotsFlow: StateFlow<List<SaveSlotSummary>>,
+    onInspectSaveHealth: (() -> SaveHealthReport?)? = null,
     runtimeGuard: RuntimeMemoryThermalController? = null,
     packDownloadHub: MapPackDownloadHub? = null,
     activeRegionId: String? = null,
@@ -5012,7 +5018,8 @@ private fun SettingsPanelLeaf(
     LaunchedEffect(saveSlots, storageRevision) {
         saveHealth = withContext(Dispatchers.IO) {
             runCatching {
-                SaveHealthAdvisor.inspect(File(filesDir, SaveSlotRepository.SAVES_FOLDER), saveSlots)
+                onInspectSaveHealth?.invoke()
+                    ?: SaveHealthAdvisor.inspect(File(filesDir, SaveSlotRepository.SAVES_FOLDER), saveSlots)
             }.getOrNull()
         }
     }
@@ -5060,7 +5067,7 @@ private fun SettingsPanelLeaf(
                 onConfirm = { region, layer -> hub.confirm(region, layer) },
                 removable = removableRegions,
                 removals = hub.removals,
-                onRemove = { region -> hub.remove(region) },
+                onRemove = { region -> hub.remove(region, activeRegionId = latestActiveRegionId) },
             )
         }
     }

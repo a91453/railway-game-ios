@@ -954,6 +954,57 @@ class RegionalBasemapPackCoordinatorTest {
         }
     }
 
+    // MARK: Decision 2609: room for a map that Play brings
+
+    private fun RegionalBasemapPackCoordinator.awaitEnd(map: RegionalBasemapMap): RegionalBasemapDownloadState {
+        assertTrue(startInstall(map))
+        return runBlocking { withTimeout(20_000) { state(map).first { it is RegionalBasemapDownloadState.Failed } } }
+    }
+
+    @Test
+    fun withoutRoomForPlaysPack_playIsNotAsked() {
+        for (regional in PlayRegionalAssetPack.entries) {
+            val play = FakePlayDelivery()
+            val coordinator = RegionalBasemapPackCoordinator(managedRoot = managedRoot, scope = scope, space = space, playAssetDelivery = play)
+            val required = estimatedRegionBytes(regional) * 2 + (256L shl 20)
+            space.available = required - 1
+            assertEquals(
+                RegionalBasemapDownloadState.Failed(
+                    RegionalBasemapInstallProblem.INSUFFICIENT_SPACE, requiredBytes = required, availableBytes = required - 1,
+                ),
+                coordinator.awaitEnd(regional.basemapMap),
+            )
+            assertEquals(emptyList<PlayRegionalAssetPack>(), play.fetched)
+            play.onFetch = PlayAssetPackStatus.Failed(PlayAssetPackError.NETWORK_UNAVAILABLE)
+            for (available in listOf(required, -1L)) {
+                space.available = available
+                assertEquals(RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.NETWORK), coordinator.awaitEnd(regional.basemapMap))
+            }
+            assertEquals(listOf(regional, regional), play.fetched)
+        }
+    }
+
+    @Test
+    fun whenPlayHasNoRoom_thatIsWhatIsSaid_whateverIsKnown() {
+        val play = FakePlayDelivery()
+        val coordinator = RegionalBasemapPackCoordinator(managedRoot = managedRoot, scope = scope, space = space, playAssetDelivery = play)
+        val plenty = 1L shl 33
+        for ((available, told) in listOf(plenty to plenty, -1L to null)) {
+            space.available = available
+            for (total in listOf(null, 120L shl 20, 1L shl 34)) {
+                play.onFetch = PlayAssetPackStatus.Failed(PlayAssetPackError.INSUFFICIENT_STORAGE, errorCode = -10, totalBytes = total)
+                assertEquals(
+                    RegionalBasemapDownloadState.Failed(
+                        RegionalBasemapInstallProblem.INSUFFICIENT_SPACE,
+                        requiredBytes = total ?: estimatedRegionBytes(PlayRegionalAssetPack.KANSAI),
+                        availableBytes = told,
+                    ),
+                    coordinator.awaitEnd(RegionalBasemapMap.KANSAI),
+                )
+            }
+        }
+    }
+
     private companion object {
         /** How much [serveHeld] sends before it waits. */
         const val HELD_AFTER = 100

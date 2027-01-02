@@ -461,7 +461,7 @@ class PlayAssetPackDeliveryTest {
 
         // 2) Offline network error -> CONNECTION_LOST (retryable), then retry succeeds.
         val hkDir = stageRegionalPackDir(PlayRegionalAssetPack.HONG_KONG)
-        val space = FakeSpace(available = 50L shl 20)
+        val space = FakeSpace(available = 1L shl 32)
         var failMode: PlayAssetPackStatus? = PlayAssetPackStatus.Failed(PlayAssetPackError.NETWORK_UNAVAILABLE, errorCode = -6)
         val fakePad = FakePlayAssetPackDeliverySource(
             onFetch = { fake, pack ->
@@ -512,11 +512,11 @@ class PlayAssetPackDeliveryTest {
             }
         }
         assertEquals(
-            RegionDownloadUiState.Failed(PackDownloadErrorKind.INSUFFICIENT_SPACE, requiredBytes = 120L shl 20, availableBytes = 50L shl 20),
+            RegionDownloadUiState.Failed(PackDownloadErrorKind.INSUFFICIENT_SPACE, requiredBytes = 120L shl 20, availableBytes = 1L shl 32),
             spaceState,
         )
 
-        // 5) Insufficient storage without known pack size -> WRITE_FAILED (no fake "0 MB" message).
+        // 5) Without a known pack size -> INSUFFICIENT_SPACE too, by the region's estimate (decision 2609; WRITE_FAILED before).
         failMode = PlayAssetPackStatus.Failed(PlayAssetPackError.INSUFFICIENT_STORAGE, errorCode = -10, totalBytes = null)
         assertTrue(hub.start(LaunchStorageRegion.HONG_KONG, MapPackLayer.SCENE))
         val unknownSpaceState = runBlocking {
@@ -525,7 +525,14 @@ class PlayAssetPackDeliveryTest {
                     .getValue(LaunchStorageRegion.HONG_KONG)[MapPackLayer.SCENE]
             }
         }
-        assertEquals(RegionDownloadUiState.Failed(PackDownloadErrorKind.WRITE_FAILED), unknownSpaceState)
+        assertEquals(
+            RegionDownloadUiState.Failed(
+                PackDownloadErrorKind.INSUFFICIENT_SPACE,
+                requiredBytes = estimatedRegionBytes(PlayRegionalAssetPack.HONG_KONG),
+                availableBytes = 1L shl 32,
+            ),
+            unknownSpaceState,
+        )
 
         // 6) Retry once back online -> Installed.
         failMode = null

@@ -50,7 +50,7 @@ internal sealed interface RegionalPackState {
         val problem: RegionalPackInstallProblem,
         val httpStatus: Int? = null,
         val headerProblem: M3daHeaderProblem? = null,
-        /** With [RegionalPackInstallProblem.INSUFFICIENT_SPACE]: all that must be free, always more than [availableBytes]. */
+        /** With [RegionalPackInstallProblem.INSUFFICIENT_SPACE]: all that must be free. More than [availableBytes], unless it was Play that refused (decision 2609). */
         val requiredBytes: Long? = null,
         val availableBytes: Long? = null,
     ) : RegionalPackState
@@ -89,8 +89,8 @@ internal class RegionalM3daPackCoordinator(
     private val playAssetDelivery: PlayAssetPackDeliverySource? = null,
     private val onPackInstalled: (RegionalM3daPack) -> Unit = {},
 ) {
-    /** One download. */
-    private class Run(val share: PackSpaceReservationLedger.Share) {
+    /** One download; [play] is its hold on Play's, where Play brings the pack. */
+    private class Run(val share: PackSpaceReservationLedger.Share, val play: PlayDownloadHold?) {
         lateinit var job: Job
 
         /** Set before [job] is cancelled for another reason than the player's word: how it then ends. */
@@ -133,7 +133,7 @@ internal class RegionalM3daPackCoordinator(
      * when it is already under way.
      */
     fun startInstall(pack: RegionalM3daPack): Boolean {
-        val run = Run(ledger.Share())
+        val run = Run(ledger.Share(), PlayDownloadHold.of(playAssetDelivery, PlayRegionalAssetPack.ofM3daPack(pack)))
         synchronized(running) {
             if (running.putIfAbsent(pack, run) != null) return false
             run.job = scope.launch(Dispatchers.IO, CoroutineStart.LAZY) {
@@ -167,14 +167,21 @@ internal class RegionalM3daPackCoordinator(
      * state is [RegionalPackState.Cancelled] once its `.part` files are gone:
      * at the next piece read, or after the 30 seconds a silent host is given.
      * One that is already being put in its place ends as installed.
+     *
+     * Decision 2609: Play is told so on the calling thread, which waits for it: not for
+     * the main thread. With [keepsPlayDownload] Play is not told, and brings the pack
+     * all the same, for the base map that came to wait for it too.
      */
-    fun cancel(pack: RegionalM3daPack): Boolean {
+    fun cancel(pack: RegionalM3daPack, keepsPlayDownload: Boolean = false): Boolean {
         val run = synchronized(running) { running[pack] } ?: return false
-        run.job.cancel()
-        if (playAssetDelivery != null) {
-            PlayRegionalAssetPack.ofM3daPack(pack)?.let { playAssetDelivery.cancel(it) }
-        }
+        end(run, keepsPlayDownload)
         return true
+    }
+
+    private fun end(run: Run, keepsPlayDownload: Boolean = false) {
+        // Play first: once the state says it is over, no word to Play is left to reach a later download.
+        run.play?.letGo(cancelsDownload = !keepsPlayDownload)
+        run.job.cancel()
     }
 
     private fun finish(pack: RegionalM3daPack, run: Run, end: RegionalPackState) {
@@ -200,19 +207,19 @@ internal class RegionalM3daPackCoordinator(
         if (states.getValue(pack).value !is RegionalPackState.AwaitingConfirmation) return false
         if (delivery.showConfirmation()) return true
         // Meanwhile it may have gone on by itself.
-        val isWaiting = synchronized(running) {
-            (states.getValue(pack).value is RegionalPackState.AwaitingConfirmation).also {
-                if (it) running[pack]?.failure = RegionalPackState.Failed(RegionalPackInstallProblem.CONFIRMATION_UNAVAILABLE)
-            }
+        val waiting = synchronized(running) {
+            running[pack]?.takeIf { states.getValue(pack).value is RegionalPackState.AwaitingConfirmation }
+                ?.also { it.failure = RegionalPackState.Failed(RegionalPackInstallProblem.CONFIRMATION_UNAVAILABLE) }
         }
-        if (isWaiting) cancel(pack)
+        // Decision 2609: this is the main thread, and Play answers a cancel only after a while.
+        if (waiting != null) scope.launch(Dispatchers.IO) { end(waiting) }
         return false
     }
 
     /**
      * Decision 2250: what the player answered in Play's dialog. Accepted, each download goes
      * on as Play reports it. Refused or closed, every one that still waits is cancelled,
-     * and may be started again.
+     * and may be started again. Not for the main thread, as [cancel].
      */
     fun confirmationAnswered(accepted: Boolean) {
         if (accepted) return
@@ -226,7 +233,8 @@ internal class RegionalM3daPackCoordinator(
         if (playAssetDelivery != null) {
             val regional = PlayRegionalAssetPack.ofM3daPack(pack)
             if (regional != null) {
-                return installViaPlayAssetDelivery(pack, regional, playAssetDelivery, isCancelled)
+                val hold = run.play ?: return RegionalPackState.Failed(RegionalPackInstallProblem.NOT_IN_MANIFEST)
+                return installViaPlayAssetDelivery(pack, regional, playAssetDelivery, hold, isCancelled)
             }
             if (manifestUrl.isBlank()) {
                 return RegionalPackState.Failed(RegionalPackInstallProblem.NOT_IN_MANIFEST)
@@ -264,6 +272,7 @@ internal class RegionalM3daPackCoordinator(
         pack: RegionalM3daPack,
         regional: PlayRegionalAssetPack,
         delivery: PlayAssetPackDeliverySource,
+        hold: PlayDownloadHold,
         isCancelled: () -> Boolean,
     ): RegionalPackState {
         val state = states.getValue(pack)
@@ -276,15 +285,22 @@ internal class RegionalM3daPackCoordinator(
             return RegionalPackState.Failed(RegionalPackInstallProblem.NOT_IN_MANIFEST)
         }
         if (isCancelled()) return RegionalPackState.Cancelled
-        val started = delivery.fetch(regional)
+        shortOfSpaceForPlay(delivery, regional, space)?.let { short ->
+            return RegionalPackState.Failed(
+                RegionalPackInstallProblem.INSUFFICIENT_SPACE,
+                requiredBytes = short.requiredBytes,
+                availableBytes = short.availableBytes,
+            )
+        }
+        val started = hold.fetch() ?: return RegionalPackState.Cancelled
         if (!started) {
-            return terminalPadState(pack, delivery.status(regional).value)
+            return terminalPadState(pack, regional, delivery.status(regional).value)
                 ?: RegionalPackState.Failed(RegionalPackInstallProblem.NOT_IN_MANIFEST)
         }
         val terminal = try {
             delivery.status(regional).first { status ->
                 if (isCancelled()) {
-                    delivery.cancel(regional)
+                    hold.letGo()
                     true
                 } else {
                     when (status) {
@@ -317,17 +333,21 @@ internal class RegionalM3daPackCoordinator(
                 }
             }
         } catch (_: CancellationException) {
-            delivery.cancel(regional)
+            hold.letGo()
             return RegionalPackState.Cancelled
         }
         if (isCancelled()) {
-            delivery.cancel(regional)
+            hold.letGo()
             return RegionalPackState.Cancelled
         }
-        return terminalPadState(pack, terminal) ?: RegionalPackState.Cancelled
+        return terminalPadState(pack, regional, terminal) ?: RegionalPackState.Cancelled
     }
 
-    private fun terminalPadState(pack: RegionalM3daPack, status: PlayAssetPackStatus): RegionalPackState? = when (status) {
+    private fun terminalPadState(
+        pack: RegionalM3daPack,
+        regional: PlayRegionalAssetPack,
+        status: PlayAssetPackStatus,
+    ): RegionalPackState? = when (status) {
         is PlayAssetPackStatus.Completed -> {
             val file = RegionalM3daPackLocator.resolveExternalPackFile(pack, status.assetsPath)
             if (file != null) {
@@ -339,17 +359,12 @@ internal class RegionalM3daPackCoordinator(
         PlayAssetPackStatus.Canceled -> RegionalPackState.Cancelled
         is PlayAssetPackStatus.Failed -> {
             if (status.error == PlayAssetPackError.INSUFFICIENT_STORAGE) {
-                val available = runCatching { space.availableBytes() }.getOrDefault(-1L)
-                val required = status.totalBytes
-                if (required != null && required > 0L && available >= 0L && required > available) {
-                    RegionalPackState.Failed(
-                        RegionalPackInstallProblem.INSUFFICIENT_SPACE,
-                        requiredBytes = required,
-                        availableBytes = available,
-                    )
-                } else {
-                    RegionalPackState.Failed(RegionalPackInstallProblem.STORAGE)
-                }
+                // Decision 2609: Play's word is enough, whatever the free space looks like from here.
+                RegionalPackState.Failed(
+                    RegionalPackInstallProblem.INSUFFICIENT_SPACE,
+                    requiredBytes = status.totalBytes ?: estimatedRegionBytes(regional),
+                    availableBytes = space.availableBytesOrNull(),
+                )
             } else {
                 RegionalPackState.Failed(status.error.toM3daProblem())
             }
@@ -380,5 +395,72 @@ internal class RegionalM3daPackCoordinator(
     companion object {
         /** Left free beside what is downloaded. */
         const val HEADROOM_BYTES = 64L shl 20
+    }
+}
+
+// MARK: Decision 2609: a pack that Play brings
+
+/** Left free beside twice a Play pack's size: Play holds the download and what it unpacks at once. */
+internal const val PLAY_PACK_RESERVE_BYTES = 256L shl 20
+
+/**
+ * About how large [pack] is once unpacked, 2D and 3D together, rounded up. Play
+ * tells the size only after the download has begun, or not at all when it refuses.
+ */
+internal fun estimatedRegionBytes(pack: PlayRegionalAssetPack): Long = when (pack) {
+    PlayRegionalAssetPack.HONG_KONG -> 64L shl 20
+    PlayRegionalAssetPack.KYUSHU -> 190L shl 20
+    PlayRegionalAssetPack.KANSAI -> 120L shl 20
+    PlayRegionalAssetPack.ROVANIEMI -> 24L shl 20
+}
+
+/** What must be free before Play is asked for [pack]. */
+internal fun requiredBytesForPlay(pack: PlayRegionalAssetPack): Long = estimatedRegionBytes(pack) * 2 + PLAY_PACK_RESERVE_BYTES
+
+/** `null` when the device would not say. */
+internal fun StorageSpaceProbe.availableBytesOrNull(): Long? = runCatching { availableBytes() }.getOrNull()?.takeIf { it >= 0L }
+
+/**
+ * Why there is too little room to ask [delivery] for [pack]; `null` when there is
+ * room, when the device would not say, and when Play is already bringing it for the
+ * region's other layer: part of it is then on the disk, and it is not fetched twice.
+ */
+internal fun shortOfSpaceForPlay(
+    delivery: PlayAssetPackDeliverySource,
+    pack: PlayRegionalAssetPack,
+    space: StorageSpaceProbe,
+): PackSpaceShortage? {
+    if (delivery.status(pack).value.isUnderWay) return null
+    val available = space.availableBytesOrNull() ?: return null
+    val required = requiredBytesForPlay(pack)
+    return if (available < required) PackSpaceShortage(required, available) else null
+}
+
+/**
+ * One run's hold on Play's download of [pack], which the region's 2D and 3D runs
+ * share. It is let go once, whoever does it first, and nothing is fetched after
+ * that: so neither a download nor a cancel is left behind for the next run.
+ */
+internal class PlayDownloadHold private constructor(
+    private val delivery: PlayAssetPackDeliverySource,
+    private val pack: PlayRegionalAssetPack,
+) {
+    private var isLetGo = false
+
+    /** As [PlayAssetPackDeliverySource.fetch]; `null`, and nothing asked, once let go. */
+    @Synchronized
+    fun fetch(): Boolean? = if (isLetGo) null else delivery.fetch(pack)
+
+    /** Without [cancelsDownload] Play goes on, for the other run. Waits for Play: not for the main thread. */
+    @Synchronized
+    fun letGo(cancelsDownload: Boolean = true) {
+        if (isLetGo) return
+        isLetGo = true
+        if (cancelsDownload) delivery.cancel(pack)
+    }
+
+    companion object {
+        fun of(delivery: PlayAssetPackDeliverySource?, pack: PlayRegionalAssetPack?): PlayDownloadHold? =
+            if (delivery != null && pack != null) PlayDownloadHold(delivery, pack) else null
     }
 }

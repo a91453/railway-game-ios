@@ -329,7 +329,11 @@ object MultiRegionHolidayMultiplierEngine {
 
     private val R = MultiRegionHolidayMultiplierRegistry
 
-    fun ceilDiv(numerator: Int, denominator: Int): Int = (numerator + denominator - 1) / denominator
+    fun ceilDiv(numerator: Int, denominator: Int): Int = ceilDiv(numerator.toLong(), denominator.toLong())
+
+    /** Decision 2609: products of counts and per-milles outgrow 32 bits; what is past an `Int` is the largest one. */
+    fun ceilDiv(numerator: Long, denominator: Long): Int =
+        ((numerator + denominator - 1) / denominator).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
 
     // 1. Multipliers
 
@@ -341,12 +345,12 @@ object MultiRegionHolidayMultiplierEngine {
 
     /** The service a mode leaves before relief trains. */
     fun servicePlan(baseTrains: Int, cell: MultiRegionHolidayCell, quotaPermille: Int): MultiRegionHolidayServicePlan {
-        val denominator = R.constant("permilleDenominator")
-        val demand = ceilDiv(baseTrains * cell.ridershipPermille, denominator)
-        val floor = ceilDiv(baseTrains * cell.serviceFloorPermille, denominator)
+        val denominator = R.constant("permilleDenominator").toLong()
+        val demand = ceilDiv(baseTrains.toLong() * cell.ridershipPermille, denominator)
+        val floor = ceilDiv(baseTrains.toLong() * cell.serviceFloorPermille, denominator)
         val planned = minOf(baseTrains, maxOf(demand, floor))
         val surplus = maxOf(0, demand - baseTrains)
-        val requested = ceilDiv(surplus * quotaPermille, denominator)
+        val requested = ceilDiv(surplus.toLong() * quotaPermille, denominator)
         return MultiRegionHolidayServicePlan(cell.ridershipPermille, demand, planned, requested)
     }
 
@@ -389,7 +393,7 @@ object MultiRegionHolidayMultiplierEngine {
     fun loadPermille(baseTrains: Int, baseLoadPermille: Int, ridershipPermille: Int, trainsRunning: Int): Int {
         if (trainsRunning <= 0) return 0
         val denominator = R.constant("permilleDenominator")
-        return ceilDiv(baseTrains * baseLoadPermille * ridershipPermille, trainsRunning * denominator)
+        return ceilDiv(baseTrains.toLong() * baseLoadPermille * ridershipPermille, trainsRunning.toLong() * denominator)
     }
 
     fun extraDwellSeconds(loadPermille: Int): Int {
@@ -398,13 +402,13 @@ object MultiRegionHolidayMultiplierEngine {
         val saturation = R.constant("dwellBloatSaturationPermille")
         val low = R.constant("dwellBloatMinSec")
         val high = R.constant("dwellBloatMaxSec")
-        return minOf(high, low + (loadPermille - start) * (high - low) / (saturation - start))
+        return minOf(high.toLong(), low + (loadPermille - start).toLong() * (high - low) / (saturation - start)).toInt()
     }
 
     fun recoveryBufferMinutes(extraDwellSec: Int, affectedStops: Int, serviceClass: MultiRegionHolidayServiceClass): Int {
         val factor = R.classRule(serviceClass)?.recoveryFactorPermille ?: 0
         val perMinute = R.constant("secondsPerMinute") * R.constant("permilleDenominator")
-        return ceilDiv(extraDwellSec * affectedStops * factor, perMinute)
+        return ceilDiv(extraDwellSec.toLong() * affectedStops * factor, perMinute.toLong())
     }
 
     // 4. Close of the service day

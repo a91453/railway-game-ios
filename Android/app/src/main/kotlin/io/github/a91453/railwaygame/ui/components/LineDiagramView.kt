@@ -108,7 +108,7 @@ fun LineDiagramView(
                 val tx = x(tick.t)
                 drawLine(c.divider, Offset(tx, top), Offset(tx, bottom), strokeWidth = 1f)
                 val measured = measurer.measure(tick.label, tickStyle, maxLines = 1)
-                val lx = (tx - measured.size.width / 2f).coerceIn(gutter, size.width - measured.size.width)
+                val lx = labelStart(tx, measured.size.width, gutter, size.width)
                 drawText(measured, topLeft = Offset(lx, bottom + 3.dp.toPx()))
             }
 
@@ -130,7 +130,7 @@ fun LineDiagramView(
                         maxLines = 1,
                         constraints = Constraints(maxWidth = labelWidth),
                     )
-                    val ly = (sy - measured.size.height / 2f).coerceIn(0f, size.height - measured.size.height)
+                    val ly = labelStart(sy, measured.size.height, 0f, size.height)
                     drawText(measured, topLeft = Offset(4.dp.toPx(), ly))
                 }
             }
@@ -215,3 +215,11 @@ private fun DiagramLegend(label: String, color: Color, dashed: Boolean) {
         Text(text = label, color = c.textSecondary, style = AlongTheme.typography.microLabel, maxLines = 1)
     }
 }
+
+/**
+ * Where a label of [length] centred on [center] begins, kept between [low] and [high].
+ * Decision 2609: one longer than that room, in a narrow window or with large text,
+ * begins at [low]; `coerceIn` alone throws there.
+ */
+internal fun labelStart(center: Float, length: Int, low: Float, high: Float): Float =
+    (center - length / 2f).coerceIn(low, maxOf(low, high - length))

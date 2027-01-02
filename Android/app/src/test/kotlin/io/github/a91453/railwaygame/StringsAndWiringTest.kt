@@ -513,7 +513,7 @@ class StringsAndWiringTest {
         assertTrue(screen.contains("PlayConfirmationDialogHost(playAssetDelivery) { accepted -> packDownloadHub?.confirmationAnswered(accepted) }"))
         assertTrue(screen.contains("beforeConfirmation = { session.autosaveIfChanged() },"))
         assertTrue(screen.contains("onConfirm = { region, layer -> hub.confirm(region, layer) },"))
-        assertTrue(screen.contains("onRemove = { region -> hub.remove(region) },"))
+        assertTrue(screen.contains("onRemove = { region -> hub.remove(region, activeRegionId = latestActiveRegionId) },"))
         val adapter = source("AndroidPlayAssetPackDeliverySource.kt")
         assertTrue(adapter.contains("manager.showConfirmationDialog(launcher)"))
         assertTrue(adapter.contains("manager.removePack(pack.packName)"))

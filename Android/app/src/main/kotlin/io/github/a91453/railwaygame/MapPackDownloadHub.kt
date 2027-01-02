@@ -8,6 +8,7 @@ import java.net.URLConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
 // Decision 2007: the storage tab's one way to decision 1996's 3D packs and
@@ -161,7 +163,7 @@ sealed interface RegionDownloadUiState {
 
     data class Failed(
         val problemKind: PackDownloadErrorKind,
-        /** With [PackDownloadErrorKind.INSUFFICIENT_SPACE]: all that must be free, always more than [availableBytes]. */
+        /** With [PackDownloadErrorKind.INSUFFICIENT_SPACE]: all that must be free. More than [availableBytes], unless it was Play that refused (decision 2609). */
         val requiredBytes: Long? = null,
         val availableBytes: Long? = null,
     ) : RegionDownloadUiState
@@ -346,8 +348,11 @@ class MapPackDownloadHub internal constructor(
         /** Read and set holding [runs]. */
         var isCancelled = false
 
-        /** Cancels the list or the pack being fetched. */
-        var cancelPack: () -> Unit = {}
+        /**
+         * Cancels the list or the pack being fetched; with `true`, not the store's download of it.
+         * Read holding [runs], called without: it may wait for the store (decision 2609).
+         */
+        var cancelPack: (keepsStoreDownload: Boolean) -> Unit = {}
     }
 
     private data class Key(val region: LaunchStorageRegion, val layer: MapPackLayer)
@@ -449,6 +454,9 @@ class MapPackDownloadHub internal constructor(
     /** The last run of each layer, until it is over. Held whenever [allStates] is set, so an old run never speaks over a new one. */
     private val runs = HashMap<Key, Run>()
 
+    /** Decision 2609: the cancels of each map still being carried out. A new download waits for them, or they could end it. Held as [runs]. */
+    private val cancels = HashMap<LaunchStorageRegion, Job>()
+
     /** Whether anything can be downloaded at all. Where not, the storage tab is as it was. */
     val isDownloadEnabled: Boolean get() = scenes != null || basemaps != null
 
@@ -514,13 +522,17 @@ class MapPackDownloadHub internal constructor(
                 suspend { downloadScenes(coordinator, key, run) }
             }
         }
-        synchronized(runs) {
+        val before = synchronized(runs) {
             if (runs[key]?.isCancelled == false || allRemovals.value[region] == RegionRemovalUiState.Removing) return false
             runs[key] = run
             setRemoval(region, RegionRemovalUiState.Idle)
             set(key, RegionDownloadUiState.CheckingSpace)
+            cancels[region]
         }
-        scope.launch(Dispatchers.IO) { finish(key, run, download()) }
+        scope.launch(Dispatchers.IO) {
+            before?.join()
+            finish(key, run, download())
+        }
             // One whose scope is over never gets to its own end.
             .invokeOnCompletion { finish(key, run, RegionDownloadUiState.Cancelled) }
         return true
@@ -531,16 +543,33 @@ class MapPackDownloadHub internal constructor(
      * The state says so at once, though a silent host may keep the download from
      * ending for 30 seconds more. One already being put in its place ends as installed.
      * Decision 2568: while the list is being fetched, that ends at once and its connection is closed.
+     *
+     * Decision 2609: never waits for the store, so it may be called on the main thread. The store
+     * brings both layers in one pack: while the other one is still wanted, only [layer] stops
+     * following it, and the store's download goes on.
      */
     fun cancel(region: LaunchStorageRegion, layer: MapPackLayer): Boolean {
         val key = Key(region, layer)
         synchronized(runs) {
             val run = runs[key]?.takeIf { !it.isCancelled } ?: return false
             run.isCancelled = true
-            run.cancelPack()
             set(key, RegionDownloadUiState.Cancelled)
+            val isStillWanted = isPadBacked(region) && runs.any { (other, it) -> other.region == region && !it.isCancelled }
+            val cancelPack = run.cancelPack
+            carryOutLocked(listOf(region)) { cancelPack(isStillWanted) }
         }
         return true
+    }
+
+    /** Does [work], which cancels downloads of [regions], off this thread and after the cancels before it. Call holding [runs]. */
+    private fun carryOutLocked(regions: List<LaunchStorageRegion>, work: () -> Unit) {
+        val before = regions.mapNotNull { cancels[it] }
+        val job = scope.launch(Dispatchers.IO) {
+            before.joinAll()
+            work()
+        }
+        for (region in regions) cancels[region] = job
+        job.invokeOnCompletion { synchronized(runs) { for (region in regions) cancels.remove(region, job) } }
     }
 
     // MARK: Decision 2250: the player's word, and removing a map
@@ -563,8 +592,14 @@ class MapPackDownloadHub internal constructor(
 
     /** What the player answered in the store's dialog: refused or closed, all that still waits is cancelled and may be tried again. */
     fun confirmationAnswered(accepted: Boolean) {
-        basemaps?.confirmationAnswered(accepted)
-        scenes?.confirmationAnswered(accepted)
+        if (accepted) return
+        synchronized(runs) {
+            // Decision 2609: told on the main thread, and the store answers a cancel only after a while.
+            carryOutLocked(PlayRegionalAssetPack.entries.map { it.launchRegion }) {
+                basemaps?.confirmationAnswered(accepted = false)
+                scenes?.confirmationAnswered(accepted = false)
+            }
+        }
     }
 
     /** The store's packs to take away for [regions], as [planCombinedCleanup] names them; no other map's. */
@@ -815,7 +850,7 @@ class MapPackDownloadHub internal constructor(
      * Begins a pack of [run]'s, unless the player has cancelled meanwhile: `false`
      * then. [settled] waits for the end of an older download of it.
      */
-    private suspend fun begin(run: Run, settled: suspend () -> Unit, cancel: () -> Unit, startInstall: () -> Boolean): Boolean {
+    private suspend fun begin(run: Run, settled: suspend () -> Unit, cancel: (keepsStoreDownload: Boolean) -> Unit, startInstall: () -> Boolean): Boolean {
         while (true) {
             settled()
             synchronized(runs) {
@@ -849,7 +884,7 @@ class MapPackDownloadHub internal constructor(
         val isBegun = begin(
             run,
             settled = { state.first { !it.isUnderWay } },
-            cancel = { coordinator.cancel(map) },
+            cancel = { keeps -> coordinator.cancel(map, keepsPlayDownload = keeps) },
             startInstall = { coordinator.startInstall(map, folders) },
         )
         if (!isBegun) return RegionDownloadUiState.Cancelled
@@ -903,7 +938,7 @@ class MapPackDownloadHub internal constructor(
             val isBegun = begin(
                 run,
                 settled = { state.first { !it.isUnderWay } },
-                cancel = { coordinator.cancel(pack) },
+                cancel = { keeps -> coordinator.cancel(pack, keepsPlayDownload = keeps) },
                 startInstall = { coordinator.startInstall(pack) },
             )
             if (!isBegun) return RegionDownloadUiState.Cancelled

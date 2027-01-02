@@ -40,7 +40,8 @@ data class SaveHealthReport(
  * at the saves' folder. It checks each slot against its seal the way
  * [SaveSlotRepository.readSlot] does, counts temporary files a write left,
  * and reads decision 1421's cold start mark; it never writes, moves or
- * removes a file, and never changes what the repository reads.
+ * removes a file, and never changes what the repository reads. Ask through
+ * [SaveSlotRepository.inspectHealth]: a save being written meanwhile looks damaged (decision 2609).
  */
 object SaveHealthAdvisor {
     /** A temporary file younger than this may be a write still going on. */
@@ -104,7 +105,7 @@ object SaveHealthAdvisor {
     internal fun slotCondition(savesDir: File, id: String): SlotCondition {
         if (id.isBlank() || id.contains('/') || id.contains('\\') || id.contains("..")) return SlotCondition.DAMAGED
         val save = File(savesDir, "$id${SaveSlotRepository.SAVE_EXT}")
-        if (!save.isFile || save.length() <= 0L) return SlotCondition.DAMAGED
+        if (!save.isFile || save.length() !in 1L..SaveSlotRepository.MAX_SAVE_BYTES) return SlotCondition.DAMAGED
         val seal = readProperties(File(savesDir, "$id${SaveSlotRepository.META_EXT}"))
         val saveBytes = seal?.getProperty(SaveSlotRepository.SEAL_SAVE_BYTES)?.toLongOrNull()
         val saveCrc = seal?.getProperty(SaveSlotRepository.SEAL_SAVE_CRC)?.toLongOrNull()
