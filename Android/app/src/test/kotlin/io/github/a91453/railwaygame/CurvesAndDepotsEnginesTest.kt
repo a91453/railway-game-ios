@@ -359,6 +359,15 @@ private object CurvesDepotsWorlds {
 """
 }
 
+/** Decision 2606: the yards of the `plain` worlds' depots as [DepotTurnBackEngine] finds them, which that sweep's own GameCore does. */
+private object CurvesDepotsYards : DepotEngine.Yards {
+    override fun yard(world: World, station: Long, train: DeadlockDetTrain, memo: Memo): DepotEngine.Yard? {
+        val own = DepotTurnBackEngine.World(world)
+        val yard = DepotTurnBackEngine.depotYard(own, station, train.length, DepotTurnBackEngine.Memo()) ?: return null
+        return DepotEngine.Yard(DepotTurnBackEngine.yardBerths(own, station, yard, train))
+    }
+}
+
 /**
  * Stand-ins for the rules of other Swift files, the same ones the Swift harness
  * put in their place: each answers from a hash of what it is asked, but for the
@@ -864,7 +873,7 @@ private object CurvesDepotsAnswers {
         val now = world.now.seconds
         val depots = world.stations.filter { it.isDepot }.map { it.id }
         val out = StringBuilder("train ${train.id} ${t(world.lateness(train.id))} ${world.stationsStoppedAt(train.id)} ")
-        out.append(t(DepotEngine.standsInADepot(world, train))).append(t(RunSpacingEngine.waitsForPlatform(world, train)))
+        out.append(t(DepotEngine.standsInADepot(world, train))).append(t(RunSpacingEngine.waitsForPlatform(world, train, memo, CurvesDepotsYards)))
         out.append(" ${RunSpacingEngine.lookahead(world, train).size}")
         for (line in world.lines) out.append(t(DepotEngine.isInDepot(world, train, line))).append(t(DepotEngine.isPullingIn(train, line)))
         for (edge in net.network.track.edges.map { it.id }) {
@@ -876,7 +885,7 @@ private object CurvesDepotsAnswers {
             out.append(t(TandemDepotEngine.isBoxedIn(world, train, depot, true))).append(t(RunDepotEngine.cameOutOfDepot(world, train, depot)))
         }
         val station = rng.pick(world.stations).id
-        out.append(" l${t(DepotEngine.runLeaving(world, train, station, now + rng.of(0L, rng.range(0, 3_000))))}")
+        out.append(" l${t(DepotEngine.runLeaving(world, train, station, now + rng.of(0L, rng.range(0, 3_000)), memo, CurvesDepotsYards))}")
         for (depot in depots) {
             if (!TandemDepotEngine.hasTandemSidings(world, depot, train.length)) continue
             val free = TandemDepotEngine.tandemBerths(world, depot, train)
@@ -884,10 +893,10 @@ private object CurvesDepotsAnswers {
         }
         if (train.timetable.isNotEmpty()) {
             val stop = rng.int(train.timetable.size.toLong()).toInt()
-            val times = DepotEngine.platformTimes(world, train, stop, 0L)
+            val times = DepotEngine.platformTimes(world, train, stop, 0L, memo, CurvesDepotsYards)
             out.append(" p${times.from},${times.until}")
             val at = if (rng.oneIn(2)) train.timetable[stop].station else station
-            DepotEngine.platformWaits(world, at, train, times)
+            DepotEngine.platformWaits(world, at, train, times, memo, CurvesDepotsYards)
                 ?.let { waits -> out.append(" w" + waits.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }) }
         }
         for (distance in listOf(1L, rng.range(1, 60_000), rng.range(1, 2_000_000))) {
@@ -1093,10 +1102,10 @@ class CurvesAndDepotsEnginesTest {
         val locks = mapOf(
             "LimitedRunningCurve.swift" to "046081f0f1ea1f344e5987d2574be6db136882d74de391b43e69bf687c2e03b9",
             "RunningCurve.swift" to "3bc8954e908dca03fa85a1f483089d676a1670f592fc9dc64d699a46d2c577c3",
-            "Depot.swift" to "a1a6ff86b20675765ace8730c4c7ec3c28c80316d474e252141607baedc8a53a",
+            "Depot.swift" to "bb83c78a98b2f928705dd97e7b6f39206260de603c314c63ace0a1be1dfb89c2",
             "TandemDepot.swift" to "eeb8998036688398311d370cfca0ba6303c9b248c0a89aa45f3c234d9d7c776a",
             "RunDepot.swift" to "1983ad8f62d7c51e69945b6aef87bab9278ff7a4047045d8fa46b8d8f34a3ec3",
-            "RunSpacing.swift" to "44bf0262be4c107ff1733ca124f01fc420962b5e4322ae294f486ecae75eb551",
+            "RunSpacing.swift" to "bcad92566e7d8fc36a90aac07b14b16edbaf0ca3fc9a09585d0a1b2eb6f40428",
         )
         for ((file, sha) in locks) {
             val source = StringsAndWiringTestSources.repositoryFile("Sources/GameCore/Railway/$file").readText()
@@ -1161,12 +1170,16 @@ class CurvesAndDepotsEnginesTest {
 
     @Test
     fun theDepotsAndTheSpacingAreGameCores() =
-        assertGolden(28_484, "d433a1dfbae5a54d50db37bf5473067e95c4da4f1c94159bfbb30d10a051e556", "plain", 0 until 1_500)
+        // Decision 2606: 814 lines, each where `runLeaving`, and the platform times and waits worked out from it, know a
+        // full depot, or where `assessSpacing` passes a train without a service. IdleTrainsAndFullDepotsParityTest checks
+        // both rules against answers GameCore itself printed.
+        assertGolden(28_484, "df99d1938fb35ffe0bbccb519b5d7f8a4889f98cc86adb4f5c7645267d4b5add", "plain", 0 until 1_500)
 
     @Test
     fun theDepotMovesAreGameCoresGivenTheSameAnswersFromOtherFiles() =
         // Decision 2576: `otherDepotRun` and `makingWay` now overflow to another depot with room when traffic control is off.
-        assertGolden(20_135, "1c66c5d6c5081771b366a61428c0265b921d437164dbbb5934f2125eea93db29", "mocked", 0 until 1_500)
+        // Decision 2606: and 2 lines, where `makingWay` asks `runLeaving` of a train whose depots are full.
+        assertGolden(20_135, "bbd8f07cc5202922d3967fc26bc94bb412dee2d627db7b70021f007b332cc591", "mocked", 0 until 1_500)
 
     @Test
     fun theMovesOfCrowdedDepotsAreGameCoresGivenTheSameAnswersFromOtherFiles() = assertGolden(

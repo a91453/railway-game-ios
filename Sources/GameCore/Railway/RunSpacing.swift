@@ -746,15 +746,21 @@ extension GameWorld {
     /// wait where it is instead: every platform of the call it could take
     /// is taken over its time there (see ``platformWaits(_:for:over:)``),
     /// the one it is bound for by a train that stands there or is due
-    /// first and leaves within ``platformHold``. Arriving behind a train
-    /// that turns back out the way it came, it would meet it.
+    /// first and leaves within ``platformHold``, or is no later than that
+    /// in leaving. Arriving behind a train that turns back out the way it
+    /// came, it would meet it.
     func waitsForPlatform(_ train: Train) -> Bool {
         guard !isTrafficControlEnabled, case .travellingToStop(let stop, let cycle)? = train.execution,
               case .onEdge(let traversal, _)? = train.position else { return false }
         let target = train.movement.remainingEdges.last ?? traversal.edge
         guard let waits = platformWaits(train.timetable[stop].station, for: train, over: platformTimes(of: train, stop: stop, cycle: cycle)),
               let wait = waits[target] else { return false }
-        return wait > 1 && wait != .max && wait - clock.now.seconds <= Self.platformHold
+        // Decision 2606: nor one whose train should have left longer ago
+        // than that: a time so long gone says nothing about when it will.
+        // One a few minutes late is still waited for: on a single track the
+        // trains would otherwise be let out to meet it.
+        let left = wait - clock.now.seconds
+        return wait > 1 && wait != .max && left <= Self.platformHold && left > -Self.platformHold
     }
 }
 

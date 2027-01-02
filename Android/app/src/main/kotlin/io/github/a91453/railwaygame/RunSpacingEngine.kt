@@ -485,7 +485,7 @@ internal object RunSpacingEngine {
     ): EmptyRunPlatPath? {
         val network = world.network
         val (first, offset) = start
-        val found = DepotEngine.platformWaits(world, id, train, DepotEngine.platformTimes(world, train, stop, cycle)) ?: return null
+        val found = DepotEngine.platformWaits(world, id, train, DepotEngine.platformTimes(world, train, stop, cycle, memo, paths), memo, paths) ?: return null
         val waits = LinkedHashMap(found)
         val target = (path.traversals.lastOrNull() ?: first).edge
         // Decision 283: taken while another train comes out along its track
@@ -762,14 +762,17 @@ internal object RunSpacingEngine {
     }
 
     /** Whether [train], just set off, should wait where it is for its platform to come free (`waitsForPlatform(_:)`). */
-    fun waitsForPlatform(world: DepotEngine.World, train: DeadlockDetTrain): Boolean {
+    fun waitsForPlatform(world: DepotEngine.World, train: DeadlockDetTrain, memo: DepotEngine.Memo, yards: DepotEngine.Yards): Boolean {
         val execution = train.execution as? EmptyRunPlatExecution.TravellingToStop
         val position = train.position
         if (world.isTrafficControlEnabled || execution == null || position == null) return false
         val target = train.remainingEdges.lastOrNull() ?: position.traversal.edge
-        val times = DepotEngine.platformTimes(world, train, execution.stop, execution.cycle)
-        val wait = DepotEngine.platformWaits(world, train.timetable[execution.stop].station, train, times)?.get(target) ?: return false
-        return wait > 1L && wait != Long.MAX_VALUE && Math.subtractExact(wait, world.now.seconds) <= PLATFORM_HOLD
+        val times = DepotEngine.platformTimes(world, train, execution.stop, execution.cycle, memo, yards)
+        val wait = DepotEngine.platformWaits(world, train.timetable[execution.stop].station, train, times, memo, yards)?.get(target) ?: return false
+        if (wait <= 1L || wait == Long.MAX_VALUE) return false
+        // Decision 2606: nor one whose train should have left longer ago than that.
+        val left = Math.subtractExact(wait, world.now.seconds)
+        return left <= PLATFORM_HOLD && left > -PLATFORM_HOLD
     }
 
     /**

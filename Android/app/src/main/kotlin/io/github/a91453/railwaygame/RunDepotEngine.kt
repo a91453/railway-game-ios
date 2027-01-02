@@ -557,7 +557,7 @@ internal object RunDepotEngine {
             val station = world.stationsStoppedAt(id).firstOrNull() ?: continue
             if (!world.isPlainStation(station) || DepotEngine.isInDepot(world, train, line)) continue
             val arrival = edges.mapNotNull { edge -> bound[edge]?.takeIf { it.station == station }?.arrival }.minOrNull() ?: continue
-            val until = DepotEngine.runLeaving(world, train, station, now) ?: Long.MAX_VALUE
+            val until = DepotEngine.runLeaving(world, train, station, now, memo, context) ?: Long.MAX_VALUE
             if (until <= Math.subtractExact(arrival, DepotEngine.PLATFORM_CLEARANCE)) continue
             var trip = DepotEngine.emptyRun(world, line, train, line.depots, memo = memo, context = context) ?: continue
             // Decision 547: only with a siding for it (decision 280);
