@@ -49,6 +49,8 @@ internal data class PostcardSpot(
     val recommendedEV: PhotoExposureBias,
     val title: RailPassportText,
     val tip: RailPassportText,
+    /** Decision 2586: which passport volume this postcard belongs to (1 for the initial catalogue; 2+ for later volumes). */
+    val volume: Int = PostcardCatalogue.DEFAULT_VOLUME,
 ) {
     val id: String get() = landmarkID
 }
@@ -69,9 +71,13 @@ internal data class RailPassportStamp(
     val unlockHint: RailPassportText,
     /** What the passport gains when it is unlocked. */
     val rewardText: RailPassportText,
+    /** Decision 2586: which passport volume this stamp belongs to (1 for the initial 15 city stamps; 2+ for later volumes). */
+    val volume: Int = RailPassportStampCatalogue.DEFAULT_VOLUME,
 )
 
 internal object PostcardCatalogue {
+    /** Decision 2586: the first volume's number, and the default when none is named. */
+    const val DEFAULT_VOLUME = 1
     val spots: List<PostcardSpot> = listOf(
         // Taiwan
         PostcardSpot(
@@ -573,17 +579,32 @@ internal object PostcardCatalogue {
     private val byLandmark = spots.associateBy { it.landmarkID }
     private val byRegion = spots.groupBy { it.region }
     private val byStamp = spots.groupBy { it.stampID }
+    private val byVolume = spots.groupBy { it.volume }
+
+    /** The passport volumes present in the catalogue, in ascending order. */
+    val volumes: List<Int> = spots.map { it.volume }.distinct().sorted()
 
     fun spot(landmarkID: String): PostcardSpot? = byLandmark[landmarkID]
 
     /** In the catalogue's order. */
     fun spots(region: Region): List<PostcardSpot> = byRegion[region].orEmpty()
 
+    /** Every postcard of [volume], in the catalogue's order. */
+    fun spotsInVolume(volume: Int): List<PostcardSpot> = byVolume[volume].orEmpty()
+
+    /** Every postcard of [region] in [volume], in the catalogue's order. */
+    fun spots(region: Region, volume: Int): List<PostcardSpot> = byRegion[region].orEmpty().filter { it.volume == volume }
+
     /** The postcards that count for a city stamp, in the catalogue's order. */
     fun spots(stampID: String): List<PostcardSpot> = byStamp[stampID].orEmpty()
+
+    /** The postcards of [volume] that count for a city stamp, in the catalogue's order. */
+    fun spots(stampID: String, volume: Int): List<PostcardSpot> = byStamp[stampID].orEmpty().filter { it.volume == volume }
 }
 
 internal object RailPassportStampCatalogue {
+    /** Decision 2586: the first volume's number, and the default when none is named. */
+    const val DEFAULT_VOLUME = 1
     val stamps: List<RailPassportStamp> = listOf(
         // Taiwan
         RailPassportStamp(
@@ -771,28 +792,42 @@ internal object RailPassportStampCatalogue {
     )
 
     private val byID = stamps.associateBy { it.id }
+    private val byRegion = stamps.groupBy { it.region }
+    private val byVolume = stamps.groupBy { it.volume }
+
+    /** The passport volumes present in the catalogue, in ascending order. */
+    val volumes: List<Int> = stamps.map { it.volume }.distinct().sorted()
 
     fun stamp(id: String): RailPassportStamp? = byID[id]
 
     /** In the catalogue's order. */
-    fun stamps(region: Region): List<RailPassportStamp> = stamps.filter { it.region == region }
+    fun stamps(region: Region): List<RailPassportStamp> = byRegion[region].orEmpty()
+
+    /** Every stamp of [volume], in the catalogue's order. */
+    fun stampsInVolume(volume: Int): List<RailPassportStamp> = byVolume[volume].orEmpty()
+
+    /** Every stamp of [region] in [volume], in the catalogue's order. */
+    fun stamps(region: Region, volume: Int): List<RailPassportStamp> = byRegion[region].orEmpty().filter { it.volume == volume }
 
     /** Something wrong with a stamp or a postcard, by its ID. */
     sealed interface Problem {
         data class RepeatedStamp(val id: String) : Problem
         data class RepeatedPostcard(val id: String) : Problem
 
-        /** A stamp nothing has to be done for. */
+        /** A stamp nothing has to be done for, or with a negative requirement. */
         data class FreeStamp(val id: String) : Problem
 
-        /** A stamp that asks for more postcards than its city has. */
+        /** A stamp that asks for more postcards than its city has in its volume. */
         data class TooFewPostcards(val id: String) : Problem
 
-        /** A postcard whose stamp there is none of, or one of another region. */
+        /** A postcard whose stamp there is none of, or one of another region or volume. */
         data class StrayPostcard(val id: String) : Problem
 
         /** An empty line in one of the languages. */
         data class MissingText(val id: String) : Problem
+
+        /** A stamp or postcard whose volume number is less than 1. */
+        data class InvalidVolume(val id: String) : Problem
     }
 
     /** Whether every stamp can be unlocked and every postcard counts for one. */
@@ -803,19 +838,26 @@ internal object RailPassportStampCatalogue {
         postcards: List<PostcardSpot> = PostcardCatalogue.spots,
     ): List<Problem> {
         val found = mutableListOf<Problem>()
-        val regions = mutableMapOf<String, Region>()
+        val stampMeta = mutableMapOf<String, Pair<Region, Int>>()
         fun isMissing(vararg texts: RailPassportText): Boolean =
             texts.any { text -> DisplayLanguage.entries.any { RailPassportEngine.isUnnamed(text.text(it)) } }
         for (stamp in stamps) {
-            if (regions.put(stamp.id, stamp.region) != null) found += Problem.RepeatedStamp(stamp.id)
-            if (stamp.requiredStationStops < 1) found += Problem.FreeStamp(stamp.id)
-            if (postcards.count { it.stampID == stamp.id } < stamp.requiredPostcards) found += Problem.TooFewPostcards(stamp.id)
+            if (stampMeta.put(stamp.id, stamp.region to stamp.volume) != null) found += Problem.RepeatedStamp(stamp.id)
+            if (stamp.volume < 1) found += Problem.InvalidVolume(stamp.id)
+            if (stamp.requiredStationStops < 1 || stamp.requiredPostcards < 0) found += Problem.FreeStamp(stamp.id)
+            if (postcards.count { it.stampID == stamp.id && it.volume == stamp.volume } < stamp.requiredPostcards) {
+                found += Problem.TooFewPostcards(stamp.id)
+            }
             if (isMissing(stamp.name, stamp.unlockHint, stamp.rewardText)) found += Problem.MissingText(stamp.id)
         }
         val seen = mutableSetOf<String>()
         for (postcard in postcards) {
             if (!seen.add(postcard.id)) found += Problem.RepeatedPostcard(postcard.id)
-            if (regions[postcard.stampID] != postcard.region) found += Problem.StrayPostcard(postcard.id)
+            if (postcard.volume < 1) found += Problem.InvalidVolume(postcard.id)
+            val expected = stampMeta[postcard.stampID]
+            if (expected == null || expected.first != postcard.region || expected.second != postcard.volume) {
+                found += Problem.StrayPostcard(postcard.id)
+            }
             if (isMissing(postcard.title, postcard.tip)) found += Problem.MissingText(postcard.id)
         }
         return found

@@ -6,7 +6,9 @@ import GameCore
 public struct RailPassportPresenter: Hashable, Sendable {
     // MARK: - The page
 
-    /// The whole passport, from 0 to 1, and the big figure at the top.
+    /// Decision 2586: which passport volume this page shows (defaults to Vol. 1).
+    public let volume: Int
+    /// The volume's completion, from 0 to 1, and the big figure at the top.
     public let share: Double
     public let percent: String
     /// `明信片 3 / 49` and `城市印章 1 / 15`.
@@ -59,27 +61,40 @@ public struct RailPassportPresenter: Hashable, Sendable {
         public let tip: String
     }
 
-    public init(progress: RailPassportProgress, language: DisplayLanguage) {
+    public init(progress: RailPassportProgress, language: DisplayLanguage,
+                volume: Int = RailPassportStampCatalogue.defaultVolume) {
+        self.init(progress: progress, language: language, volume: volume,
+                  stamps: RailPassportStampCatalogue.stamps, postcards: PostcardCatalogue.spots)
+    }
+
+    init(progress: RailPassportProgress, language: DisplayLanguage,
+         volume: Int = RailPassportStampCatalogue.defaultVolume,
+         stamps catalogueStamps: [RailPassportStamp], postcards cataloguePostcards: [PostcardSpot]) {
+        self.volume = volume
         func say(_ english: String, _ chinese: String, _ japanese: String) -> String { RailPassportText(english, chinese, japanese).text(in: language) }
-        let all = RailPassportEngine.completion(in: progress)
-        share = Double(all.unlockedStamps + all.postcards) / Double(max(all.totalStamps + all.totalPostcards, 1))
+        let all = RailPassportEngine.completion(inVolume: volume, in: progress, stamps: catalogueStamps, postcards: cataloguePostcards)
+        share = all.share
         percent = "\(all.percent)%"
         postcards = Count(title: say("Postcards", "明信片", "絵はがき"), done: all.postcards, total: all.totalPostcards)
         stamps = Count(title: say("City stamps", "城市印章", "都市スタンプ"), done: all.unlockedStamps, total: all.totalStamps)
         regions = StationPassportRegion.allCases.map { region in
-            let done = RailPassportEngine.completion(of: region, in: progress)
+            let done = RailPassportEngine.completion(of: region, inVolume: volume, in: progress, stamps: catalogueStamps, postcards: cataloguePostcards)
+            let regionStamps = catalogueStamps.filter { $0.region == region && $0.volume == volume }
+            let regionSpots = cataloguePostcards.filter { $0.region == region && $0.volume == volume }
             return Region(
                 id: region, title: Self.title(of: region, in: language),
                 figure: "\(done.unlockedStamps + done.postcards)/\(done.totalStamps + done.totalPostcards)",
-                stamps: RailPassportStampCatalogue.stamps(in: region).map { Self.stamp($0, in: progress, language) },
-                postcards: PostcardCatalogue.spots(in: region).map { Self.postcard($0, in: progress, language) }
+                stamps: regionStamps.map { Self.stamp($0, in: progress, language, postcards: cataloguePostcards) },
+                postcards: regionSpots.map { Self.postcard($0, in: progress, language) }
             )
         }
     }
 
-    private static func stamp(_ stamp: RailPassportStamp, in progress: RailPassportProgress, _ language: DisplayLanguage) -> Stamp {
+    private static func stamp(_ stamp: RailPassportStamp, in progress: RailPassportProgress, _ language: DisplayLanguage,
+                              postcards: [PostcardSpot]? = nil) -> Stamp {
         func say(_ english: String, _ chinese: String, _ japanese: String) -> String { RailPassportText(english, chinese, japanese).text(in: language) }
-        let status = RailPassportEngine.status(of: stamp, in: progress)
+        let status = postcards.map { RailPassportEngine.status(of: stamp, in: progress, postcards: $0) }
+            ?? RailPassportEngine.status(of: stamp, in: progress)
         let done = done(status)
         var counts = [say("Stations", "車站", "駅") + " \(done.stations)/\(status.requiredStationStops)"]
         if status.requiredPostcards > 0 { counts.append(say("Postcards", "明信片", "絵はがき") + " \(done.postcards)/\(status.requiredPostcards)") }
@@ -224,7 +239,7 @@ public struct RailPassportPresenter: Hashable, Sendable {
         }
         let names = (progress.stations[stampID] ?? []).sorted().prefix(mostStations).map { name($0) ?? $0 }.joined(separator: say(", ", "、", "、"))
         let rest = visited - mostStations
-        let spots = PostcardCatalogue.spots(stampID: stampID).map { postcard($0, in: progress, language) }
+        let spots = PostcardCatalogue.spots(stampID: stampID, volume: entry.volume).map { postcard($0, in: progress, language) }
         return StampDetail(
             stamp: stamp(entry, in: progress, language), region: title(of: entry.region, in: language),
             percent: "\((done.stations + done.postcards) * 100 / max(status.requiredStationStops + status.requiredPostcards, 1))%",
@@ -280,7 +295,9 @@ public struct RailPassportPresenter: Hashable, Sendable {
 
     /// The card of `landmarkID`'s postcard; `nil` for a landmark with none.
     public static func postcardDetail(_ landmarkID: String, in progress: RailPassportProgress, language: DisplayLanguage) -> PostcardDetail? {
-        guard let spot = PostcardCatalogue.spot(landmarkID: landmarkID), let entry = RailPassportStampCatalogue.stamp(id: spot.stampID) else { return nil }
+        guard let spot = PostcardCatalogue.spot(landmarkID: landmarkID),
+              let entry = RailPassportStampCatalogue.stamp(id: spot.stampID),
+              entry.volume == spot.volume else { return nil }
         func say(_ english: String, _ chinese: String, _ japanese: String) -> String { RailPassportText(english, chinese, japanese).text(in: language) }
         let card = postcard(spot, in: progress, language), stamp = stamp(entry, in: progress, language), region = title(of: spot.region, in: language)
         return PostcardDetail(

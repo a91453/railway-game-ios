@@ -110,6 +110,213 @@ final class RailPassportEngineTests: XCTestCase {
         let blank = RailPassportStamp(id: "x", region: .kansai, frameShape: .circle, requiredStationStops: 0, requiredPostcards: 0,
                                       name: .init("X", " ", "X"), unlockHint: stamp.unlockHint, rewardText: stamp.rewardText)
         XCTAssertEqual(Stamps.problems(stamps: [blank], postcards: []), [.freeStamp("x"), .missingText("x")])
+        let badVolumeStamp = RailPassportStamp(id: "v0", region: .kansai, frameShape: .circle, requiredStationStops: 1, requiredPostcards: 0,
+                                               name: stamp.name, unlockHint: stamp.unlockHint, rewardText: stamp.rewardText, volume: 0)
+        let badVolumeSpot = PostcardSpot(landmarkID: "p0", region: .kansai, stampID: "v0", vantage: spot.vantage,
+                                         recommendedLens: spot.recommendedLens, recommendedTimeOfDay: spot.recommendedTimeOfDay,
+                                         recommendedEV: spot.recommendedEV, title: spot.title, tip: spot.tip, volume: 0)
+        XCTAssertEqual(Stamps.problems(stamps: [badVolumeStamp], postcards: [badVolumeSpot]), [.invalidVolume("v0"), .invalidVolume("p0")])
+        // A postcard in Vol. 2 cannot satisfy or attach to a Vol. 1 stamp.
+        let vol2SpotForVol1Stamp = PostcardSpot(landmarkID: "cross-vol", region: stamp.region, stampID: stamp.id, vantage: spot.vantage,
+                                                recommendedLens: spot.recommendedLens, recommendedTimeOfDay: spot.recommendedTimeOfDay,
+                                                recommendedEV: spot.recommendedEV, title: spot.title, tip: spot.tip, volume: 2)
+        XCTAssertEqual(Stamps.problems(stamps: [stamp], postcards: [vol2SpotForVol1Stamp]),
+                       [.tooFewPostcards(stamp.id), .strayPostcard("cross-vol")])
+    }
+
+    // MARK: - Volumes (Decision 2586)
+
+    private func fullVol1Progress() -> RailPassportProgress {
+        let stations = Dictionary(uniqueKeysWithValues: Stamps.stamps.map { ($0.id, Set((0..<$0.requiredStationStops).map { "S\($0)" })) })
+        return RailPassportProgress(stations: stations, postcards: Set(PostcardCatalogue.spots.map(\.id)))
+    }
+
+    private func syntheticVol2Catalogue(withPostcards: Bool = true) -> (stamps: [RailPassportStamp], postcards: [PostcardSpot]) {
+        // 15 Vol. 2 stamps across regions (leaving Rovaniemi empty when testing empty-region handling in a separate case).
+        let regions: [StationPassportRegion] = [.taiwan, .taiwan, .taiwan, .taiwan,
+                                                .hongKong, .hongKong,
+                                                .kyushuYamaguchi, .kyushuYamaguchi, .kyushuYamaguchi, .kyushuYamaguchi, .kyushuYamaguchi,
+                                                .kansai, .kansai, .kansai,
+                                                .rovaniemi]
+        let vol2Stamps: [RailPassportStamp] = regions.enumerated().map { index, region in
+            let needsPostcard = withPostcards && index == 0 ? 1 : 0
+            return RailPassportStamp(
+                id: "vol2:hiking:\(index)", region: region, frameShape: .circle, requiredStationStops: 2, requiredPostcards: needsPostcard,
+                name: .init("Trail \(index)", "遠足 \(index)", "ハイク \(index)"),
+                unlockHint: .init("Call at 2 stations", "停靠 2 座車站", "2駅に停車"),
+                rewardText: .init("Trail reward \(index)", "遠足獎勵 \(index)", "ハイク特典 \(index)"),
+                volume: 2
+            )
+        }
+        let vol2Postcards: [PostcardSpot] = withPostcards ? [
+            PostcardSpot(
+                landmarkID: "vol2-spot-0", region: .taiwan, stampID: "vol2:hiking:0", vantage: .freeCamera,
+                recommendedLens: .standard, recommendedTimeOfDay: .day, recommendedEV: .init(steps: 0),
+                title: .init("Trail Spot", "遠足打卡點", "ハイク名所"),
+                tip: .init("Free camera", "自由鏡頭", "自由カメラ"),
+                volume: 2
+            ),
+        ] : []
+        return (vol2Stamps, vol2Postcards)
+    }
+
+    func testVol1CatalogueAndEastTaiwanZeroPostcardLock() throws {
+        XCTAssertEqual(Stamps.defaultVolume, 1)
+        XCTAssertEqual(PostcardCatalogue.defaultVolume, 1)
+        XCTAssertEqual(Stamps.volumes, [1])
+        XCTAssertEqual(PostcardCatalogue.volumes, [1])
+        XCTAssertEqual(Engine.volumes, [1])
+        XCTAssertTrue(Stamps.stamps.allSatisfy { $0.volume == 1 })
+        XCTAssertTrue(PostcardCatalogue.spots.allSatisfy { $0.volume == 1 })
+        XCTAssertEqual(Stamps.stamps(inVolume: 1), Stamps.stamps)
+        XCTAssertEqual(Stamps.stamps(inVolume: 2), [])
+        XCTAssertEqual(PostcardCatalogue.spots(inVolume: 1), PostcardCatalogue.spots)
+        XCTAssertEqual(PostcardCatalogue.spots(inVolume: 2), [])
+        for region in StationPassportRegion.allCases {
+            XCTAssertEqual(Stamps.stamps(in: region, volume: 1), Stamps.stamps(in: region))
+            XCTAssertEqual(Stamps.stamps(in: region, volume: 2), [])
+            XCTAssertEqual(PostcardCatalogue.spots(in: region, volume: 1), PostcardCatalogue.spots(in: region))
+            XCTAssertEqual(PostcardCatalogue.spots(in: region, volume: 2), [])
+        }
+        // Regression lock: East Taiwan must remain 0 required postcards so already-unlocked players never turn grey.
+        let east = try XCTUnwrap(Stamps.stamp(id: "tw:city:east"))
+        XCTAssertEqual(east.volume, 1)
+        XCTAssertEqual(east.requiredStationStops, 3)
+        XCTAssertEqual(east.requiredPostcards, 0)
+        let eastUnlocked = visiting(["花蓮", "臺東", "玉里"], east.id)
+        XCTAssertTrue(Engine.status(of: east, in: eastUnlocked).isUnlocked)
+        XCTAssertEqual(Engine.status(of: east, in: eastUnlocked).postcards, 0)
+        XCTAssertEqual(Engine.statuses(inVolume: 1, in: eastUnlocked).count, 15)
+        XCTAssertEqual(Engine.statuses(inVolume: 2, in: eastUnlocked), [])
+    }
+
+    func testEmptyCompletionIsZeroAndNeverComplete() {
+        let empty = RailPassportCompletion(unlockedStamps: 0, totalStamps: 0, postcards: 0, totalPostcards: 0)
+        XCTAssertFalse(empty.isComplete)
+        XCTAssertEqual(empty.percent, 0)
+        XCTAssertEqual(empty.share, 0)
+
+        let full = fullVol1Progress()
+        let unpopulated = Engine.completion(inVolume: 2, in: full)
+        XCTAssertEqual(unpopulated, empty)
+        XCTAssertFalse(Engine.isVolumeCompleted(2, in: full))
+        XCTAssertTrue(Engine.isVolumeCompleted(1, in: full))
+        XCTAssertEqual(Engine.completion(inVolume: 1, in: full).share, 1.0)
+    }
+
+    func testSyntheticVol2DoesNotRegressVol1CompletionOrRetriggerCelebration() {
+        let vol2 = syntheticVol2Catalogue(withPostcards: true)
+        let allStamps = Stamps.stamps + vol2.stamps
+        let allPostcards = PostcardCatalogue.spots + vol2.postcards
+        XCTAssertEqual(Stamps.problems(stamps: allStamps, postcards: allPostcards), [])
+        XCTAssertEqual(Engine.volumes(stamps: allStamps, postcards: allPostcards), [1, 2])
+
+        let fullVol1 = fullVol1Progress()
+        // Vol. 1 remains 100% (15/15 stamps, 49/49 postcards) even with 15 Vol. 2 stamps present.
+        let vol1Completion = Engine.completion(inVolume: 1, in: fullVol1, stamps: allStamps, postcards: allPostcards)
+        XCTAssertEqual(vol1Completion, .init(unlockedStamps: 15, totalStamps: 15, postcards: 49, totalPostcards: 49))
+        XCTAssertTrue(vol1Completion.isComplete)
+        XCTAssertEqual(vol1Completion.percent, 100)
+        XCTAssertEqual(vol1Completion.share, 1.0)
+        XCTAssertTrue(Engine.isVolumeCompleted(1, in: fullVol1, stamps: allStamps, postcards: allPostcards))
+
+        // Vol. 2 starts at 0% and is incomplete.
+        let vol2Completion = Engine.completion(inVolume: 2, in: fullVol1, stamps: allStamps, postcards: allPostcards)
+        XCTAssertEqual(vol2Completion, .init(unlockedStamps: 0, totalStamps: 15, postcards: 0, totalPostcards: 1))
+        XCTAssertFalse(vol2Completion.isComplete)
+        XCTAssertEqual(vol2Completion.percent, 0)
+        XCTAssertEqual(vol2Completion.share, 0.0)
+        XCTAssertFalse(Engine.isVolumeCompleted(2, in: fullVol1, stamps: allStamps, postcards: allPostcards))
+
+        // Extra Vol. 1 station does not retrigger Vol. 1 region or passport completion.
+        let extraVol1Station = fullVol1.merging(.init(stations: ["tw:city:east": ["池上"]]))
+        XCTAssertEqual(
+            Engine.events(from: fullVol1, to: extraVol1Station, stamps: allStamps, postcards: allPostcards),
+            [.stationVisited(stampID: "tw:city:east", station: "池上")]
+        )
+
+        // Unlocking one Vol. 2 stamp does not retrigger Vol. 1 completion or falsely complete Vol. 2.
+        let oneVol2Stamp = fullVol1.merging(.init(stations: ["vol2:hiking:1": ["瑞芳", "十分"]]))
+        XCTAssertEqual(
+            Engine.events(from: fullVol1, to: oneVol2Stamp, stamps: allStamps, postcards: allPostcards),
+            [.stationVisited(stampID: "vol2:hiking:1", station: "十分"),
+             .stationVisited(stampID: "vol2:hiking:1", station: "瑞芳"),
+             .stampUnlocked(stampID: "vol2:hiking:1")]
+        )
+        XCTAssertTrue(Engine.isVolumeCompleted(1, in: oneVol2Stamp, stamps: allStamps, postcards: allPostcards))
+        XCTAssertFalse(Engine.isVolumeCompleted(2, in: oneVol2Stamp, stamps: allStamps, postcards: allPostcards))
+
+        // A new player finishing Vol. 1 while Vol. 2 exists still gets Vol. 1 completion celebration.
+        let almostVol1 = RailPassportProgress(stations: fullVol1.stations, postcards: fullVol1.postcards.subtracting(["fukuoka-tower"]))
+        XCTAssertEqual(
+            Engine.events(from: almostVol1, to: fullVol1, stamps: allStamps, postcards: allPostcards),
+            [.postcardTaken(landmarkID: "fukuoka-tower"), .regionCompleted(.kyushuYamaguchi), .passportCompleted]
+        )
+
+        // Completing Vol. 2 later celebrates Vol. 2 once, and further Vol. 2 stations do not retrigger it.
+        var vol2Stations = fullVol1.stations
+        for stamp in vol2.stamps { vol2Stations[stamp.id] = ["V2A", "V2B"] }
+        let fullBoth = RailPassportProgress(stations: vol2Stations, postcards: fullVol1.postcards.union(["vol2-spot-0"]))
+        let almostBoth = RailPassportProgress(stations: vol2Stations, postcards: fullVol1.postcards)
+        XCTAssertEqual(
+            Engine.events(from: almostBoth, to: fullBoth, stamps: allStamps, postcards: allPostcards),
+            [.postcardTaken(landmarkID: "vol2-spot-0"), .stampUnlocked(stampID: "vol2:hiking:0"),
+             .regionCompleted(.taiwan), .passportCompleted]
+        )
+        XCTAssertTrue(Engine.isVolumeCompleted(2, in: fullBoth, stamps: allStamps, postcards: allPostcards))
+        let afterBoth = fullBoth.merging(.init(stations: ["vol2:hiking:0": ["V2C"]]))
+        XCTAssertEqual(
+            Engine.events(from: fullBoth, to: afterBoth, stamps: allStamps, postcards: allPostcards),
+            [.stationVisited(stampID: "vol2:hiking:0", station: "V2C")]
+        )
+
+        // Bulk jump completing both volumes emits every event once, ending with passportCompleted.
+        let bulk = Engine.events(from: .init(), to: fullBoth, stamps: allStamps, postcards: allPostcards)
+        XCTAssertEqual(Set(bulk).count, bulk.count)
+        XCTAssertEqual(bulk.last, .passportCompleted)
+    }
+
+    func testSyntheticVol2WithEmptyRegionDoesNotCompleteEmptyRegion() {
+        let taiwanOnlyVol2 = [
+            RailPassportStamp(
+                id: "vol2:hiking:only", region: .taiwan, frameShape: .circle, requiredStationStops: 1, requiredPostcards: 0,
+                name: .init("Taiwan Trail", "台灣遠足", "台湾ハイク"),
+                unlockHint: .init("Call at 1 station", "停靠 1 座車站", "1駅に停車"),
+                rewardText: .init("Done", "完成", "完了"),
+                volume: 2
+            ),
+        ]
+        let allStamps = Stamps.stamps + taiwanOnlyVol2
+        let fullVol1 = fullVol1Progress()
+        let rovaVol2 = Engine.completion(of: .rovaniemi, inVolume: 2, in: fullVol1, stamps: allStamps, postcards: PostcardCatalogue.spots)
+        XCTAssertEqual(rovaVol2, .init(unlockedStamps: 0, totalStamps: 0, postcards: 0, totalPostcards: 0))
+        XCTAssertFalse(rovaVol2.isComplete)
+        XCTAssertEqual(rovaVol2.percent, 0)
+        XCTAssertEqual(rovaVol2.share, 0)
+        let afterVol2 = fullVol1.merging(.init(stations: ["vol2:hiking:only": ["平溪"]]))
+        XCTAssertEqual(
+            Engine.events(from: fullVol1, to: afterVol2, stamps: allStamps, postcards: PostcardCatalogue.spots),
+            [.stationVisited(stampID: "vol2:hiking:only", station: "平溪"),
+             .stampUnlocked(stampID: "vol2:hiking:only"),
+             .regionCompleted(.taiwan),
+             .passportCompleted]
+        )
+    }
+
+    func testStampAndPostcardDecodeWithoutVolumeDefaultsToVolume1() throws {
+        let stamp = try XCTUnwrap(Stamps.stamp(id: "tw:city:east"))
+        var stampObject = try XCTUnwrap(JSONSerialization.jsonObject(with: try JSONEncoder().encode(stamp)) as? [String: Any])
+        stampObject.removeValue(forKey: "volume")
+        let decodedStamp = try JSONDecoder().decode(RailPassportStamp.self, from: try JSONSerialization.data(withJSONObject: stampObject))
+        XCTAssertEqual(decodedStamp, stamp)
+        XCTAssertEqual(decodedStamp.volume, 1)
+
+        let spot = try XCTUnwrap(PostcardCatalogue.spot(landmarkID: "taipei-101"))
+        var spotObject = try XCTUnwrap(JSONSerialization.jsonObject(with: try JSONEncoder().encode(spot)) as? [String: Any])
+        spotObject.removeValue(forKey: "volume")
+        let decodedSpot = try JSONDecoder().decode(PostcardSpot.self, from: try JSONSerialization.data(withJSONObject: spotObject))
+        XCTAssertEqual(decodedSpot, spot)
+        XCTAssertEqual(decodedSpot.volume, 1)
     }
 
     // MARK: - The stamps

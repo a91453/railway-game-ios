@@ -137,4 +137,31 @@ final class RailPassportStoreTests: XCTestCase {
         XCTAssertTrue(north.merging(more).holds(north))
         XCTAssertFalse(north.holds(more))
     }
+
+    func testUnknownFutureVolumeRecordsRoundTripWithoutAffectingVol1Counts() throws {
+        // Simulate a file written by a newer release containing Vol. 2 stamp & postcard IDs alongside Vol. 1.
+        let futureJSON = #"{"progress":{"postcards":["taipei-101","vol2-landmark-alishan"],"stations":{"tw:city:east":["花蓮","臺東","玉里"],"vol2:hiking:alishan":["奮起湖","祝山"]}},"schemaVersion":1}"#
+        try write(futureJSON)
+
+        let loaded = store.load()
+        XCTAssertEqual(loaded.status, .loaded)
+        XCTAssertEqual(loaded.progress.stations["vol2:hiking:alishan"], ["奮起湖", "祝山"])
+        XCTAssertTrue(loaded.progress.postcards.contains("vol2-landmark-alishan"))
+        // Unknown future IDs do not inflate Vol. 1 counts.
+        XCTAssertEqual(RailPassportEngine.completion(inVolume: 1, in: loaded.progress),
+                       .init(unlockedStamps: 1, totalStamps: 15, postcards: 1, totalPostcards: 49))
+
+        // Saving additional Vol. 1 progress preserves unknown Vol. 2 entries intact and only emits Vol. 1 events.
+        let saved = store.save(tower)
+        XCTAssertEqual(saved.status, .written)
+        XCTAssertEqual(saved.events, [.postcardTaken(landmarkID: "fukuoka-tower")])
+        XCTAssertEqual(saved.progress.stations["vol2:hiking:alishan"], ["奮起湖", "祝山"])
+        XCTAssertTrue(saved.progress.postcards.contains("vol2-landmark-alishan"))
+
+        let reloaded = store.load()
+        XCTAssertEqual(reloaded.status, .loaded)
+        XCTAssertEqual(reloaded.progress, saved.progress)
+        XCTAssertEqual(RailPassportEngine.completion(inVolume: 1, in: reloaded.progress),
+                       .init(unlockedStamps: 1, totalStamps: 15, postcards: 2, totalPostcards: 49))
+    }
 }

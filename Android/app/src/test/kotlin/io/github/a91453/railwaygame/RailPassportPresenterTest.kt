@@ -153,4 +153,52 @@ class RailPassportPresenterTest {
             assertEquals("$language", hash, PhotoPassportQuestions.fnv1a64(words.joinToString("\n")))
         }
     }
+
+    @Test
+    fun presenterIsolatesVolumesAndHandlesEmptyVolumeSafely() {
+        val fullVol1 = RailPassportProgress.of(
+            RailPassportStampCatalogue.stamps.associate { stamp -> stamp.id to List(stamp.requiredStationStops) { "S$it" }.toSet() },
+            PostcardCatalogue.spots.map { it.id }.toSet(),
+        )
+        val vol2Stamp = RailPassportStamp(
+            id = "vol2:hiking:pingxi",
+            region = StationPassportRegion.TAIWAN,
+            frameShape = StationPassportFrame.CIRCLE,
+            requiredStationStops = 2,
+            requiredPostcards = 0,
+            name = RailPassportText("Pingxi Line", "平溪線", "平渓線"),
+            unlockHint = RailPassportText("Call at 2 stations", "停靠 2 座車站", "2駅に停車"),
+            rewardText = RailPassportText("Sky lantern", "天燈", "ランタン"),
+            volume = 2,
+        )
+        val combinedStamps = RailPassportStampCatalogue.stamps + vol2Stamp
+
+        val page1 = Presenter.forCatalogue(fullVol1, chinese, volume = 1, stamps = combinedStamps, postcards = PostcardCatalogue.spots)
+        assertEquals(1, page1.volume)
+        assertEquals(listOf("100%", "15 / 15", "49 / 49"), listOf(page1.percent, page1.stamps.figure, page1.postcards.figure))
+        assertEquals(1.0, page1.share, 0.0)
+        assertEquals(15, page1.regions.flatMap { it.stamps }.size)
+        assertEquals(49, page1.regions.flatMap { it.postcards }.size)
+
+        val page2 = Presenter.forCatalogue(fullVol1, chinese, volume = 2, stamps = combinedStamps, postcards = PostcardCatalogue.spots)
+        assertEquals(2, page2.volume)
+        assertEquals(listOf("0%", "0 / 1", "0 / 0"), listOf(page2.percent, page2.stamps.figure, page2.postcards.figure))
+        assertEquals(0.0, page2.share, 0.0)
+        assertEquals(listOf("vol2:hiking:pingxi"), page2.regions.flatMap { it.stamps }.map { it.id })
+        assertEquals(emptyList<Presenter.Postcard>(), page2.regions.flatMap { it.postcards })
+
+        val emptyVol = Presenter(fullVol1, chinese, volume = 99)
+        assertEquals(99, emptyVol.volume)
+        assertEquals(listOf("0%", "0 / 0", "0 / 0"), listOf(emptyVol.percent, emptyVol.stamps.figure, emptyVol.postcards.figure))
+        assertEquals(0.0, emptyVol.share, 0.0)
+        assertTrue(emptyVol.regions.all { it.figure == "0/0" && it.stamps.isEmpty() && it.postcards.isEmpty() })
+    }
+
+    @Test
+    fun stampDetailSortsStationsByUnicodeCodePointOrder() {
+        // U+FF01 (fullwidth !) precedes U+1F683 (railway car emoji) in UTF-8 / code point order, unlike UTF-16 char order.
+        val progress = RailPassportProgress.of(mapOf(north to setOf("\uD83D\uDE83", "\uFF01")))
+        val detail = checkNotNull(Presenter.stampDetail(north, progress, AdvisorLanguage.ENGLISH))
+        assertEquals("\uFF01, \uD83D\uDE83", detail.stations)
+    }
 }

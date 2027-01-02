@@ -87,7 +87,7 @@ class RailPassportEngineTest {
 
     @Test
     fun theCheckFindsWhatIsWrong() {
-        val stamp = Stamps.stamp("jp-kansai:city:kobe")!!
+        val stamp = checkNotNull(Stamps.stamp("jp-kansai:city:kobe"))
         val spot = PostcardCatalogue.spots(stamp.id).first()
         assertEquals(emptyList<Stamps.Problem>(), Stamps.problems(listOf(stamp), listOf(spot)))
         assertEquals(
@@ -98,6 +98,18 @@ class RailPassportEngineTest {
         assertEquals(listOf(Stamps.Problem.StrayPostcard(spot.id)), Stamps.problems(emptyList(), listOf(spot)))
         val blank = stamp.copy(id = "x", requiredStationStops = 0, requiredPostcards = 0, name = RailPassportText("X", "\u3000", "X"))
         assertEquals(listOf(Stamps.Problem.FreeStamp("x"), Stamps.Problem.MissingText("x")), Stamps.problems(listOf(blank), emptyList()))
+        val badVolumeStamp = stamp.copy(id = "v0", requiredPostcards = 0, volume = 0)
+        val badVolumeSpot = spot.copy(landmarkID = "p0", stampID = "v0", volume = 0)
+        assertEquals(
+            listOf(Stamps.Problem.InvalidVolume("v0"), Stamps.Problem.InvalidVolume("p0")),
+            Stamps.problems(listOf(badVolumeStamp), listOf(badVolumeSpot)),
+        )
+        // A postcard in Vol. 2 cannot satisfy or attach to a Vol. 1 stamp.
+        val vol2SpotForVol1Stamp = spot.copy(landmarkID = "cross-vol", volume = 2)
+        assertEquals(
+            listOf(Stamps.Problem.TooFewPostcards(stamp.id), Stamps.Problem.StrayPostcard("cross-vol")),
+            Stamps.problems(listOf(stamp), listOf(vol2SpotForVol1Stamp)),
+        )
     }
 
     // Held to iOS
@@ -131,29 +143,34 @@ class RailPassportEngineTest {
     fun theTablesAreTheSwiftSourcesEntryByEntry() {
         fun entries(source: String) = source.split("\n        .init(").drop(1).map { it.substringBefore("\n    ]") }
         fun words(entry: String) = Regex("\"([^\"]*)\"").findAll(entry).map { it.groupValues[1] }.toList()
-        fun field(entry: String, name: String) = Regex("$name: \\.?(\\w+)").find(entry)!!.groupValues[1]
-        val postcards = entries(swift("PostcardCatalogue")).map { entry ->
+        fun field(entry: String, name: String) = checkNotNull(Regex("$name: \\.?(\\w+)").find(entry)) { "$name in $entry" }.groupValues[1]
+        fun volumeOf(entry: String) = Regex("volume: (\\d+)").find(entry)?.groupValues?.get(1)?.toInt() ?: 1
+        val swiftPostcards = entries(swift("PostcardCatalogue"))
+        val postcards = swiftPostcards.map { entry ->
             val (id, stamp) = words(entry)
             val lens = PhotoLensPreset.entries.first { it.name.replace("_", "").equals(field(entry, "recommendedLens"), ignoreCase = true) }
-            val steps = Regex("steps: (-?\\d+)").find(entry)!!.groupValues[1]
+            val steps = checkNotNull(Regex("steps: (-?\\d+)").find(entry)) { "steps in $entry" }.groupValues[1]
             "$id|${field(entry, "region")}|$stamp|${field(entry, "vantage")}|${lens.focalLength}|${field(entry, "recommendedTimeOfDay")}|$steps|" +
                 words(entry).drop(2).joinToString("|")
         }
         assertEquals(postcards, spotLines)
-        val stamps = entries(swift("RailPassportStampCatalogue")).map { entry ->
+        assertEquals(swiftPostcards.map(::volumeOf), spots.map { it.volume })
+        val swiftStamps = entries(swift("RailPassportStampCatalogue"))
+        val stamps = swiftStamps.map { entry ->
             "${words(entry).first()}|${field(entry, "region")}|${field(entry, "frameShape")}|${field(entry, "requiredStationStops")}|" +
                 "${field(entry, "requiredPostcards")}|${words(entry).drop(1).joinToString("|")}"
         }
         assertEquals(stamps, stampLines)
+        assertEquals(swiftStamps.map(::volumeOf), Stamps.stamps.map { it.volume })
     }
 
     /**
-     * As [PhotoCameraPresetsEngineTest.theSwiftCodeIsTheOneThisMatches]. Decision 2323 has what iOS's
-     * decision 2322 added to it, so both are the one this matches: the file before that and since.
+     * As [PhotoCameraPresetsEngineTest.theSwiftCodeIsTheOneThisMatches]. Decision 2586 added
+     * per-volume completion and empty-set guards to both Swift and Kotlin in lockstep.
      */
     @Test
     fun theSwiftCodeIsTheOneThisMatches() {
-        val locks = listOf("78efce2aabb99877", "1552401be15a24dc")
+        val locks = listOf("78efce2aabb99877", "1552401be15a24dc", "697858e1bb93e5df")
         val lock = PhotoPassportQuestions.lock(swift("RailPassportEngine"))
         assertTrue("RailPassportEngine.swift changed: $lock", lock in locks)
     }
@@ -166,7 +183,7 @@ class RailPassportEngineTest {
     private fun visiting(stations: List<String>, stampID: String, from: RailPassportProgress = RailPassportProgress.EMPTY) =
         stations.fold(from) { progress, station -> Engine.recordStop(station, stampID, true, progress).progress }
 
-    private fun isUnlocked(stampID: String, progress: RailPassportProgress) = Engine.status(Stamps.stamp(stampID)!!, progress).isUnlocked
+    private fun isUnlocked(stampID: String, progress: RailPassportProgress) = Engine.status(checkNotNull(Stamps.stamp(stampID)), progress).isUnlocked
 
     private fun taken(vararg ids: String) = RailPassportProgress.of(postcards = ids.toSet())
 
@@ -363,7 +380,7 @@ class RailPassportEngineTest {
         val obstruction = (refused.verdict as PostcardVerdict.Hidden).obstruction
         assertEquals("slab", obstruction.occluder)
         // From there, facing the landmark, the picture counts.
-        val there = obstruction.sidestep!!.eye
+        val there = checkNotNull(obstruction.sidestep).eye
         val landmark = Sight.Landmark.of("fukuoka-tower", Point.ZERO, 234f, 44f)
         val again = PostcardShot(
             landmark, Sight.Viewpoint(there, Sight.Place.FREE), Sight.bearing(there, landmark), PhotoLensPreset.STANDARD,
@@ -373,5 +390,223 @@ class RailPassportEngineTest {
         // A low house hides its foot alone.
         val house = Sight.Occluder.of("house", Point(-20f, 0f, 390f), Point(20f, 12f, 410f))
         assertEquals(PostcardVerdict.Accepted, Engine.verdict(fukuoka(810f, occluders = listOf(house))))
+    }
+
+    // Volumes (Decision 2586)
+
+    private fun fullVol1Progress(): RailPassportProgress {
+        val stations = Stamps.stamps.associate { stamp -> stamp.id to List(stamp.requiredStationStops) { "S$it" }.toSet() }
+        return RailPassportProgress.of(stations, spots.map { it.id }.toSet())
+    }
+
+    private fun syntheticVol2Catalogue(withPostcards: Boolean = true): Pair<List<RailPassportStamp>, List<PostcardSpot>> {
+        val vol2Regions = listOf(
+            StationPassportRegion.TAIWAN, StationPassportRegion.TAIWAN, StationPassportRegion.TAIWAN, StationPassportRegion.TAIWAN,
+            StationPassportRegion.HONG_KONG, StationPassportRegion.HONG_KONG,
+            StationPassportRegion.KYUSHU_YAMAGUCHI, StationPassportRegion.KYUSHU_YAMAGUCHI, StationPassportRegion.KYUSHU_YAMAGUCHI,
+            StationPassportRegion.KYUSHU_YAMAGUCHI, StationPassportRegion.KYUSHU_YAMAGUCHI,
+            StationPassportRegion.KANSAI, StationPassportRegion.KANSAI, StationPassportRegion.KANSAI,
+            StationPassportRegion.ROVANIEMI,
+        )
+        val vol2Stamps = vol2Regions.mapIndexed { index, region ->
+            RailPassportStamp(
+                id = "vol2:hiking:$index",
+                region = region,
+                frameShape = StationPassportFrame.CIRCLE,
+                requiredStationStops = 2,
+                requiredPostcards = if (withPostcards && index == 0) 1 else 0,
+                name = RailPassportText("Trail $index", "遠足 $index", "ハイク $index"),
+                unlockHint = RailPassportText("Call at 2 stations", "停靠 2 座車站", "2駅に停車"),
+                rewardText = RailPassportText("Trail reward $index", "遠足獎勵 $index", "ハイク特典 $index"),
+                volume = 2,
+            )
+        }
+        val vol2Postcards = if (withPostcards) {
+            listOf(
+                PostcardSpot(
+                    landmarkID = "vol2-spot-0",
+                    region = StationPassportRegion.TAIWAN,
+                    stampID = "vol2:hiking:0",
+                    vantage = Sight.Mode.FREE_CAMERA,
+                    recommendedLens = PhotoLensPreset.STANDARD,
+                    recommendedTimeOfDay = PostcardTimeOfDay.DAY,
+                    recommendedEV = PhotoExposureBias.of(0),
+                    title = RailPassportText("Trail Spot", "遠足打卡點", "ハイク名所"),
+                    tip = RailPassportText("Free camera", "自由鏡頭", "自由カメラ"),
+                    volume = 2,
+                ),
+            )
+        } else {
+            emptyList()
+        }
+        return vol2Stamps to vol2Postcards
+    }
+
+    @Test
+    fun vol1CatalogueAndEastTaiwanZeroPostcardLock() {
+        assertEquals(1, Stamps.DEFAULT_VOLUME)
+        assertEquals(1, PostcardCatalogue.DEFAULT_VOLUME)
+        assertEquals(listOf(1), Stamps.volumes)
+        assertEquals(listOf(1), PostcardCatalogue.volumes)
+        assertEquals(listOf(1), Engine.volumes)
+        assertTrue(Stamps.stamps.all { it.volume == 1 })
+        assertTrue(spots.all { it.volume == 1 })
+        assertEquals(Stamps.stamps, Stamps.stampsInVolume(1))
+        assertEquals(emptyList<RailPassportStamp>(), Stamps.stampsInVolume(2))
+        assertEquals(spots, PostcardCatalogue.spotsInVolume(1))
+        assertEquals(emptyList<PostcardSpot>(), PostcardCatalogue.spotsInVolume(2))
+        for (region in regions) {
+            assertEquals(Stamps.stamps(region), Stamps.stamps(region, 1))
+            assertEquals(emptyList<RailPassportStamp>(), Stamps.stamps(region, 2))
+            assertEquals(PostcardCatalogue.spots(region), PostcardCatalogue.spots(region, 1))
+            assertEquals(emptyList<PostcardSpot>(), PostcardCatalogue.spots(region, 2))
+        }
+        // Regression lock: East Taiwan must remain 0 required postcards so already-unlocked players never turn grey.
+        val east = checkNotNull(Stamps.stamp("tw:city:east"))
+        assertEquals(1, east.volume)
+        assertEquals(3, east.requiredStationStops)
+        assertEquals(0, east.requiredPostcards)
+        val eastUnlocked = visiting(listOf("花蓮", "臺東", "玉里"), east.id)
+        assertTrue(Engine.status(east, eastUnlocked).isUnlocked)
+        assertEquals(0, Engine.status(east, eastUnlocked).postcards)
+        assertEquals(15, Engine.statuses(eastUnlocked, volume = 1).size)
+        assertEquals(emptyList<RailPassportStampStatus>(), Engine.statuses(eastUnlocked, volume = 2))
+    }
+
+    @Test
+    fun emptyCompletionIsZeroAndNeverComplete() {
+        val empty = RailPassportCompletion(0, 0, 0, 0)
+        assertFalse(empty.isComplete)
+        assertEquals(0, empty.percent)
+        assertEquals(0.0, empty.share, 0.0)
+
+        val full = fullVol1Progress()
+        val unpopulated = Engine.completion(full, volume = 2)
+        assertEquals(empty, unpopulated)
+        assertFalse(Engine.isVolumeCompleted(2, full))
+        assertTrue(Engine.isVolumeCompleted(1, full))
+        assertEquals(1.0, Engine.completion(full, volume = 1).share, 0.0)
+    }
+
+    @Test
+    fun syntheticVol2DoesNotRegressVol1CompletionOrRetriggerCelebration() {
+        val (vol2Stamps, vol2Postcards) = syntheticVol2Catalogue(withPostcards = true)
+        val allStamps = Stamps.stamps + vol2Stamps
+        val allPostcards = spots + vol2Postcards
+        assertEquals(emptyList<Stamps.Problem>(), Stamps.problems(allStamps, allPostcards))
+        assertEquals(listOf(1, 2), Engine.volumes(allStamps, allPostcards))
+
+        val fullVol1 = fullVol1Progress()
+        // Vol. 1 remains 100% (15/15 stamps, 49/49 postcards) even with 15 Vol. 2 stamps present.
+        val vol1Completion = Engine.completion(fullVol1, volume = 1, stamps = allStamps, postcards = allPostcards)
+        assertEquals(RailPassportCompletion(15, 15, 49, 49), vol1Completion)
+        assertTrue(vol1Completion.isComplete)
+        assertEquals(100, vol1Completion.percent)
+        assertEquals(1.0, vol1Completion.share, 0.0)
+        assertTrue(Engine.isVolumeCompleted(1, fullVol1, allStamps, allPostcards))
+
+        // Vol. 2 starts at 0% and is incomplete.
+        val vol2Completion = Engine.completion(fullVol1, volume = 2, stamps = allStamps, postcards = allPostcards)
+        assertEquals(RailPassportCompletion(0, 15, 0, 1), vol2Completion)
+        assertFalse(vol2Completion.isComplete)
+        assertEquals(0, vol2Completion.percent)
+        assertEquals(0.0, vol2Completion.share, 0.0)
+        assertFalse(Engine.isVolumeCompleted(2, fullVol1, allStamps, allPostcards))
+
+        // Extra Vol. 1 station does not retrigger Vol. 1 region or passport completion.
+        val extraVol1Station = fullVol1.merging(RailPassportProgress.of(mapOf("tw:city:east" to setOf("池上"))))
+        assertEquals(
+            listOf(RailPassportEvent.StationVisited("tw:city:east", "池上")),
+            Engine.events(fullVol1, extraVol1Station, allStamps, allPostcards),
+        )
+
+        // Unlocking one Vol. 2 stamp does not retrigger Vol. 1 completion or falsely complete Vol. 2.
+        val oneVol2Stamp = fullVol1.merging(RailPassportProgress.of(mapOf("vol2:hiking:1" to setOf("瑞芳", "十分"))))
+        assertEquals(
+            listOf(
+                RailPassportEvent.StationVisited("vol2:hiking:1", "十分"),
+                RailPassportEvent.StationVisited("vol2:hiking:1", "瑞芳"),
+                RailPassportEvent.StampUnlocked("vol2:hiking:1"),
+            ),
+            Engine.events(fullVol1, oneVol2Stamp, allStamps, allPostcards),
+        )
+        assertTrue(Engine.isVolumeCompleted(1, oneVol2Stamp, allStamps, allPostcards))
+        assertFalse(Engine.isVolumeCompleted(2, oneVol2Stamp, allStamps, allPostcards))
+
+        // A new player finishing Vol. 1 while Vol. 2 exists still gets Vol. 1 completion celebration.
+        val almostVol1 = RailPassportProgress.of(fullVol1.stations, fullVol1.postcards - "fukuoka-tower")
+        assertEquals(
+            listOf(
+                RailPassportEvent.PostcardTaken("fukuoka-tower"),
+                RailPassportEvent.RegionCompleted(StationPassportRegion.KYUSHU_YAMAGUCHI),
+                RailPassportEvent.PassportCompleted,
+            ),
+            Engine.events(almostVol1, fullVol1, allStamps, allPostcards),
+        )
+
+        // Completing Vol. 2 later celebrates Vol. 2 once, and further Vol. 2 stations do not retrigger it.
+        val vol2Stations = fullVol1.stations + vol2Stamps.associate { it.id to setOf("V2A", "V2B") }
+        val fullBoth = RailPassportProgress.of(vol2Stations, fullVol1.postcards + "vol2-spot-0")
+        val almostBoth = RailPassportProgress.of(vol2Stations, fullVol1.postcards)
+        assertEquals(
+            listOf(
+                RailPassportEvent.PostcardTaken("vol2-spot-0"),
+                RailPassportEvent.StampUnlocked("vol2:hiking:0"),
+                RailPassportEvent.RegionCompleted(StationPassportRegion.TAIWAN),
+                RailPassportEvent.PassportCompleted,
+            ),
+            Engine.events(almostBoth, fullBoth, allStamps, allPostcards),
+        )
+        assertTrue(Engine.isVolumeCompleted(2, fullBoth, allStamps, allPostcards))
+        val afterBoth = fullBoth.merging(RailPassportProgress.of(mapOf("vol2:hiking:0" to setOf("V2C"))))
+        assertEquals(
+            listOf(RailPassportEvent.StationVisited("vol2:hiking:0", "V2C")),
+            Engine.events(fullBoth, afterBoth, allStamps, allPostcards),
+        )
+
+        // Bulk jump completing both volumes emits every event once, ending with PassportCompleted.
+        val bulk = Engine.events(RailPassportProgress.EMPTY, fullBoth, allStamps, allPostcards)
+        assertEquals(bulk.size, bulk.toSet().size)
+        assertEquals(RailPassportEvent.PassportCompleted, bulk.last())
+    }
+
+    @Test
+    fun syntheticVol2WithEmptyRegionDoesNotCompleteEmptyRegion() {
+        val taiwanOnlyVol2 = listOf(
+            RailPassportStamp(
+                id = "vol2:hiking:only",
+                region = StationPassportRegion.TAIWAN,
+                frameShape = StationPassportFrame.CIRCLE,
+                requiredStationStops = 1,
+                requiredPostcards = 0,
+                name = RailPassportText("Taiwan Trail", "台灣遠足", "台湾ハイク"),
+                unlockHint = RailPassportText("Call at 1 station", "停靠 1 座車站", "1駅に停車"),
+                rewardText = RailPassportText("Done", "完成", "完了"),
+                volume = 2,
+            ),
+        )
+        val allStamps = Stamps.stamps + taiwanOnlyVol2
+        val fullVol1 = fullVol1Progress()
+        val rovaVol2 = Engine.completion(fullVol1, StationPassportRegion.ROVANIEMI, volume = 2, stamps = allStamps, postcards = spots)
+        assertEquals(RailPassportCompletion(0, 0, 0, 0), rovaVol2)
+        assertFalse(rovaVol2.isComplete)
+        assertEquals(0, rovaVol2.percent)
+        assertEquals(0.0, rovaVol2.share, 0.0)
+        val afterVol2 = fullVol1.merging(RailPassportProgress.of(mapOf("vol2:hiking:only" to setOf("平溪"))))
+        assertEquals(
+            listOf(
+                RailPassportEvent.StationVisited("vol2:hiking:only", "平溪"),
+                RailPassportEvent.StampUnlocked("vol2:hiking:only"),
+                RailPassportEvent.RegionCompleted(StationPassportRegion.TAIWAN),
+                RailPassportEvent.PassportCompleted,
+            ),
+            Engine.events(fullVol1, afterVol2, allStamps, spots),
+        )
+    }
+
+    @Test
+    fun canonicalStampKeysMergeInProgress() {
+        val progress = RailPassportProgress.of(mapOf("vol2:e\u0301" to setOf("A"), "vol2:\u00E9" to setOf("B")))
+        assertEquals(mapOf("vol2:\u00E9" to setOf("A", "B")), progress.stations)
     }
 }
