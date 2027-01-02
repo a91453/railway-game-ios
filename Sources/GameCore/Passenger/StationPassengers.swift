@@ -167,8 +167,9 @@ public struct StationPassengers: Hashable, Sendable {
     /// ``StationExpansion/capacity``, ``GameWorld/stationCapacity(of:)``).
     public static let capacity: Int64 = 4_000
 
-    /// The most any station holds: its last expansion's (decision 506).
-    public static let maximumCapacity: Int64 = StationExpansion.allCases.map(\.capacity).max()!
+    /// The most any station holds: its last expansion's (decision 506) and
+    /// the most its links between storeys add (decision 1854).
+    public static let maximumCapacity: Int64 = StationExpansion.allCases.map(\.capacity).max()! + UndergroundRules.maximumLinkCapacity
 
     /// The most passengers a save may say were ever released at a station.
     /// A station releases at most a million a day, so play from any count

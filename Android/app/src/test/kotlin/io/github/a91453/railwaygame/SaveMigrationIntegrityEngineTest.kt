@@ -31,8 +31,8 @@ class SaveMigrationIntegrityEngineTest {
     fun registryHoldsTheContract() {
         assertEquals(emptyList<String>(), Engine.selfCheck())
         assertEquals(1L, Registry.MINIMUM_SUPPORTED_SCHEMA_VERSION)
-        assertEquals(131L, Registry.CURRENT_SCHEMA_VERSION)
-        assertEquals(130L, Registry.MAX_DIRECT_HOP_COUNT)
+        assertEquals(132L, Registry.CURRENT_SCHEMA_VERSION)
+        assertEquals(131L, Registry.MAX_DIRECT_HOP_COUNT)
         assertEquals(33_554_432L, Registry.MAX_SAVE_PAYLOAD_BYTES)
         assertEquals(6, Registry.epochs.size)
         assertEquals(12, Registry.scenarios.size)
@@ -88,7 +88,7 @@ class SaveMigrationIntegrityEngineTest {
         assertEquals(SaveMigrationPlanOutcome.REJECTED_NEWER_VERSION_REQUIRES_APP_UPDATE, outcome(Long.MAX_VALUE))
         assertEquals(
             SaveMigrationPlanOutcome.REJECTED_INVALID_TARGET,
-            Engine.planMigration(10L, 132L, hasPreMigrationBackup = true).outcome,
+            Engine.planMigration(10L, 133L, hasPreMigrationBackup = true).outcome,
         )
         assertEquals(
             SaveMigrationPlanOutcome.REJECTED_INVALID_TARGET,
@@ -283,7 +283,7 @@ class SaveMigrationIntegrityEngineTest {
             SaveConflictOutcome.CONFLICT_ASK_PLAYER_KEEP_BOTH,
             Engine.resolveConflict(snap("iPhone", 100L, 1_000L), snap("iPad", 100L, 1_200L)).outcome,
         )
-        val newer = Engine.resolveConflict(snap("iPhone", 100L, 1_000L), snap("iPad", 300L, 9_000L, schema = 132L))
+        val newer = Engine.resolveConflict(snap("iPhone", 100L, 1_000L), snap("iPad", 300L, 9_000L, schema = 133L))
         assertEquals(SaveConflictOutcome.CONFLICT_ASK_PLAYER_KEEP_BOTH, newer.outcome)
     }
 
@@ -308,7 +308,7 @@ class SaveMigrationIntegrityEngineTest {
 
     private fun entry(
         id: String = "autosave.json",
-        version: Long? = 131L,
+        version: Long? = 132L,
         bytes: Long? = 1_024L,
         problem: SaveEntryProblem? = null,
         savedAtEpochSec: Double? = 1_700_000_000.0,
@@ -339,13 +339,13 @@ class SaveMigrationIntegrityEngineTest {
 
     @Test
     fun advisorCurrentSaveAndExactLimitNeedNoMigrationOrBackup() {
-        assertEquals(131L, Advisor.CURRENT_VERSION)
+        assertEquals(132L, Advisor.CURRENT_VERSION)
         val report = Advisor.report(listOf(entry(bytes = 33_554_432L)), AdvisorLanguage.ENGLISH)
         assertNotNull(report)
         report!!
         assertFalse(report.needsReview)
-        assertTrue(report.title.contains("v131"))
-        assertEquals("Save v131 · No migration needed", report.rows.first().compatibility)
+        assertTrue(report.title.contains("v132"))
+        assertEquals("Save v132 · No migration needed", report.rows.first().compatibility)
         assertEquals("Remaining until 32 MiB · 0 B", report.rows.first().capacity)
         assertTrue(report.protection.startsWith("No earlier autosaves"))
         assertTrue(report.backupAdvice.contains("3 backups"))
@@ -357,16 +357,16 @@ class SaveMigrationIntegrityEngineTest {
         val entries = listOf(entry(), entry("autosave-2.json"), entry("autosave-1.json"), entry("early.json", version = 1L))
         val report = Advisor.report(entries, AdvisorLanguage.TRADITIONAL_CHINESE)!!
         assertTrue(report.needsReview)
-        assertEquals("請先備份，再逐步遷移 · v1 → v30 → v65 → v95 → v115 → v125 → v131", report.rows.last().compatibility)
+        assertEquals("請先備份，再逐步遷移 · v1 → v30 → v65 → v95 → v115 → v125 → v132", report.rows.last().compatibility)
         assertTrue(report.protection.contains("2 份"))
         val recent = Advisor.report(listOf(entry(version = 126L)), AdvisorLanguage.ENGLISH)!!
-        assertEquals("Back up first, then migrate in stages · v126 → v131", recent.rows.first().compatibility)
+        assertEquals("Back up first, then migrate in stages · v126 → v132", recent.rows.first().compatibility)
     }
 
     @Test
     fun advisorFutureLegacyOversizedAndUnreadableAreReportedIndependently() {
         val entries = listOf(
-            entry("future.json", version = null, problem = SaveEntryProblem.NewerVersion(132L)),
+            entry("future.json", version = null, problem = SaveEntryProblem.NewerVersion(133L)),
             entry("large.json", bytes = 33_554_433L),
             entry("old.json", version = 0L),
             entry("missing.json", version = null, bytes = null, problem = SaveEntryProblem.FileSystem),
@@ -374,7 +374,7 @@ class SaveMigrationIntegrityEngineTest {
         val report = Advisor.report(entries, AdvisorLanguage.ENGLISH)!!
         assertEquals(entries.map { it.id }, report.rows.map { it.id })
         assertTrue(report.rows.all { it.needsReview })
-        assertEquals("Save v132 · Update the app to open it.", report.rows[0].compatibility)
+        assertEquals("Save v133 · Update the app to open it.", report.rows[0].compatibility)
         assertEquals("Over the 32 MiB limit by 1 B", report.rows[1].capacity)
         assertEquals("Save v0 · Unsupported version", report.rows[2].compatibility)
         assertEquals("Save version unavailable", report.rows[3].compatibility)

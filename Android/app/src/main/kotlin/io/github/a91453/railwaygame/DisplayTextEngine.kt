@@ -1539,6 +1539,60 @@ internal object DisplayTextEngine {
             "そのメロディはもうありません。",
         )
 
+        GameError.InvalidUndergroundMall -> language.pick(
+            "An underground mall runs from one station to another, 50 to 1,000 m long, without turning back on itself.",
+            "地下街要從一座車站連到另一座，長 50 到 1,000 公尺，中間不能折返。",
+            "地下街は駅と駅を結び、長さは50〜1,000 mで、途中で折り返せません。",
+        )
+
+        is GameError.UndergroundMallOverlaps -> language.pick(
+            "Another underground mall is in the way on this level.",
+            "這一層已經有別的地下街擋住了。",
+            "この階には別の地下街があり、通せません。",
+        )
+
+        is GameError.UndergroundMallNearTunnel -> language.pick(
+            "A tunnel is too close here. Try another level or another way.",
+            "這裡離隧道太近。換一層，或改走別的路。",
+            "トンネルに近すぎます。別の階か、別の経路にしてください。",
+        )
+
+        is GameError.StationHasNoUndergroundAccess -> language.pick(
+            "This station needs an underground platform or a way down from the street first.",
+            "這個車站要先有地下月台，或從地面往下的出入口。",
+            "この駅には、先に地下ホームか地上から下りる出入口が必要です。",
+        )
+
+        is GameError.UnknownUndergroundMall -> language.pick(
+            "That underground mall no longer exists.",
+            "這條地下街已經不在了。",
+            "その地下街はもうありません。",
+        )
+
+        GameError.InvalidVerticalLink -> language.pick(
+            "Pick two different levels to join.",
+            "請選兩個不同的樓層。",
+            "異なる2つの階を選んでください。",
+        )
+
+        is GameError.StationLevelMissing -> language.pick(
+            "This station does not have that level.",
+            "這個車站沒有這一層。",
+            "この駅にその階はありません。",
+        )
+
+        is GameError.VerticalLinkLimitReached -> language.pick(
+            "This station already has ${error.limit} of these, the most it can have.",
+            "這個車站的這種設施已經有 ${error.limit} 座，到上限了。",
+            "この駅にはこの設備がすでに${error.limit}基あり、上限です。",
+        )
+
+        is GameError.StationHasUnderground -> language.pick(
+            "This station has levels built underground, so it cannot become a depot or a signal station.",
+            "這個車站已經蓋了地下設施，不能改成機廠或號誌站。",
+            "この駅には地下の設備があるため、車両基地や信号場にはできません。",
+        )
+
         is GameError.DepotInUse -> language.pick(
             "A line keeps its trains at this depot: untick it on that line's depots first.",
             "有路線把列車停在這個機廠：先在那條路線的機廠清單取消勾選。",

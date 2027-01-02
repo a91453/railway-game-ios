@@ -81,7 +81,7 @@ class WorldSimAndSaveEnginesTest {
             "Railway/WorldMovement.swift" to "9ec776e108a776b808a358e3e340048224baa58b93425678127e522afe8447b8",
             "World/LegacyGrid.swift" to "3f9ea3aa5f1ceb03fab3dc87a1e0e6ca2c4e7e39e40f8220a9fbfe512bd769bd",
             "World/MultiRegionContracts.swift" to "4769edef2f7aba42a0c3335d11ffaef0e4415c76156fd5aec955d18a7d7ecdf3",
-            "World/SavedGame.swift" to "5d83fbaa80398ebb8ad5054bfcf9c684d256bae271036cf9e01a4e2e341db56d",
+            "World/SavedGame.swift" to "3a7ae73e4e2946745e5d0ce1de0aafd320f9862a170098077dfd2193a30f584e",
         )
         for ((path, expected) in locks) {
             assertEquals(
@@ -101,8 +101,8 @@ class WorldSimAndSaveEnginesTest {
         assertEquals(1_024, LegacyGridEngine.MAXIMUM_TILES)
 
         val saved = swift("World/SavedGame.swift")
-        assertTrue(saved.contains("public static let currentVersion = 131"))
-        assertEquals(131, SavedGameEngine.CURRENT_VERSION)
+        assertTrue(saved.contains("public static let currentVersion = 132"))
+        assertEquals(132, SavedGameEngine.CURRENT_VERSION)
         assertTrue(saved.contains("version < 76 ? 3 : 1"))
         assertTrue(saved.contains("madeBeforeSpacing: version < 5"))
         assertTrue(saved.contains("if version == 72 { world.seedBoughtTilesRoads() }"))
@@ -612,7 +612,7 @@ class WorldSimAndSaveEnginesTest {
 
         assertEquals(163, lines.size)
         assertEquals(
-            "96e0cb5ec68a8bc2d283287c1cee950b4b20799e3fead46d1fb5df8d04ab338e",
+            "1c44e1c1fb5d784cd8344a6e29007e44e3fb59daa8ab876876fc2c95798c9ef1",
             sha256(lines.joinToString("\n")),
         )
     }
@@ -1152,8 +1152,8 @@ class WorldSimAndSaveEnginesTest {
     fun savedGameEngineEnforcesVersionBoundariesAndMigrationOrder() {
         val err0 = assertThrows(MultiRegionDecodingException::class.java) { SavedGameEngine.decodePlan(0L) }
         assertEquals("Save version 0 does not exist.", err0.message)
-        val errFuture = assertThrows(MultiRegionDecodingException::class.java) { SavedGameEngine.decodePlan(132L) }
-        assertEquals("The save is version 132; this build reads up to version 131.", errFuture.message)
+        val errFuture = assertThrows(MultiRegionDecodingException::class.java) { SavedGameEngine.decodePlan(133L) }
+        assertEquals("The save is version 133; this build reads up to version 132.", errFuture.message)
 
         // Check exact threshold transitions
         assertTrue(SavedGameEngine.decodePlan(4L).madeBeforeSpacing)
@@ -1184,6 +1184,7 @@ class WorldSimAndSaveEnginesTest {
         )
         assertTrue(SavedGameEngine.decodePlan(114L).migrations.isEmpty())
         assertTrue(SavedGameEngine.decodePlan(131L).migrations.isEmpty())
+        assertTrue(SavedGameEngine.decodePlan(132L).migrations.isEmpty())
 
         // Verify exact execution trace order on version 72
         val trace = ArrayList<String>()

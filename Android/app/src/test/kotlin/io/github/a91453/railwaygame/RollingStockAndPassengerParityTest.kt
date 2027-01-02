@@ -87,7 +87,7 @@ class RollingStockAndPassengerParityTest {
             "Railway/RollingStock" to "63ce806390c05b274294619cd6d1a895681dacb7451439a181b3380d117e44a9",
             "Passenger/PassengerJourney" to "598521ee230ae60a20fe0c10a342545baf5ec3b0335188a495d447d226113f00",
             "Passenger/PassengerRouteCache" to "531f084d177e163681d47ac4b3682e77aa82096cde97bbeff80bff496cfcfff9",
-            "Passenger/PlatformTransfer" to "f5a5abc4de5992b46bdcd02dabbd432e4929bfcd558a1a4ebebc71ca91a4c4ac",
+            "Passenger/PlatformTransfer" to "7c230b575e1f341154a04efa145a226bd4490f8b1c146a54ae935d342c38a83a",
             "Passenger/TownGrowth" to "d0d78efe1ec58faae28ac8dd3dadccde013c5f5b86f9e3a066357b033c3d2cc1",
         )
         for ((file, sha) in locks) {
@@ -110,6 +110,9 @@ class RollingStockAndPassengerParityTest {
     // endregion
 
     // region Rolling stock
+
+    /** The kinds there were when GameCore printed the rows, before decision 1854's two. */
+    private val assetKinds = BuildingSaleAssetKind.entries - setOf(BuildingSaleAssetKind.UNDERGROUND_MALL, BuildingSaleAssetKind.VERTICAL_LINK)
 
     private val types: List<TrainType?> = listOf(null) + TrainType.allCases
 
@@ -156,7 +159,7 @@ class RollingStockAndPassengerParityTest {
                 RollingStockEngine.Train(id, type, cars, onTrack, inService)
             }
             val assets = List(d.index(14)) {
-                val kind = if (d.one(4L)) d.of(BuildingSaleAssetKind.entries) else if (d.one(2L)) BuildingSaleAssetKind.TRAIN else BuildingSaleAssetKind.CARS
+                val kind = if (d.one(4L)) d.of(assetKinds) else if (d.one(2L)) BuildingSaleAssetKind.TRAIN else BuildingSaleAssetKind.CARS
                 val owner = d.range(1L, 7L)
                 val cost = d.int(1L shl 40)
                 val written = if (d.one(10L)) cost + d.int(1_000L) else d.int(cost + 1L)

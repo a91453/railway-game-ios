@@ -52,7 +52,7 @@ class CityCommerceVenuesTest {
         val locks = mapOf(
             "Sources/GameCore/City/BuildingSale.swift" to "1ab7d74ff62b9b22",
             "Sources/GameCore/City/CityDemand.swift" to "d3dd071ec59ef5a9",
-            "Sources/GameCore/City/StationCommerce.swift" to "eacb9d8ab26d677f",
+            "Sources/GameCore/City/StationCommerce.swift" to "7711b53a2a3af1c8",
             "Sources/GameCore/City/Venues.swift" to "ade7992d09ec0764",
         )
         for ((path, expected) in locks) {

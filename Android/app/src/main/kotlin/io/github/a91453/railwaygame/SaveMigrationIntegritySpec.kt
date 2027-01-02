@@ -271,8 +271,8 @@ object SaveMigrationIntegrityRegistry {
     // Bounds (exactMath)
 
     const val MINIMUM_SUPPORTED_SCHEMA_VERSION = 1L
-    const val CURRENT_SCHEMA_VERSION = 131L
-    const val MAX_DIRECT_HOP_COUNT = 130L
+    const val CURRENT_SCHEMA_VERSION = 132L
+    const val MAX_DIRECT_HOP_COUNT = 131L
     const val MAX_SAVE_PAYLOAD_BYTES = 33_554_432L
     const val REQUIRED_HEADER_BYTES = 24L
 
@@ -298,8 +298,8 @@ object SaveMigrationIntegrityRegistry {
 
     val tunables: List<SaveIntegrityTunable> = listOf(
         SaveIntegrityTunable("minimumSupportedSchemaVersion", 1L, "version", SaveIntegrityProvenance.EXACT_MATH),
-        SaveIntegrityTunable("currentSchemaVersion", 131L, "version", SaveIntegrityProvenance.EXACT_MATH),
-        SaveIntegrityTunable("maxDirectHopCount", 130L, "count", SaveIntegrityProvenance.EXACT_MATH),
+        SaveIntegrityTunable("currentSchemaVersion", 132L, "version", SaveIntegrityProvenance.EXACT_MATH),
+        SaveIntegrityTunable("maxDirectHopCount", 131L, "count", SaveIntegrityProvenance.EXACT_MATH),
         SaveIntegrityTunable("maxSavePayloadBytes", 33_554_432L, "B", SaveIntegrityProvenance.EXACT_MATH),
         SaveIntegrityTunable("requiredHeaderBytes", 24L, "B", SaveIntegrityProvenance.EXACT_MATH),
         SaveIntegrityTunable("autosaveRotationLimit", 2L, "count", SaveIntegrityProvenance.GAME_DEFAULT),
@@ -308,14 +308,14 @@ object SaveMigrationIntegrityRegistry {
         SaveIntegrityTunable("perStepOverheadMs", 100L, "ms", SaveIntegrityProvenance.GAME_DEFAULT),
     )
 
-    /** Six epochs, contiguous, from version 1 to version 131. */
+    /** Six epochs, contiguous, from version 1 to version 132. */
     val epochs: List<SaveMigrationEpoch> = listOf(
         SaveMigrationEpoch("E1", 1L, 30L, "基礎網格", 20L),
         SaveMigrationEpoch("E2", 30L, 65L, "時刻表與車庫", 30L),
         SaveMigrationEpoch("E3", 65L, 95L, "實景地圖與多語", 40L),
         SaveMigrationEpoch("E4", 95L, 115L, "閉塞號誌與票務", 30L),
         SaveMigrationEpoch("E5", 115L, 125L, "多區延伸與編組", 40L),
-        SaveMigrationEpoch("E6", 125L, 131L, "1.0 正式結構", 50L),
+        SaveMigrationEpoch("E6", 125L, 132L, "1.0 正式結構", 50L),
     )
 
     /** The live file and its three backup generations, in load order. */

@@ -60,11 +60,12 @@ internal enum class AssetClass(override val rawValue: String) : MultiRegionRawVa
 internal val BuildingSaleAssetKind.assetClass: AssetClass
     get() = when (this) {
         BuildingSaleAssetKind.TRACK, BuildingSaleAssetKind.ACQUIRED_LINE -> AssetClass.TRACK
-        BuildingSaleAssetKind.STATION, BuildingSaleAssetKind.STATION_EXPANSION -> AssetClass.STATIONS
+        BuildingSaleAssetKind.STATION, BuildingSaleAssetKind.STATION_EXPANSION, BuildingSaleAssetKind.VERTICAL_LINK -> AssetClass.STATIONS
         BuildingSaleAssetKind.TRAIN, BuildingSaleAssetKind.CARS -> AssetClass.ROLLING_STOCK
         BuildingSaleAssetKind.BUILDING -> AssetClass.BUILDINGS
         BuildingSaleAssetKind.MAP_TILE -> AssetClass.LAND
-        BuildingSaleAssetKind.SOUVENIR_SHOP, BuildingSaleAssetKind.STATION_COMMERCE -> AssetClass.BUILDINGS
+        BuildingSaleAssetKind.SOUVENIR_SHOP, BuildingSaleAssetKind.STATION_COMMERCE, BuildingSaleAssetKind.UNDERGROUND_MALL ->
+            AssetClass.BUILDINGS
     }
 
 /** A record written down for one more day, and the day's charge. */
@@ -497,7 +498,13 @@ internal data class AssetsAccounts(
 }
 
 /** A station as its records see it: its ID, the level of its shops and its steps of expansion (`null` for none). */
-internal data class AssetsStation(val id: Long, val commerceLevel: Int? = null, val expansionSteps: Int? = null)
+internal data class AssetsStation(
+    val id: Long,
+    val commerceLevel: Int? = null,
+    val expansionSteps: Int? = null,
+    /** Its stairs, escalators and lifts; `null` with nothing under the station (decision 1854). */
+    val verticalLinks: Int? = null,
+)
 
 /** A train as its records see it: its ID and its cars. */
 internal data class AssetsTrain(val id: Long, val cars: Long)
@@ -527,6 +534,8 @@ internal data class AssetsWorld(
     val mapTileColumns: Long = 1L,
     /** The tiles the company owns, each its row and column, or `null` in a world not split into tiles. */
     val ownedTiles: Set<Pair<Long, Long>>? = null,
+    /** The underground malls' numbers (decision 1854). */
+    val undergroundMalls: List<Long> = emptyList(),
 ) {
     /** iOS `GameWorld.dayIndex(of:)`, now. */
     val today: Long get() = GameTime.floorDivide(clock.seconds, GameTime.SECONDS_PER_DAY)
@@ -787,6 +796,8 @@ internal object AssetsEngine {
         BuildingSaleAssetKind.STATION_COMMERCE -> world.stations.firstOrNull { it.id == record.owner }?.commerceLevel != null
         BuildingSaleAssetKind.STATION_EXPANSION -> world.stations.firstOrNull { it.id == record.owner }?.expansionSteps != null
         BuildingSaleAssetKind.ACQUIRED_LINE -> record.owner in world.lines
+        BuildingSaleAssetKind.UNDERGROUND_MALL -> record.owner in world.undergroundMalls
+        BuildingSaleAssetKind.VERTICAL_LINK -> world.stations.firstOrNull { it.id == record.owner }?.verticalLinks != null
         BuildingSaleAssetKind.MAP_TILE -> world.ownedTiles != null && record.owner >= 0L &&
             (record.owner / world.mapTileColumns to record.owner % world.mapTileColumns) in world.ownedTiles
     }
@@ -818,6 +829,10 @@ internal object AssetsEngine {
                 BuildingSaleAssetKind.STATION_EXPANSION -> {
                     val steps = world.stations.firstOrNull { it.id == record.owner }?.expansionSteps ?: 0
                     if (another(record) > steps || record.cars != 0L) return "A station has at most one asset record an expansion."
+                }
+                BuildingSaleAssetKind.VERTICAL_LINK -> {
+                    val links = world.stations.firstOrNull { it.id == record.owner }?.verticalLinks ?: 0
+                    if (another(record) > links || record.cars != 0L) return "A station has at most one asset record a link."
                 }
                 else -> if (record.cars != 0L || !owners.add(record.kind to record.owner)) {
                     return "Each track edge, station and train has at most one asset record."

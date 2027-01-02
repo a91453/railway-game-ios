@@ -177,7 +177,25 @@ internal data class PlatTransferCall(
 )
 
 /** The part of a world [PlatformTransferEngine] reads. */
-internal class PlatTransferWorld(val network: TrackClearanceNetwork, val lines: List<PlatTransferLine> = emptyList())
+internal class PlatTransferWorld(
+    val network: TrackClearanceNetwork,
+    val lines: List<PlatTransferLine> = emptyList(),
+    val climbSaving: PlatTransferClimbSaving = PlatTransferClimbSaving.NONE,
+)
+
+/**
+ * The seconds a station's escalators save on the steps of 4 m between two of
+ * its platforms at these heights (iOS `undergroundClimbSaving(from:at:to:at:steps:)`,
+ * decision 1854). It reads the ground, so the caller gives it.
+ */
+internal fun interface PlatTransferClimbSaving {
+    fun seconds(a: PlatTransferPlatform, heightA: Long, b: PlatTransferPlatform, heightB: Long, steps: Long): Long
+
+    companion object {
+        /** Of a world without links between storeys. */
+        val NONE = PlatTransferClimbSaving { _, _, _, _, _ -> 0L }
+    }
+}
 
 /** The changes worked out so far, by the leg ridden and the next (iOS `DispatchMemo.platformChanges`). */
 internal class PlatTransferMemo {
@@ -196,7 +214,12 @@ internal object PlatformTransferEngine {
      * The change between platforms [a] and [b] of one station; `null` when
      * either is not on the track or they are of different stations.
      */
-    fun change(network: TrackClearanceNetwork, a: PlatTransferPlatform, b: PlatTransferPlatform): PlatTransferChange? {
+    fun change(
+        network: TrackClearanceNetwork,
+        a: PlatTransferPlatform,
+        b: PlatTransferPlatform,
+        climbSaving: PlatTransferClimbSaving = PlatTransferClimbSaving.NONE,
+    ): PlatTransferChange? {
         if (a.station != b.station) return null
         val geometryA = network.shape(a.edge)?.geometry ?: return null
         val geometryB = network.shape(b.edge)?.geometry ?: return null
@@ -209,7 +232,9 @@ internal object PlatformTransferEngine {
         val step = PlatTransferRules.LEVEL_METRES * PlatTransferRules.UNITS_PER_METRE
         if (rise >= step) {
             val steps = (rise + step - 1L) / step
-            return PlatTransferChange(PlatTransferKind.OTHER_LEVEL, walk, steps * PlatTransferRules.CLIMB_SECONDS_PER_STEP)
+            // Decision 1854: the station's escalators save some of it.
+            val saved = climbSaving.seconds(a, middleA.z, b, middleB.z, steps)
+            return PlatTransferChange(PlatTransferKind.OTHER_LEVEL, walk, steps * PlatTransferRules.CLIMB_SECONDS_PER_STEP - saved)
         }
         if (a.edge != b.edge && isIsland(network, a, geometryA, middleA, b, geometryB, middleB)) {
             return PlatTransferChange(PlatTransferKind.ACROSS_PLATFORM)
@@ -374,7 +399,7 @@ internal object PlatformTransferEngine {
     fun change(world: PlatTransferWorld, arriving: PaxJourneyLeg, departing: PaxJourneyLeg): PlatTransferChange {
         val a = designatedPlatform(world, arriving, arriving.to) ?: return PlatTransferChange.UNKNOWN
         val b = designatedPlatform(world, departing, departing.from) ?: return PlatTransferChange.UNKNOWN
-        return change(world.network, a, b) ?: PlatTransferChange.UNKNOWN
+        return change(world.network, a, b, world.climbSaving) ?: PlatTransferChange.UNKNOWN
     }
 
     /**

@@ -370,8 +370,8 @@ internal data class StationPassengers private constructor(
         /** The most passengers waiting at a station not expanded. */
         const val CAPACITY: Long = 4_000L
 
-        /** The most any station holds: its last expansion's (iOS `StationExpansion.hall`). */
-        const val MAXIMUM_CAPACITY: Long = 16_000L
+        /** The most any station holds: its last expansion's (iOS `StationExpansion.hall`) and the most its links add (decision 1854). */
+        const val MAXIMUM_CAPACITY: Long = 16_000L + UndergroundRules.MAXIMUM_LINK_CAPACITY
 
         /** The most passengers a save may say were ever released at a station. */
         const val MAXIMUM_RELEASED: Long = 1L shl 62

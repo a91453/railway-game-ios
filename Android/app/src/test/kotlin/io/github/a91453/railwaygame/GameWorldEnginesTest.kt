@@ -176,13 +176,13 @@ class GameWorldEnginesTest {
         val raw = swift("World/GameWorld.swift")
         assertEquals(
             "GameWorld.swift raw content changed: update Kotlin port first, then refresh lock",
-            "0ca389129af471bed42e45c46fbb4d327b60319c3d837ae6e6e63d3fcd3ffcc1",
+            "c611cd6d1dfdbab0126b6885063a99e666b06c255a2e0ae3542678ed0776db5b",
             sha256(raw),
         )
         val bare = raw.replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
         assertEquals(
             "GameWorld.swift bare content changed: update Kotlin port first, then refresh lock",
-            "7bfb43376e6dd5230b766fe15060600e64bf4e0384858d9f09661fd0c45fa0a3",
+            "e3af2fde12a41b4a98b90b6eaef0921eae29254fe0b6ffa5520b3843822247ca",
             sha256(bare),
         )
     }

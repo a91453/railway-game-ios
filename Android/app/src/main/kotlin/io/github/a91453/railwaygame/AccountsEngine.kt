@@ -100,6 +100,9 @@ internal enum class LedgerItem(override val rawValue: String) : MultiRegionRawVa
     LINE_FEE("lineFee"),
     EXPORT_REVENUE("exportRevenue"),
     STORAGE_RENT("storageRent"),
+    UNDERGROUND_MALL_REVENUE("undergroundMallRevenue"),
+    UNDERGROUND_MALL_UPKEEP("undergroundMallUpkeep"),
+    VERTICAL_LINK_UPKEEP("verticalLinkUpkeep"),
 }
 
 /** One line of a ledger row's breakdown (iOS `LedgerLine`): positive for money in, negative for money out. */
@@ -196,6 +199,7 @@ internal data class LedgerEntry(
         DAILY_LINE_FEE("dailyLineFee"),
         HOURLY_EXPORT("hourlyExport"),
         DAILY_STORAGE("dailyStorage"),
+        DAILY_UNDERGROUND("dailyUnderground"),
     }
 
     override fun toJson(): JsonValue = MultiRegionJson.obj(
@@ -266,16 +270,19 @@ internal data class DayAccount(
             when (line.item) {
                 LedgerItem.FARE_REVENUE -> fare += line.amount
                 LedgerItem.OPERATING_COST -> operating += cost
-                LedgerItem.MAINTENANCE_COST, LedgerItem.DEPOT_UPKEEP, LedgerItem.STATION_UPKEEP, LedgerItem.LINE_FEE ->
+                LedgerItem.MAINTENANCE_COST, LedgerItem.DEPOT_UPKEEP, LedgerItem.STATION_UPKEEP, LedgerItem.LINE_FEE,
+                LedgerItem.VERTICAL_LINK_UPKEEP ->
                     maintenance += cost
                 LedgerItem.ROUTE_ENERGY, LedgerItem.TRAIN_ENERGY -> energy += cost
                 LedgerItem.STATION_STAFF, LedgerItem.TRAIN_STAFF -> staff += cost
                 LedgerItem.LOAN_INTEREST -> interest += cost
                 LedgerItem.PROPERTY_RENT, LedgerItem.TOURISM_REVENUE, LedgerItem.STATION_COMMERCE_REVENUE,
+                LedgerItem.UNDERGROUND_MALL_REVENUE,
                 LedgerItem.SUBSIDIARY_SALES, LedgerItem.SUBSIDY, LedgerItem.DAY_PASS_SALES, LedgerItem.BUS_FARES,
                 LedgerItem.CABLEWAY_FARES, LedgerItem.FERRY_FARES, LedgerItem.AIR_FARES, LedgerItem.DRIVING_BONUS ->
                     propRev += line.amount
                 LedgerItem.PROPERTY_UPKEEP, LedgerItem.TOURISM_UPKEEP, LedgerItem.STATION_COMMERCE_UPKEEP,
+                LedgerItem.UNDERGROUND_MALL_UPKEEP,
                 LedgerItem.PROPERTY_TAX, LedgerItem.HOUSE_TAX, LedgerItem.PROPERTY_DEMOLITION, LedgerItem.SUBSIDIARY_COST,
                 LedgerItem.DAY_PASS_FARES, LedgerItem.BUS_RUNNING, LedgerItem.CABLEWAY_RUNNING, LedgerItem.FERRY_RUNNING,
                 LedgerItem.AIR_RUNNING, LedgerItem.LANDING_FEES ->

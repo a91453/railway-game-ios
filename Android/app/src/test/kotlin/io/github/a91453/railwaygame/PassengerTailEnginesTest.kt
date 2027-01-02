@@ -64,7 +64,7 @@ class PassengerTailEnginesTest {
     @Test
     fun swiftSourcesAreTheOnesPorted() {
         val locks = mapOf(
-            "Passenger/PassengerDemand.swift" to "17b6e3d8be4fcc659bd44ea2624695bc3b061df9a4420cca9932a6463ef02725",
+            "Passenger/PassengerDemand.swift" to "b091a70b1f1ca20b314137596ec27651de0f1f462f5c1a8a0540e3d36a8f289e",
             "Passenger/PassengerRoutes.swift" to "f4efd2f18faef32aa1647044d150e8548519d24e978c148d209be6e6c7655e1c",
             "Passenger/Tourism.swift" to "5f6f82096abde639c7109d28719b8e4d4c6505145fa223fba46067251ccf39af",
         )

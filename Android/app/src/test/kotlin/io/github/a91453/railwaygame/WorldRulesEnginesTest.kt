@@ -61,7 +61,7 @@ class WorldRulesEnginesTest {
             "MapGrowth" to "10900b32e286abb0a0a33658b993af85466865422a5c475c6216c67460daa12c",
             "MapExpansion" to "739460c8c8b161f8d69c7d27de31253e9d96e84631022a7a08570dc401d61225",
             "SeamlessTunnelTransitionState" to "eae0792eb4071e8e3ccf4f77873ea57f03895ef6337a2ba90b62284208d354bc",
-            "GameError" to "81204c8f1a6067afea280c1e8608a7dd5e01e99ce53b1b069f33c4e10c633d38",
+            "GameError" to "c5749f5a6869672afd3ce385e1b8ccd233ccbd0e8d61674ca0024baa9f6faae1",
         )
         for ((name, expected) in locks) {
             assertEquals("$name.swift changed: carry the change over to Kotlin, then update this lock", expected, sha256(bare(swift("World/$name.swift"))))
@@ -104,8 +104,8 @@ class WorldRulesEnginesTest {
     fun everyGameErrorIsHere() {
         val swiftCases = Regex("""^ {4}case (\w+)(?:\((.*)\))?$""", RegexOption.MULTILINE).findAll(swift("World/GameError.swift"))
             .associate { it.groupValues[1].replaceFirstChar(Char::uppercaseChar) to it.groupValues[2] }
-        assertEquals(143, swiftCases.size)
-        val ours = gameErrors.groupBy { it.javaClass.simpleName }
+        assertEquals(152, swiftCases.size)
+        val ours = (gameErrors + undergroundErrors).groupBy { it.javaClass.simpleName }
         assertEquals(swiftCases.keys.toList(), ours.keys.toList())
         assertEquals(swiftCases.keys, GameError::class.java.declaredClasses.map { it.simpleName }.toSet())
         for ((name, payload) in swiftCases) {
@@ -774,6 +774,19 @@ class WorldRulesEnginesTest {
         GameError.TooManyMelodies,
         GameError.UnknownPlayerMelody(159L),
         GameError.UnknownPlayerMelody(160L),
+    )
+
+    /** Those of decision 1854: not in [gameErrors], whose sweep's digest was worked out in Swift before them. */
+    private val undergroundErrors: List<GameError> = listOf(
+        GameError.InvalidUndergroundMall,
+        GameError.UndergroundMallOverlaps(161L),
+        GameError.UndergroundMallNearTunnel(162L),
+        GameError.StationHasNoUndergroundAccess(163L),
+        GameError.UnknownUndergroundMall(164L),
+        GameError.InvalidVerticalLink,
+        GameError.StationLevelMissing(165L, StationLevelKind.B2),
+        GameError.VerticalLinkLimitReached(166L),
+        GameError.StationHasUnderground(167L),
     )
 
     @Test

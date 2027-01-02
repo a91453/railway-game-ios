@@ -979,7 +979,9 @@ extension GameWorld {
     /// and each line's service level at the current minute), the stations'
     /// records and demands, the fare rules that scale demand, the demand
     /// day, weekly demand and demand events, and demand by distance and the
-    /// outside connections (decision 137). A plan
+    /// outside connections (decision 137). A station's links between storeys
+    /// (decision 1854) are not in it, as it lies in ``GameWorld`` itself:
+    /// building one forgets the plan. A plan
     /// kept while its key is unchanged is exactly the plan worked out
     /// afresh (`PassengerPlanKeyTests`).
     struct PassengerPlanKey: Equatable, Sendable {
@@ -1627,9 +1629,10 @@ extension GameWorld {
         let valid = servedWaitingLegs(onFreightLines: true)
         for record in passengers {
             let id = record.station.rawValue
-            guard let standing = station(id: record.station) else { return "Passengers wait at station \(id), which does not exist." }
-            // Decision 506: an expanded station holds more.
-            guard record.waitingCount <= standing.capacity else { return "More passengers wait at station \(id) than it holds." }
+            guard station(id: record.station) != nil else { return "Passengers wait at station \(id), which does not exist." }
+            // Decision 506: an expanded station holds more; decision 1854,
+            // so does one with links between storeys.
+            guard record.waitingCount <= stationCapacity(of: record.station) else { return "More passengers wait at station \(id) than it holds." }
             if let day = record.lastFullDay, day > clock.now.seconds / 86_400 {
                 return "Station \(id) was full on a day still to come."
             }

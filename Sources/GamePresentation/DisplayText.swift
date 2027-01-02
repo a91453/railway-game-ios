@@ -756,6 +756,30 @@ extension GameError {
             language.text("You can keep up to \(PlayerMelody.maximumMelodies) melodies: delete one first.", "最多可以存 \(PlayerMelody.maximumMelodies) 首旋律：先刪掉一首。")
         case .unknownPlayerMelody:
             language.text("That melody no longer exists.", "這首旋律已經不在了。")
+        case .invalidUndergroundMall:
+            language.text(
+                "An underground mall runs from one station to another, 50 to 1,000 m long, without turning back on itself.",
+                "地下街要從一座車站連到另一座，長 50 到 1,000 公尺，中間不能折返。"
+            )
+        case .undergroundMallOverlaps:
+            language.text("Another underground mall is in the way on this level.", "這一層已經有別的地下街擋住了。")
+        case .undergroundMallNearTunnel:
+            language.text("A tunnel is too close here. Try another level or another way.", "這裡離隧道太近。換一層，或改走別的路。")
+        case .stationHasNoUndergroundAccess:
+            language.text("This station needs an underground platform or a way down from the street first.", "這個車站要先有地下月台，或從地面往下的出入口。")
+        case .unknownUndergroundMall:
+            language.text("That underground mall no longer exists.", "這條地下街已經不在了。")
+        case .invalidVerticalLink:
+            language.text("Pick two different levels to join.", "請選兩個不同的樓層。")
+        case .stationLevelMissing:
+            language.text("This station does not have that level.", "這個車站沒有這一層。")
+        case let .verticalLinkLimitReached(limit):
+            language.text("This station already has \(limit) of these, the most it can have.", "這個車站的這種設施已經有 \(limit) 座，到上限了。")
+        case .stationHasUnderground:
+            language.text(
+                "This station has levels built underground, so it cannot become a depot or a signal station.",
+                "這個車站已經蓋了地下設施，不能改成機廠或號誌站。"
+            )
         case .depotInUse:
             language.text("A line keeps its trains at this depot: untick it on that line's depots first.", "有路線把列車停在這個機廠：先在那條路線的機廠清單取消勾選。")
         case .depotListedTwice:

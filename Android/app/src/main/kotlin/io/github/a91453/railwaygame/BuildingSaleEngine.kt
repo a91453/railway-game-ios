@@ -299,6 +299,8 @@ internal enum class BuildingSaleAssetKind(
     STATION_COMMERCE("stationCommerce", 30L * 360L),
     STATION_EXPANSION("stationExpansion", 20L * 360L),
     ACQUIRED_LINE("acquiredLine", 20L * 360L),
+    UNDERGROUND_MALL("undergroundMall", 30L * 360L),
+    VERTICAL_LINK("verticalLink", 20L * 360L),
 }
 
 /** One fixed asset record on the company's books (iOS `AssetRecord`). */

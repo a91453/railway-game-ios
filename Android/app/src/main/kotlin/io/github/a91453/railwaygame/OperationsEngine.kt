@@ -110,6 +110,7 @@ internal data class OperationsDayHooks(
     val settleCableways: (world: OperationsWorld, day: Long, time: GameTime) -> OperationsWorld = { w, _, _ -> w },
     val settleFerries: (world: OperationsWorld, day: Long, time: GameTime) -> OperationsWorld = { w, _, _ -> w },
     val settleStationCommerce: (world: OperationsWorld, day: Long, time: GameTime) -> OperationsWorld = { w, _, _ -> w },
+    val settleUnderground: (world: OperationsWorld, day: Long, time: GameTime) -> OperationsWorld = { w, _, _ -> w },
     val judgeCityRequests: (world: OperationsWorld, endingWith: Long, time: GameTime) -> OperationsWorld = { w, _, _ -> w },
     val settleEconomyDepth: (world: OperationsWorld, day: Long, time: GameTime) -> OperationsWorld = { w, _, _ -> w },
     val depreciateAssets: (world: OperationsWorld, day: Long) -> OperationsWorld = { w, _ -> w },
@@ -737,6 +738,7 @@ internal object OperationsEngine {
         current = hooks.settleCableways(current, day, time)
         current = hooks.settleFerries(current, day, time)
         current = hooks.settleStationCommerce(current, day, time)
+        current = hooks.settleUnderground(current, day, time)
         current = hooks.judgeCityRequests(current, day, time)
         current = hooks.settleEconomyDepth(current, day, time)
         current = hooks.depreciateAssets(current, day)
@@ -1009,6 +1011,8 @@ internal object OperationsEngine {
             LedgerEntry.Kind.DAILY_LINE_FEE -> listOf(LedgerItem.LINE_FEE)
             LedgerEntry.Kind.HOURLY_EXPORT -> listOf(LedgerItem.EXPORT_REVENUE)
             LedgerEntry.Kind.DAILY_STORAGE -> listOf(LedgerItem.STORAGE_RENT)
+            LedgerEntry.Kind.DAILY_UNDERGROUND ->
+                listOf(LedgerItem.UNDERGROUND_MALL_REVENUE, LedgerItem.UNDERGROUND_MALL_UPKEEP, LedgerItem.VERTICAL_LINK_UPKEEP)
         }
         if (entry.breakdown.map { it.item } != items) return false
         var sum = 0L
@@ -1034,6 +1038,7 @@ internal object OperationsEngine {
         LedgerItem.SUBSIDIARY_SALES,
         LedgerItem.TOURISM_REVENUE,
         LedgerItem.STATION_COMMERCE_REVENUE,
+        LedgerItem.UNDERGROUND_MALL_REVENUE,
         LedgerItem.SUBSIDY,
         LedgerItem.DAY_PASS_SALES,
         LedgerItem.BUS_FARES,

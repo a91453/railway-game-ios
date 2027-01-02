@@ -88,8 +88,10 @@ internal data class StationExpStation(
     val isDepot: Boolean = false,
     val isSignal: Boolean = false,
     val expansion: StationExpansion? = null,
+    /** What its stairs, escalators and lifts add (`GameWorld.undergroundCapacity(of:)`, decision 1854). */
+    val linkCapacity: Long = 0L,
 ) {
-    /** Waiting passenger capacity of this station (`Station.capacity`). */
+    /** Waiting passenger capacity of this station without [linkCapacity] (`Station.capacity`). */
     val capacity: Long
         get() = expansion?.capacity ?: StationExpansion.BASE_STATION_CAPACITY
 }
@@ -155,14 +157,14 @@ internal sealed interface StationExpResult<out T> {
 internal object StationExpansionEngine {
     /** Waiting passenger capacity at station [id], or 4,000 if unknown (`GameWorld.stationCapacity(of:)`). */
     fun stationCapacity(world: StationExpWorld, id: Long): Long =
-        world.station(id)?.capacity ?: StationExpansion.BASE_STATION_CAPACITY
+        world.station(id)?.let { it.capacity + it.linkCapacity } ?: StationExpansion.BASE_STATION_CAPACITY
 
-    /** Map of expanded station IDs to their expanded capacities (`GameWorld.expandedStationCapacities`). */
+    /** Map of the stations expanded, or with links between storeys, to their capacities (`GameWorld.expandedStationCapacities`). */
     fun expandedStationCapacities(world: StationExpWorld): Map<Long, Long> {
         val capacities = LinkedHashMap<Long, Long>()
         for (station in world.stations) {
-            val expansion = station.expansion ?: continue
-            capacities[station.id] = expansion.capacity
+            if (station.expansion == null && station.linkCapacity <= 0L) continue
+            capacities[station.id] = station.capacity + station.linkCapacity
         }
         return capacities
     }

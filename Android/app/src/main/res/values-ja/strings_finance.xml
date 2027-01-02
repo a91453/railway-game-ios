@@ -78,6 +78,7 @@
     <string name="finance_ledger_daily_line_fee">線路使用料</string>
     <string name="finance_ledger_hourly_export">貨物輸出</string>
     <string name="finance_ledger_daily_storage">倉庫賃料</string>
+    <string name="finance_ledger_daily_underground">地下街とエスカレーター</string>
 
     <!-- 運賃設定 -->
     <string name="finance_fares_heading">運賃設定</string>

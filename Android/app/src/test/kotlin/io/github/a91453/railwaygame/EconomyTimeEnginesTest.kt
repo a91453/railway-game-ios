@@ -45,7 +45,7 @@ class EconomyTimeEnginesTest {
     fun swiftSourcesAreTheOnesPorted() {
         val locks = mapOf(
             "Economy/Money.swift" to "ebdba9c7819cade3ce3fa15ec3ec0dc860866f65de1b494f75ca75ef7aad244c",
-            "Economy/Assets.swift" to "e2f741d73e9619f2ce7c512922cab93227262b025aaa5fb7f30a95506e5280f8",
+            "Economy/Assets.swift" to "16da4a2c6eebd72a82606b9f72a00607b66e8f8e819fec5e7643cfe3859eed8b",
             "Economy/Requests.swift" to "5dc878efb1ffab1b3876fdff500ac3aabfd06dd374efce10bc6bed2c5fe60bdd",
             "Time/GameCalendar.swift" to "0956533ae3bf24562eeafedaa80d0a4d826ddcc16613d6fd3ff7c45be09003e5",
             "Time/GameClock.swift" to "78d642cdd835db530a442dbbc4d9183144fb598814fff469a4390df0a395929f",
@@ -645,7 +645,8 @@ class EconomyTimeEnginesTest {
         assertEquals("640523 a5537ab39ddc0ae10b5e484fcf23ea93344d12d17e1c78f9cd966fc137cd254f", digest.result)
     }
 
-    private val assetKinds = BuildingSaleAssetKind.entries
+    /** The kinds there were when Swift worked the sweep's digest out; decision 1854's two are in UndergroundLedgerEngineTest. */
+    private val assetKinds = BuildingSaleAssetKind.entries - setOf(BuildingSaleAssetKind.UNDERGROUND_MALL, BuildingSaleAssetKind.VERTICAL_LINK)
 
     private fun genAssets(rng: SplitMix64): AssetsWorld {
         val balance = rng.int(1_000_000_000L) - 500_000_000L

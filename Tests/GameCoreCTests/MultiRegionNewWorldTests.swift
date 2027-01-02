@@ -96,8 +96,8 @@ final class MultiRegionNewWorldTests: XCTestCase {
                 let data = save(handle)
                 let saved = try JSONDecoder().decode(SavedGame.self, from: data)
                 let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any], label)
-                XCTAssertEqual(object["saveVersion"] as? Int, 131, label)
-                XCTAssertEqual(SavedGame.currentVersion, 131)
+                XCTAssertEqual(object["saveVersion"] as? Int, 132, label)
+                XCTAssertEqual(SavedGame.currentVersion, 132)
                 let world = saved.world
                 XCTAssertEqual(world.geoAnchor, GeoAnchor(latitude: region.anchorLatitude, longitude: region.anchorLongitude), label)
                 XCTAssertEqual(world.bounds.width, region.width, label)

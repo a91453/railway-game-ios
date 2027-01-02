@@ -61,7 +61,7 @@ final class Map3DAlishanEviTests: XCTestCase {
     func testItIsALookBesideTheClassicOne() throws {
         XCTAssertNotNil(Map3DTrainSet.byKey["ALISHAN"])
         XCTAssertNil(TrainType(rawValue: Evi.key), "no train type of its own")
-        XCTAssertEqual(SavedGame.currentVersion, 131)
+        XCTAssertEqual(SavedGame.currentVersion, 132)
         let entry = try XCTUnwrap(Map3DShowcase.entry(Evi.key))
         XCTAssertEqual(entry.gauge, 0.762, accuracy: 0.0001)
         for (language, name) in [(DisplayLanguage.english, "Alishan Evi (Senli)"), (.traditionalChinese, "森里號（Evi）"), (.japanese, "森里号（Evi）")] {

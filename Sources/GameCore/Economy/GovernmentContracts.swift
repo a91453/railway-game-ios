@@ -264,7 +264,7 @@ extension GameWorld {
                 break
             }
         }
-        worldExtrasBox = WorldExtrasBox.make(economyDepth: depth, ruleModifiers: box.ruleModifiers)
+        worldExtrasBox = WorldExtrasBox.make(economyDepth: depth, ruleModifiers: box.ruleModifiers, underground: underground)
     }
 
     private func isInReach(_ station: StationID, of airport: Airport) -> Bool {

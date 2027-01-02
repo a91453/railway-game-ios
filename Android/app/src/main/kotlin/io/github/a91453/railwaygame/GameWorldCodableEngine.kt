@@ -721,9 +721,15 @@ internal object GameWorldCodableEngine {
         val mapExpansion = obj.optional("mapExpansion")?.let(MapExpansion::fromJson)
         val wholeMapOpen = obj.optional("wholeMapOpen")?.let(::asBool) ?: false
         val decodedRuleModifiers = obj.optional("ruleModifiers")?.let(WorldRuleModifiers::fromJson) ?: WorldRuleModifiers.STANDARD
+        // Decision 1854 (save version 132): written only when there is some.
+        val decodedUnderground = obj.optional("underground")?.let(UndergroundLedger::fromJson) ?: UndergroundLedger.EMPTY
+        if ("underground" in obj.keys && decodedUnderground == UndergroundLedger.EMPTY) {
+            throw MultiRegionDecodingException("A world is written with \"underground\" only when it built something there.")
+        }
         val worldExtrasBox = GameWorldEngine.WorldExtrasBox.make(
             economyDepth = decodedEconomyDepth,
             ruleModifiers = decodedRuleModifiers,
+            underground = decodedUnderground,
         )
         val misbuildRefundLedger = obj.optional("misbuildRefundLedger")?.let(MisbuildRefundLedger::fromJson) ?: MisbuildRefundLedger()
         val roads = obj.optional("roads")?.let { rawRoads ->
@@ -960,6 +966,7 @@ internal object GameWorldCodableEngine {
             "driving" to world.driving?.toJson(),
             "cityRequests" to world.cityRequests?.toJson(),
             "economyDepth" to world.economyDepthState?.toJson(),
+            "underground" to if (world.underground != UndergroundLedger.EMPTY) world.underground.toJson() else null,
             "outsideConnections" to if (world.outsideConnections) JsonValue.Bool(true) else null,
             "realTransfers" to if (world.realTransfers) JsonValue.Bool(true) else null,
             "cityDemand" to world.cityDemand?.toJson(),
@@ -1046,6 +1053,7 @@ internal object GameWorldCodableEngine {
         ops.drivingProblem(world)?.let { return it }
         ops.cityRequestsProblem(world)?.let { return it }
         ops.economyDepthProblem(world)?.let { return it }
+        UndergroundLedgerEngine.problem(world)?.let { return it }
 
         val assigned = HashSet<TrainID>()
         for (line in world.lines) {

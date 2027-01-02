@@ -67,7 +67,7 @@ class CareerEconomyDepthTest {
         assertEquals(
             mapOf(
                 "CareerGoal.swift" to "7d08544997ab12a271f3f263e7f04ccc1e0f4d64fd1c308f468e4f6120f6d0ee",
-                "EconomyDepth.swift" to "085375e1a17109f7463a1bbab6fd8413e199edc3f2d3a89f17c7f073528361f1",
+                "EconomyDepth.swift" to "cf03506f65919bb40649fbefae0aeb2705bec0be8dcbc7476ab19e708ec523b0",
                 "GameEconomy.swift" to "df15e13e622d46be763098092345438bb29a641aa091f3e89419be24b37c800d",
             ),
             mapOf(

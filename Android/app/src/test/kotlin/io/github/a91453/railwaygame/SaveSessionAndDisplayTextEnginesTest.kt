@@ -93,8 +93,8 @@ class SaveSessionAndDisplayTextEnginesTest {
             ),
             Triple(
                 "GamePresentation/DisplayText.swift",
-                "a174fee3914eb3c32ee0ef6f030d0db621f86e05d26bd89c441d95ad86ab35f2",
-                "7edccea343b98bf3e0d571471b074703fd3286f6aa9fc48a8b6bfa4d5193c40a",
+                "18b43efa9b1dbd58788e60be0ae9f21c05e1e8b9e5474a7b62c39f2a46c47ebd",
+                "f499263950dabda130d7115950594dd729c9e75147b06beef33f1fead8cdaf5b",
             ),
         )
         for ((path, expectedRaw, expectedBare) in locks) {

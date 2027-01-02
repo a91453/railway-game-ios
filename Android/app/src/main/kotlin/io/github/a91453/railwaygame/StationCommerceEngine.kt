@@ -61,8 +61,13 @@ internal enum class StationCommerceLevel(val rawValue: Int) : MultiRegionEncodab
     /** What [people] through the station bring in a day, in whole dollars (as cents). */
     fun takings(people: Long): Money {
         val clamped = maxOf(0L, minOf(people, StationCommerceDay.MAXIMUM_PEOPLE))
-        val customers = Math.multiplyExact(clamped, halfPeople) / Math.addExact(clamped, halfPeople)
-        return Money(Math.multiplyExact(centsPerPerson, customers) / 100L * 100L)
+        return Money(Math.multiplyExact(centsPerPerson, customers(clamped)) / 100L * 100L)
+    }
+
+    /** Of [people] through the station, how many buy something there. */
+    fun customers(people: Long): Long {
+        val clamped = maxOf(0L, minOf(people, StationCommerceDay.MAXIMUM_PEOPLE))
+        return Math.multiplyExact(clamped, halfPeople) / Math.addExact(clamped, halfPeople)
     }
 
     override fun toJson(): JsonValue = MultiRegionJson.number(rawValue.toLong())

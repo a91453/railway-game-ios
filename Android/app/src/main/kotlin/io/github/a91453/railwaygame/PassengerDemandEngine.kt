@@ -49,7 +49,7 @@ internal data class PaxDemandStation(
     val id: Long,
     val point: CatalogPlanPoint,
     val operationMode: PaxDemandStationOperationMode = PaxDemandStationOperationMode.NORMAL_FLOW,
-    /** Waiting passenger capacity (4,000 unexpanded, 8,000 concourse, 16,000 hall). */
+    /** Waiting passenger capacity (4,000 unexpanded, 8,000 concourse, 16,000 hall; more with links between storeys). */
     val capacity: Long = StationPassengers.CAPACITY,
 )
 

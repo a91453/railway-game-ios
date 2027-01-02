@@ -439,9 +439,9 @@ final class ManualDriveBridgeTests: XCTestCase {
                 XCTAssertEqual(answer.record, .init(runs: record.runs, arrivals: record.arrivals, best: Int64(record.best),
                                                     earnedCents: record.earned.amount, last: record.last, assisted: record.assisted))
             }
-            // The save written now is a version 131 one that reads back the same.
+            // The save written now is a version 132 one that reads back the same.
             let data = save(handle)
-            XCTAssertEqual(SavedGame.currentVersion, 131)
+            XCTAssertEqual(SavedGame.currentVersion, 132)
             let loaded = try world(load(data))
             XCTAssertEqual(loaded.driving, expected.driving)
             XCTAssertNotNil(loaded.driving)

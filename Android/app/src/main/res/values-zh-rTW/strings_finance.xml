@@ -78,6 +78,7 @@
     <string name="finance_ledger_daily_line_fee">路權使用費</string>
     <string name="finance_ledger_hourly_export">貨物外銷</string>
     <string name="finance_ledger_daily_storage">倉儲租金</string>
+    <string name="finance_ledger_daily_underground">地下街與電扶梯</string>
 
     <!-- 票價設定 -->
     <string name="finance_fares_heading">票價設定</string>

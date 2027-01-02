@@ -79,6 +79,7 @@
     <string name="finance_ledger_daily_line_fee">Track access fee</string>
     <string name="finance_ledger_hourly_export">Cargo export</string>
     <string name="finance_ledger_daily_storage">Storage rent</string>
+    <string name="finance_ledger_daily_underground">Underground malls and escalators</string>
 
     <!-- Fare rules -->
     <string name="finance_fares_heading">Fare rules</string>

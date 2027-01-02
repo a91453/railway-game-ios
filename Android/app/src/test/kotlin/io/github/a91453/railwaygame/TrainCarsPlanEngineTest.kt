@@ -308,7 +308,9 @@ class TrainCarsPlanEngineTest {
     }
 
     @Test fun aTrainOnATripIsNamedAndNothingIsBought() {
-        val save = StringsAndWiringTestSources.repositoryFile("SaveFixtures/v131-economy-depth.json").readBytes()
+        // The same world as this version saves it: nothing in it is underground.
+        val save = StringsAndWiringTestSources.repositoryFile("SaveFixtures/v131-economy-depth.json").readText()
+            .replace(Regex("\"saveVersion\"\\s*:\\s*131"), "\"saveVersion\":${SavedGameEngine.CURRENT_VERSION}").encodeToByteArray()
         val world = requireNotNull(RealLineHandover.open(save)).world
         val line = world.lines.first { it.trains.isNotEmpty() }
         val train = world.trains.single { it.id == line.trains.single() }

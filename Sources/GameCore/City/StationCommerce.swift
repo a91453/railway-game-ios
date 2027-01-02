@@ -64,9 +64,13 @@ public enum StationCommerceLevel: Int, CaseIterable, Comparable, Codable, Sendab
     /// What `people` through the station bring in a day, in whole
     /// dollars (cents).
     public func takings(people: Int64) -> Money {
+        Money(centsPerPerson * customers(people: people) / 100 * 100)
+    }
+
+    /// Of `people` through the station, how many buy something there.
+    public func customers(people: Int64) -> Int64 {
         let people = max(0, min(people, StationCommerceDay.maximumPeople))
-        let customers = people * halfPeople / (people + halfPeople)
-        return Money(centsPerPerson * customers / 100 * 100)
+        return people * halfPeople / (people + halfPeople)
     }
 }
 

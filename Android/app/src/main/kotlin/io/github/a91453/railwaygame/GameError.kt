@@ -583,6 +583,36 @@ internal sealed interface GameError {
 
     /** No player melody has this number (decision 883). */
     data class UnknownPlayerMelody(val melody: Long) : GameError
+
+    /**
+     * An underground mall on a storey none may be on, or whose path has too few or too many points, turns back or crosses
+     * itself, leaves the world, is too short or too long, or does not start and end beside its stations (decision 1854).
+     */
+    data object InvalidUndergroundMall : GameError
+
+    /** The mall would lie over this one, on the same storey (decision 1854). */
+    data class UndergroundMallOverlaps(val mall: Long) : GameError
+
+    /** The mall's floor would come nearer this track's rails, in a tunnel, than it may (decision 1854). */
+    data class UndergroundMallNearTunnel(val edge: Long) : GameError
+
+    /** The station has no platform underground and no way down from the street, so no mall may start there (decision 1854). */
+    data class StationHasNoUndergroundAccess(val station: Long) : GameError
+
+    /** No underground mall has this number (decision 1854). */
+    data class UnknownUndergroundMall(val mall: Long) : GameError
+
+    /** Stairs, an escalator or a lift from a storey to itself (decision 1854). */
+    data object InvalidVerticalLink : GameError
+
+    /** The station has no such storey (decision 1854). */
+    data class StationLevelMissing(val station: Long, val level: StationLevelKind) : GameError
+
+    /** The station has as many of the kind as it may (decision 1854). */
+    data class VerticalLinkLimitReached(val limit: Long) : GameError
+
+    /** A station with a link or a mall under it cannot become a depot or a signal station (decision 1854). */
+    data class StationHasUnderground(val station: Long) : GameError
 }
 
 /** What a command that may be refused gives: its value, or why it changed nothing (a Swift function that `throws(GameError)`). */

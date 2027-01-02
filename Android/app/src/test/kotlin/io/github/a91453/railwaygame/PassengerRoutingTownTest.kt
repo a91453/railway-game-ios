@@ -80,7 +80,7 @@ class PassengerRoutingTownTest {
         val locks = mapOf(
             "PassengerJourney" to "42aa6fb354fb7ca0",
             "PassengerRouteCache" to "549383a9d86304b2",
-            "PlatformTransfer" to "b8a1df91d8d544b9",
+            "PlatformTransfer" to "a6d9f5d416d0208c",
             "StationDemand" to "540a6f377cceeef9",
             "TownGrowth" to "4137d057cd97a7bb",
             "TransferGroup" to "97371c2b17f5d0c2",
@@ -573,6 +573,12 @@ class PassengerRoutingTownTest {
         val up = change(a, v)!!
         assertEquals(PlatTransferChange(PlatTransferKind.OTHER_LEVEL, walkSeconds = 15L, climbSeconds = 60L), up)
         assertEquals(1_155L to 120L, up.penaltySeconds to up.minimumSeconds)
+        val asked = ArrayList<Long>()
+        val saving = PlatTransferClimbSaving { _, heightA, _, heightB, steps -> 25L.also { asked += listOf(heightA, heightB, steps) } }
+        assertEquals("decision 1854: escalators save some of the climb", up.copy(climbSeconds = 35L), PlatformTransferEngine.change(network, a, v, saving))
+        assertEquals("the two steps between the platforms' heights", 2L, asked[2])
+        assertEquals("nothing to climb, nothing to ask", across, PlatformTransferEngine.change(network, a, b, saving))
+        assertEquals(3, asked.size)
         assertNull("another station", change(a, stands[4]))
         assertNull("no such track", change(a, a.copy(edge = 9L)))
         assertEquals("a track between", PlatTransferKind.SAME_LEVEL, PlatformTransferEngine.change(scene(between = true), a, b)!!.kind)

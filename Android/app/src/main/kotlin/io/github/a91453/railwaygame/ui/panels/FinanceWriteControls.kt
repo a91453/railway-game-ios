@@ -1561,6 +1561,7 @@ private fun ledgerKindLabel(kind: LedgerEntry.Kind): String = when (kind) {
     LedgerEntry.Kind.DAILY_LINE_FEE -> stringResource(R.string.finance_ledger_daily_line_fee)
     LedgerEntry.Kind.HOURLY_EXPORT -> stringResource(R.string.finance_ledger_hourly_export)
     LedgerEntry.Kind.DAILY_STORAGE -> stringResource(R.string.finance_ledger_daily_storage)
+    LedgerEntry.Kind.DAILY_UNDERGROUND -> stringResource(R.string.finance_ledger_daily_underground)
 }
 
 // endregion

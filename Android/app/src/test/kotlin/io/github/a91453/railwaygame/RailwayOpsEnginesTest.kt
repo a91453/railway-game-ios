@@ -73,7 +73,7 @@ class RailwayOpsEnginesTest {
             "TimetableExecution.swift" to "627c99b7452e59811eaced63f32e8ab6ba3b6ae3c37aee187ef95f44097c5a77",
             "RailwaySnapshot.swift" to "83f4ef63a16c06b5889605b8e31953b2609ffb5670510d6261a1362c20de264c",
             "ServiceRun.swift" to "9da9079f5136fbc763753355c6dc38d233fa3bd67251b063eb251981efffff0d",
-            "StationExpansion.swift" to "20a0cadcacb894e11bf6c43bd8ef6bfbf62407d7a5ba9c40e1d5e965e9d778f2",
+            "StationExpansion.swift" to "1bb5e8a6419708f03706d5f8e2bf3062dae49658ab761ebcdbdb8b1c24002876",
             "PlatformList.swift" to "2d7e40d08cec3cb51bd88cf575ec758300fd6416df198ad93b5b59d8b0233b6a",
             "LineDrivenParts.swift" to "9dcb19bce061e7119da469ea57e6f1f9696e4ef2d2f929e9a5a974cf48e23dc0",
             "TrainRoute.swift" to "dc618da09276cb12b9ca330e0cdf4e689503f6c962fd543b95b018fdac28f7fc",

@@ -1702,6 +1702,7 @@ internal object GameWorldOperationsEngine {
             if (world.lines.any { id in it.stops }) return GameErrorOutcome.Refused(GameError.DepotIsLineStop(id.rawValue))
             if (world.stations[index].commerce != null) return GameErrorOutcome.Refused(GameError.StationHasCommerce(id.rawValue))
             if (world.stations[index].expansion != null) return GameErrorOutcome.Refused(GameError.StationIsExpanded(id.rawValue))
+            if (world.underground[id] != null) return GameErrorOutcome.Refused(GameError.StationHasUnderground(id.rawValue))
             firstLineBlocked(world, index, ops)?.let {
                 return GameErrorOutcome.Refused(GameError.DepotBlocksLine(it.rawValue))
             }
@@ -1811,6 +1812,7 @@ internal object GameWorldOperationsEngine {
             if (world.stations[index].isDepot) return GameErrorOutcome.Refused(GameError.StationIsDepot(id.rawValue))
             if (world.stations[index].commerce != null) return GameErrorOutcome.Refused(GameError.StationHasCommerce(id.rawValue))
             if (world.stations[index].expansion != null) return GameErrorOutcome.Refused(GameError.StationIsExpanded(id.rawValue))
+            if (world.underground[id] != null) return GameErrorOutcome.Refused(GameError.StationHasUnderground(id.rawValue))
             if (world.stations[index].transferPoints > 0L) {
                 setTransferPoints(world, 0L, index)
                 world.clearPassengerPlan()
@@ -1952,6 +1954,8 @@ internal object GameWorldOperationsEngine {
         GameWorldEngine.demolishAsset(world, MisbuildRefundLedger.Kind.STATION, BuildingSaleAssetKind.STATION, id.rawValue)
         GameWorldEngine.disposeAsset(world, BuildingSaleAssetKind.STATION_COMMERCE, id.rawValue)
         GameWorldEngine.disposeAsset(world, BuildingSaleAssetKind.STATION_EXPANSION, id.rawValue)
+        // Decision 1854: and what is under it.
+        UndergroundLedgerEngine.forget(world, id)
 
         ops.abandonUnservedPassengers(world)
         ops.refreshLandDemand(world)

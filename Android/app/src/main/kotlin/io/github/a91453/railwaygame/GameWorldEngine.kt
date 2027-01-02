@@ -86,17 +86,19 @@ internal object GameWorldEngine {
 
     /**
      * Immutable reference box combining optional deeper-economy state
-     * (decision 1802) and non-standard rule modifiers (decision 1800)
-     * (`WorldExtrasBox`). Normalized to `null` when both are at defaults.
+     * (decision 1802), non-standard rule modifiers (decision 1800) and what
+     * is built underground (decision 1854) (`WorldExtrasBox`). Normalized to
+     * `null` when all are at defaults.
      */
     data class WorldExtrasBox(
         val economyDepth: EconomyDepth?,
         val ruleModifiers: WorldRuleModifiers,
+        val underground: UndergroundLedger,
     ) {
         companion object {
-            fun make(economyDepth: EconomyDepth?, ruleModifiers: WorldRuleModifiers): WorldExtrasBox? {
-                if (economyDepth == null && ruleModifiers == WorldRuleModifiers.STANDARD) return null
-                return WorldExtrasBox(economyDepth = economyDepth, ruleModifiers = ruleModifiers)
+            fun make(economyDepth: EconomyDepth?, ruleModifiers: WorldRuleModifiers, underground: UndergroundLedger): WorldExtrasBox? {
+                if (economyDepth == null && ruleModifiers == WorldRuleModifiers.STANDARD && underground == UndergroundLedger.EMPTY) return null
+                return WorldExtrasBox(economyDepth = economyDepth, ruleModifiers = ruleModifiers, underground = underground)
             }
         }
     }
@@ -797,7 +799,7 @@ internal object GameWorldEngine {
         var economyDepthState: EconomyDepth?
             get() = worldExtrasBox?.economyDepth
             set(value) {
-                worldExtrasBox = WorldExtrasBox.make(economyDepth = value, ruleModifiers = ruleModifiers)
+                worldExtrasBox = WorldExtrasBox.make(economyDepth = value, ruleModifiers = ruleModifiers, underground = underground)
             }
 
         /** Rule modifiers via canonical [worldExtrasBox] (`GameWorld.ruleModifiers`). */
@@ -807,11 +809,19 @@ internal object GameWorldEngine {
                 worldExtrasBox = WorldExtrasBox.make(
                     economyDepth = worldExtrasBox?.economyDepth,
                     ruleModifiers = value,
+                    underground = underground,
                 )
                 misbuildRefundLedger = misbuildRefundLedger.prune(
                     now = clock.now.seconds,
                     window = value.misbuildRefundWindowSeconds,
                 )
+            }
+
+        /** What is built underground via canonical [worldExtrasBox] (`GameWorld.underground`, decision 1854). */
+        var underground: UndergroundLedger
+            get() = worldExtrasBox?.underground ?: UndergroundLedger.EMPTY
+            set(value) {
+                worldExtrasBox = WorldExtrasBox.make(economyDepth = economyDepthState, ruleModifiers = ruleModifiers, underground = value)
             }
 
         /** Charged construction costs under current [ruleModifiers] (`GameWorld.chargedCosts`). */

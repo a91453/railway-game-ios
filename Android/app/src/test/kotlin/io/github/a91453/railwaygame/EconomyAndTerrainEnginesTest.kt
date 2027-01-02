@@ -50,9 +50,9 @@ class EconomyAndTerrainEnginesTest {
     fun swiftSourcesAreTheOnesPorted() {
         val locks = mapOf(
             "City/Terrain.swift" to "88e379061593804a539492a5a8a60144abb8d6f7124c7c7bfd5341df65b1c7a9",
-            "Economy/Accounts.swift" to "c41f480e1a8a883a4700fc914053669903c4eb6a2e23e90cda4d8ed8d312302d",
+            "Economy/Accounts.swift" to "fefce3b4cfd61f0381c3b7b146b31232019d45f83ca9d544dcebab48a258061c",
             "Economy/Fares.swift" to "437fafeb362e221a0dcfdb8db0fa6821dab3c2267f6c1576d76adc0f038235ae",
-            "Economy/Operations.swift" to "563036b57abdb8028f33c5d93c3ec09aa68fb47b90f693920cf3a1faa9d5e010",
+            "Economy/Operations.swift" to "cb9cd1398e2583c721c4d0803d5fbeac3745ee789d58d3d30a72e836c4c3fb1d",
             "Economy/Requests.swift" to "5dc878efb1ffab1b3876fdff500ac3aabfd06dd374efce10bc6bed2c5fe60bdd",
         )
         for ((path, expected) in locks) {
@@ -84,12 +84,12 @@ class EconomyAndTerrainEnginesTest {
             cases(accounts.substringAfter("public enum LedgerItem: String").substringBefore("\n}\n")),
             LedgerItem.entries.map { it.rawValue },
         )
-        assertEquals(39, LedgerItem.entries.size)
+        assertEquals(42, LedgerItem.entries.size)
         assertEquals(
             cases(accounts.substringAfter("public enum Kind: String").substringBefore("\n    }\n")),
             LedgerEntry.Kind.entries.map { it.rawValue },
         )
-        assertEquals(27, LedgerEntry.Kind.entries.size)
+        assertEquals(28, LedgerEntry.Kind.entries.size)
         assertEquals(
             cases(accounts.substringAfter("public enum FinancePeriod: String").substringBefore("public func index")),
             FinancePeriod.entries.map { it.rawValue },
@@ -882,7 +882,9 @@ class EconomyAndTerrainEnginesTest {
             LedgerItem.AIR_FARES, LedgerItem.DRIVING_BONUS,
         )
         var allDay = DayAccount(day = 10L)
-        LedgerItem.entries.forEachIndexed { idx, item ->
+        // The 39 items there were when Swift worked this digest out; decision 1854's are in UndergroundLedgerEngineTest.
+        val underground = setOf(LedgerItem.UNDERGROUND_MALL_REVENUE, LedgerItem.UNDERGROUND_MALL_UPKEEP, LedgerItem.VERTICAL_LINK_UPKEEP)
+        (LedgerItem.entries - underground).forEachIndexed { idx, item ->
             val amt = (idx + 1).toLong() * 100L
             val signed = Money(if (item in revItems) amt else -amt)
             val entry = LedgerEntry(LedgerEntry.Kind.DAILY_TAX, GameTime.ZERO, signed, listOf(LedgerLine(item, signed)))
@@ -1278,14 +1280,15 @@ class EconomyAndTerrainEnginesTest {
         fuelSim = OperationsEngine.settleAccounts(fuelSim, GameTime((fuelDay + 1L) * 86_400L), hooks = fuelHooks)
         digest.add("fuelAnnual $fuelDay $fuelIndex ${fuelSim.economy.balance.amount} ${MultiRegionJson.encode(fuelSim.accounts.entries)}")
 
-        // 4d. isWellFormed across all 27 kinds
+        // 4d. isWellFormed across the 27 kinds there were when Swift worked this digest out;
+        // decision 1854's is checked in UndergroundLedgerEngineTest
         val revItems = setOf(
             LedgerItem.FARE_REVENUE, LedgerItem.PROPERTY_RENT, LedgerItem.FREIGHT_REVENUE, LedgerItem.EXPORT_REVENUE,
             LedgerItem.SUBSIDIARY_SALES, LedgerItem.TOURISM_REVENUE, LedgerItem.STATION_COMMERCE_REVENUE, LedgerItem.SUBSIDY,
             LedgerItem.DAY_PASS_SALES, LedgerItem.BUS_FARES, LedgerItem.CABLEWAY_FARES, LedgerItem.FERRY_FARES,
             LedgerItem.AIR_FARES, LedgerItem.DRIVING_BONUS,
         )
-        for (kind in LedgerEntry.Kind.entries) {
+        for (kind in LedgerEntry.Kind.entries - LedgerEntry.Kind.DAILY_UNDERGROUND) {
             val items = when (kind) {
                 LedgerEntry.Kind.HOURLY_NET -> listOf(LedgerItem.FARE_REVENUE, LedgerItem.OPERATING_COST, LedgerItem.MAINTENANCE_COST)
                 LedgerEntry.Kind.DAILY_ENERGY -> listOf(LedgerItem.ROUTE_ENERGY, LedgerItem.TRAIN_ENERGY)
@@ -1314,6 +1317,7 @@ class EconomyAndTerrainEnginesTest {
                 LedgerEntry.Kind.DAILY_LINE_FEE -> listOf(LedgerItem.LINE_FEE)
                 LedgerEntry.Kind.HOURLY_EXPORT -> listOf(LedgerItem.EXPORT_REVENUE)
                 LedgerEntry.Kind.DAILY_STORAGE -> listOf(LedgerItem.STORAGE_RENT)
+                LedgerEntry.Kind.DAILY_UNDERGROUND -> error("not in this sweep")
             }
             val lines = items.map { item -> LedgerLine(item, Money(if (item in revItems) 500L else -300L)) }
             val sum = lines.fold(Money.ZERO) { acc, line -> acc + line.amount }

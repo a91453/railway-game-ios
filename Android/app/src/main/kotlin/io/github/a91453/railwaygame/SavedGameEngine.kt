@@ -15,7 +15,7 @@ package io.github.a91453.railwaygame
 /** Versioned save envelope and migration rules (`SavedGame.swift`). */
 internal object SavedGameEngine {
     /** The save version this build writes (`SavedGame.currentVersion`). */
-    const val CURRENT_VERSION: Int = 131
+    const val CURRENT_VERSION: Int = 132
 
     /** Earliest valid save version (`version >= 1`). */
     const val MINIMUM_VERSION: Int = 1
@@ -182,7 +182,7 @@ internal object SavedGameEngine {
         decode(MultiRegionJson.parse(text), hooks)
 
     /**
-     * Encodes `{"saveVersion": 131, "world": ...}` (`SavedGame.encode(to:)`).
+     * Encodes `{"saveVersion": 132, "world": ...}` (`SavedGame.encode(to:)`).
      */
     fun <W> encode(saved: SavedGame<W>, encodeWorld: (W) -> JsonValue): JsonValue = MultiRegionJson.obj(
         "saveVersion" to MultiRegionJson.number(CURRENT_VERSION.toLong()),

@@ -41,7 +41,7 @@ class PassengerCoreEnginesTest {
             "PassengerLegFlows" to "00953bab5adf1a03f8308319c1fe28e328a1ed4002f4413ba368bac1a59f1257",
             "PassengerRouteMoves" to "578c167cbb265b756e311b28d3aa92fbe040bc4bd16c8a8c8e96cd97d93e75dd",
             "PassengerRouteSearch" to "a1536906c30ef30dcf1b9f9d0c19faed204e5a21931ee6d092f813eeb9cce0ff",
-            "StationPassengers" to "6f86008ac65f5b0124103588fb45ecc1826e32474a898633da58a236a1ce0a66",
+            "StationPassengers" to "5427b4b65721f1adb6245f18616f86645ab59c62d592bfb77e7ac4383732a6d0",
         )
         val now = locks.keys.associateWith { sha256(bare(swift("Passenger/$it.swift"))) }
         assertEquals("a Swift file changed: carry the change over to Kotlin, work the sweeps out again, then update this lock", locks, now)
@@ -83,7 +83,8 @@ class PassengerCoreEnginesTest {
             .findAll(swift("Railway/StationExpansion.swift").substringAfter("public var capacity: Int64").substringBefore("public var price"))
             .map { it.groupValues[1].replace("_", "").toLong() }.toList()
         assertEquals(2, capacities.size)
-        assertEquals(capacities.max(), StationPassengers.MAXIMUM_CAPACITY)
+        assertTrue(stations.contains("+ UndergroundRules.maximumLinkCapacity\n"))
+        assertEquals(capacities.max() + UndergroundRules.MAXIMUM_LINK_CAPACITY, StationPassengers.MAXIMUM_CAPACITY)
         assertTrue(swift("Passenger/PassengerDemand.swift").contains("static let releaseUnit: Int64 = 3_600\n"))
         assertEquals(3_600L, DemandRemainder.RELEASE_UNIT)
         assertTrue(swift("Passenger/PassengerRouteMoves.swift").contains("static let unreachable = Int64.max / 4\n"))
@@ -491,9 +492,9 @@ class PassengerCoreEnginesTest {
         fun waiting(vararg groups: String) = record("").replace("\"waiting\":[]", "\"waiting\":[${groups.joinToString(",")}]").replace("\"released\":9", "\"released\":40000")
         fun group(destination: Long, since: Long, count: Long) =
             "{\"line\":1,\"direction\":\"outbound\",\"destination\":$destination,\"since\":$since,\"count\":$count}"
-        assertEquals(16_000L, reads(waiting(group(2L, 0L, 8_000L), group(3L, 0L, 8_000L))).waitingCount)
-        refused(waiting(group(2L, 0L, 8_000L), group(3L, 0L, 8_001L)))
-        refused(waiting(group(2L, 0L, 16_001L)))
+        assertEquals(20_000L, reads(waiting(group(2L, 0L, 10_000L), group(3L, 0L, 10_000L))).waitingCount)
+        refused(waiting(group(2L, 0L, 10_000L), group(3L, 0L, 10_001L)))
+        refused(waiting(group(2L, 0L, 20_001L)))
         refused(waiting(group(3L, 0L, 1L), group(2L, 0L, 1L)))
         refused(waiting(group(3L, 0L, 1L), group(3L, 0L, 2L)))
         refused(waiting(group(3L, 60L, 1L), group(3L, 0L, 2L)))
@@ -1038,7 +1039,12 @@ class PassengerCoreEnginesTest {
                 } else if (d.one(20)) {
                     members += "\"fullDays\":" + of(d, "0", "1", "null")
                 }
-                line(read("{${joined(members)}}", StationPassengers::fromJson))
+                // Swift worked the digest out when no station held more than 16,000 (decision 1854 made it 20,000).
+                line(
+                    read("{${joined(members)}}") {
+                        StationPassengers.fromJson(it).also { record -> if (record.waitingCount > 16_000L) throw MultiRegionDecodingException("over 16,000") }
+                    },
+                )
             }
             repeat(10_000) {
                 val since = 60L * d.next(40)
