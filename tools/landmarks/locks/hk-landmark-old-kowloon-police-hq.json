@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-old-kowloon-police-hq: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-old-kowloon-police-hq" : {
+      "hash" : "1cd9365d0a896c4b",
+      "triangles" : 9998
+    },
+    "hk-landmark-old-kowloon-police-hq-far" : {
+      "hash" : "037507ed3cf892a3",
+      "triangles" : 4490
+    }
+  }
+}

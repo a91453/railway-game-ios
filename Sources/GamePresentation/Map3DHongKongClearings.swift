@@ -1,19 +1,22 @@
 import GameCore
 
 // Decision 2579: what a landmark clears out of Hong Kong's man-made slopes
-// (`slopes.dat`, decision 1463).
+// (`slopes.dat`) and footbridges (`footbridges.dat`, decision 1463).
 //
 // The game lays a slope's faces on the drawn ground as if nothing had been
 // built there, also where a landmark's terrace (decision 1987) has cut that
-// ground away: there the face hangs in the air over the paving.
+// ground away: there the face hangs in the air over the paving. And the survey
+// has a campus' own deck as one of the city's footbridges: drawn again, its
+// deck, roof and posts go through the landmark.
 //
-// A landmark names those faces by their numbers, each with its first corner in
-// the file, so with another edition of the file, where that number is
-// something else, nothing is cleared (`Map3DDecision2579LandmarksTests` holds
-// the file's hash). They are cleared only while the landmark stands; with none
-// of them on the map every slope is drawn as before.
+// A landmark names those faces and bridges by their numbers, each with its
+// first corner in the file, so with another edition of the file, where that
+// number is something else, nothing is cleared (`Map3DDecision2579LandmarksTests`
+// holds the files' hashes). They are cleared only while the landmark stands;
+// with none of them on the map every slope and bridge is drawn as before.
 
-/// Decision 2579: what one landmark clears out of Hong Kong's slopes.
+/// Decision 2579: what one landmark clears out of Hong Kong's slopes and
+/// footbridges.
 struct Map3DHongKongClearing: Sendable {
     /// One face of `slopes.dat` and what is cut out of it.
     struct Slope: Sendable {
@@ -26,10 +29,19 @@ struct Map3DHongKongClearing: Sendable {
         let rings: [[(x: Double, y: Double)]]
     }
 
-    let slopes: [Slope]
+    /// One bridge of `footbridges.dat`, left out with its landings.
+    struct Bridge: Sendable {
+        /// Its number in the file, from nought, and its first point.
+        let number: Int
+        let first: HKFootbridges.Vertex
+    }
+
+    var slopes: [Slope] = []
+    var bridges: [Bridge] = []
 
     /// By the landmark's id.
     static let all: [String: Map3DHongKongClearing] = [
+        Map3DHKOldMarinePoliceHQ.registration.id: Map3DHKOldMarinePoliceHQ.clearing,
         Map3DHKUniversityHall.registration.id: Map3DHKUniversityHall.clearing,
     ]
 }
@@ -40,6 +52,8 @@ extension Map3DScene.Builder {
         /// By the face's number: its first corner, and the rings in metres
         /// east and north of the scene's middle.
         var slopes: [Int: [(first: HKSlopes.Corner, rings: [[(x: Double, y: Double)]])]] = [:]
+        /// By the bridge's number, its first point.
+        var bridges: [Int: HKFootbridges.Vertex] = [:]
 
         /// What is cut out of face `number`.
         func rings(of number: Int, in slopes: HKSlopes) -> [[(x: Double, y: Double)]] {
@@ -47,17 +61,23 @@ extension Map3DScene.Builder {
             let first = slopes.corners[slopes.ringCorners[ring].lowerBound]
             return cuts.filter { $0.first == first }.flatMap(\.rings)
         }
+
+        /// Whether bridge `number` is a landmark's own deck.
+        func leavesOut(bridge number: Int, of data: HKFootbridges) -> Bool {
+            guard let first = bridges[number], let line = data.bridges[number].lines.first else { return false }
+            return data.vertices[data.lineVertices[line].lowerBound] == first
+        }
     }
 
     /// Decision 2579: plans what the landmarks that reach the region clear
-    /// out of Hong Kong's slopes, after their terraces: whole whatever the
-    /// region, so blocks built apart clear the same.
+    /// out of Hong Kong's slopes and footbridges, after their terraces: whole
+    /// whatever the region, so blocks built apart clear the same.
     mutating func planHongKongClearings(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?) {
         guard let frame else { return }
         for landmark in Map3DLandmarkRegistry.landmarks {
             guard landmark.map == OverseasMap.hongKong.packFolder, let clearing = Map3DHongKongClearing.all[landmark.id] else { continue }
             let place = frame.worldPosition(ofLandmark: landmark.id, latitude: landmark.latitude, longitude: landmark.longitude)
-            // Its slopes' cuts reach no farther than this.
+            // Its bridge's lines and its slopes' faces reach no farther than this.
             let bounds = world.bounds, reach = Double(Map3DPoint(landmark.size.x, landmark.size.y, 0).length + 100) * Self.metre
             guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height),
                   place.x > region.minX - reach, place.x < region.maxX + reach, place.y > region.minY - reach, place.y < region.maxY + reach
@@ -68,6 +88,7 @@ extension Map3DScene.Builder {
                 let rings = slope.rings.map { ring in ring.map { (x: Double(centre.x) + $0.x, y: Double(-centre.z) + $0.y) } }
                 state.hongKongClearings.slopes[slope.face, default: []].append((slope.first, rings))
             }
+            for bridge in clearing.bridges { state.hongKongClearings.bridges[bridge.number] = bridge.first }
         }
     }
 

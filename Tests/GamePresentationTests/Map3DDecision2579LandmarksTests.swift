@@ -3,15 +3,16 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 2579: University Hall at Pok Fu Lam, from the author's own model:
-/// where it was surveyed; the ground over none of its floors and no footing in
-/// the air, the real lines round it laid too; clear of the streets; of the real
-/// buildings only its own not drawn again, no tree or lamp of the map's in it;
-/// the hill round it as it was, and no other landmark in it; its light after
-/// dark; and what it clears out of Hong Kong's slopes
+/// Decision 2579: University Hall at Pok Fu Lam and the former Marine Police
+/// Headquarters at Tsim Sha Tsui, from the author's own models: where they were
+/// surveyed; the ground over none of their floors and no footing in the air, the
+/// real lines round them laid too; clear of the streets; of the real buildings
+/// only their own not drawn again, no tree or lamp of the map's in them; the hill
+/// round them as it was, and no other landmark in either; their light after
+/// dark; and what they clear out of Hong Kong's slopes and footbridges
 /// (``Map3DHongKongClearing``): that and no more, each cut closed by its walls,
-/// and nothing where it does not stand.
-/// (`Map3DLandmarkRegistryTests` holds its hash, size and budgets.)
+/// and nothing where they do not stand.
+/// (`Map3DLandmarkRegistryTests` holds their hashes, sizes and budgets.)
 ///
 /// The worlds and scenes are made once, read by every test and let go when
 /// the class is done; a test that changes one changes its own copy.
@@ -56,7 +57,9 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
 
     private static let hall = Place(Map3DHKUniversityHall.registration, (22.263530200871063, 114.13525349861705), middle: SIMD2(-2.435, -0.49), (5_994, 2_598),
                                     foot: 150.87, buried: 4, own: 1, footing: 9.7)
-    private static let places = [hall]
+    private static let police = Place(Map3DHKOldMarinePoliceHQ.registration, (22.295262641609522, 114.16994101050057), (9_998, 4_490),
+                                      foot: 3.145, buried: 0.15, own: 8, footing: 1.2, drop: 0.077)
+    private static let places = [hall, police]
 
     /// Every triangle kept, near and far in one box, each where it was
     /// surveyed.
@@ -190,6 +193,11 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
             XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(id))
             builder.target = .near
             let placed = Sites.triangles(builder), empty = Sites.triangles(bare), body = Self.bodies(place)[0]
+            // What another landmark beside it stands for is none of its own.
+            let others = Map3DLandmarkRegistry.landmarks.filter { $0.map == "hongkong" && $0.id != id }.map { other in
+                let at = frame.worldPosition(latitude: other.latitude, longitude: other.longitude)
+                return (middle: builder.point(x: at.x, y: at.y, height: 0), size: other.size)
+            }
             var gone: [[Map3DPoint]] = [], stays: [[Map3DPoint]] = []
             for building in Map3DFootprints(tiles: try Self.tiles(), frame: frame, region: builder.region).buildings {
                 guard let outline = building.rings.first, outline.count >= 3 else { continue }
@@ -200,7 +208,11 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
                 before.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])
                 // One the map leaves out of itself is none of its doing.
                 guard Sites.triangles(before) > empty else { continue }
-                if Sites.triangles(alone) > placed { stays.append(ring) } else { gone.append(ring) }
+                if Sites.triangles(alone) > placed {
+                    stays.append(ring)
+                } else if !others.contains(where: { abs(middle.x - $0.middle.x) < $0.size.x / 2 && abs(middle.z - $0.middle.z) < $0.size.y / 2 }) {
+                    gone.append(ring)
+                }
             }
             // A neighbour's corner may be a hand's breadth in it, no more.
             let within = stays.filter { ring in
@@ -293,7 +305,7 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
         for place in Self.places {
             let ground = Map3DSurveyedGrounds.grounds.first { $0.id == place.id }, courts = place.landmark.terraces
             XCTAssertNil(ground?.level, place.id)
-            XCTAssertFalse(courts.isEmpty, place.id)
+            XCTAssertEqual(courts.isEmpty, place.id == Self.police.id, place.id)
             guard !courts.isEmpty else { continue }
             let (builder, _) = try Self.scene(place)
             var uncut = builder
@@ -326,20 +338,20 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
         }
     }
 
-    /// No other landmark stands in any: their boxes' half diagonals together
-    /// are less than how far apart they are.
+    /// No other landmark stands in any: their boxes lie apart, east to west or
+    /// north to south.
     func testNoOtherLandmarkStandsInThem() throws {
         let frame = try XCTUnwrap(RealWorldFrame(world: try Self.begun())), metre = Double(WorldCoordinate.unitsPerMetre)
         func middle(_ landmark: Map3DLandmarkRegistration) -> (x: Double, y: Double) {
             frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
         }
         for place in Self.places {
-            let at = middle(place.landmark), half = Double(hypot(place.landmark.size.x, place.landmark.size.y)) / 2
+            let at = middle(place.landmark), size = place.landmark.size
             var nearest = (id: "", apart: Double.infinity, gap: Double.infinity)
             for other in Map3DLandmarkRegistry.landmarks where other.map == "hongkong" && other.id != place.id {
-                let to = middle(other), apart = hypot(to.x - at.x, to.y - at.y) / metre
-                let gap = apart - half - Double(hypot(other.size.x, other.size.y)) / 2
-                if gap < nearest.gap { nearest = (other.id, apart, gap) }
+                let to = middle(other), east = abs(to.x - at.x) / metre, north = abs(to.y - at.y) / metre
+                let gap = max(east - Double(size.x + other.size.x) / 2, north - Double(size.y + other.size.y) / 2)
+                if gap < nearest.gap { nearest = (other.id, hypot(east, north), gap) }
             }
             print("DECISION-2579 \(place.id): nearest \(nearest.id), \(nearest.apart) m, \(nearest.gap) m between their boxes")
             XCTAssertGreaterThan(nearest.gap, 0, "\(place.id): \(nearest.id)")
@@ -413,18 +425,23 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
         }
     }
 
-    // MARK: - What they clear out of the slopes
+    // MARK: - What they clear out of the slopes and footbridges
 
-    /// The file the slopes' numbers are of: with another edition every one of
-    /// them is looked up again.
-    func testTheFileIsTheOneTheNumbersAreOf() throws {
+    /// The files the numbers of the slopes and bridges are of: with another
+    /// edition every one of them is looked up again.
+    func testTheFilesAreTheOnesTheNumbersAreOf() throws {
         let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.hongKong))
-        XCTAssertEqual(PrivateMapPack.hex(TaiwanOverlayCrypto.sha256([UInt8](try pack.file("slopes", "dat")))),
-                       "ad304315fbd0bbb609512809fa7e557a80e00bc0d131f2ee4220b092ca3c27b7",
-                       "slopes.dat is another edition: look the numbers in Map3DHongKongClearing.all up again")
-        let slopes = try XCTUnwrap(try XCTUnwrap(try Self.ground().heights).slopes)
+        for (name, hash) in [("slopes", "ad304315fbd0bbb609512809fa7e557a80e00bc0d131f2ee4220b092ca3c27b7"),
+                             ("footbridges", "39086547caa8f0520df377328155cd25f221e1243053af4f8fa0ccb144760c95")] {
+            XCTAssertEqual(PrivateMapPack.hex(TaiwanOverlayCrypto.sha256([UInt8](try pack.file(name, "dat")))), hash,
+                           "\(name).dat is another edition: look the numbers in Map3DHongKongClearing.all up again")
+        }
+        let heights = try XCTUnwrap(try Self.ground().heights), slopes = try XCTUnwrap(heights.slopes), bridges = try XCTUnwrap(heights.footbridges)
         XCTAssertEqual(Set(Map3DHongKongClearing.all.keys), Set(Self.places.map(\.id)))
+        XCTAssertEqual(Map3DHKOldMarinePoliceHQ.clearing.slopes.map(\.face), [28_113, 28_199, 28_208, 28_259])
+        XCTAssertEqual(Map3DHKOldMarinePoliceHQ.clearing.bridges.map(\.number), [759])
         XCTAssertEqual(Map3DHKUniversityHall.clearing.slopes.map(\.face), [19_474])
+        XCTAssertTrue(Map3DHKUniversityHall.clearing.bridges.isEmpty)
         for (id, clearing) in Map3DHongKongClearing.all {
             for slope in clearing.slopes {
                 let face = slopes.faces[slope.face]
@@ -437,11 +454,18 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
                     }
                 }
             }
+            for bridge in clearing.bridges {
+                let lines = bridges.bridges[bridge.number].lines
+                XCTAssertEqual(bridges.vertices[bridges.lineVertices[lines.lowerBound].lowerBound], bridge.first, id)
+                XCTAssertEqual(lines.count, 52, id)
+                XCTAssertEqual(bridges.landings.indices.filter { bridges.landings[$0].bridge == bridge.number }, [686, 687, 688, 689], id)
+            }
         }
     }
 
-    /// Every triangle of the layer they leave alone, slopes, walls and bridges,
-    /// is drawn bit for bit as without them, in the same order.
+    /// Every triangle of the layer they leave alone is drawn bit for bit as
+    /// without them, in the same order; only the headquarters' own deck, with its
+    /// stairs, is not drawn.
     func testEveryOtherSlopeAndBridgeIsAsItWas() throws {
         for place in Self.places {
             let clearing = try XCTUnwrap(Map3DHongKongClearing.all[place.id]), faces = Set(clearing.slopes.map(\.face))
@@ -451,14 +475,24 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
             var whole = builder
             whole.state.hongKongClearings = .init()
             let cleared = Self.walkways(builder, bridges, slopes, frame), before = Self.walkways(whole, bridges, slopes, frame)
-            XCTAssertEqual(before.state.hongKongWalkways.clearedWalls, 0, place.id)
-            XCTAssertGreaterThan(cleared.state.hongKongWalkways.clearedWalls, 0, place.id)
-            XCTAssertEqual(cleared.state.hongKongWalkways.lines, before.state.hongKongWalkways.lines, place.id)
-            // With the cleared faces left out of both nothing differs.
+            XCTAssertEqual(before.state.hongKongWalkways.clearedLines + before.state.hongKongWalkways.clearedLandings + before.state.hongKongWalkways.clearedWalls, 0, place.id)
+            // The bridges alone, then the slopes alone.
+            let own = clearing.bridges.isEmpty ? 0 : 1
+            XCTAssertEqual(cleared.state.hongKongWalkways.clearedLines, own * 52, place.id)
+            XCTAssertEqual(cleared.state.hongKongWalkways.clearedLandings, own * 4, place.id)
+            let lines = (before.state.hongKongWalkways.lines.values.reduce(0, +), cleared.state.hongKongWalkways.lines.values.reduce(0, +))
+            XCTAssertEqual(lines.0 - lines.1, own * 51, "\(place.id): one of the deck's lines is too short to draw")
+            // With the cleared faces and bridge left out of both, nothing differs.
             let left = (Self.without(faces, before, builder, slopes, frame), Self.without(faces, cleared, builder, slopes, frame))
-            XCTAssertGreaterThan(left.0.count, 1_000, place.id)
-            XCTAssertEqual(left.0, left.1, place.id)
-            print("DECISION-2579 \(place.id): \(left.1.count) triangles of slopes, walls and bridges round it as they were")
+            let extra = Self.subtract(left.0, left.1), new = Self.subtract(left.1, left.0)
+            XCTAssertEqual(new.count, 0, "\(place.id): triangles that were not there")
+            XCTAssertEqual(extra.isEmpty, own == 0, place.id)
+            // What is gone with the bridge is all over the headquarters.
+            let half = place.landmark.size
+            for triangle in extra {
+                XCTAssertTrue(triangle.allSatisfy { abs($0.x) < half.x / 2 + 3 && abs($0.z) < half.y / 2 + 3 }, "\(place.id): \(triangle)")
+            }
+            print("DECISION-2579 \(place.id): \(left.1.count) triangles of slopes, walls and bridges round it as they were, \(extra.count) of its own deck gone; lines \(lines)")
         }
     }
 
@@ -531,19 +565,31 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
                 var (builder, frame) = try Self.scene(place)
                 if !cut { builder.state.hongKongClearings = .init() }
                 let slopes = try XCTUnwrap(try XCTUnwrap(try Self.ground().heights).slopes), foot = Self.foot(place, builder)
-                let drawn = Tops(clearing.slopes.flatMap { Self.face($0.face, builder, slopes, frame) })
+                let drawn = Tops(clearing.slopes.flatMap { Self.face($0.face, builder, slopes, frame) }.filter { !Self.isUpright($0) })
                 let half = place.landmark.size
-                var over = 0
+                var over = 0, through = 0
                 for x in stride(from: -half.x / 2, to: half.x / 2, by: 0.3) {
                     for y in stride(from: -half.y / 2, to: half.y / 2, by: 0.3) {
                         guard let slope = drawn.heights(x, -y).max() else { continue }
                         let heights = Self.bodies(place)[0].crossings(x, y).map(\.height)
                         guard let high = heights.max(), high > place.footing + 0.02 else { continue }
-                        if slope - foot > high + 0.01 { over += 1 }
+                        if slope - foot > high + 0.01 {
+                            over += 1
+                        } else if heights.count(where: { $0 > slope - foot }) % 2 == 1 {
+                            // Inside its stone: an odd number of its faces over the spot.
+                            through += 1
+                        }
                     }
                 }
-                print("DECISION-2579 \(place.id) \(cut ? "cut" : "as surveyed"): \(over) spots of slope over or through it")
-                if cut { XCTAssertEqual(over, 0, place.id) } else { XCTAssertGreaterThan(over, 0, "\(place.id): nothing to cut") }
+                print("DECISION-2579 \(place.id) \(cut ? "cut" : "as surveyed"): \(over) spots of slope over it, \(through) in its walls")
+                if cut {
+                    XCTAssertEqual(over, 0, place.id)
+                    // The headquarters' plinths and walls stand in its slopes, not under
+                    // them; the hall's stone base goes down through its own.
+                    if place.id == Self.police.id { XCTAssertEqual(through, 0, place.id) }
+                } else {
+                    XCTAssertGreaterThan(over + through, 0, "\(place.id): nothing to cut")
+                }
             }
         }
     }
@@ -561,13 +607,16 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
             gone.state.hongKongClearings = .init()
             gone.state.terraces.stands[place.id] = false
             gone.planHongKongClearings(builder.world.railwaySnapshot(), frame: frame)
-            XCTAssertTrue(gone.state.hongKongClearings.slopes.isEmpty, place.id)
+            XCTAssertTrue(gone.state.hongKongClearings.slopes.isEmpty && gone.state.hongKongClearings.bridges.isEmpty, place.id)
             whole.state.hongKongClearings = .init()
             let before = Self.walkways(whole, bridges, slopes, frame)
             XCTAssertEqual(Self.triangles(Self.walkways(gone, bridges, slopes, frame)), Self.triangles(before), place.id)
             var other = builder
             for (face, cuts) in other.state.hongKongClearings.slopes {
                 other.state.hongKongClearings.slopes[face] = cuts.map { (.init(easting: $0.first.easting + 1, northing: $0.first.northing), $0.rings) }
+            }
+            for (number, first) in other.state.hongKongClearings.bridges {
+                other.state.hongKongClearings.bridges[number] = .init(easting: first.easting, northing: first.northing, level: first.level + 1)
             }
             XCTAssertEqual(Self.triangles(Self.walkways(other, bridges, slopes, frame)), Self.triangles(before), "\(place.id): another edition")
             // The block to its west, its own middle outside.
@@ -576,6 +625,7 @@ final class Map3DDecision2579LandmarksTests: XCTestCase {
                                             world: builder.world, heights: heights)
             beside.planHongKongClearings(builder.world.railwaySnapshot(), frame: frame)
             XCTAssertEqual(Set(beside.state.hongKongClearings.slopes.keys), Set(builder.state.hongKongClearings.slopes.keys), place.id)
+            XCTAssertEqual(beside.state.hongKongClearings.bridges, builder.state.hongKongClearings.bridges, place.id)
         }
     }
 
