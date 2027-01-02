@@ -226,7 +226,7 @@ final class Map3DDecision2477LandmarksTests: XCTestCase {
 
     /// Of the real buildings only their own are not drawn again, every one
     /// each was told to leave stands, and none of those drawn has a corner in
-    /// it: the ballpark's domed hall still by the shopping centre.
+    /// it.
     func testTheirNeighboursAreDrawn() throws {
         let cache = try Self.cache()
         for (index, place) in Self.places.enumerated() {
@@ -255,7 +255,9 @@ final class Map3DDecision2477LandmarksTests: XCTestCase {
             let lost = landmark.keeps.filter { spot in !stays.contains { Map3DScene.Builder.comes(Map3DPoint(spot.east, 0, -spot.north), within: 0.05, of: $0) } }
             print("DECISION-2477 \(place.id): not drawn \(gone.count) \(gone); \(stays.count) drawn within \(reach) m, \(within.count) with a corner in it; keeps not there \(lost)")
             XCTAssertEqual(gone.count, place.own, place.id)
-            XCTAssertGreaterThan(stays.count, landmark.keeps.count, place.id)
+            // The one building that stood by the shopping centre, the domed
+            // hall, is a landmark of its own since decision 2604.
+            if place.id == Self.mall.id { XCTAssertTrue(stays.isEmpty, place.id) } else { XCTAssertGreaterThan(stays.count, landmark.keeps.count, place.id) }
             XCTAssertEqual(within.count, 0, "\(place.id): a neighbour in it")
             XCTAssertTrue(lost.isEmpty, "\(place.id): \(lost)")
         }
