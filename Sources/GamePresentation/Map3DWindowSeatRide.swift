@@ -277,34 +277,57 @@ public struct Map3DWindowSeatOutlook: Hashable, Sendable {
     /// Places ``step`` apart along the way `train` will run, from stop to
     /// stop of its timetable and turned back where it turns back.
     static func spots(ahead train: Train, in world: GameWorld) -> [Spot] {
-        guard var position = train.position else { return [] }
+        way(ahead: train, in: world, step: step, reach: reach).spots
+    }
+
+    /// Whether `traversal`'s edge is in a tunnel `along` units from where
+    /// the train came onto it.
+    static func isTunnel(_ traversal: TrackTraversal, at along: Int64, in world: GameWorld) -> Bool {
+        guard let edge = world.trackEdge(traversal.edge), let length = world.trackGeometry(of: traversal.edge)?.length else { return false }
+        let fromStart = traversal.direction == .forward ? along : length - along
+        return edge.sectionSpans.contains { $0.kind == .tunnel && $0.start <= fromStart && fromStart <= $0.end }
+    }
+
+    /// ``spots(ahead:in:)`` `step` metres apart for `reach` metres, and how
+    /// many metres on each stop of the timetable it comes to is (decision
+    /// 2583): the last one may be past `reach`.
+    static func way(ahead train: Train, in world: GameWorld, step: Double, reach: Double) -> (spots: [Spot], stops: [Double]) {
+        guard var position = train.position else { return ([], []) }
         let unit = Double(WorldCoordinate.unitsPerMetre)
         let most = Int(reach / step)
         var spots: [Spot] = [], next = 0.0, turned = false
+        var stopsAt: [Double] = [], travelled = 0.0
 
         /// Runs along `traversal` from `start` to `end`.
         func run(_ traversal: TrackTraversal, from start: Int64, to end: Int64) {
-            guard let edge = world.trackEdge(traversal.edge), let geometry = world.trackGeometry(of: traversal.edge) else { return }
+            guard let geometry = world.trackGeometry(of: traversal.edge) else { return }
             let last = min(end, geometry.length)
             guard last > start else { return }
             while spots.count < most, start + Int64(next) <= last {
                 let along = start + Int64(next)
                 let place = geometry.location(at: along, going: traversal.direction)
-                let fromStart = traversal.direction == .forward ? along : geometry.length - along
                 let way = (x: Double(place.direction.dx), y: Double(place.direction.dy)), long = max(hypot(way.x, way.y), 1)
                 spots.append(Spot(x: Double(place.position.x), y: Double(place.position.y), dx: way.x / long, dy: way.y / long,
-                                  inTunnel: edge.sectionSpans.contains { $0.kind == .tunnel && $0.start <= fromStart && fromStart <= $0.end },
-                                  isTurned: turned))
+                                  inTunnel: isTunnel(traversal, at: along, in: world), isTurned: turned))
                 next += step * unit
             }
             next -= Double(last - start)
         }
-        func follow(_ traversals: [TrackTraversal], end: Int64?) {
+        func follow(_ traversals: [TrackTraversal], end: Int64?, toStop: Bool) {
             guard case .onEdge(let first, let offset) = position else { return }
             let ways = [first] + traversals
+            // What of each way it runs along; the whole of it counts, past
+            // the last place too.
+            func stretch(_ index: Int) -> (from: Int64, to: Int64, length: Int64)? {
+                guard let length = world.trackGeometry(of: ways[index].edge)?.length else { return nil }
+                return (index == 0 ? offset : 0, index == ways.count - 1 ? end ?? length : length, length)
+            }
+            if toStop {
+                travelled += ways.indices.reduce(0) { $0 + (stretch($1).map { Double(max(min($0.to, $0.length) - $0.from, 0)) } ?? 0) }
+                stopsAt.append(travelled / unit)
+            }
             for (index, way) in ways.enumerated() {
-                guard spots.count < most, let length = world.trackGeometry(of: way.edge)?.length else { return }
-                let from = index == 0 ? offset : 0, to = index == ways.count - 1 ? end ?? length : length
+                guard spots.count < most, let (from, to, length) = stretch(index) else { return }
                 run(way, from: from, to: to)
                 position = .onEdge(way, offset: min(max(to, 0), length))
             }
@@ -312,8 +335,8 @@ public struct Map3DWindowSeatOutlook: Hashable, Sendable {
 
         let stops = train.timetable
         guard let execution = train.execution, stops.indices.contains(execution.stop) else {
-            follow(world.pathAhead(of: train.id), end: nil)
-            return spots
+            follow(world.pathAhead(of: train.id), end: nil, toStop: false)
+            return (spots, stopsAt)
         }
         var stop = execution.stop
         var standing = if case .waitingAtStop = execution { true } else { false }
@@ -331,13 +354,13 @@ public struct Map3DWindowSeatOutlook: Hashable, Sendable {
                 }
             }
             guard let path = world.path(from: position, toStation: stops[stop].station, length: train.length) else {
-                if spots.isEmpty { follow(world.pathAhead(of: train.id), end: nil) }
+                if spots.isEmpty { follow(world.pathAhead(of: train.id), end: nil, toStop: false) }
                 break
             }
-            follow(path.traversals, end: path.end)
+            follow(path.traversals, end: path.end, toStop: true)
             standing = true
         }
-        return spots
+        return (spots, stopsAt)
     }
 
     /// Where the sea is.

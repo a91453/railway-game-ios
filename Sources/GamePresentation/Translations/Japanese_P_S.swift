@@ -498,6 +498,7 @@ Rides along on a boat on the 3D map.	3D地図で船に同乗します。
 Riding	乗車中
 Riding along in 3D, pick your car and window seat, and see which side has the sea or the sunset.	3Dの車窓の視点で、車両と窓側の席を選べるようになりました。海側や夕日側がどちらかもわかります。
 Riding in 3D window view, pick your car and window seat with sea-side and sunset-side indicators.	3D車窓ビューで号車と窓側席を選べるようになり、海側と夕日側も表示されます。
+Riding with a train at a window or in the cab, you are told which side a landmark will be on before it comes by. Tap to look.	車窓や運転台から列車を追いかけると、名所が左右どちらに見えるかを通る前にお知らせします。タップするとそちらを向きます。
 Right Window	右側の車窓
 Right: {0}	右：{0}
 Ring	環状

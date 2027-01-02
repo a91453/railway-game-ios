@@ -73,6 +73,8 @@ struct Map3DView: UIViewRepresentable {
     let quality: Map3DQuality
     /// Decision 333: the train the camera follows, and from where.
     let follow: Map3DFollow?
+    /// Decision 2583: the landmark the view from the train is turned to.
+    var sight: String? = nil
     /// Decision 334: the train on a station's board the map opened for,
     /// flown to at its platform, in `world`.
     let departure: Map3DNextDeparture?
@@ -253,7 +255,8 @@ struct Map3DView: UIViewRepresentable {
         view.weather = weather
         view.rain = rain
         view.showsClayOverview = showsClayOverview
-        view.showsCabInterior = showsCabInterior
+        // Decision 2583: the cab is drawn for the way ahead alone.
+        view.showsCabInterior = showsCabInterior && sight == nil
         view.onStats = onStats
         view.quality = quality
         // Decision 2016: the sleigh the player flies is steered as a train
@@ -329,9 +332,23 @@ struct Map3DView: UIViewRepresentable {
             view.follow(follow, reduceMotion: context.environment.accessibilityReduceMotion)
             if follow == nil { context.coordinator.showHeading() }
         }
+        lookAtSight(on: view, context: context)
         // Decision 2001: whether the train followed stands at a station.
         view.setRideMotion(Map3DFollow.rideMotion(view.following, in: world))
         return follow
+    }
+
+    /// Decision 2583: turns the view from the train to ``sight``, worked out
+    /// again for a new scene, whose middle may be elsewhere.
+    @inline(never)
+    private func lookAtSight(on view: Map3DMetalView, context: Context) {
+        let coordinator = context.coordinator
+        let wanted = sight.flatMap { id in coordinator.shownVersion.map { Coordinator.SightKey(id: id, scene: $0) } }
+        guard coordinator.sightShown != wanted else { return }
+        let turns = coordinator.sightShown?.id != wanted?.id
+        coordinator.sightShown = wanted
+        view.look(at: wanted.flatMap { wanted in scene.flatMap { Map3DWindowSights.point(of: wanted.id, in: world, scene: $0) } },
+                  turns: turns, reduceMotion: context.environment.accessibilityReduceMotion)
     }
 
     @inline(never)
@@ -653,6 +670,13 @@ struct Map3DView: UIViewRepresentable {
         /// Decision 672: the scene the see-through tunnels were laid for;
         /// `nil` while the switch is off.
         var xrayVersion: Int?
+        /// Decision 2583: the landmark the view was last turned to, and the
+        /// scene it was looked for in.
+        struct SightKey: Hashable {
+            let id: String
+            let scene: Int
+        }
+        var sightShown: SightKey?
         /// Decision 546: whether the view has the train models.
         var hasModels = false
         /// Decision 358.

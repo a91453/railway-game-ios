@@ -116,6 +116,8 @@ final class Map3DMetalView: MTKView {
     /// the tunnel guard draws its eye into the bore (``Map3DFollow/guarded(_:head:enclosure:)``),
     /// which the next frame turns on from; and how far in the eye is.
     private var followOpen: Map3DCamera?
+    /// Decision 2583: where the view from the train is turned to, if it is.
+    private var sight: Map3DPoint?
     private var followEnclosure: Float?
     /// Decision 1966: what of the followed train's sense of speed lasts
     /// from frame to frame.
@@ -2434,6 +2436,21 @@ final class Map3DMetalView: MTKView {
         flying = (Map3DFlight(from: camera, began: CACurrentMediaTime(), rule: rule), nil)
     }
 
+    /// Decision 2583: turns the view from the train followed to `point` from
+    /// now on, or `nil` back, over ``MotionRule/cameraFlight``; at once with
+    /// Reduce Motion, and where the same landmark is only placed anew.
+    func look(at point: Map3DPoint?, turns: Bool, reduceMotion: Bool) {
+        sight = point
+        guard turns, following != nil else { return }
+        flying = (Map3DFlight(from: camera, began: CACurrentMediaTime(), rule: MotionRule.cameraFlight.running(reduceMotion: reduceMotion)), nil)
+    }
+
+    /// Decision 2583: `camera`, riding in `view`, turned to ``sight``.
+    private func turnedToSight(_ camera: Map3DCamera, from view: Map3DFollow.View) -> Map3DCamera {
+        guard let sight, Map3DWindowSights.allows(view: view) else { return camera }
+        return Map3DWindowSights.looking(camera, at: sight, from: view)
+    }
+
     /// Decision 334: flies to `goal` (worked out from the camera at the
     /// next frame; `nil` stays) over ``MotionRule/cameraFlight``, at once
     /// with Reduce Motion, and stays there, the map's own view.
@@ -2575,13 +2592,15 @@ final class Map3DMetalView: MTKView {
             let open = following.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true, reduceMotion: stillCamera, lensSpeed: lensSpeed)
             followOpen = open
             followEnclosure = wanted
-            camera = flight.camera(toward: following.sensed(following.guarded(open, head: pose, enclosure: wanted), motion: sense), at: now)
+            let seen = turnedToSight(following.guarded(open, head: pose, enclosure: wanted), from: following.view)
+            camera = flight.camera(toward: following.sensed(seen, motion: sense), at: now)
             if flight.isOver(at: now) { flying = nil }
         } else {
             let share = Map3DFollow.enclosure(followEnclosure, toward: wanted, elapsed: elapsed)
-            // Turned on from the open camera, not from the one drawn in.
+            // Turned on from the open camera, not from the one drawn in,
+            // nor (decision 2583) from the one turned to a landmark.
             var from = camera
-            if let followOpen, let followEnclosure, followEnclosure > 0 {
+            if let followOpen, let followEnclosure, followEnclosure > 0 || sight != nil {
                 from = followOpen
                 from.viewport = camera.viewport
             } else if following.view == .cab, let followOpen {
@@ -2590,7 +2609,8 @@ final class Map3DMetalView: MTKView {
             let open = following.camera(following: pose, from: from, elapsed: elapsed, reduceMotion: stillCamera, lensSpeed: lensSpeed)
             followOpen = open
             followEnclosure = share
-            camera = following.sensed(following.guarded(open, head: pose, enclosure: share), motion: sense)
+            let seen = turnedToSight(following.guarded(open, head: pose, enclosure: share), from: following.view)
+            camera = following.sensed(seen, motion: sense)
         }
     }
 

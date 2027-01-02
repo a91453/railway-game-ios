@@ -104,6 +104,9 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
     /// ``Map3DScreenshotView``), at 10:00, so the sun's shadows show.
     case taipeiMain
     case taipei101
+    /// Decision 2583: ``taipei101``, to go on at 10×, for the screenshots of
+    /// the landmark told of in the window view as its train runs by.
+    case windowSights
     /// Decision 600: the same map on the Taiwan Railway's viaduct south of
     /// Taichung Station, for the screenshots of the real trains on the
     /// tracks they are assigned and the double track's one deck.
@@ -372,7 +375,7 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
     public var place: (latitude: Double, longitude: Double)? {
         switch self {
         case .taipeiMain, .followBusCity: (25.0478, 121.5170)
-        case .taipei101: (25.033946307135494, 121.56455513294843)
+        case .taipei101, .windowSights: (25.033946307135494, 121.56455513294843)
         case .taichungViaduct: (24.1369, 120.6850)
         case .interchange: (24.1489, 120.6233)
         // In front of the roundhouse's doorways, 12 m south and 5 m east of
@@ -466,6 +469,7 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
         case .taipeiMain, .taipei101, .taichungViaduct, .interchange, .changhuaRoundhouse: Self.taipeiWorld(at: place ?? (25.0478, 121.5170), in: language)
         case .hsuehshanTunnel, .suhuaTunnel, .suhuaGallery: Self.groundWorld(at: self, in: language)
         case .streetStop: Self.taipeiWorld(at: place ?? (25.0478, 121.5170), resume: .x10, in: language)
+        case .windowSights: Self.taipeiWorld(at: place ?? (25.0339, 121.5646), resume: .x10, in: language)
         case .streetStopNight: Self.taipeiWorld(at: place ?? (25.0478, 121.5170), until: 120, resume: .x10, in: language)
         case .streetFronts, .windowsArena, .windowsKaohsiung: Self.taipeiWorld(at: place ?? (25.0478, 121.5170), in: language)
         // Decision 678: with the water, as a player's map has it (the

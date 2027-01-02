@@ -1955,6 +1955,38 @@ final class WebsiteScreenshotTests: XCTestCase {
         return app
     }
 
+    /// Decision 2583: the window view running by Taipei 101: the line over
+    /// the follow bar, the view turned to the tower by a tap, and back.
+    func testWindowSights() {
+        executionTimeAllowance = 900
+        let app = launch(extra: ["-screenshot-scene", "windowSights", "-screenshot-follow-train", "-map3D.quality", "high",
+                                 "-map3DFollowView", "window"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle(seconds: 5)
+        tapButton("map.open3D", in: app)
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        let play = app.descendants(matching: .any)["map3D.speed"].buttons.element(boundBy: 0)
+        XCTAssertTrue(play.becomesHittable(within: 10), "The 3D map has the game's pause")
+        play.tap()
+        let sight = app.buttons["map3D.windowSight"]
+        XCTAssertTrue(sight.appears(within: 240), "Taipei 101 is told of")
+        keep("window-sights-told", app)
+        XCTAssertTrue(sight.becomesHittable(within: 5))
+        sight.tap()
+        settle(seconds: 2)
+        keep("window-sights-looking", app)
+        settle(seconds: 7)
+        keep("window-sights-back", app)
+        // And out of the running train, once it is beside the tower.
+        if sight.isHittable {
+            sight.tap()
+            settle(seconds: 2)
+            keep("window-sights-beside", app)
+        }
+    }
+
     /// Decision 710: stopping a train driven by hand: the bar over the
     /// last 200 m with the train standing short of its stopping point, on
     /// it and past it (the mark beside the track there), then a run that
