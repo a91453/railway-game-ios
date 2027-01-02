@@ -560,6 +560,50 @@ extension Map3DScene {
             return copy.takeChunks()
         }
 
+        /// Decision 2582 (H2): whether this scene currently lies under snow
+        /// (northern map ≥ 60° N during October–May). Computed so `Builder`
+        /// keeps zero extra stored properties (decision 976).
+        var isSnowSeason: Bool { Map3DSnowGround.covers(world) }
+
+        /// Non-mutating ground height lookup reading already-cached `corners`,
+        /// falling back to `settledCorner` if a corner was not cached yet.
+        private func cachedDrawnGround(x: Float, z: Float) -> Float {
+            let cell = Double(Land.cellLength)
+            let worldX = originX + Double(x) * Self.metre, worldY = originY + Double(z) * Self.metre
+            let column = Int((worldX / cell).rounded(.down)), row = Int((worldY / cell).rounded(.down))
+            let fx = Float(worldX / cell - Double(column)), fy = Float(worldY / cell - Double(row))
+            func corner(_ r: Int, _ c: Int) -> Float {
+                if let known = corners[r, c] { return known }
+                return settledCorner(row: r, column: c, own: worldGround(x: Double(c) * cell, y: Double(r) * cell))
+            }
+            let a = corner(row, column), b = corner(row + 1, column), c = corner(row + 1, column + 1), d = corner(row, column + 1)
+            return fy >= fx ? a + fx * (c - b) + fy * (b - a) : a + fx * (d - a) + fy * (c - d)
+        }
+
+        /// Decision 2582 (H3): whether a vertex sharing `#E2EBCF` belongs to
+        /// base-map `.grass` (lawns/riverbanks/islands) or a `.meadow`-only
+        /// land-cover ground corner rather than farmland, so `Map3DFieldSeason`
+        /// leaves non-farmland greens untouched.
+        private func isNonFarmlandGrass(_ vertex: Map3DVertex) -> Bool {
+            if vertex.surface == .grass {
+                let lift = vertex.y - cachedDrawnGround(x: vertex.x, z: vertex.z)
+                return abs(lift - Self.lift(of: .grass)) < 0.01 || abs(lift - Self.islandLift) < 0.002
+            }
+            if vertex.layer == Map3DVertex.plain, !state.land.landCover.isEmpty {
+                let cell = Double(Land.cellLength)
+                let cornerCol = Int(((originX + Double(vertex.x) * Self.metre) / cell).rounded())
+                let cornerRow = Int(((originY + Double(vertex.z) * Self.metre) / cell).rounded())
+                let neighbours = [
+                    ChunkKey(column: cornerCol - 1, row: cornerRow - 1),
+                    ChunkKey(column: cornerCol, row: cornerRow - 1),
+                    ChunkKey(column: cornerCol - 1, row: cornerRow),
+                    ChunkKey(column: cornerCol, row: cornerRow),
+                ]
+                return !neighbours.contains { state.land.landCover[$0] == .cropland }
+            }
+            return false
+        }
+
         /// Decision 1359: finalise chunks in place, consuming per-chunk
         /// geometry as each chunk is built (avoiding copy-on-write duplication
         /// of all 14 dictionaries at once) and skipping apron chunks outside
@@ -573,7 +617,15 @@ extension Map3DScene {
             if !state.facades.facadeParts.isEmpty || !state.facades.reliefParts.isEmpty {
                 addFacadeParts()
             }
-            let snowy = look.snow
+            let northernSeason = Map3DSnowGround.season(of: world)
+            let snowy = northernSeason?.hasSnow ?? false
+            let fieldRegion = Map3DFieldSeason.region(of: world)
+            let fieldHalfMonth = fieldRegion.map { _ in Map3DFieldSeason.HalfMonth(world: world) }
+            let fallbackTaiwanZone: Map3DFieldSeason.TaiwanSubZone = if fieldRegion == .taiwan, let anchor = world.geoAnchor {
+                Map3DFieldSeason.TaiwanSubZone.classify(latitude: anchor.latitudeDegrees, longitude: anchor.longitudeDegrees)
+            } else {
+                .centralSouth
+            }
             let canopySeason = Map3DFarCanopy.season(of: world)
             var keys = Set(meshes.keys).union(shadows.keys).union(nearMeshes.keys).union(farMeshes.keys).union(closeMeshes.keys).union(facadeMeshes.keys).union(standInMeshes.keys).union(ownColourNear.keys).union(ownColourFar.keys).union(props.keys).union(signs.keys)
                 .union(state.cityKits.instances.keys).union(state.sharedLandmarks.instances.keys)
@@ -618,11 +670,45 @@ extension Map3DScene {
                 var facade = facadeMeshes.removeValue(forKey: key) ?? Map3DMesh()
                 Map3DLook.restyle(&facade, keeping: kept, strength: Map3DLook.close)
                 Map3DLook.restyle(&standIn, keeping: kept)
-                // Decision 799: a northern map's ground under snow.
-                if snowy {
-                    Map3DSnowGround.cover(&mesh)
-                    Map3DSnowGround.cover(&far)
-                    Map3DSnowGround.cover(&farGround)
+                // Decision 799 & 2582 (H2): a northern map's seasonal ground
+                // (Oct–May snow, Jun–Aug Nordic summer green, Sep Arctic ruska).
+                if let northernSeason {
+                    Map3DSnowGround.cover(&mesh, season: northernSeason)
+                    Map3DSnowGround.cover(&far, season: northernSeason)
+                    Map3DSnowGround.cover(&farGround, season: northernSeason)
+                } else if let fieldRegion, let fieldHalfMonth {
+                    // Decision 2582 (H3): 12-month seasonal farmland recolouring
+                    // on Taiwan, Kyushu & Yamaguchi, and Kansai (Hong Kong,
+                    // Rovaniemi, and non-anchored maps stay untouched).
+                    Map3DFieldSeason.restyle(
+                        &mesh,
+                        region: fieldRegion,
+                        halfMonth: fieldHalfMonth,
+                        originX: originX,
+                        originY: originY,
+                        frame: realWorldFrame,
+                        fallbackTaiwanSubZone: fallbackTaiwanZone,
+                        shouldSkip: { vertex, _, _ in self.isNonFarmlandGrass(vertex) }
+                    )
+                    Map3DFieldSeason.restyle(
+                        &far,
+                        region: fieldRegion,
+                        halfMonth: fieldHalfMonth,
+                        originX: originX,
+                        originY: originY,
+                        frame: realWorldFrame,
+                        fallbackTaiwanSubZone: fallbackTaiwanZone
+                    )
+                    Map3DFieldSeason.restyle(
+                        &farGround,
+                        region: fieldRegion,
+                        halfMonth: fieldHalfMonth,
+                        originX: originX,
+                        originY: originY,
+                        frame: realWorldFrame,
+                        fallbackTaiwanSubZone: fallbackTaiwanZone,
+                        shouldSkip: { vertex, _, _ in self.isNonFarmlandGrass(vertex) }
+                    )
                 }
                 let stationNearStart = mesh.indices.count
                 if let own = ownColourNear.removeValue(forKey: key) { mesh.appendOnce(own) }
@@ -648,8 +734,9 @@ extension Map3DScene {
                         (Map3DPoint(min($0.min.x, $1.x), min($0.min.y, $1.y), min($0.min.z, $1.z)), Map3DPoint(max($0.max.x, $1.x), max($0.max.y, $1.y), max($0.max.z, $1.z)))
                     }
                 }
-                // Decision 833: and its trees under snow.
-                let chunkProps = snowy ? Map3DSnowTrees.cover(rawProps) : rawProps
+                // Decision 833 & 2582: a northern map's trees by season
+                // (frosted in winter, lush in summer, birch-gold & berry-russet in September ruska).
+                let chunkProps = northernSeason.map { Map3DSnowTrees.cover(rawProps, season: $0) } ?? rawProps
                 // Decision 1418: its trees from afar, in their own colours (not the look).
                 let canopy = Map3DFarCanopy.build(chunkProps, enabled: state.farCanopy.enabled, season: canopySeason, region: look.streets, snow: snowy)
                 // Decision 1437: and the kit layouts drawn as instances.

@@ -33,7 +33,8 @@ internal class NightStreets3D {
 
     var region: StreetRegion = StreetRegion.TAIWAN
         private set
-    private var isUnderSnow = false
+    private var isNorthernZone = false
+    private var isSnowNow = false
     private var surface = Surface.DRY
     private var weatherShare = 0f
     private var lastSecond: Long? = null
@@ -42,19 +43,25 @@ internal class NightStreets3D {
     fun lookAt(world: WorldRegionInfo?) {
         val latitude = world?.anchorLatitudeE7 ?: 0L
         val streets = Map3DStreetLightEngine.region(latitude, world?.anchorLongitudeE7 ?: 0L)
-        val snow = latitude >= Map3DStreetLightEngine.SNOW_LATITUDE
-        if (streets == region && snow == isUnderSnow) return
+        val northern = latitude >= Map3DStreetLightEngine.SNOW_LATITUDE
+        if (streets == region && northern == isNorthernZone) return
         region = streets
-        isUnderSnow = snow
+        isNorthernZone = northern
+        isSnowNow = northern
         lastSecond = null
     }
 
     /**
      * One frame on: [falls] whether today is a day of rain (or snow), at the game's [second], [elapsed] seconds on the
      * screen later. The first frame, and one of an earlier game, shows the ground as it is by now; paused, nothing moves.
+     * Decision 2582 (H10): on northern maps (>= 60° N), June–September precipitation falls as rain rather than snow.
      */
     fun step(falls: Boolean, second: Long, isPaused: Boolean, elapsed: Float) {
-        val goal = Surface.settled(falls, isUnderSnow)
+        val snowNow = isNorthernZone && Map3DStreetLightEngine.NorthernGroundSeason.forMonth(
+            DisplayTextEngine.gameTimeDate(GameTime(second)).month,
+        ).hasSnow
+        isSnowNow = snowNow
+        val goal = Surface.settled(falls, snowNow)
         val weather = if (falls) 1f else 0f
         val last = lastSecond
         lastSecond = second
@@ -72,7 +79,7 @@ internal class NightStreets3D {
     /** The frame's light under the day's weather, as far as the city's lights are on. */
     fun weathered(light: FloatArray): FloatArray = Map3DStreetLightEngine.weathered(
         light,
-        if (isUnderSnow) Map3DStreetLightEngine.SNOW_LIGHT else Map3DStreetLightEngine.RAIN_LIGHT,
+        if (isSnowNow) Map3DStreetLightEngine.SNOW_LIGHT else Map3DStreetLightEngine.RAIN_LIGHT,
         weatherShare * light[LIGHTS_AT],
     )
 
@@ -81,7 +88,7 @@ internal class NightStreets3D {
         Map3DSkylineBeaconsEngine.visibility(fogFar(daylight))
 
     /** Decision 2371: where the fog ends in it, as a share of a clear day's ([Map3DSkylineBeaconsEngine.fogFar]). */
-    fun fogFar(daylight: Float): Float = Map3DSkylineBeaconsEngine.fogFar(weatherShare, isUnderSnow, daylight)
+    fun fogFar(daylight: Float): Float = Map3DSkylineBeaconsEngine.fogFar(weatherShare, isSnowNow, daylight)
 
     /** The roads' parameters with the city's lights [lights] of the way on, [nightFall] as the shader has it. */
     fun roads(lights: Float, warmGlow: Float, nightFall: Float): Roads {

@@ -51,10 +51,12 @@ public struct Map3DRain: Hashable, Sendable {
         flashes = !snow && weather.flashes
     }
 
-    /// Decision 833: the day's rain over `world`'s map, as snow on a map
-    /// under snow (``Map3DRegionLook/snow``).
+    /// Decision 833 & 2582 (H10): the day's precipitation over `world`'s map —
+    /// snow on a northern map during the October–May snow season
+    /// (``Map3DSnowGround/covers(_:)``), rain during snow-free summer/Ruska
+    /// months (June–September) and on every non-northern map.
     public init(world: GameWorld) {
-        self.init(MapWeather(world: world), snow: Map3DRegionLook(world: world).snow)
+        self.init(MapWeather(world: world), snow: Map3DSnowGround.covers(world))
     }
 
     /// No rain.

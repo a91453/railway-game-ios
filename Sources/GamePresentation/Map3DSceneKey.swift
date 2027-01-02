@@ -83,6 +83,15 @@ public struct Map3DSceneKey: Hashable, Sendable {
     /// Decision 1346 (QUAD-TRACK-PHASE2B-D2-3D-RENDERING): active explicit
     /// quad-track render groups; empty on every non-quad world.
     public let quadTracks: Map3DQuadTrackSignature
+    /// Decision 2582 (H2 + H10): presentation-layer ground season on northern
+    /// maps (≥ 60° N, e.g. Rovaniemi); `nil` on Taiwan, Hong Kong, Kyushu,
+    /// Kansai and made-up maps. Ensures crossing into/out of snow-free months
+    /// rebuilds the ground immediately without spurious intra-season rebuilds.
+    public private(set) var northernSeason: Map3DSnowGround.Season?
+    /// Decision 2582 (H3): active seasonal farmland signature on Taiwan,
+    /// Kyushu & Yamaguchi, and Kansai; `nil` on Hong Kong, Rovaniemi, and
+    /// made-up maps.
+    public private(set) var fieldSeason: Map3DFieldSeason.Signature?
 
     public init(world: GameWorld, hasHeights: Bool, hasRailways: Bool = false, focus: (x: Double, y: Double)? = nil, palette: LinePalette? = nil,
                 facades: Bool = true, vintageLines: Set<LineID> = [],
@@ -129,6 +138,8 @@ public struct Map3DSceneKey: Hashable, Sendable {
         self.mapPackChanges = world.geoAnchor != nil ? mapPackChanges : 0
         self.taiwanOverlayChanges = world.geoAnchor != nil ? taiwanOverlayChanges : 0
         quadTracks = Map3DQuadTrackSignature(world: world)
+        northernSeason = Map3DSnowGround.season(of: world)
+        fieldSeason = Map3DFieldSeason.signature(of: world)
     }
 
     /// Decision 517 續 (PR 3b), Playable 3D (Step 3), & decision 1183: whether
@@ -147,14 +158,30 @@ public struct Map3DSceneKey: Hashable, Sendable {
         self != other && sameNonIncrementalFields(as: other)
     }
 
-    /// Decision 1232: returns a copy whose ``week`` stays pinned to `base`'s
-    /// week (when `base` is non-nil), so a `6000×` weekly rollover cannot
-    /// cancel or stall active 3D quick-building with a 600-chunk rebuild.
+    /// Decision 1232 & 2582: returns a copy whose ``week``, ``fieldSeason``,
+    /// and ``northernSeason`` stay pinned to `base`'s (when `base` is non-nil),
+    /// so a `6000×` weekly, half-month, or seasonal rollover cannot cancel or
+    /// stall active 3D quick-building with a 600-chunk rebuild.
     public func pinningWeek(to base: Map3DSceneKey?) -> Map3DSceneKey {
         guard let base else { return self }
         var copy = self
         copy.week = base.week
+        copy.fieldSeason = base.fieldSeason
+        copy.northernSeason = base.northernSeason
         return copy
+    }
+
+    /// Decision 2582 (H3): whether seasonal farmland colours remain unchanged
+    /// compared to `other` (same active stage signature across the map, or
+    /// `nil` on Hong Kong / Rovaniemi / made-up maps).
+    public func keepsFields(comparedTo other: Map3DSceneKey) -> Bool {
+        fieldSeason == other.fieldSeason
+    }
+
+    /// Decision 2582 (H2): whether the northern ground season remains unchanged
+    /// compared to `other` (always `true` outside ≥ 60° N maps).
+    public func keepsNorthernSeason(comparedTo other: Map3DSceneKey) -> Bool {
+        northernSeason == other.northernSeason
     }
 
     /// Decision 1232: whether any player-editable incremental field (track,
@@ -187,6 +214,8 @@ public struct Map3DSceneKey: Hashable, Sendable {
             && vintageLines == other.vintageLines && mapPackChanges == other.mapPackChanges
             && taiwanOverlayChanges == other.taiwanOverlayChanges
             && quadTracks == other.quadTracks
+            && northernSeason == other.northernSeason
+            && fieldSeason == other.fieldSeason
     }
 }
 
@@ -270,8 +299,23 @@ public enum Map3DWeeklyRebuild {
     /// chunks the skyline does not name and the scene is built whole.
     public static func keepsCanopy(from old: GameWorld, to new: GameWorld) -> Bool {
         guard Map3DFarCanopy.enabled else { return true }
+        if Map3DSnowGround.season(of: old) != Map3DSnowGround.season(of: new) { return false }
         let look = Map3DRegionLook(world: new)
-        return keepsCanopy(from: Map3DFarCanopy.season(of: old), to: Map3DFarCanopy.season(of: new), region: look.streets, snow: look.snow)
+        return keepsCanopy(from: Map3DFarCanopy.season(of: old), to: Map3DFarCanopy.season(of: new),
+                           region: look.streets, snow: Map3DSnowGround.covers(new))
+    }
+
+    /// Decision 2582 (H3): whether seasonal farmland ground colours keep their
+    /// palette from `old` to `new` (same rule as ``keepsCanopy(from:to:)``:
+    /// unchanged stages — and Hong Kong, Rovaniemi, and made-up maps — never
+    /// trigger a whole-scene rebuild).
+    public static func keepsFields(from old: GameWorld, to new: GameWorld) -> Bool {
+        keepsFields(from: Map3DFieldSeason.signature(of: old), to: Map3DFieldSeason.signature(of: new))
+    }
+
+    /// Pure signature comparison for ``keepsFields(from:to:)``.
+    public static func keepsFields(from before: Map3DFieldSeason.Signature?, to after: Map3DFieldSeason.Signature?) -> Bool {
+        before == after
     }
 
     /// The same for two seasons on a map of `region` (under snow when

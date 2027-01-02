@@ -38,8 +38,37 @@ internal object Map3DStreetLightEngine {
         else -> StreetRegion.TAIWAN
     }
 
-    /** From this latitude north a day of rain is a day of snow. */
+    /** From this latitude north a map lies in the northern snow zone (60° N). */
     const val SNOW_LATITUDE = 600_000_000L
+
+    /**
+     * Decision 2582 (H2 + H10): 1:1 port of iOS `Map3DSnowGround.Season`.
+     * Pure presentation-layer season on northern maps (>= [SNOW_LATITUDE]):
+     * October–May is snowy ([SNOW]), June–August is snow-free summer ([SUMMER]),
+     * and September is Arctic autumn ruska ([RUSKA]).
+     */
+    enum class NorthernGroundSeason {
+        SNOW,
+        SUMMER,
+        RUSKA;
+
+        val hasSnow: Boolean get() = this == SNOW
+
+        companion object {
+            fun forMonth(month: Int): NorthernGroundSeason = when (month) {
+                in 6..8 -> SUMMER
+                9 -> RUSKA
+                else -> SNOW
+            }
+        }
+    }
+
+    /** Decision 2582: whether a map at [latitude] (1e-7 deg) currently has snow at game [second]. */
+    fun hasSnowAt(latitude: Long, second: Long): Boolean {
+        if (latitude < SNOW_LATITUDE) return false
+        val month = DisplayTextEngine.gameTimeDate(GameTime(second)).month
+        return NorthernGroundSeason.forMonth(month).hasSnow
+    }
 
     // endregion
 

@@ -3133,8 +3133,8 @@ final class Map3DMetalView: MTKView {
             let stillTrees = reduceMotion || UIAccessibility.isReduceMotionEnabled
             // Decision 1400: on a clear night only with a raised deck where the map would look.
             let nightOverhead = Map3DRoadPresentation.wantsNightOverhead(lights: shown.lights, sunStrength: Map3DSunShadow.strength(shown)) { raisedDeckInShelterView() }
-            // Decision 2419: Rovaniemi's map, under snow all winter, is not dimmed as far by night.
-            surfaceWeather.liesUnderSnow = signalClock?.region == .finland
+            // Decision 2419 & 2582: Rovaniemi's map is not dimmed as far by night while snow lies on the ground (Oct–May).
+            surfaceWeather.liesUnderSnow = signalClock.map { Map3DSnowGround.hasSnow(region: $0.region, gameSecond: $0.second) } ?? false
             surfaceWeather.advance(to: start, rain: rain, gameSecond: signalClock?.second, paused: signalClock?.paused ?? framePacingPaused,
                                    reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) }, nightOverhead: nightOverhead)
             Map3DFoliage.updateTable(&foliageRows, wind: surfaceWeather.wind.shown * rain.wind, seconds: start,

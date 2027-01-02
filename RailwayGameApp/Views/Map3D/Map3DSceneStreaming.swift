@@ -911,11 +911,12 @@ final class Map3DSceneCache {
                     }
                     let keys = Map3DSceneRebuild.keys(round: changedPoints,
                                                       in: old.scene, map: WorldRegion(bounds: world.bounds))
-                    // Decision 1678: a week that turned the far trees'
-                    // baked colour, or changed most of the scene, builds
-                    // it whole, below.
+                    // Decision 1678 & 2582: a week that turned the far trees'
+                    // baked colour, changed seasonal farmland colours, or
+                    // changed most of the scene, builds it whole, below.
                     if isWeeklyOnly, weekRolled,
                        !Map3DWeeklyRebuild.keepsCanopy(from: old.source.world, to: world)
+                        || !Map3DWeeklyRebuild.keepsFields(from: old.source.world, to: world)
                         || Map3DWeeklyRebuild.rebuildsWhole(keys.count, of: old.scene.chunks.count) {
                         break inPart
                     }

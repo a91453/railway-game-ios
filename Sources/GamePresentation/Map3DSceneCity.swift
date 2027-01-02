@@ -311,6 +311,7 @@ extension Map3DScene.Builder {
         var blades: [Map3DSign] = []
         let flats = density >= 2
         let far = isFar
+        let snowNow = isSnowSeason
         // Decision 1006: each house standing on a lot not full, for its
         // own shadow: (its middle, width) by the way its row faces.
         var standing: [(facing: Float, middle: Map3DPoint, width: Float)] = []
@@ -339,7 +340,7 @@ extension Map3DScene.Builder {
                     // on a busy street's houses now and then.
                     let shops = lotShops || r(13) < (fronts?.shopShare(facing: facing) ?? 0)
                     Self.addTownHouse(&mesh, close: &closeDetail, blades: &blades, middle: rowMiddle, front: front, width: width,
-                                      depth: depth, flats: flats, shops: shops, wall: wall, far: far, look: look, r: r)
+                                      depth: depth, flats: flats, shops: shops, wall: wall, far: far, look: look, snow: snowNow, r: r)
                     x += width
                     number += 1
                 }

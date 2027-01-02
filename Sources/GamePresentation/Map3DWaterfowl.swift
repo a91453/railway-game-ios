@@ -122,10 +122,10 @@ extension Map3DScene.Builder {
     /// (`state.baseMap.dockCells`), keeping clear of shorelines, roads/bridges,
     /// ferry corridors and the cleared track/station/landmark footprint.
     mutating func addWaterfowl(clearOf cleared: Set<ChunkKey>) {
-        // Frozen northern maps (e.g. Rovaniemi under snow, `look.snow == true`)
-        // turn all water surfaces into ice (`Map3DSnowGround.ice`); never place
-        // swimming waterfowl on frozen ice.
-        guard !look.snow else { return }
+        // Frozen northern maps during the Oct–May snow season turn all water
+        // surfaces into ice (`Map3DSnowGround.ice`); never place swimming
+        // waterfowl on frozen ice.
+        guard !isSnowSeason else { return }
         guard !state.baseMap.lakeCells.isEmpty || !state.baseMap.dockCells.isEmpty else { return }
         guard let duckModel = Self.waterfowlModels[.duck],
               let swanModel = Self.waterfowlModels[.swan],

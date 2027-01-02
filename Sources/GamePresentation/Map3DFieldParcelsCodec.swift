@@ -15,7 +15,7 @@ struct Map3DFieldParcelPoint: Sendable, Hashable {
 
 /// Where a paddy is in Taiwan's year of two rice crops: transplanted under
 /// water, growing green, ripe gold, or resting between crops.
-enum Map3DFieldSeason: Int, Sendable, Hashable, CaseIterable {
+public enum Map3DFieldSeason: Int, Sendable, Hashable, CaseIterable {
     /// 春耕: flooded and newly planted.
     case planting
     /// 夏綠: growing.

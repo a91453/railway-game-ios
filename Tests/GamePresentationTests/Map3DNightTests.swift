@@ -76,7 +76,7 @@ final class Map3DNightTests: XCTestCase {
         let metal = try String(contentsOf: views.appendingPathComponent("Map3DShaders.metal"), encoding: .utf8)
         let view = try String(contentsOf: views.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
         XCTAssertTrue(metal.contains("mix(nightDim, nightDimSnow, uniforms.surface.w * smoothstep(0.35, 0.8, normal.y))"))
-        XCTAssertTrue(view.contains("surfaceWeather.liesUnderSnow = signalClock?.region == .finland"))
+        XCTAssertTrue(view.contains("surfaceWeather.liesUnderSnow = signalClock.map { Map3DSnowGround.hasSnow(region: $0.region, gameSecond: $0.second) } ?? false"))
         var weather = Map3DSurfaceWeather()
         XCTAssertEqual(weather.rows(mapDrawn: true)[3], 0)
         weather.liesUnderSnow = true
