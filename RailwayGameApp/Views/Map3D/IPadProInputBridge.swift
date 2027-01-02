@@ -133,6 +133,8 @@ final class IPadProInput: NSObject {
     private var isHovering = false
     /// Puts ``IPadProInputState/notch`` away.
     private var notchTask: Task<Void, Never>?
+    /// Decision 2567: puts away what the mode left behind.
+    private var tidyTask: Task<Void, Never>?
 
     private var ratchet = PencilRollRatchet()
     private var rollTurn = PencilRollTurn()
@@ -142,16 +144,37 @@ final class IPadProInput: NSObject {
 
     static let isOffered = UIDevice.current.userInterfaceIdiom == .pad
 
+    /// Decision 2567: called inside SwiftUI's own update of the map, so it
+    /// neither reads nor writes ``IPadProInputState`` here, nor moves the
+    /// keyboard's focus: both wait until the update is over.
     func update(_ host: Host) {
         let was = self.host.mode
         self.host = host
         guard host.mode != was else { return }
         ratchet.reset()
         rollTurn.reset()
-        clearReadout()
-        showNotch(nil)
-        if host.mode != .map, host.mode != .following { closePalette() }
+        readoutTask?.cancel()
+        readoutTask = nil
+        notchTask?.cancel()
+        notchTask = nil
+        tidySoon()
         keys?.modeChanged()
+    }
+
+    private func tidySoon() {
+        tidyTask?.cancel()
+        tidyTask = Task { @MainActor [weak self] in
+            guard !Task.isCancelled else { return }
+            self?.tidy()
+        }
+    }
+
+    /// By the mode as it is now: what was opened since, back on the map, stays.
+    private func tidy() {
+        if host.mode != .map { clearReadout() }
+        // A notch shown since has a task of its own to put it away.
+        if notchTask == nil { showNotch(nil) }
+        if host.mode != .map, host.mode != .following, state.palette != nil { closePalette() }
     }
 
     // MARK: Putting it on the view
@@ -199,7 +222,8 @@ final class IPadProInput: NSObject {
         default: false
         }
         // The player touches the map: its keys work from here on.
-        keys?.claim()
+        // Decision 2567: not inside the touch's own delivery.
+        keys?.claimSoon()
         let takes = PencilTouchRule.takes(isPencil: isPencil, isFinger: touch.type == .direct, pencilIsDown: isDown)
         if takes { isPencilTouch = isPencil }
         return takes
@@ -457,6 +481,9 @@ private final class IPadProKeyView: UIView {
     /// Decision 2506: the horn's key, tapped or held.
     private var horn = HornKey()
     private var link: CADisplayLink?
+    /// Decision 2567: the one change of focus waiting, to take the keyboard
+    /// or to give it back: a newer one replaces it.
+    private var responderTask: Task<Void, Never>?
 
     init(input: IPadProInput) {
         self.input = input
@@ -501,16 +528,34 @@ private final class IPadProKeyView: UIView {
             command.repeatBehavior = binding.action.repeats ? .repeatable : .nonRepeatable
             return command
         }
-        if host.mode == .off { _ = resignFirstResponder() } else { claimSoon() }
+        if host.mode == .off { resignSoon() } else { claimSoon() }
     }
 
-    /// Once what ended (a sheet, a text field) has let go.
-    @objc private func claimSoon() {
-        Task { @MainActor [weak self] in self?.claim() }
+    /// Once what ended (a sheet, a text field) has let go. Where the keys
+    /// are off there is nothing to claim, and a resign waiting stays.
+    @objc func claimSoon() {
+        guard canBecomeFirstResponder else { return }
+        responderTask?.cancel()
+        responderTask = Task { @MainActor [weak self] in self?.claim() }
     }
 
-    func claim() {
-        guard !isFirstResponder, canBecomeFirstResponder, let window, window.firstResponderInside == nil else { return }
+    /// Decision 2567: never at once. UIKit looks for the next responder as
+    /// the focus is given up and asks SwiftUI's hosting view, which updates
+    /// its graph to answer: inside `updateUIView` that is the graph already
+    /// being updated, and the main thread never came back. The keys
+    /// themselves stop at once, with ``commands`` empty.
+    private func resignSoon() {
+        responderTask?.cancel()
+        responderTask = Task { @MainActor [weak self] in self?.resign() }
+    }
+
+    private func resign() {
+        guard !Task.isCancelled, isFirstResponder, input?.host.mode == .off else { return }
+        _ = resignFirstResponder()
+    }
+
+    private func claim() {
+        guard !Task.isCancelled, !isFirstResponder, canBecomeFirstResponder, let window, window.firstResponderInside == nil else { return }
         becomeFirstResponder()
     }
 
@@ -554,6 +599,11 @@ private final class IPadProKeyView: UIView {
         horn.release()
         link?.invalidate()
         link = nil
+        // Off the window there is no focus to take or give back.
+        if window == nil {
+            responderTask?.cancel()
+            responderTask = nil
+        }
     }
 }
 
