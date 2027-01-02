@@ -109,6 +109,7 @@ extension TranslationTable {
  {0} {1} left out where the track could not go.	線路を通せなかった{0}駅は省きました。
  {0}, {1} draw calls	 {0}、描画呼び出し{1}
  · 	 · 
+ · 1 loop	 · ループ1か所
  · change: 	 · 変更：
  · closed, waiting for the first train	 · 運行終了、始発待ち
  · fullest {0} at {1}% of the seats	 · 最混雑{0}：座席の{1}%
@@ -123,8 +124,8 @@ extension TranslationTable {
  · unsteady	 · 不安定
  · up to {0} min	 · 最長{0}分
  · {0} cars	 · {0}両
+ · {0} loops	 · ループ{0}か所
  · {0} residents, {1} jobs	 · 住民{0}人、雇用{1}人
- · {0} {1}	 · ループ{0}か所
 +2 m	+2 m
 +{0} min	+{0}分
 +{0} more	ほか{0}件

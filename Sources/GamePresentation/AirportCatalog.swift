@@ -494,7 +494,7 @@ extension AirportDay {
         // "name count" has no words for a table to know it by (decision 2615).
         var parts = named.map { departure in
             let place = language.text(departure.destination.englishName, departure.destination.name)
-            return language.text("\(place) (\(departure.flights.groupedText))", "\(place) \(departure.flights.groupedText) 班")
+            return language.text("\(place) (\(departure.flights.groupedText))" as DisplayTextTemplate, "\(place) \(departure.flights.groupedText) 班")
         }
         if others > 0 {
             parts.append(language.text("others (\(others.groupedText))", "其他 \(others.groupedText) 班"))

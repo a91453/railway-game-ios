@@ -1,3 +1,4 @@
+import GameCore
 @testable import GamePresentation
 @testable import GameText
 import XCTest
@@ -82,9 +83,10 @@ final class TranslationTableTests: XCTestCase {
         XCTAssertEqual(Train.carsText(1, in: ja), "1両")
         XCTAssertEqual(Train.carsText(8, in: ja), "8両")
         // The clock keeps its time, and no car count follows the date.
-        let noon = GameTime(491 * 86_400 + 8 * 3_600 + 40 * 60)
-        XCTAssertTrue(noon.calendarText(in: ja).hasSuffix(" 08:40"), noon.calendarText(in: ja))
-        XCTAssertFalse(noon.calendarText(in: ja).contains("両"), noon.calendarText(in: ja))
+        let day: Int64 = 491 * 86_400
+        let morning = GameTime(seconds: day + 31_200)
+        XCTAssertTrue(morning.calendarText(in: ja).hasSuffix(" 08:40"), morning.calendarText(in: ja))
+        XCTAssertFalse(morning.calendarText(in: ja).contains("両"), morning.calendarText(in: ja))
         XCTAssertEqual(TermLoanBoard.yearsText(1, in: ja), "1年")
         XCTAssertEqual(TermLoanBoard.yearsText(5, in: ja), "5年")
         XCTAssertEqual(GameWorld.starsCount(100, in: ja), "星1個")

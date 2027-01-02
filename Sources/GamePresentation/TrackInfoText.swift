@@ -32,7 +32,7 @@ extension GameWorld {
         let loops = sections.filter(\.isLoop).count
         let count = sections.count == 1 ? language.text("1 section", "1 個區段") : language.text("\(sections.count) sections", "\(sections.count) 個區段")
         guard loops > 0 else { return count }
-        return count + language.text(" · \(loops) \(loops == 1 ? "loop" : "loops")", " · \(loops) 個環線")
+        return count + (loops == 1 ? language.text(" · 1 loop", " · 1 個環線") : language.text(" · \(loops) loops", " · \(loops) 個環線"))
     }
 
     /// Each pair of consecutive stops of line `id` and the separate tracks
