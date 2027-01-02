@@ -147,6 +147,60 @@ final class MapPackAtomicInstallerTests: XCTestCase {
         XCTAssertEqual(verdict(free: estimate - bytes, replaced: bytes - 9, real: nil), .blockedInsufficientSpace(shortfallBytes: 9))
     }
 
+    // MARK: - Decision 2613: the reserve is kept
+
+    /// An update lies beside the version it replaces until it is whole, so
+    /// that one is no room: 970 MB do not hold 104 MB and the reserve.
+    func testAnUpdateBesideTheOldVersionKeepsTheReserve() {
+        func verdict(replaced: Int64) -> MapPackAtomicInstaller.AdmissionVerdict {
+            MapPackAtomicInstaller.evaluateDownloadAdmission(
+                city: .fukuoka, freeBytes: 970_000_000, network: .wifi, requiredBytesOverride: 104_000_000, replacedBytes: replaced
+            )
+        }
+        XCTAssertEqual(verdict(replaced: 0), .blockedInsufficientSpace(shortfallBytes: 1_073_741_824 + 104_000_000 - 970_000_000))
+        XCTAssertEqual(verdict(replaced: 208_000_000), .allowed, "only where it is removed first")
+    }
+
+    /// The disk filled up during a copy: what to free is always said, in
+    /// words read back as want of room and never as a missing manifest.
+    func testADiskFilledDuringACopySaysHowMuchToFree() {
+        let reserve = OfflineMapCacheBudgetSpec.osReserveFloorBytes
+        func shortfall(free: Int64?, required: Int64 = 40_000_000) -> Int64 {
+            MapPackAtomicInstaller.diskFullShortfall(city: .kansai, requiredBytes: required, freeBytes: free)
+        }
+        XCTAssertEqual(shortfall(free: 0), reserve + 40_000_000)
+        XCTAssertEqual(shortfall(free: reserve), 40_000_000)
+        XCTAssertEqual(shortfall(free: .max), 40_000_000, "the system said it is full all the same")
+        XCTAssertEqual(shortfall(free: nil), 40_000_000)
+        XCTAssertEqual(shortfall(free: nil, required: 0), 1)
+        let words = MapPackTrouble.insufficientStorageText(shortfallBytes: shortfall(free: reserve))
+        XCTAssertEqual(MapPackTrouble(failure: words), .insufficientStorage(shortfallBytes: 40_000_000))
+    }
+
+    /// A part's files are weighed together before the first is copied.
+    func testAPartIsWeighedWholeBeforeItIsCopied() {
+        let listed: [String: Int64] = [
+            "kansai-kyoto/a.dat": 30_000_000, "kansai-kyoto/b.dat": 20_000_000, "kansai-kyoto/c.dat": 5_000_000,
+            "kansai-nara/a.dat": 90_000_000, "base.dat": 70_000_000,
+        ]
+        let held: [String: Int64] = ["kansai-kyoto/c.dat": 5_000_000]
+        let remaining = MapPackCopyBudget.bytesToUpdate("kansai-kyoto/a.dat", bytes: 30_000_000, listed: listed) { held[$0] }
+        XCTAssertEqual(remaining, 50_000_000, "not the one held, nor another pack's")
+        let free = OfflineMapCacheBudgetSpec.osReserveFloorBytes + 40_000_000
+        func verdict(_ bytes: Int64) -> MapPackAtomicInstaller.AdmissionVerdict {
+            MapPackAtomicInstaller.evaluateCopyAdmission(city: .kansai, requiredBytes: bytes, freeBytes: free)
+        }
+        XCTAssertEqual(verdict(30_000_000), .allowed, "the first file alone would fit")
+        XCTAssertEqual(verdict(remaining), .blockedInsufficientSpace(shortfallBytes: 10_000_000))
+    }
+
+    func testAnExtraPackIsNotFetchedIntoTheReserve() {
+        let floor = OfflineMapCacheBudgetSpec.osReserveFloorBytes + 67_108_864
+        XCTAssertFalse(MapPackAtomicInstaller.admitsExtraPack(freeBytes: floor - 1))
+        XCTAssertTrue(MapPackAtomicInstaller.admitsExtraPack(freeBytes: floor))
+        XCTAssertTrue(MapPackAtomicInstaller.admitsExtraPack(freeBytes: nil), "the system does not say")
+    }
+
     func testWhatRemovingAPackGivesBack() throws {
         func bytes(copies: Int64, system: Int64, onDevice: Bool) -> Int64 {
             MapPackAtomicInstaller.replacedBytes(copyBytes: copies, systemBytes: system, listedBytes: 100, isOnDevice: onDevice)
@@ -322,5 +376,14 @@ final class MapPackAtomicInstallerTests: XCTestCase {
         XCTAssertTrue(downloader.contains("verdict(replacedBytes: replacedBytes(of: target))"))
         XCTAssertEqual(downloader.components(separatedBy: "MapPackAtomicInstaller.evaluateDownloadAdmission(").count - 1, 1, "one place asks")
         XCTAssertFalse(downloader.contains("\"insufficient storage"), "the words MapPackTrouble reads are its own")
+        // Decision 2613: the old version is room only where it goes first.
+        func count(_ text: String) -> Int { downloader.components(separatedBy: text).count - 1 }
+        XCTAssertEqual(count("willDeleteBeforeDownload: true"), 1)
+        XCTAssertEqual(count("willDeleteBeforeDownload: false"), 1)
+        XCTAssertTrue(downloader.contains("guard willDeleteBeforeDownload, case .blockedInsufficientSpace = beside else { return beside }"))
+        XCTAssertTrue(downloader.contains("network: network, willDeleteBeforeDownload: false"), "the check before a download")
+        XCTAssertTrue(downloader.contains("if MapPackErrorClassifier.isDiskFull(error) {"))
+        XCTAssertTrue(downloader.contains("wantedBytes = admittedFolders.contains(fileFolder) ? plannedBytes : remainingBytes"))
+        XCTAssertTrue(downloader.contains("MapPackAtomicInstaller.admitsExtraPack(freeBytes: availableDiskBytes())"))
     }
 }

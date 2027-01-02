@@ -77,18 +77,35 @@ public struct MapPackStallWatch: Equatable, Sendable {
     /// Up to how much of a download (0 to 1) standing still counts.
     public static let lowWater = 0.02
     /// Decision 1331: past ``lowWater``, how long a download may go with
-    /// no progress, no completed unit and no word of it at all before it
-    /// is given up on: long enough for the system to unpack the largest
-    /// pack without a word (a download standing at 37% held every pack
-    /// behind it for ever).
-    public static let lateSeconds: TimeInterval = 900
+    /// no progress and no completed unit before it is given up on (a
+    /// download standing at 37% held every pack behind it for ever).
+    /// Decision 2613: two and a half minutes, not fifteen (an iPad stood at
+    /// 31% of the Kansai pack); one given up on past its start is asked for
+    /// again by itself, deleting nothing (``MapPackRecovery``).
+    public static let lateSeconds: TimeInterval = 150
+    /// Decision 2613: how long the app, back in the foreground with a wait
+    /// that ran out (or is about to) while it heard nothing, listens before
+    /// it gives up on the download.
+    public static let resumeGraceSeconds: TimeInterval = 15
+
+    /// Decision 2613: what the system says of a download besides its
+    /// progress.
+    public enum Event: Hashable, Sendable {
+        case began
+        case paused
+        case ended
+    }
 
     /// How much has come (0 to 1), the most heard.
     public private(set) var fraction: Double = 0
     private var mostCompletedUnits: Int64 = 0
-    /// When the download last moved: began, came further, or the system
-    /// said something new of it.
+    /// When the download last moved: began, or came further.
     public private(set) var lastMove: TimeInterval
+    /// Decision 2613: the events heard since it last came further.
+    private var heard: Set<Event> = []
+    /// Decision 2613: until when it is not given up on after the app came
+    /// back; `nil` when it did not since the download last came further.
+    private var graceUntil: TimeInterval?
 
     public init(startedAt time: TimeInterval) {
         lastMove = time
@@ -102,30 +119,42 @@ public struct MapPackStallWatch: Equatable, Sendable {
         guard advanced || completedUnitCount > mostCompletedUnits else { return }
         if advanced { self.fraction = fraction }
         mostCompletedUnits = max(mostCompletedUnits, completedUnitCount)
-        noteActivity(at: time)
+        lastMove = max(lastMove, time)
+        heard = []
+        graceUntil = nil
     }
 
-    /// The system said something else of the download (began, paused), at
-    /// `time`: it is not standing still.
-    public mutating func noteActivity(at time: TimeInterval) {
+    /// The system said `event` of the download at `time`. Decision 2613:
+    /// one that began or ended moved, once for the same bytes; one that
+    /// paused did not, however often it says so, so a download that pauses
+    /// and begins over and over without a byte more still times out.
+    public mutating func note(_ event: Event, at time: TimeInterval) {
+        guard event != .paused, heard.insert(event).inserted else { return }
         lastMove = max(lastMove, time)
     }
 
-    /// Decision 1331: the app came back to the foreground at `time`. What
-    /// the system did with the download meanwhile was not heard, so the
-    /// wait starts again rather than a healthy download being given up on
-    /// in the first seconds back.
+    /// Decision 1331: the app came back to the foreground at `time`; what
+    /// the system did with the download meanwhile was not heard. Decision
+    /// 2613: the wait goes on from ``lastMove`` all the same, or a player
+    /// who looks in on a download standing still would start it over each
+    /// time. Only one that has run out, or would within
+    /// ``resumeGraceSeconds``, is held open that long for the system to say
+    /// how far it came: once, until it comes further.
     public mutating func noteResumed(at time: TimeInterval) {
-        lastMove = max(lastMove, time)
+        guard graceUntil == nil, time + Self.resumeGraceSeconds > lastMove + limit else { return }
+        graceUntil = time + Self.resumeGraceSeconds
     }
+
+    /// How long it may stand still where it is.
+    private var limit: TimeInterval { fraction <= Self.lowWater ? Self.seconds : Self.lateSeconds }
 
     /// The stall, when the download has stood still at its start for
     /// ``seconds`` by `now`, or (decision 1331) further on for
     /// ``lateSeconds``; `nil` while it moves.
     public func stall(now: TimeInterval) -> MapPackStall? {
         let still = now - lastMove
-        let limit = fraction <= Self.lowWater ? Self.seconds : Self.lateSeconds
         guard still >= limit else { return nil }
+        if let graceUntil, now < graceUntil { return nil }
         return MapPackStall(seconds: Int(still), percent: Int(fraction * 100))
     }
 }
@@ -218,9 +247,22 @@ public enum MapPackErrorClassifier {
     /// one of `NSMultipleUnderlyingErrorsKey`), says the download is
     /// already scheduled.
     public static func isAlreadyScheduled(_ error: any Error) -> Bool {
+        contains(error) { isAlreadyScheduled(domain: $0, code: $1) }
+    }
+
+    /// Decision 2613: whether `error`, or an error it wraps, says the disk
+    /// is full (`NSFileWriteOutOfSpaceError`, `ENOSPC`), or its words do.
+    public static func isDiskFull(_ error: any Error) -> Bool {
+        contains(error) { MapPackTrouble.diskFullCodes.contains(MapPackErrorText.code(domain: $0, code: $1)) }
+            || MapPackTrouble(failure: String(describing: error))?.isInsufficientStorage == true
+    }
+
+    /// Whether `matches` holds for the domain and code of `error` or of one
+    /// it wraps.
+    private static func contains(_ error: any Error, where matches: (String, Int) -> Bool) -> Bool {
         var pending: [(error: NSError, depth: Int)] = [(error as NSError, 0)]
         while let (next, depth) = pending.popLast() {
-            if isAlreadyScheduled(domain: next.domain, code: next.code) { return true }
+            if matches(next.domain, next.code) { return true }
             guard depth < deepest else { continue }
             if let underlying = next.userInfo[NSUnderlyingErrorKey] as? NSError {
                 pending.append((underlying, depth + 1))
@@ -281,7 +323,7 @@ public enum MapPackTrouble: Equatable, Sendable {
 
     /// The system's own errors of a full disk: `NSFileWriteOutOfSpaceError`
     /// and `ENOSPC`.
-    private static let diskFullCodes = [
+    static let diskFullCodes = [
         MapPackErrorText.code(domain: "NSCocoaErrorDomain", code: 640),
         MapPackErrorText.code(domain: "NSPOSIXErrorDomain", code: 28),
     ]
@@ -309,6 +351,14 @@ public enum MapPackTrouble: Equatable, Sendable {
     /// Decision 2580: whether it is for want of room on the device.
     public var isInsufficientStorage: Bool {
         if case .insufficientStorage = self { true } else { false }
+    }
+
+    /// Decision 2613: whether `text` says the system may not write its own
+    /// cache of the packs (`NSFileWriteNoPermissionError`): fetching a pack
+    /// again, or removing it first, cannot mend that.
+    static func isCacheUnwritable(_ text: String) -> Bool {
+        text.contains("Staged Subpaths.plist")
+            || MapPackErrorText.codes(in: text).contains(MapPackErrorText.code(domain: "NSCocoaErrorDomain", code: 513))
     }
 
     /// Words of the system's broken cache seen in 166 and 167 (DEBUG-150,
@@ -363,4 +413,118 @@ public enum MapPackTrouble: Equatable, Sendable {
             "系統的地圖包快取在版本更新後出現異常，重新開機也清不掉。刪除並重新安裝 App 之前，請先確認存檔顯示「已在 iCloud」，或用「匯出存檔」留一份：只存在這台裝置的存檔會跟著 App 一起刪除。"
         )
     }
+}
+
+/// Decision 2613: what the downloader does by itself after a failure. Before
+/// it, a full disk, a cache the system may not write and a stale manifest
+/// (-88404) were all asked again every five minutes for as long as the app
+/// was open, the last one removing the pack and its copies each time.
+public enum MapPackRecovery {
+    /// How many times a download that stopped past its start
+    /// (``MapPackStallWatch/lateSeconds``) is asked for again by itself,
+    /// deleting nothing, before the player is offered Try Again.
+    public static let maxStallRetries = 2
+
+    /// Whether `failure` ends the try at once: nothing the app can do by
+    /// itself (ask for the newest version, remove the pack and fetch it
+    /// whole) mends a full disk or a cache the system may not write.
+    public static func isTerminal(_ failure: String) -> Bool {
+        MapPackTrouble(failure: failure)?.isInsufficientStorage == true || MapPackTrouble.isCacheUnwritable(failure)
+    }
+
+    /// Whether a pack may be removed, with the copies kept of it, to be
+    /// fetched whole after `failures`: never after one that ``isTerminal(_:)``,
+    /// as it could not be fetched back.
+    public static func mayRemovePack(after failures: [String]) -> Bool {
+        !failures.contains(where: isTerminal)
+    }
+
+    /// Whether a try that ended in `failure` is the last until the player
+    /// asks again (or the app is next opened): a terminal one, or a broken
+    /// cache or stale manifest, whose one clean retry is then spent.
+    public static func stopsAsking(after failure: String) -> Bool {
+        switch MapPackTrouble(failure: failure) {
+        case .insufficientStorage, .systemCache: true
+        case .stalled, nil: false
+        }
+    }
+
+    /// Whether a download given up on with `stall` is asked for again by
+    /// itself, `retries` of them made already. Decision 1288: one that
+    /// stood still at its start is not.
+    public static func asksAgain(after stall: MapPackStall, retries: Int) -> Bool {
+        stall.percent > Int(MapPackStallWatch.lowWater * 100) && retries < maxStallRetries
+    }
+}
+
+/// Decision 2613: lets one task at a time work on each key, in the order
+/// they asked: a fetch of a pack and its removal, which would otherwise
+/// write and delete the same files.
+public final class MapPackExclusion<Key: Hashable & Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var held: Set<Key> = []
+    private var waiting: [Key: [CheckedContinuation<Void, Never>]] = [:]
+
+    public init() {}
+
+    /// Runs `work` once nothing else works on `key`.
+    public func run<T: Sendable>(_ key: Key, _ work: () async -> T) async -> T {
+        await acquire(key)
+        let result = await work()
+        release(key)
+        return result
+    }
+
+    /// Whether something works on `key` now.
+    public func isHeld(_ key: Key) -> Bool {
+        lock.withLock { held.contains(key) }
+    }
+
+    /// How many wait for `key`.
+    public func waiters(for key: Key) -> Int {
+        lock.withLock { waiting[key]?.count ?? 0 }
+    }
+
+    private func acquire(_ key: Key) async {
+        await withCheckedContinuation { (waker: CheckedContinuation<Void, Never>) in
+            let now = lock.withLock { () -> Bool in
+                if held.insert(key).inserted { return true }
+                waiting[key, default: []].append(waker)
+                return false
+            }
+            if now { waker.resume() }
+        }
+    }
+
+    private func release(_ key: Key) {
+        let next = lock.withLock { () -> CheckedContinuation<Void, Never>? in
+            guard var line = waiting[key], !line.isEmpty else {
+                held.remove(key)
+                return nil
+            }
+            let first = line.removeFirst()
+            waiting[key] = line.isEmpty ? nil : line
+            return first
+        }
+        next?.resume()
+    }
+}
+
+/// Decision 2613: what the player's removal of a pack came to, once the
+/// system was asked to remove it and its copies were deleted.
+public enum MapPackRemoval: Equatable, Sendable {
+    /// All of it went.
+    case done
+    /// The system kept it: it stands as before, and its removal failed.
+    case kept
+    /// The system's pack went, some of the app's copies did not: removed,
+    /// and said so; the copies go at the next launch.
+    case copiesLeft
+
+    public init(systemRemoved: Bool, copyErrors: [String]) {
+        self = !systemRemoved ? .kept : (copyErrors.isEmpty ? .done : .copiesLeft)
+    }
+
+    /// Whether the settings say that some of it was not removed.
+    public var failed: Bool { self != .done }
 }

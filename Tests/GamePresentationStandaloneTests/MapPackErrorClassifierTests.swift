@@ -49,6 +49,19 @@ final class MapPackErrorClassifierTests: XCTestCase {
         XCTAssertFalse(MapPackErrorClassifier.isAlreadyScheduled(none))
     }
 
+    /// Decision 2613: a full disk, however it is said.
+    func testAFullDisk() {
+        struct Said: Error, CustomStringConvertible { let description: String }
+        let posix = error("NSPOSIXErrorDomain", 28)
+        XCTAssertTrue(MapPackErrorClassifier.isDiskFull(posix))
+        XCTAssertTrue(MapPackErrorClassifier.isDiskFull(error("NSCocoaErrorDomain", 640)))
+        XCTAssertTrue(MapPackErrorClassifier.isDiskFull(error("NSCocoaErrorDomain", 512, [NSUnderlyingErrorKey: posix])))
+        XCTAssertTrue(MapPackErrorClassifier.isDiskFull(Said(description: "descriptor: Error Domain=NSPOSIXErrorDomain Code=28 \"x\"")))
+        XCTAssertFalse(MapPackErrorClassifier.isDiskFull(error("NSCocoaErrorDomain", 513)))
+        XCTAssertFalse(MapPackErrorClassifier.isDiskFull(error("NSCocoaErrorDomain", 28)))
+        XCTAssertFalse(MapPackErrorClassifier.isDiskFull(Said(description: "copied 640 of 700 B")))
+    }
+
     func testAChainTooDeepIsNotFollowedForEver() {
         var chain = error("BAErrorDomain", 100)
         for depth in 0..<20 { chain = error("Wrapper", depth, [NSUnderlyingErrorKey: chain]) }

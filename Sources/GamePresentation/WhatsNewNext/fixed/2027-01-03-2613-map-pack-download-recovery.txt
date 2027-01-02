@@ -1,0 +1,2 @@
+en: A map download that stops partway now tries again by itself within minutes, and no longer repeats over and over when your device is out of space.
+zh: 地圖下載到一半停住時，幾分鐘內會自動重試；裝置空間不足時也不會再一直重複下載。
