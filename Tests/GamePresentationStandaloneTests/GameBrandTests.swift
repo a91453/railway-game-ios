@@ -118,6 +118,7 @@ final class GameBrandTests: XCTestCase {
             })
             return Set(try XCTUnwrap(entry["NSPrivacyAccessedAPITypeReasons"] as? [String]))
         }
+        XCTAssertEqual(try reasons(for: "DiskSpace"), ["85F4.1", "E174.1"])
         XCTAssertEqual(try reasons(for: "UserDefaults"), ["CA92.1"])
         XCTAssertEqual(try reasons(for: "FileTimestamp"), ["C617.1"])
         XCTAssertEqual(try reasons(for: "SystemBootTime"), ["35F9.1", "3D61.1"])

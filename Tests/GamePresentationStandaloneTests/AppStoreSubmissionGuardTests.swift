@@ -1846,7 +1846,7 @@ final class AppStoreSubmissionGuardTests: XCTestCase {
         let reasons = Dictionary(uniqueKeysWithValues: try PropertyListDecoder().decode(PrivacyManifestSchema.self, from: manifest)
             .accessedAPITypes.map { ($0.type, Set($0.reasons)) })
         XCTAssertEqual(reasons, [
-            "NSPrivacyAccessedAPICategoryDiskSpace": ["85F4.1"],
+            "NSPrivacyAccessedAPICategoryDiskSpace": ["85F4.1", "E174.1"],
             "NSPrivacyAccessedAPICategoryUserDefaults": ["CA92.1"],
             "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"],
             "NSPrivacyAccessedAPICategorySystemBootTime": ["35F9.1", "3D61.1"],

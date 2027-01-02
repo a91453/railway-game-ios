@@ -137,12 +137,50 @@ final class OpeningEventTests: XCTestCase {
     }
 
     func testADamagedFileIsMovedAsideNotLost() throws {
-        try Data("not json".utf8).write(to: directory.appendingPathComponent(OpeningEventRecords.fileName))
+        let file = directory.appendingPathComponent(OpeningEventRecords.fileName)
+        let damagedFile = file.appendingPathExtension("damaged")
+        for broken in ["not json", #"{"version":1}"#, #"{"version":0,"earned":{}}"#] {
+            let raw = Data(broken.utf8)
+            try? FileManager.default.removeItem(at: damagedFile)
+            try raw.write(to: file)
+            var kept = records()
+            XCTAssertEqual(kept.earned, [:], broken)
+            XCTAssertEqual(kept.earn(meeting: OpeningFacts(stamps: 5), at: date(2027, 1, 9), calendar: calendar).map(\.id), ["stamps"], broken)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: damagedFile.path), broken)
+            XCTAssertEqual(try Data(contentsOf: damagedFile), raw, broken)
+            XCTAssertEqual(records().badges.map(\.id), ["stamps"], broken)
+        }
+    }
+
+    /// Decision 2591: a file written by a newer version whose payload fields
+    /// changed must stay untouched byte-for-byte, never moved to `.damaged`
+    /// and never overwritten with v1.
+    func testANewerVersionWithChangedSchemaIsLeftUntouchedAndNotMovedAside() throws {
+        let file = directory.appendingPathComponent(OpeningEventRecords.fileName)
+        let newer = Data(#"{"version":99,"badges":[{"id":"firstRun","awardedAt":"2028-01-08T00:00:00Z"}]}"#.utf8)
+        try newer.write(to: file)
         var kept = records()
         XCTAssertEqual(kept.earned, [:])
         XCTAssertEqual(kept.earn(meeting: OpeningFacts(stamps: 5), at: date(2027, 1, 9), calendar: calendar).map(\.id), ["stamps"])
-        XCTAssertTrue(FileManager.default.fileExists(atPath: kept.file.appendingPathExtension("damaged").path))
-        XCTAssertEqual(records().badges.map(\.id), ["stamps"])
+        XCTAssertEqual(try Data(contentsOf: file), newer)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.appendingPathExtension("damaged").path))
+        XCTAssertEqual(records().earned, [:], "never overwritten with v1")
+    }
+
+    func testConcurrentWritesSerializeWithoutLosingBadges() {
+        let file = directory.appendingPathComponent(OpeningEventRecords.fileName)
+        let day = date(2027, 1, 9)
+        let tz = calendar
+        let payloads: [OpeningFacts] = [
+            { var f = OpeningFacts(); f.hasLineOnTime = true; return f }(),
+            { var f = OpeningFacts(); f.deed = .drove; return f }(),
+            OpeningFacts(stamps: 5),
+        ]
+        DispatchQueue.concurrentPerform(iterations: 18) { i in
+            var kept = OpeningEventRecords(file: file)
+            _ = kept.earn(meeting: payloads[i % payloads.count], at: day, calendar: tz)
+        }
+        XCTAssertEqual(OpeningEventRecords(file: file).badges, OpeningMission.all)
     }
 
     /// The launcher: a demo earns nothing, nor a day outside the festival; a
