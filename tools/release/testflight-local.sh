@@ -179,7 +179,11 @@ put_back() {
     echo "Keychain list and default keychain put back."
   fi
 }
-trap put_back EXIT INT TERM
+# Ctrl-C ends the script (the exit puts everything back): it must not go on
+# with the neutral name and bundle ID (decision 2555).
+trap put_back EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 step "Brand"
 brand=""
@@ -237,6 +241,10 @@ bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleId
 version="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$archived")"
 archived_build="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$archived")"
 [[ "$archived_build" == "$build" ]] || die "the archive is build $archived_build, not $build."
+# The brand may set the bundle ID (iosBundleId, decision 2555), so the IPA check
+# below takes the archive's; an archive made under another ID stops here.
+grep -qF "PRODUCT_BUNDLE_IDENTIFIER = $bundle_id;" RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj ||
+  die "the archive's bundle ID is not the one this release builds; archive again without --archive, or with another --build."
 
 step "Archive binary guard (no DEBUG/QA_HARNESS/TEST_SWITCHES)"
 .github/scripts/testflight-check-release-flags.sh --project RailwayGameApp/RailwayGame.xcodeproj --archive "$archive"

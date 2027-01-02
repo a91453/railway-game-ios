@@ -16,6 +16,15 @@ This script writes them into the files the app is built from:
   Android/app/build.gradle.kts                    the applicationId, only when the brand
                                                   has androidApplicationId (decision 2551)
 
+and, only when the brand has iosBundleId (decision 2555), the iOS bundle
+identifier with the App Group, iCloud container and save type made from it:
+
+  RailwayGameApp/project.yml
+  RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj
+  RailwayGameApp/App/RailwayGame.entitlements
+  RailwayGameApp/MapPackDownloader/MapPackDownloader.entitlements
+  RailwayGameApp/Info.plist
+
 It changes the working copy only: never commit what it writes
 (GameBrandTests and Android ClosedBetaPreflightTest fail when the committed
 files are not neutral). Undo it with
@@ -24,16 +33,22 @@ files are not neutral). Undo it with
     RailwayGameApp/Resources/en.lproj/InfoPlist.strings \\
     RailwayGameApp/Resources/zh-Hant.lproj/InfoPlist.strings \\
     RailwayGameApp/Resources/ja.lproj/InfoPlist.strings RailwayGameApp/Info.plist \\
+    RailwayGameApp/project.yml \\
+    RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj \\
+    RailwayGameApp/App/RailwayGame.entitlements \\
+    RailwayGameApp/MapPackDownloader/MapPackDownloader.entitlements \\
     Android/app/src/main/res/values/strings.xml \\
     Android/app/src/main/res/values-zh-rTW/strings.xml \\
     Android/app/src/main/res/values-ja/strings.xml \\
     Android/app/build.gradle.kts
 
 Usage:
-  python3 -I tools/brand/apply_brand.py <brand.json> [--github-mask]
+  python3 -I tools/brand/apply_brand.py <brand.json> [--github-mask] [--skip-ios-bundle-id]
 
 --github-mask first prints a GitHub Actions ::add-mask:: line for each value,
 so that the public logs of a run never show them.
+--skip-ios-bundle-id leaves the iOS identifiers neutral although the brand has
+iosBundleId: for a build whose result bundle or logs are public artifacts.
 """
 
 import json
@@ -49,8 +64,39 @@ NEUTRAL = {"english": "Railway Game", "chinese": "鐵道遊戲", "japanese": "�
 # "japanese" is optional (decision 1034): without it a Japanese game shows the English name.
 # "androidApplicationId" is optional (decision 2551): without it the Android app keeps the neutral one.
 # It goes into build.gradle.kts only, never into GameBrand.json, which the iOS app carries.
-FIELDS = {"english", "chinese", "japanese", "saveExtension", "website", "contactEmail", "androidApplicationId"}
+FIELDS = {"english", "chinese", "japanese", "saveExtension", "website", "contactEmail", "androidApplicationId",
+          "iosBundleId"}
 NEUTRAL_APPLICATION_ID = "io.github.a91453.railwaygame"
+# "iosBundleId" is optional too (decision 2555): without it every iOS identifier stays the neutral one.
+# It goes into the files of IOS_IDENTIFIERS only, never into GameBrand.json.
+NEUTRAL_BUNDLE_ID = "io.github.a91453.RailwayGame"
+# Each file that names the iOS identifiers, with every form it has them in ({} is the bundle ID) and how
+# often. GameBrandTests holds the committed files to the same counts.
+IOS_IDENTIFIERS = {
+    "project.yml": [
+        ("PRODUCT_BUNDLE_IDENTIFIER: {}\n", 1),
+        ("PRODUCT_BUNDLE_IDENTIFIER: {}.MapPackDownloader\n", 1),
+        ("PRODUCT_BUNDLE_IDENTIFIER: {}UITests\n", 1),
+        ("- iCloud.{}\n", 2),
+        ("- group.{}\n", 2),
+    ],
+    "RailwayGame.xcodeproj/project.pbxproj": [
+        ("PRODUCT_BUNDLE_IDENTIFIER = {};", 2),
+        ("PRODUCT_BUNDLE_IDENTIFIER = {}.MapPackDownloader;", 2),
+        ("PRODUCT_BUNDLE_IDENTIFIER = {}UITests;", 2),
+    ],
+    "App/RailwayGame.entitlements": [
+        ("<string>iCloud.{}</string>", 2),
+        ("<string>group.{}</string>", 1),
+    ],
+    "MapPackDownloader/MapPackDownloader.entitlements": [
+        ("<string>group.{}</string>", 1),
+    ],
+    "Info.plist": [
+        ("<string>group.{}</string>", 1),
+        ("<string>{}.save</string>", 2),
+    ],
+}
 
 
 def fail(message):
@@ -83,6 +129,10 @@ def read_brand(path):
     if application_id is not None and not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", application_id):
         fail("androidApplicationId must be two or more parts joined by dots, each a lowercase letter "
              "then lowercase letters, digits or underscores, such as com.example.game")
+    bundle_id = brand.get("iosBundleId")
+    if bundle_id is not None and not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+", bundle_id):
+        fail("iosBundleId must be two or more parts joined by dots, each a letter "
+             "then letters, digits or hyphens, such as com.example.game")
     return brand
 
 
@@ -100,15 +150,32 @@ def replace(path, pairs):
     path.write_text(text, encoding="utf-8")
 
 
+def check_ios_identifiers():
+    """Stops before anything is written when a file names the neutral bundle ID in a form or a number not listed."""
+    for name, forms in IOS_IDENTIFIERS.items():
+        text = (APP / name).read_text(encoding="utf-8")
+        total = sum(count for _, count in forms)
+        found = text.count(NEUTRAL_BUNDLE_ID)
+        if found != total or any(text.count(form.format(NEUTRAL_BUNDLE_ID)) != count for form, count in forms):
+            fail(f"RailwayGameApp/{name}: the neutral iOS identifiers are not the {total} expected, "
+                 f"found {found} (already applied?)")
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith("--")]
-    if len(args) != 1 or any(a not in ("--github-mask",) for a in argv if a.startswith("--")):
-        fail("usage: apply_brand.py <brand.json> [--github-mask]")
+    if len(args) != 1 or any(a not in ("--github-mask", "--skip-ios-bundle-id") for a in argv if a.startswith("--")):
+        fail("usage: apply_brand.py <brand.json> [--github-mask] [--skip-ios-bundle-id]")
     brand = read_brand(args[0])
     if "--github-mask" in argv:
         for value in brand.values():
             if value:
                 print(f"::add-mask::{value}")
+        if brand.get("iosBundleId"):
+            for prefix in ("group", "iCloud"):
+                print(f"::add-mask::{prefix}.{brand['iosBundleId']}")
+    bundle_id = None if "--skip-ios-bundle-id" in argv else brand.get("iosBundleId")
+    if bundle_id is not None:
+        check_ios_identifiers()
     english, chinese = brand["english"], brand["chinese"]
     japanese = brand.get("japanese") or english
     replace(APP / "Resources/en.lproj/InfoPlist.strings", [
@@ -148,6 +215,9 @@ def main(argv):
         replace(ANDROID_GRADLE, [
             (f'applicationId = "{NEUTRAL_APPLICATION_ID}"', f'applicationId = "{application_id}"', 1),
         ])
+    if bundle_id is not None:
+        for name, forms in IOS_IDENTIFIERS.items():
+            replace(APP / name, [(form.format(NEUTRAL_BUNDLE_ID), form.format(bundle_id), count) for form, count in forms])
     print("apply_brand: the brand is in the working copy (do not commit it).")
 
 

@@ -43,6 +43,60 @@ final class GameBrandTests: XCTestCase {
         XCTAssertFalse(try text("Resources/GameBrand.json").contains("androidApplicationId"))
     }
 
+    /// Decision 2555: the released iOS bundle ID, and the App Group, iCloud
+    /// container and save type made from it, are put in by apply_brand.py.
+    /// The counts are its IOS_IDENTIFIERS: when one changes here, change it
+    /// there too, or a release stops at the brand.
+    func testTheCommittedIOSIdentifiersAreNeutral() throws {
+        let id = "io.github.a91453.RailwayGame"
+        let forms: [String: [(String, Int)]] = [
+            "project.yml": [
+                ("PRODUCT_BUNDLE_IDENTIFIER: \(id)\n", 1), ("PRODUCT_BUNDLE_IDENTIFIER: \(id).MapPackDownloader\n", 1),
+                ("PRODUCT_BUNDLE_IDENTIFIER: \(id)UITests\n", 1), ("PRODUCT_BUNDLE_IDENTIFIER", 3),
+                ("- iCloud.\(id)\n", 2), ("- iCloud.", 2), ("- group.\(id)\n", 2), ("- group.", 2), (id, 7),
+            ],
+            "RailwayGame.xcodeproj/project.pbxproj": [
+                ("PRODUCT_BUNDLE_IDENTIFIER = \(id);", 2), ("PRODUCT_BUNDLE_IDENTIFIER = \(id).MapPackDownloader;", 2),
+                ("PRODUCT_BUNDLE_IDENTIFIER = \(id)UITests;", 2), ("PRODUCT_BUNDLE_IDENTIFIER", 6), (id, 6),
+            ],
+            "App/RailwayGame.entitlements": [
+                ("<string>iCloud.\(id)</string>", 2), ("<string>iCloud.", 2),
+                ("<string>group.\(id)</string>", 1), ("<string>group.", 1), (id, 3),
+            ],
+            "MapPackDownloader/MapPackDownloader.entitlements": [
+                ("<string>group.\(id)</string>", 1), ("<string>group.", 1), (id, 1),
+            ],
+            "Info.plist": [
+                ("<string>group.\(id)</string>", 1), ("<string>group.", 1),
+                ("<string>\(id).save</string>", 2), (".save</string>", 2), (id, 3),
+            ],
+        ]
+        for (path, expected) in forms {
+            let file = try text(path)
+            for (form, count) in expected {
+                XCTAssertEqual(file.components(separatedBy: form).count - 1, count,
+                               "\(path), \(form): an applied brand (restore it, tools/brand/README.md), or apply_brand.py needs the new count")
+            }
+        }
+        XCTAssertFalse(try text("Resources/GameBrand.json").contains("iosBundleId"))
+    }
+
+    /// Decision 2555: the save type the app uses is the one its Info.plist declares.
+    func testTheSaveTypeIsTheOneTheInfoPlistDeclares() throws {
+        let data = try Data(contentsOf: Self.app.appendingPathComponent("Info.plist"))
+        let info = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        XCTAssertEqual(SharedNetwork.declaredTypeIdentifier(in: info), SharedNetwork.neutralTypeIdentifier)
+        XCTAssertEqual(SharedNetwork.typeIdentifier, SharedNetwork.neutralTypeIdentifier)
+        func declaring(_ types: [[String: Any]]) -> [String: Any] { ["UTExportedTypeDeclarations": types] }
+        let released = ["UTTypeIdentifier": "com.example.railwaygame.save"]
+        XCTAssertEqual(SharedNetwork.declaredTypeIdentifier(in: declaring([released])), "com.example.railwaygame.save")
+        XCTAssertNil(SharedNetwork.declaredTypeIdentifier(in: nil))
+        XCTAssertNil(SharedNetwork.declaredTypeIdentifier(in: [:]))
+        XCTAssertNil(SharedNetwork.declaredTypeIdentifier(in: declaring([])))
+        XCTAssertNil(SharedNetwork.declaredTypeIdentifier(in: declaring([["UTTypeIdentifier": ""]])))
+        XCTAssertNil(SharedNetwork.declaredTypeIdentifier(in: declaring([released, released])))
+    }
+
     func testATestBuildIsNeutral() {
         XCTAssertEqual(GameBrand.current, .neutral)
         XCTAssertEqual(SharedNetwork.fileExtension, GameBrand.neutral.saveExtension)

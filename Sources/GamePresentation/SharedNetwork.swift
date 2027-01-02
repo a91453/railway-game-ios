@@ -16,8 +16,18 @@ public struct SharedNetwork: Sendable {
     /// JSON, as the saves in the folder are.
     public static let fileExtension = GameBrand.current.saveExtension
     /// The save type's identifier (the app's Info.plist declares it, with
-    /// ``fileExtension``).
-    public static let typeIdentifier = "io.github.a91453.RailwayGame.save"
+    /// ``fileExtension``), read from there: a release build's is made from
+    /// its own bundle ID (decision 2555).
+    public static let typeIdentifier = declaredTypeIdentifier(in: Bundle.main.infoDictionary) ?? neutralTypeIdentifier
+    /// The committed Info.plist's, and what code outside the app uses.
+    static let neutralTypeIdentifier = "io.github.a91453.RailwayGame.save"
+    /// The one type the Info.plist `info` exports, or `nil` when it exports
+    /// none or several.
+    static func declaredTypeIdentifier(in info: [String: Any]?) -> String? {
+        guard let types = info?["UTExportedTypeDeclarations"] as? [[String: Any]], types.count == 1,
+              let identifier = types[0]["UTTypeIdentifier"] as? String, !identifier.isEmpty else { return nil }
+        return identifier
+    }
     /// The largest file read: 64 MB, some nine times the largest save
     /// measured (the High Speed Rail demo's, 7.2 MB). A larger file is
     /// refused before it is read.

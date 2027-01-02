@@ -4,10 +4,14 @@
 Extracts and runs the exact inline `python3 -I` Cleanup block from
 `tools/release/testflight-local.sh` against temporary directories so the test
 always verifies the real script without drift.
+
+Also runs the script's own put_back and traps in a throwaway repository: the
+brand, with the iOS identifiers in it (Decision 2555), never stays behind.
 """
 
 import pathlib
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -54,6 +58,53 @@ def make_build_dir(root: pathlib.Path, build: str, *, with_archive: bool = True)
         app.mkdir(parents=True, exist_ok=True)
         (app / "RailwayGame").write_bytes(b"binary")
     return bdir
+
+
+class TestFlightLocalPutBackTests(unittest.TestCase):
+    """Decision 2555: put_back and its traps, as the script has them."""
+
+    def run_and_end(self, ending: str) -> tuple[int, str, str]:
+        """Changes tracked files as the brand does, then runs `ending`: the exit status, output and git status."""
+        text = SCRIPT_PATH.read_text(encoding="utf-8")
+        match = re.search(r"^put_back\(\) \{\n.*?^trap 'exit 143' TERM\n", text, flags=re.DOTALL | re.MULTILINE)
+        self.assertIsNotNone(match, "put_back and its traps are not in the script as expected")
+        files = ["project.yml", "RailwayGame.xcodeproj/project.pbxproj", "Info.plist", "App/RailwayGame.entitlements",
+                 "MapPackDownloader/MapPackDownloader.entitlements"]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for name in files:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text("neutral\n", encoding="utf-8")
+            for args in (["init", "-q"], ["add", "-A"],
+                         ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
+                          "commit", "-q", "-m", "neutral"]):
+                subprocess.run(["git", "-C", tmp, *args], check=True, capture_output=True)
+            changes = "".join(f"echo com.example.railwaygame >'{name}'\n" for name in files)
+            script = ('set -euo pipefail\nsaved_default=""\n' + match.group(0) + changes
+                      + "git status --porcelain | wc -l\n" + ending + "\necho went on\n")
+            # A test run in the background ignores SIGINT, and bash cannot trap a signal ignored when it starts.
+            run = subprocess.run(["bash", "-c", script], cwd=tmp, capture_output=True, text=True,
+                                 preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+            status = subprocess.run(["git", "-C", tmp, "status", "--porcelain"], check=True, capture_output=True, text=True)
+            self.assertEqual(run.stdout.split()[0], str(len(files)), run.stderr)
+            return run.returncode, run.stdout, status.stdout
+
+    def test_the_brand_is_put_back_however_the_script_ends(self):
+        for ending, expected in (("exit 0", 0), ("false", 1), ("kill -INT $$", 130), ("kill -TERM $$", 143)):
+            with self.subTest(ending=ending):
+                code, output, status = self.run_and_end(ending)
+                self.assertEqual(code, expected)
+                self.assertEqual(status, "")
+                self.assertNotIn("went on", output)
+
+    def test_the_ipa_check_takes_the_bundle_id_of_this_release(self):
+        text = SCRIPT_PATH.read_text(encoding="utf-8")
+        self.assertNotIn("io.github.a91453", text)
+        self.assertIn('EXPECTED_BUNDLE_ID="$bundle_id"', text)
+        # An archive made under another bundle ID is refused before the export.
+        guard = text.index('grep -qF "PRODUCT_BUNDLE_IDENTIFIER = $bundle_id;"')
+        self.assertLess(text.index("apply_brand.py \"$brand\""), guard)
+        self.assertLess(guard, text.index('step "Export the IPA'))
 
 
 class TestFlightLocalCleanupTests(unittest.TestCase):
