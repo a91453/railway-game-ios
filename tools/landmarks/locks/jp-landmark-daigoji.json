@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-daigoji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-daigoji" : {
+      "hash" : "340895565f3bea09",
+      "triangles" : 5992
+    },
+    "jp-landmark-daigoji-far" : {
+      "hash" : "b8c003f4964f8cbe",
+      "triangles" : 2636
+    }
+  }
+}

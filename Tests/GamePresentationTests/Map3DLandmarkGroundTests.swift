@@ -598,6 +598,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // outermost steps and ledges are under it
         // (`Map3DDecision2550LandmarksTests`).
         "hk-landmark-tung-lin-kok-yuen", "hk-landmark-lin-fa-kung", "hk-landmark-st-teresas-church",
+        // Decision 2561: Kinkaku-ji, Ryoan-ji and Tenryu-ji, each at the foot
+        // of its hill on surveyed ground (their `ground`), which this measure
+        // does not set: it reads the map's own slopes there, up to 2.33, 0.63
+        // and 3.00 m over their `baseHeight`. As the map draws it the ground is
+        // over none of their floors, shores and gravel
+        // (`Map3DDecision2561LandmarksTests`). Daigo-ji and Shimogamo Shrine of
+        // the same decision are not under it even so.
+        "jp-landmark-kinkakuji", "jp-landmark-ryoanji", "jp-landmark-tenryuji",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

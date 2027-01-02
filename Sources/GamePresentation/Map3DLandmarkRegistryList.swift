@@ -537,5 +537,10 @@ extension Map3DLandmarkRegistry {
         Map3DHKLinFaKung.registration,
         Map3DHKKowloonUnionChurch.registration,
         Map3DHKStTeresasChurch.registration,
+        Map3DKinkakuji.registration,
+        Map3DRyoanji.registration,
+        Map3DTenryuji.registration,
+        Map3DDaigoji.registration,
+        Map3DShimogamoShrine.registration,
     ]
 }
