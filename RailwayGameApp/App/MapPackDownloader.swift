@@ -2,6 +2,7 @@ import BackgroundAssets
 import Darwin
 import Foundation
 import GamePresentation
+import Network
 import os
 import System
 
@@ -96,6 +97,7 @@ enum MapPackDownloader {
     /// player's switch for Taiwan's, asked once its pack is read.
     static func start(isTaiwanPlusEnabled: @escaping @MainActor @Sendable () -> Bool) {
         guard isAvailable else { return }
+        NetworkReachability.shared.start()
         // Decision 789: only the open cities have asset packs. Decision
         // 858: those the app does not carry first: the real-world data
         // waits for them.
@@ -271,6 +273,10 @@ enum MapPackDownloader {
         var loaded = readExtraPack(.taiwanPlus)
         if loaded == nil || loaded?.clue != nil {
             try? await Task.sleep(for: extraPackDelay)
+            guard await NetworkReachability.shared.currentKind() != .offline else {
+                log.notice("map pack \(id, privacy: .public) not fetched: offline")
+                return
+            }
             guard await waitForTurn(target) else { return }
             do {
                 // One on the device that was refused may have a mended version.
@@ -660,8 +666,30 @@ enum MapPackDownloader {
     /// Decision 1828 (L3-01): whether `target` may be removed and fetched
     /// whole. Not while the app keeps copies of it that today's copy budget
     /// could not make again: the map would stay unreadable until tomorrow.
-    /// The settings then say so.
+    /// Decision 2557 (P1-5): nor while offline or when free disk capacity
+    /// cannot satisfy `OfflineMapCacheBudgetEngine.evaluateDownloadAdmission`.
     private static func mayRemoveForRefetch(_ target: Target) -> Bool {
+        if NetworkReachability.shared.isOfflineNow {
+            log.notice("map pack \(target.assetPackID, privacy: .public) not removed: device is offline")
+            return false
+        }
+        if let city = target.city {
+            let storageURL = copiesFolder?.deletingLastPathComponent() ?? URL(fileURLWithPath: NSHomeDirectory())
+            let freeBytes = MapPackAtomicInstaller.availableDiskBytes(at: storageURL)
+            let bytes = manifestBytes(for: target)
+            let isPart: Bool = if case .part = target { true } else { false }
+            let admission = MapPackAtomicInstaller.evaluateDownloadAdmission(
+                city: city,
+                freeBytes: freeBytes,
+                network: NetworkReachability.shared.latestKind ?? .wifi,
+                requiredBytesOverride: isPart && bytes > 0 ? bytes : nil,
+                isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled
+            )
+            if admission != .allowed {
+                log.notice("map pack \(target.assetPackID, privacy: .public) not removed: storage/network admission blocked")
+                return false
+            }
+        }
         guard let folder = copiesFolder?.appendingPathComponent(target.folderName, isDirectory: true),
               FileManager.default.fileExists(atPath: folder.path)
         else { return true }
@@ -692,13 +720,132 @@ enum MapPackDownloader {
     /// Decision 1828 (L3-06): this launch's name in the files it copies to.
     private static let stagingRun = UUID().uuidString
 
-    /// Decision 1828 (L3-06): removes the half copies an earlier launch left.
+    /// Decision 1828 (L3-06) & 2557 (P1-5): removes the half copies and
+    /// sibling staging directories an earlier launch left behind.
     private static func removeLeftoverStagings() {
-        guard let folder = copiesFolder?.deletingLastPathComponent(),
-              let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path)
-        else { return }
-        for name in MapPackCopyBudget.leftoverStagings(among: names, run: stagingRun) {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        guard let copies = copiesFolder else { return }
+        let roots = [copies.deletingLastPathComponent(), copies]
+        for folder in roots {
+            guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { continue }
+            for name in MapPackCopyBudget.leftoverStagings(among: names, run: stagingRun) {
+                try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+            }
+        }
+    }
+
+    // MARK: - Decision 2557 (P1-5): lightweight NWPathMonitor & preflight admission
+
+    /// Lightweight `NWPathMonitor` state tracker so offline / airplane-mode
+    /// downloads fail immediately without waiting for the 60-second deadline.
+    private final class NetworkReachability: @unchecked Sendable {
+        static let shared = NetworkReachability()
+
+        private struct State {
+            var started = false
+            var current: NetworkKind?
+            var waiters: [CheckedContinuation<NetworkKind, Never>] = []
+        }
+
+        private let lock = OSAllocatedUnfairLock(initialState: State())
+        private let monitor = NWPathMonitor()
+        private let queue = DispatchQueue(label: "map-packs.network-path", qos: .utility)
+
+        var latestKind: NetworkKind? {
+            lock.withLock { $0.current }
+        }
+
+        var isOfflineNow: Bool {
+            latestKind == .offline
+        }
+
+        func start() {
+            let shouldStart = lock.withLock { state -> Bool in
+                guard !state.started else { return false }
+                state.started = true
+                return true
+            }
+            guard shouldStart else { return }
+            monitor.pathUpdateHandler = { [weak self] path in
+                self?.update(path)
+            }
+            monitor.start(queue: queue)
+        }
+
+        private func update(_ path: NWPath) {
+            let kind: NetworkKind
+            if path.status != .satisfied {
+                kind = .offline
+            } else if path.usesInterfaceType(.cellular) && !path.usesInterfaceType(.wifi) && !path.usesInterfaceType(.wiredEthernet) {
+                kind = .cellular
+            } else {
+                kind = .wifi
+            }
+            let waiters = lock.withLock { state -> [CheckedContinuation<NetworkKind, Never>] in
+                state.current = kind
+                let pending = state.waiters
+                state.waiters.removeAll()
+                return pending
+            }
+            for waiter in waiters { waiter.resume(returning: kind) }
+        }
+
+        func currentKind() async -> NetworkKind {
+            start()
+            if let known = lock.withLock({ $0.current }) {
+                return known
+            }
+            return await withCheckedContinuation { continuation in
+                let immediate = lock.withLock { state -> NetworkKind? in
+                    if let known = state.current { return known }
+                    state.waiters.append(continuation)
+                    return nil
+                }
+                if let immediate {
+                    continuation.resume(returning: immediate)
+                    return
+                }
+                queue.asyncAfter(deadline: .now() + .milliseconds(250)) { [weak self] in
+                    guard let self else { return }
+                    let fallback = self.lock.withLock { state -> [CheckedContinuation<NetworkKind, Never>] in
+                        guard state.current == nil else { return [] }
+                        let pending = state.waiters
+                        state.waiters.removeAll()
+                        return pending
+                    }
+                    for waiter in fallback { waiter.resume(returning: .wifi) }
+                }
+            }
+        }
+    }
+
+    /// Decision 2557 (P1-5): verifies network reachability (`NWPathMonitor`)
+    /// and real available disk capacity
+    /// (`volumeAvailableCapacityForImportantUsageKey`) through
+    /// `OfflineMapCacheBudgetEngine.evaluateDownloadAdmission` BEFORE fetching
+    /// or deleting any existing pack.
+    private static func preflightDownloadAdmission(for target: Target) async throws {
+        guard let city = target.city else { return }
+        let network = await NetworkReachability.shared.currentKind()
+        let storageURL = copiesFolder?.deletingLastPathComponent() ?? URL(fileURLWithPath: NSHomeDirectory())
+        let freeBytes = MapPackAtomicInstaller.availableDiskBytes(at: storageURL)
+        let requiredBytes = manifestBytes(for: target)
+        let isPart: Bool = if case .part = target { true } else { false }
+        let verdict = MapPackAtomicInstaller.evaluateDownloadAdmission(
+            city: city,
+            freeBytes: freeBytes,
+            network: network,
+            requiredBytesOverride: isPart && requiredBytes > 0 ? requiredBytes : nil,
+            isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled
+        )
+        switch verdict {
+        case .allowed:
+            return
+        case .blockedOffline:
+            throw FetchError(text: "offline: network unavailable", stalled: false)
+        case let .blockedInsufficientSpace(shortfallBytes):
+            throw FetchError(text: "insufficient storage: need \(shortfallBytes) more bytes", stalled: true)
+        case .rejectedManifest:
+            throw FetchError(text: "invalid pack manifest budget", stalled: true)
         }
     }
 
@@ -1583,6 +1730,10 @@ enum MapPackDownloader {
         noteCopyBudgetExceeded(target, false)
         showFuseNotice(for: target)
         do {
+            // Decision 2557 (P1-5): check offline state and disk capacity via
+            // OfflineMapCacheBudgetEngine.evaluateDownloadAdmission before
+            // starting any download or touching an existing pack.
+            try await preflightDownloadAdmission(for: target)
             let manager = AssetPackManager.shared
             // 0.6.0 (164) on iOS 27.3: on-demand packs returned Commerce -88404
             // when `ensure(..., latest: false)` hit a stale/superseded cached
@@ -2167,6 +2318,10 @@ enum MapPackDownloader {
         /// Files handed over, and of them copied in this pass.
         private(set) var used = 0
         private(set) var copied = 0
+        /// Decision 2557: files already staged and verified during atomic
+        /// base-pack replacement so subsequent `locate` calls return them
+        /// without reopening the source descriptor.
+        private var atomicallyStaged: Set<String> = []
         /// Decision 1812 (F4): whether any copy was skipped due to daily budget.
         private(set) var budgetExceeded = false
         /// Decision 1828 (L3-01): today's budget does not hold the new version
@@ -2284,6 +2439,11 @@ enum MapPackDownloader {
             let fileManager = FileManager.default
             let destination = MapPack.place(of: name, root: own)
             let fileFolder = name.contains("/") ? String(name.prefix(while: { $0 != "/" })) : city.packFolder
+            // Decision 2557: return files already verified and atomically
+            // committed during this pass's `pack.json` replacement.
+            if atomicallyStaged.contains(name), fileManager.fileExists(atPath: destination.path) {
+                return destination
+            }
             // Decision 1229: do not copy files outside `onlyFolder`, but return
             // an existing copy if it is already present on disk.
             if let onlyFolder, fileFolder != onlyFolder {
@@ -2297,6 +2457,11 @@ enum MapPackDownloader {
             let staging = root.deletingLastPathComponent()
                 .appendingPathComponent(MapPackCopyBudget.stagingName(run: MapPackDownloader.stagingRun))
             var counted = false
+            defer {
+                if fileManager.fileExists(atPath: staging.path) {
+                    try? fileManager.removeItem(at: staging)
+                }
+            }
             do {
                 // Decision 1812 (F3): open source descriptor and inspect its
                 // actual size via `fstat` BEFORE writing. Reuse any existing
@@ -2321,16 +2486,89 @@ enum MapPackDownloader {
                     // Decision 1828 (L3-01): a new version replaces every copy,
                     // so the budget must hold all of it before any goes.
                     let wholeBytes = Int64(incoming.count) + MapPackDownloads.baseBytes(listedIn: incoming)
+                    // Decision 2557 (P1-5): pre-check real disk capacity via
+                    // OfflineMapCacheBudgetEngine.evaluateDownloadAdmission
+                    // BEFORE staging or replacing anything; never delete an
+                    // existing pack when free space is insufficient.
+                    let freeBytes = MapPackAtomicInstaller.availableDiskBytes(at: root.deletingLastPathComponent())
+                    let admission = MapPackAtomicInstaller.evaluateCopyAdmission(
+                        city: city,
+                        requiredBytes: wholeBytes,
+                        freeBytes: freeBytes,
+                        isFullPack: true
+                    )
+                    if case let .blockedInsufficientSpace(shortfall) = admission {
+                        return insufficientDiskSpace(path, shortfall: shortfall, held: existingSize == nil ? nil : destination)
+                    }
                     guard MapPackDownloader.canCopyBytes(wholeBytes, pack: fileFolder, manifestBytes: manifestBytes) else {
                         return outOfBudget(path, held: existingSize == nil ? nil : destination)
                     }
                     try prepareCopiesRoot(root, fileManager: fileManager)
-                    try incoming.write(to: staging)
-                    MapPackDownloader.recordCopiedBytes(Int64(incoming.count), pack: fileFolder)
-                    counted = true
-                    removeCopies()
-                    try putInPlace(staging, at: destination, fileManager: fileManager)
-                    copied += 1
+                    // Decision 2557 (P1-5): stage pack.json and every base
+                    // file into a sibling staging directory, verify every
+                    // file's size and integrity, and atomically swap `own`
+                    // via FileManager.default.replaceItemAt. Any error cleans
+                    // up the staging dir in `defer` and leaves any existing
+                    // pack at `own` 100% intact.
+                    let listedBase = MapPackDownloads.listedFileSizes(in: incoming)
+                        .filter { !$0.key.contains("/") }
+                        .sorted { $0.key < $1.key }
+                    var expectations = [
+                        MapPackAtomicInstaller.StagedFileExpectation(
+                            relativePath: "pack.json",
+                            expectedBytes: Int64(incoming.count)
+                        ),
+                    ]
+                    expectations.append(contentsOf: listedBase.map {
+                        MapPackAtomicInstaller.StagedFileExpectation(relativePath: $0.key, expectedBytes: $0.value)
+                    })
+                    var stagedCount = 0
+                    try MapPackAtomicInstaller.installDirectoryAtomically(
+                        destination: own,
+                        stagingRun: MapPackDownloader.stagingRun,
+                        expectedFiles: expectations,
+                        fileManager: fileManager,
+                        stageInto: { stagingDir in
+                            let stagedManifest = stagingDir.appendingPathComponent("pack.json")
+                            try incoming.write(to: stagedManifest)
+                            MapPackDownloader.recordCopiedBytes(Int64(incoming.count), pack: fileFolder)
+                            stagedCount += 1
+                            var versions: [String: Int] = [:]
+                            for (fileName, _) in listedBase {
+                                let filePath = city.assetPackPath(of: fileName)
+                                let fileOpened = try openSource(filePath, of: city.assetPackID)
+                                defer {
+                                    if case let .descriptor(descriptor, _) = fileOpened { try? descriptor.close() }
+                                }
+                                let fileSourceSize: Int64? = switch fileOpened {
+                                case let .descriptor(_, size): size
+                                case let .data(data): Int64(data.count)
+                                }
+                                let stagedFile = stagingDir.appendingPathComponent(fileName)
+                                try fileManager.createDirectory(at: stagedFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+                                let written = try write(fileOpened, to: stagedFile)
+                                MapPackDownloader.recordCopiedBytes(written, pack: fileFolder)
+                                guard MapPackCopyBudget.isWholeCopy(writtenBytes: written, sourceBytes: fileSourceSize) else {
+                                    throw CopyFailure(text: "copied \(written) of \(fileSourceSize ?? 0) B for \(fileName)")
+                                }
+                                if let packVersion { versions[fileName] = packVersion }
+                                stagedCount += 1
+                            }
+                            if !versions.isEmpty, let encoded = try? JSONEncoder().encode(versions) {
+                                try? encoded.write(to: stagingDir.appendingPathComponent(Self.versionsFile), options: .atomic)
+                            }
+                        },
+                        verifyFile: { relativePath, stagedURL in
+                            guard relativePath != "pack.json" else { return }
+                            if let problem = MapPackFileCheck.problem(name: relativePath, at: stagedURL) {
+                                throw MapPackAtomicInstaller.InstallError.validationFailed("\(relativePath): \(problem)")
+                            }
+                        }
+                    )
+                    for (fileName, _) in listedBase {
+                        atomicallyStaged.insert(fileName)
+                    }
+                    copied += stagedCount
                     return destination
                 }
                 // Decision 1828 (L3-06): one of the same size copied from
@@ -2357,6 +2595,17 @@ enum MapPackDownloader {
                 let plannedBytes = existingSize == nil ? fileBytes : MapPackCopyBudget.bytesToUpdate(
                     name, bytes: fileBytes, listed: expectedSizes, heldBytes: { size(of: MapPack.place(of: $0, root: own)) }
                 )
+                // Decision 2557 (P1-5): pre-check disk capacity before copying.
+                let freeBytes = MapPackAtomicInstaller.availableDiskBytes(at: root.deletingLastPathComponent())
+                let admission = MapPackAtomicInstaller.evaluateCopyAdmission(
+                    city: city,
+                    requiredBytes: plannedBytes,
+                    freeBytes: freeBytes,
+                    isFullPack: false
+                )
+                if case let .blockedInsufficientSpace(shortfall) = admission {
+                    return insufficientDiskSpace(path, shortfall: shortfall, held: existingSize == nil ? nil : destination)
+                }
                 guard MapPackDownloader.canCopyBytes(plannedBytes, pack: fileFolder, manifestBytes: manifestBytes) else {
                     return outOfBudget(path, held: existingSize == nil ? nil : destination)
                 }
@@ -2388,9 +2637,15 @@ enum MapPackDownloader {
         }
 
         private func putInPlace(_ staging: URL, at destination: URL, fileManager: FileManager) throws {
-            try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if fileManager.fileExists(atPath: destination.path) { try fileManager.removeItem(at: destination) }
-            try fileManager.moveItem(at: staging, to: destination)
+            try MapPackAtomicInstaller.replaceFileAtomically(stagedFile: staging, at: destination, fileManager: fileManager)
+        }
+
+        /// Decision 2557 (P1-5): free disk space does not meet the storage
+        /// budget reserve; preserve any existing held copy untouched.
+        private func insufficientDiskSpace(_ path: String, shortfall: Int64, held: URL?) -> URL? {
+            if held != nil { keepsHeld = true }
+            if errors.count < 2 { errors.append("\(path): insufficient storage (shortfall \(shortfall) B)") }
+            return held
         }
 
         /// Decision 1828 (L3-01): today's budget does not hold the file at

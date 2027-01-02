@@ -96,7 +96,7 @@ enum QualityProtectionTier: String, CaseIterable, Codable, Hashable, Sendable, C
 }
 
 /// Why a diagnostics entry was refused.
-enum ThermalFramePrivacyReason: String, CaseIterable, Codable, Hashable, Sendable {
+public enum ThermalFramePrivacyReason: String, CaseIterable, Codable, Hashable, Sendable {
     case email
     case ipAddress
     case deviceIdentifier
@@ -159,9 +159,14 @@ struct ThermalFrameDiagnosticField: Codable, Hashable, Sendable {
 }
 
 /// One key and value of a diagnostics export, as text.
-struct ThermalFrameDiagnosticEntry: Codable, Hashable, Sendable {
-    var key: String
-    var value: String
+public struct ThermalFrameDiagnosticEntry: Codable, Hashable, Sendable {
+    public var key: String
+    public var value: String
+
+    public init(key: String, value: String) {
+        self.key = key
+        self.value = value
+    }
 }
 
 /// One reading the protection ladder takes.

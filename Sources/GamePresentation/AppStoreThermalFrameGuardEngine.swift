@@ -14,19 +14,24 @@ import Foundation
 // MARK: - Zero-PII diagnostics
 
 /// One refused entry of a diagnostics export.
-struct ThermalFramePrivacyViolation: Codable, Hashable, Sendable {
-    var key: String
-    var reason: ThermalFramePrivacyReason
+public struct ThermalFramePrivacyViolation: Codable, Hashable, Sendable {
+    public var key: String
+    public var reason: ThermalFramePrivacyReason
+
+    public init(key: String, reason: ThermalFramePrivacyReason) {
+        self.key = key
+        self.reason = reason
+    }
 }
 
 /// Whether a diagnostics export may be written.
-enum ThermalFramePrivacyVerdict: Codable, Hashable, Sendable {
+public enum ThermalFramePrivacyVerdict: Codable, Hashable, Sendable {
     case accepted(fieldCount: Int)
     /// Every refused entry, in the order they came; `keys` names each
     /// refused key once.
     case rejectedPrivacyViolation(keys: [String], violations: [ThermalFramePrivacyViolation])
 
-    var isAccepted: Bool {
+    public var isAccepted: Bool {
         if case .accepted = self { return true }
         return false
     }
@@ -114,16 +119,21 @@ struct ThermalFrameGuardState: Codable, Hashable, Sendable {
 
 // MARK: - Engine
 
+public
 enum AppStoreThermalFrameGuardEngine {
     typealias Registry = AppStoreThermalFrameGuardRegistry
 
     // MARK: Zero-PII payload guard
 
+    /// Placeholder substituted for redacted sensitive tokens in exported
+    /// diagnostic reports (decision 2557).
+    public static let redactionPlaceholder = "[REDACTED]"
+
     /// Accepts an export only when every key is on the whitelist, every
     /// value is one its field allows, no key comes twice, and neither key
     /// nor value looks like an email, an IP address, a device identifier,
     /// a file path or a precise coordinate.
-    static func validateDiagnosticPayload(_ entries: [ThermalFrameDiagnosticEntry]) -> ThermalFramePrivacyVerdict {
+    public static func validateDiagnosticPayload(_ entries: [ThermalFrameDiagnosticEntry]) -> ThermalFramePrivacyVerdict {
         var seen: Set<[UInt8]> = []
         var keys: [String] = []
         var violations: [ThermalFramePrivacyViolation] = []
@@ -149,7 +159,7 @@ enum AppStoreThermalFrameGuardEngine {
     /// The first sensitive pattern, in `sensitivePatternOrder`, that `text`
     /// shows. Every test reads bytes and scalars, never characters, so a
     /// combining mark after an `@`, a slash or a digit hides nothing.
-    static func sensitivePattern(in text: String) -> ThermalFramePrivacyReason? {
+    public static func sensitivePattern(in text: String) -> ThermalFramePrivacyReason? {
         let pieces = tokens(text)
         for reason in Registry.sensitivePatternOrder {
             switch reason {
@@ -168,6 +178,254 @@ enum AppStoreThermalFrameGuardEngine {
             }
         }
         return nil
+    }
+
+    /// Decision 2557: scrubs sensitive tokens (absolute file paths such as
+    /// `/private/var/...` or `file:///...`, email addresses, IPv4/IPv6
+    /// addresses, device UUIDs, bearer/API tokens and precise coordinates) out
+    /// of exported diagnostic report text while leaving technical diagnostics
+    /// (versions, frame timings, clock timestamps and crash stack dSYM UUIDs)
+    /// intact. Deterministic and idempotent.
+    public static func sanitizeDiagnosticPayload(_ text: String) -> String {
+        guard !text.isEmpty else { return text }
+        var output = ""
+        output.reserveCapacity(text.utf8.count)
+        var current = String.UnicodeScalarView()
+        var previousToken = ""
+        var priorToken = ""
+        var lastSeparator = String.UnicodeScalarView()
+        var redactNextValue = false
+
+        func flushToken() {
+            guard !current.isEmpty else { return }
+            let token = String(current)
+            current.removeAll(keepingCapacity: true)
+            let separatorText = String(lastSeparator)
+            lastSeparator.removeAll(keepingCapacity: true)
+            let isCrashFrameUUID = isHexAddress(priorToken) && isHexOffset(previousToken) && isUUIDToken(token)
+            let sanitized: String
+            if redactNextValue {
+                if isBearerKeyword(token) {
+                    sanitized = token
+                    redactNextValue = true
+                } else if token == "REDACTED", separatorText.unicodeScalars.last == "[" {
+                    sanitized = token
+                    redactNextValue = false
+                } else {
+                    sanitized = redactionPlaceholder
+                    redactNextValue = false
+                }
+            } else {
+                sanitized = sanitizeToken(token, preserveDSYMUUID: isCrashFrameUUID)
+                if isBearerKeyword(token) || isSensitiveHeaderPrefix(token) {
+                    redactNextValue = true
+                }
+            }
+            output.append(sanitized)
+            _ = separatorText
+            priorToken = previousToken
+            previousToken = token
+        }
+
+        for scalar in text.unicodeScalars {
+            if isSanitizeSeparator(scalar) {
+                if !current.isEmpty {
+                    let pendingKey = String(current)
+                    flushToken()
+                    if scalar == "=" && isSensitiveKeyName(pendingKey) {
+                        redactNextValue = true
+                    }
+                }
+                if scalar == "\n" || scalar == "\r" || scalar == ";" || scalar == "," {
+                    redactNextValue = false
+                }
+                output.unicodeScalars.append(scalar)
+                lastSeparator.append(scalar)
+            } else {
+                current.append(scalar)
+            }
+        }
+        flushToken()
+        return output
+    }
+
+    private static let extraSanitizeSeparators: Set<Unicode.Scalar> = [
+        "\u{FF1A}", "\u{FF0C}", "\u{3002}", "\u{3001}", "\u{FF08}", "\u{FF09}",
+        "\u{FF1B}", "\u{300C}", "\u{300D}", "\u{300E}", "\u{300F}",
+    ]
+
+    private static func isSanitizeSeparator(_ scalar: Unicode.Scalar) -> Bool {
+        Registry.tokenSeparators.contains(scalar) || extraSanitizeSeparators.contains(scalar)
+    }
+
+    private static func sanitizeToken(_ token: String, preserveDSYMUUID: Bool) -> String {
+        if token == redactionPlaceholder { return token }
+        if isAbsolutePath(token) { return redactionPlaceholder }
+        if isClockTimestamp(token) { return token }
+        if isHTTPURL(token) {
+            return isSensitiveURL(token) ? redactionPlaceholder : token
+        }
+        if isSensitiveTokenValue(token, preserveDSYMUUID: preserveDSYMUUID) {
+            return redactionPlaceholder
+        }
+        // Handle `key:value` pairs such as `path:/private/var/...`, `email:a@b.c`,
+        // `token:abc123`, or `192.168.1.20:8080` without breaking IPv6 or URLs.
+        if let colonIndex = token.utf8.firstIndex(of: UInt8(ascii: ":")) {
+            let prefix = String(decoding: token.utf8[..<colonIndex], as: UTF8.self)
+            let afterColon = token.utf8.index(after: colonIndex)
+            let suffix = String(decoding: token.utf8[afterColon...], as: UTF8.self)
+            if isIPv4(prefix), !suffix.isEmpty, suffix.utf8.allSatisfy(isDigit) {
+                return redactionPlaceholder
+            }
+            if !suffix.isEmpty {
+                if isSensitiveKeyName(prefix) {
+                    return "\(prefix):\(redactionPlaceholder)"
+                }
+                if isAbsolutePath(suffix) || isSensitiveTokenValue(suffix, preserveDSYMUUID: false) {
+                    return "\(prefix):\(redactionPlaceholder)"
+                }
+            }
+        }
+        return token
+    }
+
+    private static func isSensitiveTokenValue(_ token: String, preserveDSYMUUID: Bool) -> Bool {
+        if token.utf8.contains(UInt8(ascii: "@")) { return true }
+        if isIPv4(token) { return true }
+        if !isClockTimestamp(token), isIPv6(token) { return true }
+        if !preserveDSYMUUID, isDeviceIdentifier(token) { return true }
+        if isPreciseCoordinate(token) { return true }
+        if isSecretToken(token) { return true }
+        return false
+    }
+
+    private static func isClockTimestamp(_ token: String) -> Bool {
+        let parts = Array(token.utf8).split(separator: UInt8(ascii: ":"), omittingEmptySubsequences: false)
+        guard parts.count == 3 else { return false }
+        guard parts.allSatisfy({ $0.count == 2 && $0.allSatisfy(isDigit) }) else { return false }
+        func twoDigits(_ slice: ArraySlice<UInt8>) -> Int {
+            let i0 = slice.startIndex
+            let i1 = slice.index(after: i0)
+            return Int(slice[i0] - UInt8(ascii: "0")) * 10 + Int(slice[i1] - UInt8(ascii: "0"))
+        }
+        let hour = twoDigits(parts[0])
+        let minute = twoDigits(parts[1])
+        let second = twoDigits(parts[2])
+        return hour <= 23 && minute <= 59 && second <= 59
+    }
+
+    private static func isHexAddress(_ token: String) -> Bool {
+        let bytes = Array(token.utf8)
+        guard bytes.count >= 3, bytes[0] == UInt8(ascii: "0"), bytes[1] == UInt8(ascii: "x") else { return false }
+        return bytes[2...].allSatisfy(isHex)
+    }
+
+    private static func isHexOffset(_ token: String) -> Bool {
+        let bytes = Array(token.utf8)
+        guard bytes.count >= 4, bytes[0] == UInt8(ascii: "+"), bytes[1] == UInt8(ascii: "0"), bytes[2] == UInt8(ascii: "x") else { return false }
+        return bytes[3...].allSatisfy(isHex)
+    }
+
+    private static func isUUIDToken(_ token: String) -> Bool {
+        let bytes = Array(token.utf8)
+        guard bytes.count == 36 else { return false }
+        let dashes: Set<Int> = [8, 13, 18, 23]
+        for (index, byte) in bytes.enumerated() {
+            if dashes.contains(index) ? byte != UInt8(ascii: "-") : !isHex(byte) { return false }
+        }
+        return true
+    }
+
+    private static func isHTTPURL(_ token: String) -> Bool {
+        let bytes = Array(token.utf8)
+        if bytes.count >= 7, bytes[0..<7].map(asciiLower).elementsEqual(Array("http://".utf8)) { return true }
+        if bytes.count >= 8, bytes[0..<8].map(asciiLower).elementsEqual(Array("https://".utf8)) { return true }
+        return false
+    }
+
+    private static func isSensitiveURL(_ token: String) -> Bool {
+        if token.utf8.contains(UInt8(ascii: "@")) { return true }
+        guard let schemeEnd = token.range(of: "://")?.upperBound else { return false }
+        let rest = String(token[schemeEnd...])
+        let authorityEnd = rest.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }) ?? rest.endIndex
+        let authority = String(rest[..<authorityEnd])
+        let host: String
+        if authority.hasPrefix("["), let close = authority.firstIndex(of: "]") {
+            host = String(authority[authority.index(after: authority.startIndex)..<close])
+        } else if let colon = authority.firstIndex(of: ":") {
+            host = String(authority[..<colon])
+        } else {
+            host = authority
+        }
+        if isIPv4(host) || (!isClockTimestamp(host) && isIPv6(host)) { return true }
+        if let queryStart = rest.firstIndex(of: "?") {
+            let query = String(rest[rest.index(after: queryStart)...])
+            for piece in query.split(separator: "&") {
+                if let eq = piece.firstIndex(of: "=") {
+                    let key = String(piece[..<eq])
+                    let value = String(piece[piece.index(after: eq)...])
+                    if isSensitiveKeyName(key) || isSensitiveTokenValue(value, preserveDSYMUUID: false) {
+                        return true
+                    }
+                }
+            }
+        }
+        return false
+    }
+
+    private static func isSecretToken(_ token: String) -> Bool {
+        let bytes = Array(token.utf8)
+        // JWT: three dot-separated base64url segments starting with `eyJ`.
+        if bytes.count >= 20, bytes.starts(with: Array("eyJ".utf8)) {
+            let parts = bytes.split(separator: UInt8(ascii: "."), omittingEmptySubsequences: false)
+            if parts.count == 3, parts.allSatisfy({ $0.count >= 4 }) { return true }
+        }
+        // Common API/access token prefixes.
+        let prefixes = [
+            "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_",
+            "sk-", "sk_live_", "sk_test_", "pk_live_", "pk_test_",
+            "xoxb-", "xoxp-", "xoxa-", "AIza", "AKIA", "ASIA",
+        ]
+        for prefix in prefixes {
+            let prefixBytes = Array(prefix.utf8)
+            if bytes.count >= prefixBytes.count + 8, bytes.starts(with: prefixBytes) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func asciiLowerString(_ text: String) -> String {
+        String(decoding: text.utf8.map(asciiLower), as: UTF8.self)
+    }
+
+    private static func isBearerKeyword(_ token: String) -> Bool {
+        asciiLowerString(token) == "bearer"
+    }
+
+    private static func isSensitiveHeaderPrefix(_ token: String) -> Bool {
+        guard token.utf8.last == UInt8(ascii: ":") else { return false }
+        let prefix = String(decoding: token.utf8.dropLast(), as: UTF8.self)
+        return isSensitiveKeyName(prefix)
+    }
+
+    private static func isSensitiveKeyName(_ token: String) -> Bool {
+        let candidate: String
+        if let queryIndex = token.utf8.lastIndex(of: UInt8(ascii: "?")) {
+            let afterQuery = token.utf8.index(after: queryIndex)
+            candidate = String(decoding: token.utf8[afterQuery...], as: UTF8.self)
+        } else {
+            candidate = token
+        }
+        let lower = asciiLowerString(candidate)
+        switch lower {
+        case "token", "access_token", "refresh_token", "id_token", "apikey", "api_key",
+             "secret", "client_secret", "password", "passwd", "authorization", "auth",
+             "session_id", "sessionid", "cookie", "idfa", "idfv", "udid", "email", "contactemail":
+            return true
+        default:
+            return false
+        }
     }
 
     static func tokens(_ text: String) -> [String] {

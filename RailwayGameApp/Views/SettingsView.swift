@@ -1798,7 +1798,8 @@ struct ProblemReportRows: View {
     var body: some View {
         let language = DisplayLanguage.app
         let report = ProblemReport.current(game: game, lessons: lessons)
-        let note = [report.text(in: language), diagnostics, frameTimes].compactMap { $0 }.joined(separator: "\n\n")
+        let rawNote = [report.text(in: language), diagnostics, frameTimes].compactMap { $0 }.joined(separator: "\n\n")
+        let note = AppStoreThermalFrameGuardEngine.sanitizeDiagnosticPayload(rawNote)
         if let session {
             Toggle(isOn: $attachesCommandLog) {
                 Label {
@@ -1839,6 +1840,7 @@ struct ProblemReportRows: View {
         .task {
             diagnostics = await Task.detached(priority: .utility) {
                 DeviceDiagnosticsRecorder.shared.current().reportText(in: language)
+                    .map(AppStoreThermalFrameGuardEngine.sanitizeDiagnosticPayload)
             }.value
             frameTimes = await FrameTimeRecorder.shared.reportText(in: language)
         }

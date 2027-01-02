@@ -313,4 +313,71 @@ final class AppStoreThermalFrameGuardTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode([ThermalFrameTierSpec].self, from: tiers), Registry.tiers)
         XCTAssertEqual(Engine.standardLines(), Engine.standardLines())
     }
+
+    // MARK: Decision 2557: public PII guard & report sanitizer
+
+    func testSanitizeDiagnosticPayloadPreservesCleanTechnicalDiagnostics() {
+        let clean = """
+        Version: 1.0.0 (200)
+        System: iOS 26.0, iPhone17,1
+        版本：1.0.0 (200)
+        系統：iOS 26.0，iPhone17,1
+        2026-12-22 14:30:05 UTC Froze 0.42 s (1.0.0, iOS 26.0)
+          0 RailwayGame 0x104a2b000 +0x1234 3F2504E0-4F89-11D3-9A0C-0305E82C3301
+        Map packs: fukuoka: downloaded (copied out: 12 files, 0 new); 59.8 fps, p95 16.7 ms
+        """
+        XCTAssertEqual(Engine.sanitizeDiagnosticPayload(clean), clean)
+        XCTAssertEqual(Engine.sanitizeDiagnosticPayload(""), "")
+    }
+
+    func testSanitizeDiagnosticPayloadRedactsPathsEmailsIPsTokensAndCoordinates() {
+        let raw = [
+            "path=/private/var/mobile/Containers/Data/Application/A1/save.json",
+            "home=~/Documents/debug.log",
+            "uri=file:///var/mobile/MapPacks/pack.json",
+            "win=C:\\Saves\\game.dat",
+            "錯誤：player@example.com。",
+            "server=192.168.1.20:8080 ipv6=fe80::1",
+            "installId=3F2504E0-4F89-11D3-9A0C-0305E82C3301",
+            "hex=0123456789ABCDEF0123456789abcdef",
+            "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.sig123456",
+            "token=mySecretTokenValue",
+            "api=ghp_1234567890abcdef1234567890abcdef",
+            "spot=25.0330,121.5654",
+            "url=https://example.com/dl?access_token=topsecret999",
+        ].joined(separator: "\n")
+
+        let cleaned = Engine.sanitizeDiagnosticPayload(raw)
+        for leaked in [
+            "/private/var/mobile",
+            "~/Documents",
+            "file:///var/mobile",
+            "C:\\Saves",
+            "player@example.com",
+            "192.168.1.20",
+            "fe80::1",
+            "3F2504E0-4F89-11D3-9A0C-0305E82C3301",
+            "0123456789ABCDEF0123456789abcdef",
+            "eyJhbGciOiJIUzI1NiJ9",
+            "mySecretTokenValue",
+            "ghp_1234567890abcdef1234567890abcdef",
+            "25.0330",
+            "121.5654",
+            "topsecret999",
+        ] {
+            XCTAssertFalse(cleaned.contains(leaked), "sanitized payload leaked: \(leaked)\n\(cleaned)")
+        }
+        XCTAssertTrue(cleaned.contains(Engine.redactionPlaceholder))
+        XCTAssertTrue(cleaned.contains("錯誤：[REDACTED]。"))
+        XCTAssertTrue(cleaned.contains("Authorization: Bearer [REDACTED]"))
+        // Idempotent on second pass.
+        XCTAssertEqual(Engine.sanitizeDiagnosticPayload(cleaned), cleaned)
+    }
+
+    func testProblemReportExportPipelineWiresSanitizer() throws {
+        let recorder = try String(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/App/FrameTimeRecorder.swift"), encoding: .utf8)
+        let settings = try String(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Views/SettingsView.swift"), encoding: .utf8)
+        XCTAssertTrue(recorder.contains("AppStoreThermalFrameGuardEngine.sanitizeDiagnosticPayload("))
+        XCTAssertTrue(settings.contains("AppStoreThermalFrameGuardEngine.sanitizeDiagnosticPayload("))
+    }
 }

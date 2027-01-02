@@ -135,4 +135,73 @@ final class GameCenterMappingTests: XCTestCase {
         }
         XCTAssertEqual(GameCenterText.leaderboard(in: .traditionalChinese), "本週排行榜")
     }
+
+    // MARK: Decision 2557: two-phase ledger retry on GameKit failure
+
+    func testLedgerOnlyConfirmsEntriesAfterSuccessCallback() {
+        var ledger = GameCenterLedger()
+        let score = GameCenterScore(leaderboardID: "weekly.days.v2", week: 3_010, days: 28, riders: 500)
+        let report = GameCenterReport(achievements: ["achievement.firstFare": 100, "achievement.riders1k": 40], score: score)
+
+        // Start submission: nothing confirmed yet, but in-flight suppresses duplicate sends.
+        let firstBatch = ledger.beginSubmission(for: report)
+        XCTAssertEqual(firstBatch, report)
+        XCTAssertTrue(ledger.hasInFlightSubmissions)
+        XCTAssertTrue(ledger.confirmedAchievements.isEmpty)
+        XCTAssertNil(ledger.confirmedScore)
+        XCTAssertEqual(ledger.beginSubmission(for: report), GameCenterReport(), "in-flight entries are not duplicated")
+
+        // Offline / error callback: entries stay unsent so the next attempt retries them.
+        ledger.completeAchievements(firstBatch.achievements, succeeded: false)
+        ledger.completeScore(score, succeeded: false)
+        XCTAssertFalse(ledger.hasInFlightSubmissions)
+        XCTAssertTrue(ledger.confirmedAchievements.isEmpty)
+        XCTAssertNil(ledger.confirmedScore)
+
+        let retryBatch = ledger.beginSubmission(for: report)
+        XCTAssertEqual(retryBatch, report, "failed offline items must be retried in full")
+
+        // Partial success: achievements succeed, score fails.
+        ledger.completeAchievements(retryBatch.achievements, succeeded: true)
+        ledger.completeScore(score, succeeded: false)
+        XCTAssertEqual(ledger.confirmedAchievements, report.achievements)
+        XCTAssertNil(ledger.confirmedScore)
+
+        let scoreOnlyRetry = ledger.beginSubmission(for: report)
+        XCTAssertTrue(scoreOnlyRetry.achievements.isEmpty)
+        XCTAssertEqual(scoreOnlyRetry.score, score)
+
+        // Score succeeds on reconnect: nothing left to send.
+        ledger.completeScore(score, succeeded: true)
+        XCTAssertEqual(ledger.confirmedScore, score)
+        XCTAssertEqual(ledger.beginSubmission(for: report), GameCenterReport())
+    }
+
+    func testLedgerProgressUpdateWhileInFlightIsNotClobberedByEarlierFailure() {
+        var ledger = GameCenterLedger()
+        let fifty = GameCenterReport(achievements: ["achievement.riders1k": 50])
+        let hundred = GameCenterReport(achievements: ["achievement.riders1k": 100])
+
+        XCTAssertEqual(ledger.beginSubmission(for: fifty), fifty)
+        XCTAssertEqual(ledger.beginSubmission(for: hundred), hundred)
+        // Older 50% call fails; newer 100% call stays in flight until its own callback resolves.
+        ledger.completeAchievements(fifty.achievements, succeeded: false)
+        XCTAssertTrue(ledger.hasInFlightSubmissions)
+        XCTAssertEqual(ledger.beginSubmission(for: hundred), GameCenterReport())
+        // Newer 100% call fails too; now 100% becomes eligible for retry.
+        ledger.completeAchievements(hundred.achievements, succeeded: false)
+        XCTAssertFalse(ledger.hasInFlightSubmissions)
+        XCTAssertEqual(ledger.beginSubmission(for: hundred), hundred)
+    }
+
+    func testGameCenterLinkConfirmsLedgerOnlyOnNilError() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("RailwayGameApp/App/GameCenterLink.swift"), encoding: .utf8)
+        XCTAssertTrue(source.contains("ledger.beginSubmission(for: report)"))
+        XCTAssertTrue(source.contains("ledger.completeAchievements("))
+        XCTAssertTrue(source.contains("ledger.completeScore("))
+        XCTAssertTrue(source.contains("let succeeded = error == nil"))
+        XCTAssertFalse(source.contains("ledger.changes(in: report)"), "must not pre-mark sent before callback")
+        XCTAssertFalse(source.contains("GKAchievement.report(achievements) { _ in }"))
+    }
 }

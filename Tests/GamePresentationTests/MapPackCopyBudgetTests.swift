@@ -240,13 +240,20 @@ final class MapPackCopyBudgetTests: XCTestCase {
         func position(_ text: String, after start: String.Index? = nil) throws -> String.Index {
             try XCTUnwrap(downloader.range(of: text, range: (start ?? downloader.startIndex) ..< downloader.endIndex)?.lowerBound, text)
         }
-        // L3-01: a new `pack.json` is let in for the whole pack, and written,
-        // before the copies it replaces go.
+        // L3-01 & Decision 2557 (P1-5): a new `pack.json` checks storage
+        // admission and daily copy budget for the whole pack, then atomically
+        // stages and swaps the directory instead of calling `removeCopies()`
+        // before the new files are written.
         let manifest = try position("if name == \"pack.json\" {")
-        let precheck = try position("canCopyBytes(wholeBytes", after: manifest)
-        let written = try position("try incoming.write(to: staging)", after: precheck)
-        let removed = try position("removeCopies()", after: manifest)
-        XCTAssertLessThan(written, removed)
+        let storageCheck = try position("MapPackAtomicInstaller.evaluateCopyAdmission(", after: manifest)
+        let precheck = try position("canCopyBytes(wholeBytes", after: storageCheck)
+        let atomicInstall = try position("MapPackAtomicInstaller.installDirectoryAtomically(", after: precheck)
+        let afterManifest = try position("switch MapPackCopyBudget.heldCopy(", after: atomicInstall)
+        XCTAssertLessThan(precheck, atomicInstall)
+        XCTAssertFalse(
+            downloader[manifest ..< afterManifest].contains("removeCopies()"),
+            "Decision 2557: pack.json replacement must stage atomically instead of deleting existing copies upfront"
+        )
         // L3-01: both ways of removing a refused pack and fetching it whole
         // stop when a file was missing only for want of budget.
         XCTAssertTrue(downloader.contains("if refetch, !refetched, !keptForBudget,"))
