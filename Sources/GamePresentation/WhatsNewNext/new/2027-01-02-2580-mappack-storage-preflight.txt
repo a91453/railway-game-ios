@@ -1,2 +1,0 @@
-en: Maps now download with less free space on the device, and when there isn't enough room, the game tells you how much to free up.
-zh: 下載地圖需要預留的空間變少了；裝置空間不足時，會告訴你大約要清出多少。
