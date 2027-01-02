@@ -659,7 +659,8 @@ internal object DemandEventsEngine {
         }
         var nextDraw = schedule.nextDraw
         var draws = schedule.draws
-        if (nextDraw <= day && draws < DemandEventSchedule.MAXIMUM_DRAWS) {
+        // Decision 2606: with as many events as a save holds, the draw waits for the first day one is over.
+        if (nextDraw <= day && draws < DemandEventSchedule.MAXIMUM_DRAWS && events.size < DemandEventSchedule.MAXIMUM_EVENTS) {
             drawDemandEvent(
                 schedule = schedule,
                 day = day,

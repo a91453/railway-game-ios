@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -199,5 +200,31 @@ class JniSignatureParityTest {
         assertEquals("scene_mesh_copy checks JNI exception after each buffer lookup", 2, Regex("""\(\*env\)->ExceptionCheck\(env\)""").findAll(meshCopy).count())
         assertTrue("scene_mesh_copy clamps vertex slots to INT32_MAX", meshCopy.contains("vert_slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)vert_slots"))
         assertTrue("scene_mesh_copy clamps index slots to INT32_MAX", meshCopy.contains("ind_slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)ind_slots"))
+    }
+
+    /**
+     * Decision 2606: a direct buffer sliced off its element's alignment is
+     * refused, never written through; and GameCore's reason, UTF-8 with any
+     * character in it, reaches Java by its own decoder, not `ThrowNew`'s
+     * modified UTF-8.
+     */
+    @Test
+    fun buffersAreAlignedAndReasonsAreUtf8() {
+        fun body(name: String): String {
+            val start = checkNotNull(Regex("""(?m)^static \w+ $name\(""").find(jni)) { name }.range.first
+            return jni.substring(start, jni.indexOf("\n}\n", start))
+        }
+        for ((name, guards) in mapOf(
+            "trains" to listOf("out % _Alignof(double)"),
+            "trains_3d" to listOf("out % _Alignof(float)"),
+            "scene_mesh_copy" to listOf("verts % _Alignof(float)", "inds % _Alignof(uint32_t)"),
+            "car_poses_3d_v1" to listOf("poses_ptr % _Alignof(rg_car_pose_3d_v1_t)"),
+        )) {
+            for (guard in guards) assertTrue("$name: $guard", "if (((uintptr_t)$guard) != 0)" in body(name))
+        }
+        assertTrue("throw_utf8_iae(env, error);" in body("load"))
+        assertFalse("ThrowNew" in body("load"))
+        assertTrue("\"([BLjava/lang/String;)V\"" in body("throw_utf8_iae"))
+        assertEquals("the ASCII fallback alone", 1, Regex("->ThrowNew\\(").findAll(jni).count())
     }
 }

@@ -57,16 +57,16 @@ final class Scene3DStationSuppressionTests: XCTestCase {
         return mesh
     }
 
-    /// `point` in the scene, whose land is counted from the world's first station.
-    private func scene(_ point: PlanPoint, _ world: GameWorld) -> SIMD2<Float> {
-        let origin = Scene3DBuilder.sceneOrigin(of: world)
+    /// `point` in the scene, counted from where it began when the world was opened (decision 2606).
+    private func scene(_ point: PlanPoint, _ box: WorldBox) -> SIMD2<Float> {
+        let origin = box.sceneOrigin
         return SIMD2(Float((Double(point.x) - origin.x) / 64), Float((Double(point.y) - origin.y) / 64))
     }
 
     /// Where `site` stands in the scene.
     private func place(_ site: Site, _ handle: UnsafeMutableRawPointer) throws -> SIMD2<Float> {
         let box = try XCTUnwrap(WorldBox.from(handle)), frame = try XCTUnwrap(box.frame)
-        return scene(frame.planPoint(latitude: site.latitude, longitude: site.longitude), box.world)
+        return scene(frame.planPoint(latitude: site.latitude, longitude: site.longitude), box)
     }
 
     /// How many canopies have their middle or a corner over `site`, which stands at `centre`.
@@ -107,7 +107,7 @@ final class Scene3DStationSuppressionTests: XCTestCase {
         }
         XCTAssertGreaterThan(others.count, 10)
         for index in stride(from: 0, to: others.count, by: 10) {
-            let at = scene(others[index].point, world)
+            let at = scene(others[index].point, box)
             XCTAssertTrue(roofs(try mesh(handle, round: at)).contains { near($0, at) }, others[index].name)
         }
     }
@@ -163,7 +163,7 @@ final class Scene3DStationSuppressionTests: XCTestCase {
         let canopies = roofs(mesh)
         var under = 0, over = 0
         for station in world.stations where !station.isDepot {
-            let at = scene(station.point, world)
+            let at = scene(station.point, box)
             guard max(abs(at.x), abs(at.y)) < 12_000 else { continue }
             let isUnder = Scene3DBuilder.platformPlaces(of: station.id, in: world).allSatisfy { $0.structure == .tunnel }
             if isUnder { under += 1 } else { over += 1 }

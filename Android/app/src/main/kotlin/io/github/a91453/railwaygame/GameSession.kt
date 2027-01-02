@@ -1985,7 +1985,7 @@ class GameSession internal constructor(
         }
         screenDoors.value = if (!hasLines) ScreenDoorPlan.EMPTY else ScreenDoorPlan.of(
             save,
-            _buyableLines.value.map { CatalogLineName(it.key, it.defaultName, it.code) },
+            _buyableLines.value.map { CatalogLineName(it.key, it.defaultName, it.code) }, GameCoreNative.stationsScenePos(world),
         )
         // Decision 2491: keep acquired real line IDs synchronized with GameCore acquisitions & owned catalog lines.
         val acquired = AcquiredRealLineIdsReader.read(save, _buyableLines.value)

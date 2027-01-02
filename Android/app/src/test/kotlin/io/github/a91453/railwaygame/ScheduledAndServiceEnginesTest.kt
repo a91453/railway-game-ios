@@ -1480,7 +1480,7 @@ class ScheduledAndServiceEnginesTest {
         val locks = mapOf(
             "ScheduledOvertakeTracks.swift" to "4f2f34175e47eb30ea3e604e913653fc9596ff92065294c59f4ddda203664a67",
             // Decision 2543: Swift boxed TrafficParts plan-level caches into an immutable Sendable reference (no algorithm change; JVM objects are already heap references).
-            "ScheduledTraffic.swift" to "e73485b8cdaaf23c1a2784ce1cb0c6a05bc332b081f88548e832a821702d06e7",
+            "ScheduledTraffic.swift" to "2fb6235e888bdabc1dea4486328fdac619507b14327a7e77070bb87517312a74",
             "ServiceLine.swift" to "a37881afdb78869e4e610ce74fcf584400a38383e37557a6297827e06ed6e00d",
             "ServicePath.swift" to "df2a16d3373050cef500da8f67a947607970e41d7f36056dddacb584dd63d7b5",
         )
@@ -1636,6 +1636,27 @@ class ScheduledAndServiceEnginesTest {
         val step = ScheduledTrafficEngine.TrafficPlan()
         memo.stepTraffic = step
         assertSame(step, ScheduledTrafficEngine.trafficPlan(later, memo))
+    }
+
+    /** Decision 2606, as GameCore's `testRunsThatAreOverAreLetGo`: each round's timetables are an hour on, so every run is new. */
+    @Test
+    fun runsThatAreOverAreLetGo() {
+        fun DeadlockDetTrain.later(hours: Long) = copy(
+            timetable = timetable.map { it.copy(arrival = GameTime(it.arrival.seconds + hours * 3_600L), departure = GameTime(it.departure.seconds + hours * 3_600L)) },
+        )
+        val memo = ScheduledTrafficEngine.Memo()
+        for (round in 0L until 500L) {
+            val now = world(east.later(round), west.later(round))
+            val plan = ScheduledTrafficEngine.workedOut(now, memo)
+            assertEquals(2, plan.services.size)
+            assertTrue("round $round: ${memo.parts.points.size}", memo.parts.points.size <= ScheduledTrafficEngine.LEAST_KEPT_RUNS)
+            assertTrue("round $round: ${memo.parts.nominalCount}", memo.parts.nominalCount <= ScheduledTrafficEngine.LEAST_KEPT_RUNS)
+            if (round % 50L == 0L) {
+                val fresh = ScheduledTrafficEngine.trafficPlan(now)
+                assertEquals(fresh.waits, plan.waits)
+                assertEquals(fresh.services, plan.services)
+            }
+        }
     }
 
     @Test

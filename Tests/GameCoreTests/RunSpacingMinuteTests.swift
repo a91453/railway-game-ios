@@ -99,15 +99,20 @@ final class RunSpacingMinuteTests: XCTestCase {
     }
 
     /// Two trains leaving the two ends of the single track in the same
-    /// minute: one goes on, the other waits.
+    /// minute: one goes on, the other waits until that one has come in.
     func testOnASingleTrackOnlyOneGoesOn() throws {
         let world = try makeWorld([
             ([alpha, gamma], slow, [run(0, 1, at: 360, taking: 12), run(1, 0, at: 360, taking: 12)], [(3, true), (10, false)]),
         ])
-        let after = try check(world, minutes: 25)
+        let met = try check(world, minutes: 17)
         // One went on to the far end; the other waited where it stood.
-        let stayed = zip(world.trains, after.trains).filter { $0.position == $1.position }.map(\.1.name)
-        XCTAssertEqual(stayed.count, 1, "\(after.trains.map { "\($0.name) \(String(describing: $0.position))" })")
+        let stayed = zip(world.trains, met.trains).filter { $0.position == $1.position }.map(\.1.name)
+        XCTAssertEqual(stayed.count, 1, "\(met.trains.map { "\($0.name) \(String(describing: $0.position))" })")
+        // Decision 2606: its service over, the first has nowhere to go, and
+        // the other sets off. It stood there for good.
+        let after = try check(world, minutes: 25)
+        XCTAssertNil(after.trains[0].execution)
+        XCTAssertNotEqual(after.trains[1].position, world.trains[1].position)
     }
 
     /// A faster train behind a slower one on the same way stops short of

@@ -187,15 +187,20 @@ internal data class Zoning(val cells: List<ZoningCell> = emptyList()) : MultiReg
         /** How many numbers [range] holds, as Swift's `ClosedRange.count`: traps when they do not fit. */
         fun count(range: LongRange): Long = Math.addExact(Math.subtractExact(range.last, range.first), 1L)
 
-        /** Reads the runs [toJson] writes: in order, each cell once. Whether they lie in the world is [problem]'s to say. */
-        fun fromJson(json: JsonValue): Zoning {
+        /**
+         * Reads the runs [toJson] writes: in order, each cell once. Whether they lie in the world is [problem]'s to say;
+         * but for a world of [rows] by [columns] cells, [cellLimit] in all, a run outside it, or more cells than it has,
+         * is refused before the runs are spread out (decision 2606).
+         */
+        fun fromJson(json: JsonValue, rows: Long = Long.MAX_VALUE, columns: Long = Long.MAX_VALUE, cellLimit: Long = MAXIMUM_DECODED_CELLS): Zoning {
+            val limit = minOf(cellLimit, MAXIMUM_DECODED_CELLS)
             val cells = ArrayList<ZoningCell>()
             for (run in MultiRegionJson.list(json, ::MultiRegionJsonObject)) {
                 val row = run.long("row")
                 val column = run.long("column")
                 val zone = run.enum<ZoningZone>("zone")
                 val count = run.long("count")
-                if (row < 0 || column < 0 || count <= 0 || count > Long.MAX_VALUE - column || count > MAXIMUM_DECODED_CELLS - cells.size) {
+                if (row < 0 || row >= rows || column < 0 || count <= 0 || count > columns - column || count > limit - cells.size) {
                     throw MultiRegionDecodingException("A run of zones is empty or out of range.")
                 }
                 for (offset in 0 until count) cells.add(ZoningCell(row, column + offset, zone))

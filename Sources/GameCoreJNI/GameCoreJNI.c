@@ -50,6 +50,40 @@ _Static_assert(sizeof(jint) == sizeof(int32_t), "jint must match int32_t");
 
 static void *world_of(jlong handle) { return (void *)(intptr_t)handle; }
 
+// Throws IllegalArgumentException with `error`, GameCore's UTF-8 reason.
+// ThrowNew wants modified UTF-8, which spells a character past U+FFFF (an
+// emoji in a station's name) another way: CheckJNI aborts the process on it,
+// and a release build may show a broken reason (decision 2606). Java's own
+// decoder reads the bytes instead, with U+FFFD where they are not UTF-8.
+static void throw_utf8_iae(JNIEnv *env, const char *error) {
+    (*env)->ExceptionClear(env);
+    jclass failure = (*env)->FindClass(env, "java/lang/IllegalArgumentException");
+    if (failure == NULL) return; // NoClassDefFoundError is waiting
+    jsize length = (jsize)strlen(error);
+    jclass string = (*env)->FindClass(env, "java/lang/String");
+    jmethodID decode = string == NULL ? NULL : (*env)->GetMethodID(env, string, "<init>", "([BLjava/lang/String;)V");
+    jmethodID make = decode == NULL ? NULL : (*env)->GetMethodID(env, failure, "<init>", "(Ljava/lang/String;)V");
+    jbyteArray bytes = make == NULL ? NULL : (*env)->NewByteArray(env, length);
+    if (bytes != NULL) (*env)->SetByteArrayRegion(env, bytes, 0, length, (const jbyte *)error);
+    jstring charset = bytes == NULL ? NULL : (*env)->NewStringUTF(env, "UTF-8");
+    jobject reason = charset == NULL ? NULL : (*env)->NewObject(env, string, decode, bytes, charset);
+    jthrowable thrown = reason == NULL || (*env)->ExceptionCheck(env)
+        ? NULL : (jthrowable)(*env)->NewObject(env, failure, make, reason);
+    if (thrown != NULL && (*env)->Throw(env, thrown) == 0) return;
+    // Java could not make the reason (out of memory): only its ASCII, which
+    // both spellings of UTF-8 write alike.
+    (*env)->ExceptionClear(env);
+    char plain[512];
+    size_t count = 0;
+    for (const char *at = error; *at != 0 && count + 1 < sizeof plain; at++) {
+        unsigned char byte = (unsigned char)*at;
+        if (byte < 0x80) plain[count++] = (char)byte;
+        else if (byte >= 0xC0) plain[count++] = '?'; // one for each character
+    }
+    plain[count] = 0;
+    (*env)->ThrowNew(env, failure, plain);
+}
+
 static jlong load(JNIEnv *env, jclass type, jbyteArray save) {
     (void)type;
     if (save == NULL) return 0;
@@ -59,10 +93,7 @@ static jlong load(JNIEnv *env, jclass type, jbyteArray save) {
     char error[512] = "";
     void *world = rg_world_load((const uint8_t *)bytes, length, error, sizeof error);
     (*env)->ReleaseByteArrayElements(env, save, bytes, JNI_ABORT);
-    if (world == NULL) {
-        jclass failure = (*env)->FindClass(env, "java/lang/IllegalArgumentException");
-        if (failure != NULL) (*env)->ThrowNew(env, failure, error);
-    }
+    if (world == NULL) throw_utf8_iae(env, error);
     return (jlong)(intptr_t)world;
 }
 
@@ -117,6 +148,7 @@ static jint trains(JNIEnv *env, jclass type, jlong world, jobject buffer) {
     double *out = (*env)->GetDirectBufferAddress(env, buffer);
     jlong capacity = (*env)->GetDirectBufferCapacity(env, buffer);
     if ((*env)->ExceptionCheck(env) || out == NULL || capacity < 0) return 0;
+    if (((uintptr_t)out % _Alignof(double)) != 0) return 0;
     jlong slots = capacity / (jlong)(RG_TRAIN_STRIDE * sizeof(double));
     int32_t train_capacity = slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)slots;
     return rg_world_trains(world_of(world), out, train_capacity);
@@ -174,6 +206,7 @@ static jint trains_3d(JNIEnv *env, jclass type, jlong world, jobject buffer) {
     float *out = (*env)->GetDirectBufferAddress(env, buffer);
     jlong capacity = (*env)->GetDirectBufferCapacity(env, buffer);
     if ((*env)->ExceptionCheck(env) || out == NULL || capacity < 0) return 0;
+    if (((uintptr_t)out % _Alignof(float)) != 0) return 0;
     jlong slots = capacity / (jlong)(RG_TRAIN_3D_STRIDE * sizeof(float));
     int32_t train_capacity = slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)slots;
     return rg_world_trains_3d(world_of(world), out, train_capacity);
@@ -199,9 +232,11 @@ static jboolean scene_mesh_copy(
     void *verts = (*env)->GetDirectBufferAddress(env, vertex_buffer);
     jlong vert_bytes = (*env)->GetDirectBufferCapacity(env, vertex_buffer);
     if ((*env)->ExceptionCheck(env) || verts == NULL || vert_bytes < 0) return JNI_FALSE;
+    if (((uintptr_t)verts % _Alignof(float)) != 0) return JNI_FALSE;
     uint32_t *inds = (*env)->GetDirectBufferAddress(env, index_buffer);
     jlong ind_bytes = (*env)->GetDirectBufferCapacity(env, index_buffer);
     if ((*env)->ExceptionCheck(env) || inds == NULL || ind_bytes < 0) return JNI_FALSE;
+    if (((uintptr_t)inds % _Alignof(uint32_t)) != 0) return JNI_FALSE;
     jlong vert_slots = vert_bytes / (jlong)RG_VERTEX_3D_BYTES;
     int32_t vert_cap = vert_slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)vert_slots;
     jlong ind_slots = ind_bytes / (jlong)sizeof(uint32_t);

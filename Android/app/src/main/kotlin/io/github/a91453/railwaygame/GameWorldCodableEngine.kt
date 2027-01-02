@@ -713,7 +713,17 @@ internal object GameWorldCodableEngine {
             mutableListOf()
         }
         val nextPlacedBuildingID = if ("nextPlacedBuildingID" in obj.keys) obj.long("nextPlacedBuildingID") else 1L
-        val zones = if ("zones" in obj.keys) Zoning.fromJson(obj.value("zones")) else Zoning()
+        // Decision 2606: no more zones than the world has cells, refused before they are spread out.
+        val zones = if ("zones" in obj.keys) {
+            Zoning.fromJson(
+                json = obj.value("zones"),
+                rows = LandBlocksEngine.rows(bounds),
+                columns = LandBlocksEngine.columns(bounds),
+                cellLimit = Math.multiplyExact(LandBlocksEngine.rows(bounds), LandBlocksEngine.columns(bounds)),
+            )
+        } else {
+            Zoning()
+        }
         val terrain = if ("terrain" in obj.keys) TerrainEngine.fromJson(obj.value("terrain")) else LandBlockTerrain()
         val landLocations = if ("landLocations" in obj.keys) LandLocations.fromJson(obj.value("landLocations")) else LandLocations.EMPTY
         val ground = if ("ground" in obj.keys) Ground.fromJson(obj.value("ground")) else Ground.FLAT

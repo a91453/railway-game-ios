@@ -323,8 +323,14 @@ internal object DepotEngine {
         fun isPassingLoop(world: World, edge: Long): Boolean
     }
 
+    /** Which depots have tracks left only by turning back inside them (`DepotTurnBack.swift`). */
+    interface Yards {
+        /** `yardBerths(_:_:for:)` where `depotYard(_:length:paths:)` finds a yard; `null` where it finds none. */
+        fun yard(world: World, station: Long, train: DeadlockDetTrain, memo: Memo): Yard? = null
+    }
+
     /** The shortest paths of `ServicePath.swift`. */
-    interface Paths : PassingLoops {
+    interface Paths : PassingLoops, Yards {
         /**
          * `path(from:toStation:length:…)`: the shortest way to a berth of
          * [toStation] a train [length] long fits; to one of [eligible] alone
@@ -381,8 +387,7 @@ internal object DepotEngine {
 
         // Depots left by turning back inside them (`DepotTurnBack.swift`, decision 1994).
 
-        /** `yardBerths(_:_:for:)` where `depotYard(_:length:paths:)` finds a yard; `null` where it finds none. */
-        fun yard(world: World, station: Long, train: DeadlockDetTrain, memo: Memo): Yard?
+        override fun yard(world: World, station: Long, train: DeadlockDetTrain, memo: Memo): Yard?
 
         /** `standsInside(_:depot:paths:)`. */
         fun standsInside(world: World, train: DeadlockDetTrain, depot: Long, memo: Memo): Boolean
@@ -560,8 +565,8 @@ internal object DepotEngine {
      * on their way in will take (`depotHasRoom(_:for:paths:)`, decisions 280,
      * 1725 and 1994).
      */
-    fun depotHasRoom(world: World, station: Long, train: DeadlockDetTrain, memo: Memo, context: Context): Boolean {
-        context.yard(world, station, train, memo)?.let { return it.berths != null }
+    fun depotHasRoom(world: World, station: Long, train: DeadlockDetTrain, memo: Memo, yards: Yards): Boolean {
+        yards.yard(world, station, train, memo)?.let { return it.berths != null }
         if (TandemDepotEngine.hasTandemSidings(world, station, train.length)) {
             return TandemDepotEngine.tandemBerths(world, station, train).left > 0
         }
@@ -585,10 +590,10 @@ internal object DepotEngine {
      * [cycle]; when the service ends there, until it leaves again, or with no
      * end (`platformTimes(of:stop:cycle:)`, decision 228).
      */
-    fun platformTimes(world: World, train: DeadlockDetTrain, stop: Int, cycle: Long): Stay {
+    fun platformTimes(world: World, train: DeadlockDetTrain, stop: Int, cycle: Long, memo: Memo, yards: Yards): Stay {
         val arrival = scheduledArrival(train, stop, cycle).seconds
         if (train.callAfter(stop, cycle) != null) return Stay(arrival, scheduledDeparture(train, stop, cycle).seconds)
-        return Stay(arrival, runLeaving(world, train, train.timetable[stop].station, arrival) ?: Long.MAX_VALUE)
+        return Stay(arrival, runLeaving(world, train, train.timetable[stop].station, arrival, memo, yards) ?: Long.MAX_VALUE)
     }
 
     private data class Waiting(val order: Int, val id: Long)
@@ -598,9 +603,10 @@ internal object DepotEngine {
     /**
      * When [train], of a line with runs, standing at [station] without a
      * service from [readyAt] on, leaves it, or `null` when it stands there
-     * until it is moved (`runLeaving(of:at:readyAt:)`, decision 228).
+     * until it is moved (`runLeaving(of:at:readyAt:)`, decision 228). Decision
+     * 2606: a depot without room for it is none to go to.
      */
-    fun runLeaving(world: World, train: DeadlockDetTrain, station: Long, readyAt: Long): Long? {
+    fun runLeaving(world: World, train: DeadlockDetTrain, station: Long, readyAt: Long, memo: Memo, yards: Yards): Long? {
         val line = world.lineWithRunsOf(train.id) ?: return null
         val now = world.now.seconds
         val horizon = Math.addExact(now, RunDepotEngine.RUN_DEPOT_LOOKAHEAD)
@@ -621,9 +627,9 @@ internal object DepotEngine {
                 arriving += Arriving(last.arrival.seconds, order, id)
             }
         }
-        val hasDepots = line.depots.isNotEmpty()
-        if (hasDepots && waiting.indexOfFirst { it.id == train.id } >= wanted) return Math.addExact(now, DEPOT_LEAVING)
-        val pool = (if (hasDepots) waiting.take(wanted) else waiting).toMutableList()
+        val hasRoom = line.depots.any { depotHasRoom(world, it, train, memo, yards) }
+        if (hasRoom && waiting.indexOfFirst { it.id == train.id } >= wanted) return Math.addExact(now, DEPOT_LEAVING)
+        val pool = (if (hasRoom) waiting.take(wanted) else waiting).toMutableList()
         arriving.sortWith(compareBy({ it.time }, { it.order }))
         var next = 0
         for (start in starts) {
@@ -632,10 +638,10 @@ internal object DepotEngine {
                 next += 1
             }
             val first = pool.minByOrNull { it.order } ?: continue
-            if (first.id == train.id) return if (start <= horizon || !hasDepots) start else Math.addExact(readyAt, DEPOT_LEAVING)
+            if (first.id == train.id) return if (start <= horizon || !hasRoom) start else Math.addExact(readyAt, DEPOT_LEAVING)
             pool.remove(first)
         }
-        return if (hasDepots) Math.addExact(readyAt, DEPOT_LEAVING) else null
+        return if (hasRoom) Math.addExact(readyAt, DEPOT_LEAVING) else null
     }
 
     /**
@@ -645,7 +651,7 @@ internal object DepotEngine {
      * leave in time; `null` where the rule does not apply
      * (`platformWaits(_:for:over:)`, decisions 228, 559 and 612).
      */
-    fun platformWaits(world: World, station: Long, train: DeadlockDetTrain, times: Stay): Map<Long, Long>? {
+    fun platformWaits(world: World, station: Long, train: DeadlockDetTrain, times: Stay, memo: Memo, yards: Yards): Map<Long, Long>? {
         if (world.isTrafficControlEnabled || !world.isPlainStation(station)) return null
         // Decision 612: on a ring each way round has its own track.
         val line = world.lineWithRunsOf(train.id) ?: return null
@@ -671,7 +677,7 @@ internal object DepotEngine {
             when (val execution = other.execution) {
                 is EmptyRunPlatExecution.WaitingAtStop -> {
                     if (other.timetable[execution.stop].station != station) continue
-                    val until = platformTimes(world, other, execution.stop, execution.cycle).until
+                    val until = platformTimes(world, other, execution.stop, execution.cycle, memo, yards).until
                     for (stretch in world.bodyStretches(other)) due(stretch.traversal.edge, Stay(now, until), standing = true)
                 }
                 is EmptyRunPlatExecution.TravellingToStop -> {
@@ -679,12 +685,12 @@ internal object DepotEngine {
                     // Decision 559: not one that comes there only past `train`.
                     if (comesPast(world, train, other)) continue
                     val edge = other.movementEdges.lastOrNull() ?: other.position?.traversal?.edge ?: continue
-                    due(edge, platformTimes(world, other, execution.stop, execution.cycle))
+                    due(edge, platformTimes(world, other, execution.stop, execution.cycle, memo, yards))
                 }
                 null -> {
                     val parts = world.bodyStretches(other).filter { it.traversal.edge in edges }
                     if (parts.isEmpty()) continue
-                    val until = runLeaving(world, other, station, now) ?: Long.MAX_VALUE
+                    val until = runLeaving(world, other, station, now, memo, yards) ?: Long.MAX_VALUE
                     for (stretch in parts) due(stretch.traversal.edge, Stay(now, until), standing = true)
                 }
             }

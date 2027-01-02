@@ -133,6 +133,12 @@ extension GameWorld {
     /// takes goes into a depot when it is ready. `nil` for a train of no
     /// line with runs, or one no run takes and with no depot to go to: it
     /// stands there until it is moved.
+    ///
+    /// Decision 2606: a depot without room for it (``depotHasRoom(_:for:)``)
+    /// is none to go to. With every depot full, a train left over was said
+    /// to leave in five minutes, every minute anew, and the trains bound for
+    /// its platform waited where they were for good (decision 2576 sends it
+    /// to any of the line's depots that has room).
     func runLeaving(of train: Train, at station: StationID, readyAt ready: Int64) -> Int64? {
         guard let line = lines.first(where: { $0.hasRuns && $0.trains.contains(train.id) }) else { return nil }
         let now = clock.now.seconds
@@ -151,8 +157,9 @@ extension GameWorld {
                 arriving.append((last.arrival.seconds, order, id))
             }
         }
-        if !line.depots.isEmpty, let index = waiting.firstIndex(where: { $0.id == train.id }), index >= wanted { return now + Self.depotLeaving }
-        var pool = line.depots.isEmpty ? waiting : Array(waiting.prefix(wanted))
+        let hasRoom = line.depots.contains { depotHasRoom($0, for: train) }
+        if hasRoom, let index = waiting.firstIndex(where: { $0.id == train.id }), index >= wanted { return now + Self.depotLeaving }
+        var pool = hasRoom ? Array(waiting.prefix(wanted)) : waiting
         arriving.sort { ($0.time, $0.order) < ($1.time, $1.order) }
         var next = 0
         for start in starts {
@@ -162,11 +169,11 @@ extension GameWorld {
             }
             guard let first = pool.indices.min(by: { pool[$0].order < pool[$1].order }) else { continue }
             if pool[first].id == train.id {
-                return start <= now + Self.runDepotLookahead || line.depots.isEmpty ? start : ready + Self.depotLeaving
+                return start <= now + Self.runDepotLookahead || !hasRoom ? start : ready + Self.depotLeaving
             }
             pool.remove(at: first)
         }
-        return line.depots.isEmpty ? nil : ready + Self.depotLeaving
+        return hasRoom ? ready + Self.depotLeaving : nil
     }
 
     /// How long a train bound for a depot stands where it is ready before

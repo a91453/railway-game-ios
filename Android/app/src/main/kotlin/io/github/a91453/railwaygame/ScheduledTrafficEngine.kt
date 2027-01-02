@@ -35,6 +35,9 @@ internal object ScheduledTrafficEngine {
     /** How many shapes of a train's service are kept (`TrafficParts.keptShapes`). */
     const val KEPT_SHAPES: Int = 2
 
+    /** How many runs' points, and services' directions, are kept at least (`TrafficParts.leastKeptRuns`, decision 2606). */
+    const val LEAST_KEPT_RUNS: Int = 256
+
     /** How many times a plan's meets and its overtakes are worked over. */
     private const val ROUNDS: Int = 8
 
@@ -339,6 +342,7 @@ internal object ScheduledTrafficEngine {
         private val tracks: MutableMap<Section, Int> = HashMap()
         private val hasSiding: MutableMap<SidingQuery, Boolean> = HashMap()
         private val nominal: MutableMap<Nominal, Set<InterlockingTraversal>> = HashMap()
+        internal val nominalCount: Int get() = nominal.size
         private val corridorSpecs: MutableMap<LineRoutePreferenceEngine.TrafficCorridorSpec, List<TrackStretch>> = HashMap()
         private val trackSpecs: MutableMap<ScheduledOvertakeTracksEngine.TrackSpec, ScheduledOvertakeTracksEngine.TrackAnswers> = HashMap()
         private val kept: MutableMap<Long, List<KeptService>> = HashMap()
@@ -354,12 +358,33 @@ internal object ScheduledTrafficEngine {
         internal fun keep(plan: TrafficPlan, runs: List<Run>) {
             replace(tracks, plan.tracks)
             replace(hasSiding, plan.hasSiding)
-            replace(nominal, plan.nominal)
+            replace(nominal, active(plan.nominal, runs))
             replace(corridorSpecs, plan.corridorSpecs)
             if (plan.trackSpecs.size > ServiceDirectionsEngine.ROUTE_MEMO_LIMIT) trackSpecs.clear() else replace(trackSpecs, plan.trackSpecs)
             for ((id, entry) in plan.kept) kept[id]?.let { kept[id] = listOf(entry.copy()) + it.drop(1) }
             plan.opposite?.let { opposite = runs to it }
         }
+
+        /**
+         * Decision 2606: a run's timetable has the day's own times in it, so no
+         * run is asked about again once it is over: with more than [mostKept]
+         * kept, only the points of [runs], the plan's, stay (`letGo(ofAllBut:)`).
+         */
+        internal fun letGo(runs: List<Run>) {
+            if (points.size <= mostKept(runs.size)) return
+            points.keys.retainAll(runs.toHashSet())
+        }
+
+        /** [letGo] for the services' directions, by the train and timetable each was worked out for (`active(_:in:)`). */
+        private fun active(nominal: Map<Nominal, Set<InterlockingTraversal>>, runs: List<Run>): Map<Nominal, Set<InterlockingTraversal>> {
+            if (nominal.size <= mostKept(runs.size)) return nominal
+            val timetables = HashMap<Long, List<EmptyRunPlatScheduledStop>>()
+            for (run in runs) timetables.putIfAbsent(run.train, run.timetable)
+            return nominal.filterKeys { timetables[it.train] == it.timetable }
+        }
+
+        /** The most of each kept for a plan of [runs] services (`mostKept(for:)`). */
+        private fun mostKept(runs: Int): Int = maxOf(LEAST_KEPT_RUNS, runs * 4)
 
         /** Puts the shape of [service] first of its train's (`keep(_:run:)`). */
         internal fun keep(service: TrafficService, run: Run) {
@@ -522,6 +547,7 @@ internal object ScheduledTrafficEngine {
                 parts.keep(service, run)
             }
         }
+        parts.letGo(runs)
         if (services.size < 2) return TrafficPlan(services)
         val key = CoreKey(world.base.blockSections, services.zip(runs) { service, run -> coreEntry(world, service.train, run, parts) })
         val kept = memo.core ?: parts.core
