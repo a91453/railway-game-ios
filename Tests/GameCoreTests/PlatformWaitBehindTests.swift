@@ -122,10 +122,13 @@ final class PlatformWaitBehindTests: XCTestCase {
         }
     }
 
-    /// Decision 2576: with traffic control off, a train continuing through an
-    /// intermediate station keeps off a platform on the opposing track even
-    /// when throat crossovers on both sides of the station let it rejoin its
-    /// own track within `platformApproach`.
+    /// Decision 2576: with traffic control off, a high-speed train continuing
+    /// through an intermediate station keeps off a platform on the opposing
+    /// track even when throat crossovers on both sides of the station let it
+    /// rejoin its own track within `platformApproach`; on a conventional line
+    /// it falls back to that free opposing platform only when every
+    /// same-direction platform is taken (as on the Taoyuan Airport MRT in
+    /// `DepotLadderSpacingTests`).
     func testThroughTrainDoesNotCrossOntoOpposingPlatform() throws {
         var world = try GameWorld(
             bounds: WorldBounds(width: 163_840, height: 16_384),
@@ -233,8 +236,16 @@ final class PlatformWaitBehindTests: XCTestCase {
         )
         let plain = try XCTUnwrap(world.path(from: start, toStation: mid, length: train.length))
         XCTAssertEqual(plain.traversals.last?.edge, eNorth[2])
+        // Conventional line: every same-direction platform is taken, so it may
+        // still borrow the free opposing platform as a last resort.
+        var conventionalMemo = GameWorld.PathMemo()
+        let conventionalDiverted = world.freePlatformPath(plain, from: start, toStation: mid, for: train, next: (stop: 1, cycle: 0), memo: &conventionalMemo)
+        XCTAssertEqual(conventionalDiverted?.traversals.last?.edge, eSouth[2])
+        // High-speed line (such as THSR past Wuri Depot's throat crossover):
+        // never crosses onto the opposing track at an intermediate station.
+        try world.setLinePerformance(line, to: .highSpeed)
         var memo = GameWorld.PathMemo()
         let diverted = world.freePlatformPath(plain, from: start, toStation: mid, for: train, next: (stop: 1, cycle: 0), memo: &memo)
-        XCTAssertNil(diverted, "must not divert an eastbound through-train onto the westbound platform eSouth[2]")
+        XCTAssertNil(diverted, "must not divert a high-speed eastbound through-train onto the westbound platform eSouth[2]")
     }
 }

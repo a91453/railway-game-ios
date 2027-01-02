@@ -1096,7 +1096,7 @@ class CurvesAndDepotsEnginesTest {
             "Depot.swift" to "a1a6ff86b20675765ace8730c4c7ec3c28c80316d474e252141607baedc8a53a",
             "TandemDepot.swift" to "eeb8998036688398311d370cfca0ba6303c9b248c0a89aa45f3c234d9d7c776a",
             "RunDepot.swift" to "1983ad8f62d7c51e69945b6aef87bab9278ff7a4047045d8fa46b8d8f34a3ec3",
-            "RunSpacing.swift" to "a157747f271505d0340bd876514063ec12ebf6050d0a3f281a6c0871af916852",
+            "RunSpacing.swift" to "ecb20ac5880f693036302c3869853f9e34f02f63cb565b6a4ab64d0b01883363",
         )
         for ((file, sha) in locks) {
             val source = StringsAndWiringTestSources.repositoryFile("Sources/GameCore/Railway/$file").readText()
@@ -1451,6 +1451,7 @@ class CurvesAndDepotsEnginesTest {
             return EmptyRunPlatPath(back.reversed(), berth.offset, cost)
         }
 
+        override fun isPassingLoop(world: World, edge: Long): Boolean = edge == 12L || edge == 15L
         override fun oneWayAgainst(world: World, line: Line, length: Long): Set<InterlockingTraversal> = against
         override fun plannedSeconds(world: World, from: EmptyRunPlatPlacement, along: EmptyRunPlatPath, line: Line): Long = 20L + along.distance / 700L
         override fun emptyRunLane(world: World, train: DeadlockDetTrain, line: Line, station: Long, memo: Memo): EmptyRunPlatLane? = null
@@ -1579,8 +1580,38 @@ class CurvesAndDepotsEnginesTest {
         val diverted = RunSpacingEngine.freePlatformPath(world, path, start, 3L, runner, 1, 0L, null, Memo(), ctxPlain)
         assertEquals(15L, diverted?.traversals?.last()?.edge)
 
-        // With edge 15 forward in oneWayAgainst: refuses to divert wrong-way onto edge 15.
-        val ctxAgainst = deterministicSpineContext(against = setOf(InterlockingTraversal(15L, FORWARD)))
-        assertNull(RunSpacingEngine.freePlatformPath(world, path, start, 3L, runner, 1, 0L, null, Memo(), ctxAgainst))
+        // Single-track passing loop (only edge 15 forward in against; approach 9 and exit 17 are two-way):
+        // still diverts onto free edge 15 even on a high-speed line (matches CallingLoopPlatformTests).
+        val highSpeedWorld = world.copy(lines = listOf(line.copy(isHighSpeed = true)))
+        val ctxSingleTrackLoop = deterministicSpineContext(against = setOf(InterlockingTraversal(15L, FORWARD)))
+        assertEquals(
+            15L,
+            RunSpacingEngine.freePlatformPath(highSpeedWorld, path, start, 3L, runner, 1, 0L, null, Memo(), ctxSingleTrackLoop)
+                ?.traversals?.last()?.edge,
+        )
+
+        // Double-track corridor (approach 9 and exit 17 are one-way forward, edge 15 forward is against):
+        val ctxDoubleTrackAgainst = deterministicSpineContext(
+            against = setOf(
+                InterlockingTraversal(9L, BACKWARD),
+                InterlockingTraversal(15L, FORWARD),
+                InterlockingTraversal(17L, BACKWARD),
+            ),
+        )
+        // Conventional line with same-direction through track 10 free and loop 12 taken: prefers 10 over wrong-way 15.
+        val worldEdge10Free = spineWorld(runner, blocker12).copy(now = GameTime(0L), lines = listOf(line), isTrafficControlEnabled = false)
+        assertEquals(
+            10L,
+            RunSpacingEngine.freePlatformPath(worldEdge10Free, path, start, 3L, runner, 1, 0L, null, Memo(), ctxDoubleTrackAgainst)
+                ?.traversals?.last()?.edge,
+        )
+        // Conventional line with every same-direction platform (10 and 12) taken: falls back to free 15 (matches DepotLadderSpacingTests).
+        assertEquals(
+            15L,
+            RunSpacingEngine.freePlatformPath(world, path, start, 3L, runner, 1, 0L, null, Memo(), ctxDoubleTrackAgainst)
+                ?.traversals?.last()?.edge,
+        )
+        // High-speed line with every same-direction platform taken: never borrows wrong-way edge 15.
+        assertNull(RunSpacingEngine.freePlatformPath(highSpeedWorld, path, start, 3L, runner, 1, 0L, null, Memo(), ctxDoubleTrackAgainst))
     }
 }
