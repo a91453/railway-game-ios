@@ -22,6 +22,9 @@ import CoreFoundation
 /// Decision 2408 adds: no on-demand resources; the privacy manifest names
 /// every required-reason API the shipped code uses; no private path in any
 /// shipped file; and Taiwan's 3D buildings credited to no government.
+///
+/// Decision 2587 adds App Review Guideline 2.3.10: no text the app shows names
+/// another mobile platform or its store.
 final class AppStoreSubmissionGuardTests: XCTestCase {
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
@@ -1979,6 +1982,77 @@ final class AppStoreSubmissionGuardTests: XCTestCase {
         for fair in ["Project PLATEAU: Osaka City (2025)", "Taiwan's Linkou plateau", "內政部國土測繪中心 2026 年臺灣鐵路、高速鐵路、捷運"] {
             XCTAssertEqual(Self.findTaiwanSourceClaims(in: fair, ofTaiwan: false, context: "good"), [], fair)
         }
+    }
+
+    // MARK: - 8. Decision 2587: No Other Mobile Platform (Guideline 2.3.10)
+
+    /// The lines of `text` that name another mobile platform or its store.
+    /// Chinese and Japanese put no space before a Latin word, so a word's
+    /// start is told by the letter before it, not by `\b`.
+    private static func findOtherPlatforms(in text: String, context: String) -> [String] {
+        let names = #"android|安卓|アンドロイド|google\s*play|(?<![a-z])play\s*store"#
+        func isNamed<T: StringProtocol>(in text: T) -> Bool { text.range(of: names, options: [.regularExpression, .caseInsensitive]) != nil }
+        // The whole first: nearly every file names none.
+        guard isNamed(in: text) else { return [] }
+        return text.split(whereSeparator: \.isNewline)
+            .filter { isNamed(in: $0) }
+            .map { "\(context): \($0.trimmingCharacters(in: .whitespaces).prefix(200))" }
+    }
+
+    /// The "What's New" card lists every release, so each line counts, in
+    /// each language, and so do those waiting for the next release.
+    func testTheReleaseNotesNameNoOtherPlatform() throws {
+        XCTAssertFalse(WhatsNew.entries.isEmpty)
+        var found: [String] = []
+        for entry in WhatsNew.entries {
+            for line in entry.items + entry.fixes {
+                for language in DisplayLanguage.allCases {
+                    found += Self.findOtherPlatforms(in: line.text(in: language), context: "WhatsNew \(entry.id) \(language)")
+                }
+            }
+        }
+        for url in try shippedFiles(in: ["Sources/GamePresentation/WhatsNewNext"], extensions: ["txt"]) {
+            found += Self.findOtherPlatforms(in: try String(contentsOf: url, encoding: .utf8), context: relativePath(url))
+        }
+        XCTAssertEqual(found, [], "Guideline 2.3.10, other platforms named:\n\(found.joined(separator: "\n"))")
+    }
+
+    /// The rest of what the app says: its string catalogs and `.strings`
+    /// files (a catalog's `comment` is the translator's, never shown), and
+    /// every string literal of its code, the Japanese table's among them.
+    func testNoTextOfTheAppNamesAnotherPlatform() throws {
+        let strings = try shippedFiles(in: ["RailwayGameApp"], extensions: ["xcstrings", "strings"])
+        XCTAssertTrue(strings.contains { relativePath($0) == "RailwayGameApp/Resources/Localizable.xcstrings" })
+        var found: [String] = []
+        for url in strings {
+            let shown = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
+                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("\"comment\"") }
+            found += Self.findOtherPlatforms(in: shown.joined(separator: "\n"), context: relativePath(url))
+        }
+        let sources = try shippedFiles(in: ["RailwayGameApp", "Sources/GamePresentation", "Sources/GameCore"], extensions: ["swift"])
+        XCTAssertGreaterThan(sources.count, 500)
+        for url in sources {
+            // Parsed only where the plain text has a name at all.
+            let source = try String(contentsOf: url, encoding: .utf8)
+            guard !Self.findOtherPlatforms(in: source, context: "").isEmpty else { continue }
+            for literal in Self.extractStringLiterals(from: Self.stripCommentsAndDebugBranches(source)) {
+                found += Self.findOtherPlatforms(in: literal, context: relativePath(url))
+            }
+        }
+        XCTAssertEqual(found, [], "Guideline 2.3.10, other platforms named:\n\(found.joined(separator: "\n"))")
+    }
+
+    func testTheOtherPlatformGuardStopsABreach() {
+        for breach in ["On Android, a station can now have shops.", "ANDROID 版可以開店了", "也能在Google Play下載", "到Play Store更新", "アンドロイド版", "安卓版"] {
+            XCTAssertEqual(Self.findOtherPlatforms(in: "ok\n" + breach, context: "bad").count, 1, breach)
+        }
+        for fair in ["Display stores", "App Store", "Your other iPhone or iPad"] {
+            XCTAssertEqual(Self.findOtherPlatforms(in: fair, context: "good"), [], fair)
+        }
+        // A literal in the code counts, a comment does not.
+        let source = "// Android's is elsewhere.\nlet title = \"On Android\"\n"
+        let literals = Self.extractStringLiterals(from: Self.stripCommentsAndDebugBranches(source))
+        XCTAssertEqual(literals.flatMap { Self.findOtherPlatforms(in: $0, context: "code") }, ["code: On Android"])
     }
 
     // MARK: - Helpers
