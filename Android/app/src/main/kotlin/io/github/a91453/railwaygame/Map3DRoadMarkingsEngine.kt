@@ -609,7 +609,7 @@ internal object Map3DRoadMarkingsEngine {
             if (groups[r] == null) order.add(r)
             groups.getOrPut(r) { mutableListOf() }.add(index)
         }
-        return order.map { groups[it]!! }
+        return order.mapNotNull { groups[it] }
     }
 
     fun laneCutReach(arm: Arm, reach: Double, region: StreetRegion): Double {

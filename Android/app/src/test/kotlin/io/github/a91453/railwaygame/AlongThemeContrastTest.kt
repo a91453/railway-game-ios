@@ -2,16 +2,23 @@ package io.github.a91453.railwaygame
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import io.github.a91453.railwaygame.ui.theme.AlongColors
 import io.github.a91453.railwaygame.ui.theme.DaylightTransitLightColors
+import io.github.a91453.railwaygame.ui.theme.GAME_MAP_COLOURS
+import io.github.a91453.railwaygame.ui.theme.STRONGEST_GLASS_TINT
 import io.github.a91453.railwaygame.ui.theme.SlateCockpitDarkColors
 import io.github.a91453.railwaygame.ui.theme.TEXT_MIN_CONTRAST
 import io.github.a91453.railwaygame.ui.theme.TransitLineColors
 import io.github.a91453.railwaygame.ui.theme.contrastRatio
 import io.github.a91453.railwaygame.ui.theme.inkOn
+import io.github.a91453.railwaygame.ui.theme.onGlass
 import io.github.a91453.railwaygame.ui.theme.overAnyMap
+import io.github.a91453.railwaygame.ui.theme.overTheGamesMaps
 import io.github.a91453.railwaygame.ui.theme.tagInk
+import io.github.a91453.railwaygame.ui.theme.withHighContrast
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -60,16 +67,18 @@ class AlongThemeContrastTest {
         }
     }
 
-    /** Decision 2564: the glass lets the map through, so each text is read over the lightest and the darkest one. */
+    private fun inksOnGlass(c: AlongColors) = listOf(
+        "primary" to c.textPrimary, "secondary" to c.textSecondary, "tertiary" to c.textTertiary, "teal" to c.accentTeal,
+        "red" to c.statusRed, "green" to c.statusGreen, "orange" to c.statusOrange,
+        "amber" to c.accentAmberText, "gold" to c.accentGoldText,
+    )
+
+    /** Decisions 2564 and 2607: with high contrast, and on what is read at length, each text over the lightest and the darkest map. */
     @Test
-    fun textOnTheGlass_readsOverAnyMap() {
-        for (c in palettes) for ((glass, fill) in listOf("HUD" to c.glassHud, "card" to c.glassCard)) {
-            assertTrue("${name(c)} $glass is see-through", fill.top.alpha < 1f && fill.bottom.alpha < 1f)
-            val inks = listOf(
-                "primary" to c.textPrimary, "secondary" to c.textSecondary, "tertiary" to c.textTertiary, "teal" to c.accentTeal,
-                "red" to c.statusRed, "green" to c.statusGreen, "orange" to c.statusOrange,
-                "amber" to c.accentAmberText, "gold" to c.accentGoldText,
-            )
+    fun textOnTheHighContrastGlass_readsOverAnyMap() {
+        for (c in palettes) for ((glass, fill) in listOf("HUD" to c.glassHudHighContrast, "card" to c.glassCardHighContrast)) {
+            assertTrue("${name(c)} $glass is nearly solid", minOf(fill.top.alpha, fill.bottom.alpha) >= 0.90f)
+            val inks = inksOnGlass(c)
             val grounds = fill.overAnyMap()
             assertEquals(4, grounds.size)
             for (ground in grounds) {
@@ -82,6 +91,88 @@ class AlongThemeContrastTest {
                 }
             }
         }
+    }
+
+    /**
+     * Decision 2607: the glass is clear in play, as iOS's (owner: never again a slab of 96 %). These
+     * are its bounds: a fifth of the map at least through a pill, and a step clearer than the solid one.
+     */
+    @Test
+    fun theGlassInPlay_isClear() {
+        for (c in palettes) {
+            for ((glass, fill, solid) in listOf(
+                Triple("HUD", c.glassHud, c.glassHudHighContrast), Triple("card", c.glassCard, c.glassCardHighContrast),
+            )) {
+                val most = if (glass == "HUD") 0.81f else 0.88f
+                for ((clear, full) in listOf(fill.top to solid.top, fill.bottom to solid.bottom)) {
+                    assertTrue("${name(c)} $glass: ${clear.alpha}", clear.alpha in 0.60f..most)
+                    assertTrue("${name(c)} $glass: ${clear.alpha} of ${full.alpha}", clear.alpha <= full.alpha - 0.08f)
+                }
+                assertTrue("lighter at its top", fill.top.alpha > fill.bottom.alpha)
+            }
+            assertTrue("a pill is clearer than a card", c.glassHud.top.alpha < c.glassCard.top.alpha)
+        }
+    }
+
+    /** Decision 2607: every text on the clear glass, over the game's days and nights, in the glass's own inks. */
+    @Test
+    fun textOnTheClearGlass_readsOverTheGamesDaysAndNights() {
+        for (c in palettes) for ((glass, fill) in listOf("HUD" to c.glassHud, "card" to c.glassCard)) {
+            val on = c.onGlass(fill)
+            assertEquals(fill, on.writtenOn)
+            for (ground in fill.overTheGamesMaps()) {
+                for ((text, ink) in inksOnGlass(on)) assertReads("${name(c)}: $text on the clear $glass", ink, ground)
+                for (alpha in listOf(0.10f, 0.14f, 0.18f, STRONGEST_GLASS_TINT)) {
+                    val tinted = on.accentTeal.copy(alpha = alpha).compositeOver(ground)
+                    assertReads("${name(c)}: teal at $alpha on the clear $glass", on.accentTealOnTint, tinted)
+                    assertReads("${name(c)}: secondary at $alpha on the clear $glass", on.textSecondary, tinted)
+                }
+            }
+            // The clock, the sums and the names, in the plainest ink, over snow and over an unlit night as well.
+            for (ground in fill.overAnyMap()) assertReads("${name(c)}: primary on the clear $glass", on.textPrimary, ground)
+            // Status colours still tell good from bad.
+            assertTrue("${name(c)} $glass red", on.statusRed.red > on.statusRed.green + 0.08f)
+            assertTrue("${name(c)} $glass green", on.statusGreen.green > on.statusGreen.red + 0.08f)
+            // What is filled with the teal keeps its label readable, and a line's tag reads on the glass.
+            assertReads("${name(c)} $glass: on teal", on.onAccentTeal, on.accentTeal)
+            for (tag in listOf(TransitLineColors.BannanBlue, TransitLineColors.ThsrOrange, TransitLineColors.TamsuiRed)) {
+                val ink = on.tagInk(tag, alpha = 0.14f)
+                for (ground in fill.overTheGamesMaps()) assertReads("${name(c)} $glass: a tag", ink, tag.copy(alpha = 0.14f).compositeOver(ground))
+            }
+        }
+    }
+
+    /** Decision 2607: those days and nights are the ones `PhotoLighting3D` lights the scene with. */
+    @Test
+    fun theGamesMapColours_areItsOwnSkiesAndGrounds() {
+        val lighting = StringsAndWiringTestSources.source("PhotoLighting3D.kt")
+        for (colour in GAME_MAP_COLOURS) {
+            val hex = "0x%06X".format(colour.toArgb() and 0xFFFFFF)
+            assertTrue(hex, lighting.contains(hex))
+        }
+    }
+
+    /** Decision 2607: asking the system for more contrast gives the nearly solid glass, and leaves the inks alone. */
+    @Test
+    fun highContrast_turnsTheGlassSolid() {
+        assertFalse(AndroidContrastPolicy.wantsHighContrast(0f, highContrastText = false))
+        assertFalse("less contrast than usual", AndroidContrastPolicy.wantsHighContrast(-1f, highContrastText = false))
+        assertTrue("medium", AndroidContrastPolicy.wantsHighContrast(0.5f, highContrastText = false))
+        assertTrue("high", AndroidContrastPolicy.wantsHighContrast(1f, highContrastText = false))
+        assertTrue(AndroidContrastPolicy.wantsHighContrast(0f, highContrastText = true))
+        for (c in palettes) {
+            val solid = c.withHighContrast()
+            assertEquals(c.glassHudHighContrast, solid.glassHud)
+            assertEquals(c.glassCardHighContrast, solid.glassCard)
+            assertEquals(solid.copy(writtenOn = solid.glassHud), solid.onGlass(solid.glassHud))
+        }
+        assertTrue(StringsAndWiringTestSources.source("MainActivity.kt").contains("AndroidContrastPolicy.watch(this)"))
+        val theme = StringsAndWiringTestSources.source("ui/theme/AlongTheme.kt")
+        assertTrue(theme.contains("AndroidContrastPolicy.highContrast.collectAsState()"))
+        // A panel or a dialog is read: solid unless it asks to be seen through.
+        val components = StringsAndWiringTestSources.source("ui/components/AlongComponents.kt")
+        assertTrue(components.contains("isSeeThrough: Boolean = false,"))
+        assertTrue(components.contains("if (isSeeThrough) AlongTheme.colors.glassCard else AlongTheme.colors.glassCardHighContrast"))
     }
 
     /** Decision 2564: the place's name and the map's credit, written on the map. */

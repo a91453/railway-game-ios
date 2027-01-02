@@ -255,11 +255,12 @@ class StringsAndWiringTest {
         // decision 2510 global PAD cleanup summary notices (3);
         // decision 2515 what became of expanding a station (6);
         // decision 2556 the all-maps unlock's purchase page, results and settings (34);
-        // decision 2559 a load's progress, and a cold start the player cancelled (8).
-        assertEquals(860, english.size)
+        // decision 2559 a load's progress, and a cold start the player cancelled (8);
+        // decision 2607 took away the 2D map's switch (4), and gave the whole network's button its word.
+        assertEquals(857, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 860, table.size)
+            assertEquals("$folder: how many strings", 857, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -512,7 +513,7 @@ class StringsAndWiringTest {
         assertTrue(screen.contains("PlayConfirmationDialogHost(playAssetDelivery) { accepted -> packDownloadHub?.confirmationAnswered(accepted) }"))
         assertTrue(screen.contains("beforeConfirmation = { session.autosaveIfChanged() },"))
         assertTrue(screen.contains("onConfirm = { region, layer -> hub.confirm(region, layer) },"))
-        assertTrue(screen.contains("onRemove = { region -> hub.remove(region) },"))
+        assertTrue(screen.contains("onRemove = { region -> hub.remove(region, activeRegionId = latestActiveRegionId) },"))
         val adapter = source("AndroidPlayAssetPackDeliverySource.kt")
         assertTrue(adapter.contains("manager.showConfirmationDialog(launcher)"))
         assertTrue(adapter.contains("manager.removePack(pack.packName)"))
@@ -1263,8 +1264,8 @@ class StringsAndWiringTest {
     fun decision1842_networkOverview_isSaidInEveryLanguage_andShown() {
         val en = strings("values")
         val names = en.keys.filter { it.startsWith("network_overview_") }
-        // Decision 1950: the three layers' 19; decision 1970: a line shown alone, 5.
-        assertEquals(36, names.size)
+        // Decision 1950: the three layers' 19; decision 1970: a line shown alone, 5; decision 2607: its button's word.
+        assertEquals(37, names.size)
         val shown = source("ui/panels/NetworkOverviewPanel.kt") + source("ui/components/MiniMap3DOverlay.kt")
         for (name in names) {
             assertTrue("$name is not shown", shown.contains("R.string.$name"))
@@ -1275,6 +1276,28 @@ class StringsAndWiringTest {
                 assertTrue("$folder/$name is the English", text != en.getValue(name))
             }
         }
+    }
+
+    /** Decision 2607: the map is always the 3D one; 2D is the whole network's, or the fallback's, which only leads back. */
+    @Test
+    fun decision2607_thePlayerIsNotOfferedA2DMap_butTheWholeNetworkInOneTap() {
+        for (folder in languages) {
+            assertEquals(folder, emptyList<String>(), strings(folder).keys.filter { it.startsWith("setting_legacy_2d") || it == "mode_2d" })
+        }
+        val settings = source("ui/panels/InteractivePanels.kt")
+        assertFalse(settings.contains("egacy2D"))
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("onReturnTo3D = { mode = ViewMode.MAP_3D },"))
+        // The graphics' fallback alone goes to 2D.
+        assertEquals(listOf("mode = ViewMode.MAP_2D"), Regex("""\bmode = .*MAP_2D.*""").findAll(screen).map { it.value.trim() }.toList())
+        val unavailable = screen.substring(screen.indexOf("val handle3DUnavailable"), screen.indexOf("graphicsNotice = GraphicsFallbackNotice.FALLBACK_TO_2D"))
+        assertTrue(unavailable.contains("mode = ViewMode.MAP_2D"))
+
+        assertEquals(listOf("Network", "全路網", "路線網"), languages.map { strings(it)["network_overview_button"] })
+        assertEquals(listOf("Open the network overview", "打開路網全覽", "路線網マップを開く"), languages.map { strings(it)["network_overview_open"] })
+        val overlay = source("ui/components/MiniMap3DOverlay.kt")
+        val collapsed = overlay.substring(overlay.indexOf("if (!expanded) {"), overlay.indexOf("val frame = remember("))
+        assertTrue(collapsed.contains("NetworkOverviewButton(") && collapsed.contains("onClick = onOpenOverview"))
     }
 
     @Test
@@ -1409,7 +1432,7 @@ class StringsAndWiringTest {
         assertTrue(linePage.contains("LineLiverySection(row = livery, onChoose = { choice -> onChooseTrainLivery(livery.lineKey, choice) })"))
         assertTrue(linePage.indexOf("LineDispatchControlCard(") < linePage.indexOf("LineLiverySection("))
         assertTrue(settings.contains("onResetTrainLiveries: () -> Unit = {},"))
-        assertTrue(settings.indexOf("R.string.setting_legacy_2d_title") < settings.indexOf("TrainLiverySettingsSection("))
+        assertTrue(settings.indexOf("R.string.setting_opengl_compat_title") < settings.indexOf("TrainLiverySettingsSection("))
         val picker = source("ui/panels/TrainLiverySettings.kt")
         assertTrue(picker.contains("role = Role.RadioButton"))
         assertTrue(picker.contains("this.selected = selected"))

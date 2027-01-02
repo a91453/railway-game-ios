@@ -522,6 +522,20 @@ val MINI_MAP_3D_BUTTON_SIZE_DP: Dp = 44.dp
 /** The room that button takes and answers a finger in (decision 1406's 48 dp). */
 val MINI_MAP_3D_BUTTON_TOUCH_DP: Dp = touchTargetFor(MINI_MAP_3D_BUTTON_SIZE_DP)
 
+/** Decision 2607: each side of the word on the whole network's button. */
+val NETWORK_BUTTON_PADDING_DP: Dp = 12.dp
+
+/** The longest of the three languages' words on it ("Network"), at the default font size, rounded up. */
+private const val NETWORK_BUTTON_WORD_DP = 48f
+
+/**
+ * Decision 2607: whether the whole network's button says so in a word. It stands beside the collapsed
+ * small map's button within the open map's [longestSide], which is kept clear of the HUD; with less
+ * room, or large text, it is a round button of that one's size.
+ */
+fun networkButtonShowsWord(longestSide: Dp, fontScale: Float): Boolean =
+    longestSide - MINI_MAP_3D_BUTTON_TOUCH_DP >= (NETWORK_BUTTON_WORD_DP * fontScale).dp + NETWORK_BUTTON_PADDING_DP * 2
+
 /** The followed train's card: its widest in the phone-landscape layout (`PhoneLandscapeRailHudLayout`). */
 val FOLLOW_CARD_MAX_WIDTH_DP: Dp = 304.dp
 

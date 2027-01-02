@@ -2,9 +2,9 @@ import Foundation
 import XCTest
 @testable import GamePresentation
 
-/// Decision 2572: every word over the map reads at 4.5:1 on the whitest and
-/// the blackest map, as the Android app's `AlongThemeContrastTest` holds its
-/// glass. The app's colours are read from `Theme.swift` and `Palette.swift` as
+/// Decisions 2572 and 2607: with Reduce Transparency or Increase Contrast on,
+/// every word over the map reads at 4.5:1 on the whitest and the blackest map, as the Android app's `AlongThemeContrastTest` holds its
+/// high contrast glass. The app's colours are read from `Theme.swift` and `Palette.swift` as
 /// text (the app's target does not build on Linux).
 final class MapSurfaceContrastTests: XCTestCase {
     private typealias Pair = (light: Int, dark: Int)
@@ -45,8 +45,27 @@ final class MapSurfaceContrastTests: XCTestCase {
         XCTAssertEqual(LineBadge.contrastRatio(0xFFFFFF, 0), 21, accuracy: 1e-9)
     }
 
+    /// Decision 2607: clear glass as it comes, the veil for either setting.
+    func testOnlyAnAccessibilitySettingVeilsTheGlass() throws {
+        XCTAssertFalse(MapSurfaceContrast.usesOpaqueVeil(reduceTransparency: false, increasedContrast: false))
+        XCTAssertTrue(MapSurfaceContrast.usesOpaqueVeil(reduceTransparency: true, increasedContrast: false))
+        XCTAssertTrue(MapSurfaceContrast.usesOpaqueVeil(reduceTransparency: false, increasedContrast: true))
+        XCTAssertTrue(MapSurfaceContrast.usesOpaqueVeil(reduceTransparency: true, increasedContrast: true))
+
+        let text = try source("Theme.swift")
+        let glass = try XCTUnwrap(text.components(separatedBy: "private struct GlassBackground<").last?
+            .components(separatedBy: "\n}\n").first)
+        XCTAssertTrue(glass.contains(#"@Environment(\.accessibilityReduceTransparency) private var reduceTransparency"#))
+        XCTAssertTrue(glass.contains(#"@Environment(\.colorSchemeContrast) private var contrast"#))
+        let rule = try XCTUnwrap(glass.range(of: "if MapSurfaceContrast.usesOpaqueVeil(reduceTransparency: reduceTransparency, increasedContrast: contrast == .increased) {"))
+        let veil = try XCTUnwrap(glass.range(of: "shape.fill("))
+        XCTAssertLessThan(rule.lowerBound, veil.lowerBound, "no veil but under the rule")
+        XCTAssertEqual(glass.components(separatedBy: ".fill(").count, 2, "nothing else dims the glass")
+        XCTAssertTrue(glass.contains(".glassEffect(.regular.interactive(interactive), in: shape)"))
+    }
+
     /// The status bar, the buttons, the messages, the 3D map's cards: the
-    /// words on `glassBackground`.
+    /// words on `glassBackground`, veiled.
     func testWordsOnTheGlassReadOverAnyMap() throws {
         let theme = try colours("Theme.swift", maker: "dynamic")
         let grounds = veiled(try XCTUnwrap(theme["panel"]))
@@ -64,8 +83,8 @@ final class MapSurfaceContrastTests: XCTestCase {
         XCTAssertLessThan(LineBadge.contrastRatio(0xFFFFFF, 0xB9B9B9), 2)
     }
 
-    /// Nobody draws glass of their own past the veil.
-    func testAllGlassIsVeiled() throws {
+    /// Nobody draws glass of their own past the one that can be veiled.
+    func testAllGlassIsMadeInOnePlace() throws {
         let files = try FileManager.default.subpathsOfDirectory(atPath: Self.views.path).filter { $0.hasSuffix(".swift") }
         for file in files where file != "Theme.swift" {
             XCTAssertFalse(try source(file).contains(".glassEffect("), "\(file): use glassBackground")

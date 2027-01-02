@@ -139,6 +139,9 @@ final class Map3DTaichungPrefecturalHallTests: XCTestCase {
             let ring = outline.map { builder.point(x: $0.x, y: $0.y, height: 0) }
             let middle = ring.reduce(Map3DPoint.zero) { $0 + $1 } * (1 / Float(ring.count))
             guard hypot(middle.x, middle.z) < 250 else { continue }
+            // The City Office across the corner is a landmark of its own
+            // since decision 2604: its old building is none of this one's.
+            guard hypot(middle.x - 101.65, middle.z - 17.26) > 6 else { continue }
             // Drawn by the scene itself, one at a time.
             var alone = builder
             alone.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])

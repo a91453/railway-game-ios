@@ -204,6 +204,8 @@ final class Map3DTaichungMuseumStadiumHuashanTests: XCTestCase {
                 // Nor is the shopping centre east of the ballpark, a landmark
                 // of its own since decision 2477.
                 if id == Self.stadium.landmark.id, Map3DScene.Builder.comes(Map3DPoint(144.24, 0, 29.76), within: 0, of: ring) { continue }
+                // Nor is the dome south of it, one since decision 2604.
+                if id == Self.stadium.landmark.id, abs(middle.x + 0.76) < 45, abs(middle.z - 146.92) < 50 { continue }
                 guard Sites.triangles(alone) > placed else {
                     // How much of it the model stands on, by metres.
                     let xs = ring.map(\.x), zs = ring.map(\.z)

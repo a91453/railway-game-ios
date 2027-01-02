@@ -973,7 +973,7 @@ internal object Map3DRoadBridgeBuilderEngine {
             val passesUnder = Array(members.size) { mutableListOf<Under>() }
             if (!trackCover.isEmpty) {
                 for ((number, bridge) in bridges.withIndex()) {
-                    val deck = deckOf[root(number)]!!
+                    val deck = deckOf[root(number)] ?: continue
                     for (index in 1 until bridge.points.size) {
                         val a = bridge.points[index - 1]
                         val b = bridge.points[index]
@@ -1010,7 +1010,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                                                     (kept.height == hold.height && (kept.point.x < hold.point.x ||
                                                         (kept.point.x == hold.point.x && kept.point.z < hold.point.z)))
                                             }
-                                            alongTrack[deck][k] = (if (replace) hold else kept!!).copy(level = least)
+                                            alongTrack[deck][k] = (if (replace || kept == null) hold else kept).copy(level = least)
                                             cross(deck, on.point)
                                         }
                                     }
@@ -1054,7 +1054,7 @@ internal object Map3DRoadBridgeBuilderEngine {
             }
             for (deck in members.indices) {
                 for (k in alongTrack[deck].keys.sorted()) {
-                    bounds[deck].add(alongTrack[deck][k]!!)
+                    alongTrack[deck][k]?.let { bounds[deck].add(it) }
                 }
                 // Decision 2256: a bridge riding over one viaduct's track with no room to come down under the
                 // next at its grade rides over that too; what passes under holds down no level riding over.
@@ -1065,9 +1065,10 @@ internal object Map3DRoadBridgeBuilderEngine {
                     val index = under.indexOfFirst { pass ->
                         val held = bounds[deck][pass.bound]
                         pass.level > 1 && rides.any { ride ->
+                            val rideLevel = ride.level ?: return@any false
                             val dx = ride.point.x - held.point.x
                             val dz = ride.point.z - held.point.z
-                            ride.level!! <= pass.level && held.height + deckGrade * sqrt(dx * dx + dz * dz).toFloat() < ride.height
+                            rideLevel <= pass.level && held.height + deckGrade * sqrt(dx * dx + dz * dz).toFloat() < ride.height
                         }
                     }
                     if (index < 0) break
@@ -1130,7 +1131,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                 return (!firstEnd || far(line[0])) && (!lastEnd || far(line[line.size - 1]))
             }
             for ((number, bridge) in bridges.withIndex()) {
-                val deck = deckOf[root(number)]!!
+                val deck = deckOf[root(number)] ?: continue
                 val firstOpen = opens.contains("$number false")
                 val lastOpen = opens.contains("$number true")
                 for (index in 1 until bridge.points.size) {
@@ -1161,7 +1162,7 @@ internal object Map3DRoadBridgeBuilderEngine {
 
             // Decision 607: viaduct running along a street/lower bridge for >= 30 m
             for ((number, bridge) in bridges.withIndex()) {
-                val deck = deckOf[root(number)]!!
+                val deck = deckOf[root(number)] ?: continue
                 val h = bridge.kind.width(ramp = false).toDouble() / 2.0
                 val run = mutableListOf<Point>()
                 var travelled = 0.0
@@ -1210,7 +1211,7 @@ internal object Map3DRoadBridgeBuilderEngine {
             // Over water
             val overWater = Array(members.size) { LinkedHashMap<ChunkKey, Pair<Point, Int>>() }
             for ((number, bridge) in bridges.withIndex()) {
-                val deck = deckOf[root(number)]!!
+                val deck = deckOf[root(number)] ?: continue
                 for (p in wideWater(bridge.wet)) {
                     val k = ChunkKey(SwiftMath.floorInt(p.x / WET_SQUARE), SwiftMath.floorInt(p.z / WET_SQUARE))
                     val kept = overWater[deck][k]
@@ -1242,7 +1243,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                     if (top != null) {
                         for ((piece, point) in near) {
                             if (bridges[piece].level == top) {
-                                bounds[deckOf[root(piece)]!!].add(Bound(point, tall.deck, isFloor = true))
+                                deckOf[root(piece)]?.let { bounds[it].add(Bound(point, tall.deck, isFloor = true)) }
                             }
                         }
                     }
@@ -1270,7 +1271,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                             for ((piece, index) in cells[ChunkKey(column, row)].orEmpty()) {
                                 val pts = bridges[piece].points
                                 if (SwiftMath.nearest(p, pts[index - 1], pts[index]).distance <= reach) {
-                                    raised.add(deckOf[root(piece)]!!)
+                                    deckOf[root(piece)]?.let { raised.add(it) }
                                 }
                             }
                         }
@@ -1304,7 +1305,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                             for ((piece, index) in cells[ChunkKey(column, row)].orEmpty()) {
                                 val pts = bridges[piece].points
                                 if (!(SwiftMath.nearest(p, pts[index - 1], pts[index]).distance <= reach)) continue
-                                val deck = deckOf[root(piece)]!!
+                                val deck = deckOf[root(piece)] ?: continue
                                 val kind = bridges[piece].kind
                                 if ((raised[deck]?.rawValue ?: -1) < kind.rawValue) raised[deck] = kind
                             }
@@ -1312,7 +1313,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                     }
                 }
                 for (deck in raised.keys.sorted()) {
-                    val kind = raised[deck]!!
+                    val kind = raised[deck] ?: continue
                     val height = water + arch.top + ARCH_ROAD_OVER - kind.lift()
                     for (holdPt in holds) bounds[deck].add(Bound(holdPt, height, isFloor = true, flat = flat))
                 }
@@ -1342,7 +1343,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                 if (bestPiece < 0 || bridges[bestPiece].isRamp) continue
                 val held = SwiftMath.min(control.rise, rise(bridges[bestPiece].level))
                 val k = ChunkKey(SwiftMath.floorInt(bestPoint.x / LIFT_SPACING), SwiftMath.floorInt(bestPoint.z / LIFT_SPACING))
-                val deck = deckOf[root(bestPiece)]!!
+                val deck = deckOf[root(bestPiece)] ?: continue
                 val kept = carried[deck][k]
                 if (kept != null && (kept.rise > held || (kept.rise == held && (kept.point.x > bestPoint.x ||
                         (kept.point.x == bestPoint.x && kept.point.z >= bestPoint.z))))
@@ -1374,7 +1375,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                 val nearSq = PLATEAU.toDouble() * PLATEAU.toDouble()
                 if (length >= CULVERT) {
                     for (k in overWater[deck].keys.sorted()) {
-                        val (wetPt, _) = overWater[deck][k]!!
+                        val (wetPt, _) = overWater[deck][k] ?: continue
                         if (arches.any { it.covers(wetPt.x.toFloat(), wetPt.z.toFloat()) }) continue
                         val g = drawnGround(wetPt.x.toFloat(), wetPt.z.toFloat())
                         bounds[deck].add(Bound(wetPt, g + OVER_WATER, isFloor = true, flat = WET_FLAT))
@@ -1384,7 +1385,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                     emptyList()
                 } else {
                     crossings[deck].keys.sorted().mapNotNull { k ->
-                        val pt = crossings[deck][k]!!
+                        val pt = crossings[deck][k] ?: return@mapNotNull null
                         if (cuttings.any { (it.x - pt.x) * (it.x - pt.x) + (it.z - pt.z) * (it.z - pt.z) <= nearSq }) return@mapNotNull null
                         if (arches.any { it.covers(pt.x.toFloat(), pt.z.toFloat()) }) return@mapNotNull null
                         Lift(pt, rise, drawnGround(pt.x.toFloat(), pt.z.toFloat()))
@@ -1394,8 +1395,8 @@ internal object Map3DRoadBridgeBuilderEngine {
                 val controls = if (length < CULVERT) {
                     emptyList()
                 } else {
-                    carried[deck].keys.sorted().map { k ->
-                        val held = carried[deck][k]!!
+                    carried[deck].keys.sorted().mapNotNull { k ->
+                        val held = carried[deck][k] ?: return@mapNotNull null
                         held.copy(base = drawnGround(held.point.x.toFloat(), held.point.z.toFloat()))
                     }.filter { held ->
                         cuttings.none {
@@ -1411,7 +1412,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                     Piece(
                         kind = bridge.kind,
                         points = bridge.points,
-                        deck = deckOf[root(number)]!!,
+                        deck = deckOf.getValue(root(number)),
                         isRamp = bridge.isRamp,
                         level = minOf(maxOf(bridge.level, 1), MAX_LEVEL),
                     ),
@@ -1427,7 +1428,7 @@ internal object Map3DRoadBridgeBuilderEngine {
             for ((number, last) in openEnds) {
                 if (bridges[number].isRamp) continue
                 val bridge = bridges[number]
-                val deck = deckOf[root(number)]!!
+                val deck = deckOf[root(number)] ?: continue
                 val end = if (last) bridge.points[bridge.points.size - 1] else bridge.points[0]
                 val h = half(bridge.kind).toDouble()
                 val reach = h + half(RoadKind.MOTORWAY).toDouble()
@@ -1500,7 +1501,7 @@ internal object Map3DRoadBridgeBuilderEngine {
             for ((number, found) in capped.withIndex()) {
                 if (found.isEmpty()) continue
                 val deck = result.decks[number]
-                result.decks[number] = deck.copy(limits = deck.limits + found.keys.sorted().map { found[it]!! })
+                result.decks[number] = deck.copy(limits = deck.limits + found.keys.sorted().mapNotNull { found[it] })
             }
             rampDistances(result, turned, ::others)
 
@@ -2176,7 +2177,10 @@ internal object Map3DRoadBridgeBuilderEngine {
         fun levelHeights(result: RoadBridges, others: (Point, Int) -> List<Int>) {
             val top = LinkedHashMap<Int, Int>()
             for (piece in result.pieces) top[piece.deck] = maxOf(top[piece.deck] ?: 0, piece.level)
-            val lower = result.pieces.indices.filter { result.pieces[it].level < top[result.pieces[it].deck]!! && result.pieces[it].points.size >= 2 }
+            val lower = result.pieces.indices.filter {
+                val piece = result.pieces[it]
+                piece.level < (top[piece.deck] ?: 0) && piece.points.size >= 2
+            }
             if (lower.isEmpty()) return
             for (number in lower) result.pieces[number].ceiling = rise(result.pieces[number].level)
             fun dist(a: Point, b: Point): Double = sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z))
@@ -2292,11 +2296,11 @@ internal object Map3DRoadBridgeBuilderEngine {
             }
             for (touch in touches) {
                 val along = result.pieces[touch.piece].travelled(touch.point)
-                val index = looked[touch.piece]!!.indexOfFirst { abs(it.along - along) < 0.05 }
+                val index = looked[touch.piece]?.indexOfFirst { abs(it.along - along) < 0.05 } ?: -1
                 if (index >= 0) addHold(touch.piece, index, touch.other, touch.point)
             }
             for (crossing in crossings) {
-                val index = looked[crossing.piece]!!.indexOfFirst { abs(it.along - crossing.along) < 0.05 }
+                val index = looked[crossing.piece]?.indexOfFirst { abs(it.along - crossing.along) < 0.05 } ?: -1
                 if (index >= 0) addHold(crossing.piece, index, crossing.other, crossing.point, crossing = true)
             }
             val meets = LinkedHashMap<Int, LinkedHashMap<Int, MutableList<Point>>>()
@@ -2342,7 +2346,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                     val samples = looked[number] ?: continue
                     val found = holds[number] ?: continue
                     val piece = result.pieces[number]
-                    val ceiling = piece.ceiling!!
+                    val ceiling = piece.ceiling ?: continue
                     val need = FloatArray(samples.size)
                     for (hold in found) {
                         val r = pieceRise(result, hold.other, hold.point, hold.deck, hold.along)
@@ -2590,7 +2594,8 @@ internal object Map3DRoadBridgeBuilderEngine {
                     }
                     travelled += length
                 }
-                if (travelled > samples[samples.size - 1].along + 1e-9 || samples.size - first[number]!! < 2) {
+                val pieceFirst = first[number] ?: samples.size
+                if (travelled > samples[samples.size - 1].along + 1e-9 || samples.size - pieceFirst < 2) {
                     samples.add(SampleNode(number, travelled, points[points.size - 1]))
                 }
                 finalIdx[number] = samples.size - 1
@@ -2600,8 +2605,8 @@ internal object Map3DRoadBridgeBuilderEngine {
             val portals = mutableListOf<Int>()
             val junctions = mutableListOf<Int>()
             for (number in ramps) {
-                val low = first[number]!!
-                val high = finalIdx[number]!!
+                val low = first[number] ?: continue
+                val high = finalIdx[number] ?: continue
                 for (node in low until high) {
                     val length = samples[node + 1].along - samples[node].along
                     edges[node].add((node + 1) to length)
@@ -2710,7 +2715,7 @@ internal object Map3DRoadBridgeBuilderEngine {
             }
             val leaving = portals.filter { node ->
                 val piece = pieces[samples[node].piece]
-                val inner = if (node == first[samples[node].piece]!!) node + 1 else node - 1
+                val inner = if (node == first[samples[node].piece]) node + 1 else node - 1
                 val p = samples[node].point
                 val q = samples[inner].point
                 val length = dist(p, q)
@@ -2758,8 +2763,8 @@ internal object Map3DRoadBridgeBuilderEngine {
             fun slack(node: Int): Float =
                 if (past[node].isFinite()) SwiftMath.max(SLACK_MOST - (past[node] * SLACK_GRADE).toFloat() - higher[node], 0f) else 0f
             for (number in ramps) {
-                val low = first[number]!!
-                val high = finalIdx[number]!!
+                val low = first[number] ?: continue
+                val high = finalIdx[number] ?: continue
                 var anyDown = false
                 var anyUp = false
                 for (n in low..high) {
@@ -2867,7 +2872,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                 }
             }
             for (deck in nearest.keys.sorted()) {
-                val found = nearest[deck]!!
+                val found = nearest[deck] ?: continue
                 bestRise = SwiftMath.max(bestRise, pieceRise(bridges, found.second, at, ground()))
                 bestOnBridge = true
             }

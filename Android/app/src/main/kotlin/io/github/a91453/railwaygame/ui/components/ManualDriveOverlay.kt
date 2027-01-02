@@ -302,7 +302,7 @@ private fun Heading(
     onEnd: () -> Unit,
     modifier: Modifier,
 ) {
-    AlongFloatingCard(modifier.testTag("manualDriveHeading"), contentPadding = PaddingValues(4.dp)) {
+    AlongFloatingCard(modifier.testTag("manualDriveHeading"), isSeeThrough = true, contentPadding = PaddingValues(4.dp)) {
         BoxWithConstraints {
             val buttons: @Composable () -> Unit = {
                 TogglePill(
@@ -496,7 +496,7 @@ private fun Notice(text: String, ink: Color, fill: Color, modifier: Modifier) {
 /** Short of the point, on it or past it, in a word and a figure besides the colours (decisions 710 and 1234). */
 @Composable
 private fun StopBar(bar: ManualDriveStopBar, isAssisting: Boolean, isTooFast: Boolean, language: AdvisorLanguage) {
-    val c = AlongTheme.colors
+    val c = AlongTheme.colorsOnHudGlass
     val isShort = bar.state == ManualDriveStopBar.State.SHORT
     val (word, ink) = when {
         isShort && isAssisting -> ManualDriveWords.assisting(language) to c.textPrimary
@@ -566,7 +566,7 @@ private fun HandlePanel(state: ManualDriveController.State, direction: LeverDire
     val reading = state.reading
     val isReady = reading.phase == Reading.Phase.DRIVING
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, HANDLE_FONT_SCALE))) {
-        AlongFloatingCard(modifier.alpha(if (isReady) 1f else 0.6f).testTag("manualDriveHandle"), contentPadding = PaddingValues(8.dp)) {
+        AlongFloatingCard(modifier.alpha(if (isReady) 1f else 0.6f).testTag("manualDriveHandle"), isSeeThrough = true, contentPadding = PaddingValues(8.dp)) {
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SpeedFigures(reading, state.waitedFor, language)
                 Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {

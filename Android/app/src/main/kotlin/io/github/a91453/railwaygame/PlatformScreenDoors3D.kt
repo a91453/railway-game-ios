@@ -360,7 +360,8 @@ internal object PlatformScreenDoors3D {
 
     /** `Map3DColor.shaded` of 0xRRGGBB. */
     fun shaded(colour: Int, factor: Float): Int {
-        fun channel(shift: Int) = ((colour shr shift and 0xFF) * factor.coerceIn(0f, 1f)).roundToInt() shl shift
+        val safe = if (factor.isNaN()) 0f else factor.coerceIn(0f, 1f)
+        fun channel(shift: Int) = ((colour shr shift and 0xFF) * safe).roundToInt() shl shift
         return channel(16) or channel(8) or channel(0)
     }
 

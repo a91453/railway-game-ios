@@ -344,7 +344,11 @@ internal class NewYearFireworkScene3DBatch {
 
         /** sRGB as the material reads it, red in the lowest byte, [hot] of the way to white. */
         private fun colour(red: Float, green: Float, blue: Float, hot: Float): Int {
-            fun byte(value: Float) = ((value + (1 - value) * hot).coerceIn(0f, 1f) * 255).roundToInt()
+            val safeHot = if (hot.isFinite()) hot.coerceIn(0f, 1f) else 0f
+            fun byte(value: Float): Int {
+                val safe = if (value.isFinite()) value else 0f
+                return ((safe + (1f - safe) * safeHot).coerceIn(0f, 1f) * 255f).roundToInt()
+            }
             return byte(red) or (byte(green) shl 8) or (byte(blue) shl 16) or (0xFF shl 24)
         }
 
@@ -368,7 +372,8 @@ internal class NewYearFireworkScene3DBatch {
             val down = z <= -0.9999f
             val scale = if (down) 0f else 1f / sqrt(2f * (1f + z))
             fun put(index: Int, value: Float) {
-                buffer.putShort(at + 2 * index, (value * 32_767f).roundToInt().coerceIn(-32_767, 32_767).toShort())
+                val safe = if (value.isFinite()) (value * 32_767f).roundToInt().coerceIn(-32_767, 32_767) else 0
+                buffer.putShort(at + 2 * index, safe.toShort())
             }
             put(0, if (down) 1f else -y * scale)
             put(1, x * scale)

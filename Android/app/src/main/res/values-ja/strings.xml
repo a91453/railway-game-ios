@@ -33,8 +33,6 @@
     <string name="unsaved_switch_message">現在のゲームには保存していない進行があります。保存せずに切り替えると、その進行は失われます。</string>
     <string name="unsaved_switch_save_action">保存して続ける</string>
     <string name="unsaved_switch_discard_action">保存せずに切り替える</string>
-    <string name="mode_2d">2D</string>
-    <string name="mode_3d">3D</string>
     <string name="preset_overview">全体俯瞰</string>
     <string name="preset_taipei">台北駅</string>
     <string name="preset_101">台北101</string>
@@ -122,8 +120,6 @@
     <string name="traffic_density_sparse">少なめ</string>
     <string name="traffic_density_normal">標準</string>
     <string name="traffic_density_busy">多め</string>
-    <string name="setting_legacy_2d_title">2D地図表示</string>
-    <string name="setting_legacy_2d_sub">標準の2D地図表示（設定から3Dへ戻せます）</string>
     <string name="toggle_on">オン</string>
     <string name="toggle_off">オフ</string>
     <string name="mode_standard_3d">標準 3D</string>
@@ -714,6 +710,7 @@
     <string name="notice_3d_unavailable_fallback_2d">この端末では 3D 表示を初期化できなかったため、そのままプレイを続けられるよう 2D地図表示に切り替えました。</string>
     <!-- Decision 1842: the network overview the corner small map opens. -->
     <string name="network_overview_open">路線網マップを開く</string>
+    <string name="network_overview_button">路線網</string>
     <string name="network_overview_title">路線網</string>
     <string name="network_overview_to_full">全画面で表示</string>
     <string name="network_overview_to_half">画面の半分で表示</string>

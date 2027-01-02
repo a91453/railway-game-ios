@@ -88,7 +88,7 @@ internal class StreetVehicleMeshes private constructor(private val shapes: Array
                 names[Map3DStreetLifeEngine.mesh(kind, far = false)] = kind.meshKey
                 if (!kind.meshKey.endsWith("-far")) names[Map3DStreetLifeEngine.mesh(kind, far = true)] = kind.meshKey + "-far"
             }
-        }.map { it!! }
+        }.mapIndexed { index, name -> requireNotNull(name) { "Missing street vehicle mesh name at index $index" } }
 
         /** The meshes, or `null` when [bytes] are not theirs, all of them. */
         fun decode(bytes: ByteArray): StreetVehicleMeshes? {

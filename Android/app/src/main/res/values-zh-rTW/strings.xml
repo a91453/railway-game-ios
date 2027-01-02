@@ -33,8 +33,6 @@
     <string name="unsaved_switch_message">目前的遊戲有還沒儲存的進度。不儲存就切換的話，這些進度會消失。</string>
     <string name="unsaved_switch_save_action">儲存並繼續</string>
     <string name="unsaved_switch_discard_action">不儲存直接切換</string>
-    <string name="mode_2d">2D</string>
-    <string name="mode_3d">3D</string>
     <string name="preset_overview">全景俯瞰</string>
     <string name="preset_taipei">台北車站</string>
     <string name="preset_101">台北 101</string>
@@ -122,8 +120,6 @@
     <string name="traffic_density_sparse">稀疏</string>
     <string name="traffic_density_normal">標準</string>
     <string name="traffic_density_busy">繁忙</string>
-    <string name="setting_legacy_2d_title">2D 平面地圖</string>
-    <string name="setting_legacy_2d_sub">標準 2D 平面地圖，可隨時切回 3D 實景</string>
     <string name="toggle_on">開啟</string>
     <string name="toggle_off">關閉</string>
     <string name="mode_standard_3d">標準 3D</string>
@@ -713,7 +709,8 @@
     <string name="notice_3d_switched_to_opengl">上次啟動 3D 畫面時遊戲意外關閉，已自動開啟「3D 相容模式（OpenGL）」以維持穩定。你隨時可在「設定」中調整。</string>
     <string name="notice_3d_unavailable_fallback_2d">這台裝置目前無法初始化 3D 畫面，已自動切換為 2D 平面地圖，讓你繼續遊玩。</string>
     <!-- Decision 1842: the network overview the corner small map opens. -->
-    <string name="network_overview_open">展開路網地圖</string>
+    <string name="network_overview_open">打開路網全覽</string>
+    <string name="network_overview_button">全路網</string>
     <string name="network_overview_title">路網全覽</string>
     <string name="network_overview_to_full">放大到全螢幕</string>
     <string name="network_overview_to_half">縮回半個螢幕</string>

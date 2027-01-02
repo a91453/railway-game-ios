@@ -6,14 +6,18 @@
 // Liquid Glass alone does not keep that. Measured on an iOS 27.3 Simulator,
 // regular glass in the light look is #848484 over black (secondary text
 // 1.60:1) and #B9B9B9 in the dark look over white (white text 1.96:1). So a
-// veil of the panel's colour lies between the glass and the words.
+// veil of the panel's colour can lie between the glass and the words.
+//
+// Decision 2607 (owner): the glass is clear as the system draws it, and the
+// veil is for a player who asks the system for less transparency or more
+// contrast. What is not glass (the map's credit, the floating amount) keeps it.
 
 /// The colours of what floats over the map. 0xRRGGBB throughout.
 public enum MapSurfaceContrast {
     /// WCAG AA for text of any size the app uses.
     public static let textMinimum = 4.5
     /// How opaque the panel's colour is behind words on the map: 8 % of the
-    /// map or the glass shows, Android's 3 to 9 %. The least, in whole
+    /// map or the glass shows, Android's 3 to 9 % with high contrast. The least, in whole
     /// percents and with a little room, at which every text colour reads
     /// over white and over black without counting on the glass.
     public static let veilOpacity = 0.92
@@ -21,6 +25,12 @@ public enum MapSurfaceContrast {
     public static let strongestTint = 0.16
     /// The lightest and the darkest a map can be.
     public static let extremeMaps = [0xFFFFFF, 0x000000]
+
+    /// Whether the glass over the map has the veil of ``veilOpacity`` under
+    /// its words: with Reduce Transparency or Increase Contrast on.
+    public static func usesOpaqueVeil(reduceTransparency: Bool, increasedContrast: Bool) -> Bool {
+        reduceTransparency || increasedContrast
+    }
 
     /// `rgb` at `opacity` over the opaque `ground`.
     public static func composite(_ rgb: Int, opacity: Double, over ground: Int) -> Int {

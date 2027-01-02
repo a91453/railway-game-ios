@@ -1403,6 +1403,9 @@ class GameSession internal constructor(
         }
     }
 
+    /** Decision 2609: inspects the saves' health under the repository's own write lock. */
+    fun inspectSaveHealth(): SaveHealthReport? = saveRepository?.inspectHealth()
+
     /**
      * Restarts the bundled Taipei–Taoyuan Airport MRT live demo world.
      * Decision 1421: [saveFirstAs] as for [loadSaveSlot].

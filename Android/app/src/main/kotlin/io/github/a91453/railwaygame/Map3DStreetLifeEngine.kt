@@ -680,12 +680,12 @@ internal object Map3DStreetLifeEngine {
             val scooterReach = scooterDetailReach(region)
             for (rank in 0 until kept) {
                 val at = order[rank].toInt()
-                val vehicle = offers[at]!!
+                val vehicle = offers[at] ?: continue
                 val shown = if (isFull) size[at] * fade(away[at], last) else size[at]
                 if (!(shown > 0)) continue
                 val distance = sqrt(eye * eye + away[at] * away[at])
                 val far = distance >= FAR_MODEL_FROM
-                var model = if (isBeside[at]) vehicle.beside!! else vehicle.model
+                var model = if (isBeside[at]) vehicle.beside ?: vehicle.model else vehicle.model
                 val paint = if (isBeside[at]) vehicle.besideTint else vehicle.tint
                 var lorry = if (isBeside[at]) null else vehicle.special
                 if (model.isBus) {

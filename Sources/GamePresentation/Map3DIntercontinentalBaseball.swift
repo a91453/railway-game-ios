@@ -29,9 +29,8 @@ enum Map3DIntercontinentalBaseball {
         // backs, away from the field, and on the arches' feet.
         floodlit: [0, 5, 6],
         source: .packed(Map3DIntercontinentalBaseballMesh.self),
-        // The domed banquet hall south of it. The shopping centre east of it
-        // is a landmark of its own (decision 2477).
-        keeps: [(-6.78, -147.14)],
+        // The dome south of it and the shopping centre east of it are
+        // landmarks of their own (decisions 2604 and 2477).
         size: (222.23, 201.00, 61.11),
         clearsProps: true)
 }
