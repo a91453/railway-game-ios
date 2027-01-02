@@ -268,6 +268,23 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         override fun writeToldYear(year: String) = prefs.edit { putString(KEY_OPENING_EVENT_TOLD, year) }
     }
 
+    /** Decision 2588: the Lunar New Year event's badges of each year, and what the station master last told of; every game's, and never in a save. */
+    internal val lunarNewYear: LunarNewYearStore = object : LunarNewYearStore {
+        override fun readRecords(): String? = prefs.getString(KEY_LUNAR_NEW_YEAR, null)
+
+        override fun writeRecords(text: String) = prefs.edit { putString(KEY_LUNAR_NEW_YEAR, text) }
+
+        override fun setAside(text: String) = prefs.edit { putString(KEY_LUNAR_NEW_YEAR_DAMAGED, text) }
+
+        override fun readToldYear(): String? = prefs.getString(KEY_LUNAR_NEW_YEAR_TOLD, null)
+
+        override fun writeToldYear(year: String) = prefs.edit { putString(KEY_LUNAR_NEW_YEAR_TOLD, year) }
+
+        override fun readLastToldDay(): String? = prefs.getString(KEY_EVENT_LAST_TOLD_DAY, null)
+
+        override fun writeLastToldDay(day: String) = prefs.edit { putString(KEY_EVENT_LAST_TOLD_DAY, day) }
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
@@ -297,6 +314,10 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_OPENING_EVENT = "opening_event"
         const val KEY_OPENING_EVENT_DAMAGED = "opening_event_damaged"
         const val KEY_OPENING_EVENT_TOLD = "opening_event_told"
+        const val KEY_LUNAR_NEW_YEAR = "lunar_new_year"
+        const val KEY_LUNAR_NEW_YEAR_DAMAGED = "lunar_new_year_damaged"
+        const val KEY_LUNAR_NEW_YEAR_TOLD = "lunar_new_year_told"
+        const val KEY_EVENT_LAST_TOLD_DAY = "event_last_told_day"
         /** Decision 1814's marker, read once more after an update and then removed. */
         const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending"
     }
