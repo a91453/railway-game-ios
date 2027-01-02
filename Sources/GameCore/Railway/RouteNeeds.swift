@@ -247,11 +247,13 @@ extension GameWorld {
     /// opposing stretches fit within ``approachReach``.
     ///
     /// Decision 2565: or more than ``crossingSharedTrack`` of the network's
-    /// single track (``singleTrack(memo:)``), on any line. Decision 1752
+    /// single track (``singleTrack(memo:)``), whatever the line. Decision 1752
     /// lowered the length on a single line only (``isSingleLine(_:length:memo:)``),
     /// and the Taitung Line, double for more than half its way, is none: an
     /// express out of Yuli for Fuli set off at one bound for Yuli with 12 km
     /// between them, and the two stood face to face at Dongzhu for good.
+    /// Not with realistic operation: there it kept a train at Fangliao for
+    /// one coming at it until every platform was taken, and neither could go.
     ///
     /// A candidate standing on that train's route is let go, as
     /// ``followerCutOff(by:routeStretches:memo:)`` lets it (the train waits
@@ -296,7 +298,7 @@ extension GameWorld {
             // of it: the two would meet between loops.
             if reach == nil {
                 reach = crossesAtLoops(candidate) && runsOnSingleTrack(candidate, along: stretches, memo: &memo) ? Self.crossingSharedTrack : Self.approachReach
-                if crossesAtLoops(candidate) { singles = singleTrack(memo: &memo.paths) }
+                if !realisticOperation, crossesAtLoops(candidate) { singles = singleTrack(memo: &memo.paths) }
             }
             var opposingLength: Int64 = 0
             var onSingleTrack: Int64 = 0

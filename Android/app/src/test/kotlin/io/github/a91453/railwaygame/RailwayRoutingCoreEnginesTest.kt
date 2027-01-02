@@ -169,7 +169,7 @@ class RailwayRoutingCoreEnginesTest {
         val locks = mapOf(
             "RailwayNetwork.swift" to "9243203a712a2107d5ec92b91cf2760daf2d29e5a70da95c014eb5c8c3d0ad38",
             "RouteFollowing.swift" to "a86156414adcebcc9d26f0f63e28ceef427c155de1a33351178276003bacf42d",
-            "RouteNeeds.swift" to "814e93ee7a46add590c252cdfde120079783bb8219af607ba5aee571e45235f1",
+            "RouteNeeds.swift" to "b925c17bb39d2ee249fb6aa984fd069abc1ad09a5e640b07aa25f451fd86fe11",
             "RouteResources.swift" to "d3681f65d88ab1e7584f71141f866c7d1226e84fa26b97625b955df307543b9c",
         )
         assertEquals(4, locks.size)
@@ -1522,8 +1522,8 @@ class RailwayRoutingCoreEnginesTest {
             movement = TrainCoreMovement(rate = 100L, cursor = 0, edges = listOf(f1), end = 400_000L),
         )
         val longWorld = makeWorld(longNet, listOf(coming, leaving), trafficControl = true, blockSections = true, stationCount = 1)
-        fun cutOff(crosses: Boolean, single: Set<TrackEdgeID>) = RouteNeedsEngine.opposingApproachCutOff(
-            longWorld,
+        fun cutOff(crosses: Boolean, single: Set<TrackEdgeID>, realistic: Boolean = false) = RouteNeedsEngine.opposingApproachCutOff(
+            longWorld.copy(realisticOperation = realistic),
             leaving,
             RouteNeedsEngine.routeStretches(longNet, leaving).stretches,
             RouteNeedsEngine.DirectionMemo(),
@@ -1533,6 +1533,7 @@ class RailwayRoutingCoreEnginesTest {
             },
         )
         assertEquals(TrainID.of(1), cutOff(crosses = true, single = setOf(f0, f1, f2)))
+        assertNull(cutOff(crosses = true, single = setOf(f0, f1, f2), realistic = true))
         assertNull(cutOff(crosses = true, single = setOf(f0)))
         assertNull(cutOff(crosses = false, single = setOf(f0, f1, f2)))
 

@@ -190,8 +190,8 @@ extension TimetableCheckupBudgets {
         //   a depot (was 14), peak gap +30.7 min (121.7 vs 91.0 at 屏東 19:49).
         // Decision 2565: tightened from 26 / 93 / 15 / +34: buying it turns
         // block sections on in a simple game, and there a late run sent to
-        // another platform makes up time. Not sent: the 16:10 out of 新左營.
-        "tra:屏東線 simple": .init(notSent: 1, late: 30, lateOutOfDepot: 9, peakGapMinutes: 9),
+        // another platform makes up time.
+        "tra:屏東線 simple": .init(notSent: 0, late: 22, lateOutOfDepot: 6, peakGapMinutes: 9),
         // Decision 2439, realistic: 1 → 3 not sent, 35 → 32 late, 13 → 11 of
         // them out of a depot, +31 → +14. A train that stops on its way keeps
         // the curve limits its leg set off with, so the trains meet in another

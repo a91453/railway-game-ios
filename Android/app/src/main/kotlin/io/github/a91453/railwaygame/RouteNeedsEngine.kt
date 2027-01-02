@@ -1407,7 +1407,7 @@ internal object RouteNeedsEngine {
                 } else {
                     APPROACH_REACH
                 }
-                if (ops.crossesAtLoops(candidate)) singles = ops.singleTrack(memo.paths)
+                if (!world.realisticOperation && ops.crossesAtLoops(candidate)) singles = ops.singleTrack(memo.paths)
             }
             var opposingLength = 0L
             var onSingleTrack = 0L
