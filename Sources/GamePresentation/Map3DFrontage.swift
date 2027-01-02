@@ -445,16 +445,17 @@ extension Map3DScene.Builder {
             grounded.append(StreetHouse(middle: Map3DPoint(house.middle.x, ground(at: house.middle), house.middle.z), front: house.front,
                                         along: house.along, width: house.width, depth: house.depth))
         }
+        let snowNow = isSnowSeason
         mesh(at: centre) { mesh in
             for (house, lot) in zip(grounded, laid.houses) {
                 let r = { (extra: Int32) in map3DRandom(lot.seed.0, lot.seed.1, salt: lot.salt + extra) }
                 if far {
                     Self.addFarTownHouse(&mesh, middle: house.middle, front: house.front, width: house.width, depth: house.depth,
-                                         flats: lot.flats, wall: lot.wall, tallest: laid.tallest, floors: lot.floors, look: look, r: r)
+                                         flats: lot.flats, wall: lot.wall, tallest: laid.tallest, floors: lot.floors, look: look, snow: snowNow, r: r)
                 } else {
                     Self.addTownHouse(&mesh, close: &closeDetail, blades: &blades, middle: house.middle, front: house.front, width: house.width,
                                       depth: house.depth, flats: lot.flats, shops: lot.shops, wall: lot.wall, far: false, tallest: laid.tallest,
-                                      floors: lot.floors, look: look, r: r)
+                                      floors: lot.floors, look: look, snow: snowNow, r: r)
                 }
             }
         }
@@ -635,10 +636,10 @@ extension Map3DScene.Builder {
     /// with its windows, no roof clutter.
     static func addFarTownHouse(_ mesh: inout Map3DMesh, middle: Map3DPoint, front: Map3DPoint, width: Float, depth: Float, flats: Bool,
                                 wall: UInt32, tallest: Int? = nil, floors sold: Int? = nil, look: Map3DRegionLook = .taiwan,
-                                r: (Int32) -> Float) {
-        // Decision 802: Finland's houses.
+                                snow: Bool? = nil, r: (Int32) -> Float) {
+        // Decision 802 & 2582: Finland's houses.
         if look.buildings == .nordic {
-            addNordicHouse(&mesh, middle: middle, front: front, width: width, depth: depth, flats: flats, far: true, snow: look.snow,
+            addNordicHouse(&mesh, middle: middle, front: front, width: width, depth: depth, flats: flats, far: true, snow: snow ?? look.snow,
                            tallest: tallest, r: r)
             return
         }
@@ -668,10 +669,10 @@ extension Map3DScene.Builder {
     /// `front`, a shop below with `shops`; its look from `r`.
     static func addTownHouse(_ mesh: inout Map3DMesh, close closeDetail: inout Map3DMesh, blades: inout [Map3DSign], middle: Map3DPoint,
                              front: Map3DPoint, width: Float, depth: Float, flats: Bool, shops: Bool, wall: UInt32, far: Bool,
-                             tallest: Int? = nil, floors sold: Int? = nil, look: Map3DRegionLook = .taiwan, r: (Int32) -> Float) {
-        // Decision 802: Finland's houses.
+                             tallest: Int? = nil, floors sold: Int? = nil, look: Map3DRegionLook = .taiwan, snow: Bool? = nil, r: (Int32) -> Float) {
+        // Decision 802 & 2582: Finland's houses.
         if look.buildings == .nordic {
-            addNordicHouse(&mesh, middle: middle, front: front, width: width, depth: depth, flats: flats, far: far, snow: look.snow,
+            addNordicHouse(&mesh, middle: middle, front: front, width: width, depth: depth, flats: flats, far: far, snow: snow ?? look.snow,
                            tallest: tallest, r: r)
             return
         }

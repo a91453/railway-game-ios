@@ -314,19 +314,20 @@ extension Map3DScene.Builder {
         // its own colours, a window to each bay, no shutter below and no
         // tile on the walls.
         // Whether its roof's colour already has the snow in it.
+        let snowNow = isSnowSeason
         var snowedRoof = false
         if nordic {
             switch kind {
             case .house where storeys <= 2, .shophouse where storeys <= 2:
                 wall = Self.pick(Map3DNordic.houseWalls, r(1043))
                 roof = Self.pick(Map3DNordic.pitchedRoofs, r(1040))
-                snowedRoof = true
+                snowedRoof = snowNow
                 (groundFloor, groundPaint) = (0, nil)
                 upperPaint = Map3DPaint.bays(.flatWindows, bay: 3.4, floors: floors(height, storeys))
             case .shophouse, .flats:
                 wall = Self.pick(Map3DNordic.blockWalls, r(1043))
-                roof = Map3DNordic.flatRoof
-                snowedRoof = true
+                roof = snowNow ? Map3DNordic.flatRoof : Map3DPalette.roof
+                snowedRoof = snowNow
                 if kind == .shophouse {
                     groundFloor = min(3.8, height / 3)
                     groundPaint = .bays(Self.pick(Map3DSurface.shops, r(2)), bay: 5.4, floors: 1)
@@ -433,9 +434,9 @@ extension Map3DScene.Builder {
                 pillars.append(stood)
             }
         }
-        // Decision 802: a northern map's roofs under snow, and a Finnish
-        // house's pitched.
-        if look.snow, !snowedRoof { roof = Map3DSnowGround.roof(roof) }
+        // Decision 802 & 2582: a northern map's roofs under snow during Oct–May,
+        // snow-free during June–September, and a Finnish house's pitched.
+        if snowNow, !snowedRoof { roof = Map3DSnowGround.roof(roof) }
         // Decision 1136: on a Taiwanese map, a low house's red tiles, or a
         // house of one floor's dark sheet steel, pitched; decision 764's
         // blue sheet-steel room over the whole roof standing on it, the

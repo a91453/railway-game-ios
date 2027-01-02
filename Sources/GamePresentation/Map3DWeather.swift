@@ -62,10 +62,12 @@ public struct Map3DWeather: Hashable, Sendable {
         }
     }
 
-    /// Decision 833: the light of the day's weather over `world`'s map,
-    /// snow's on a map under snow (``Map3DRegionLook/snow``).
+    /// Decision 833 & 2582 (H10): the light of the day's weather over `world`'s
+    /// map — snow's during a northern map's October–May snow season
+    /// (``Map3DSnowGround/covers(_:)``), rain's during June–September and on
+    /// every other map.
     public init(world: GameWorld) {
-        self.init(MapWeather(world: world), snow: Map3DRegionLook(world: world).snow)
+        self.init(MapWeather(world: world), snow: Map3DSnowGround.covers(world))
     }
 
     init(daySunScale: Float, nightSunScale: Float, dayHemiScale: Float, nightHemiScale: Float,
