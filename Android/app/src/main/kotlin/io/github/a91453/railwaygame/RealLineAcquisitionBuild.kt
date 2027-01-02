@@ -350,8 +350,9 @@ internal object RealLineAcquisitionBuild {
             // Not over a loop its trains stand aside on, the shorter way round where the line bends (Higashi-Kaizuka).
             val loops = RealLineJoiningEngine.SharedCorridorSpec.declaredOf(plan.realLine).flatMap { spec ->
                 val host = world.acquisitions.firstOrNull { it.realLine == spec.host }?.line?.let { GameWorldEngine.line(world, LineID(it)) }
-                host?.routePreferences.orEmpty()
-                    .filter { GameWorldEngine.station(world, host!!.stops[it.to])?.name in Engine.hanwaPassingStations }.map { it.platform.edge }
+                    ?: return@flatMap emptyList()
+                host.routePreferences
+                    .filter { GameWorldEngine.station(world, host.stops[it.to])?.name in Engine.hanwaPassingStations }.map { it.platform.edge }
             }
             val allowed = world.network.edges.map { it.id }.toSet() - loops.toSet()
             val routes = Routes.straightPastTheHost(line.routePreferences, names, meets, allowed, network)

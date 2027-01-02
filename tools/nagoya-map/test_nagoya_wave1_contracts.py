@@ -189,7 +189,7 @@ class Stations(Contract):
                 self.assertFinds(nc.check_stations(self.spec), "M20", "hiragana")
 
     def test_invisible_characters(self):
-        for field, bad in (("zh", "八​事"), ("ja", "八事 "), ("en", "﻿Yagoto"),
+        for field, bad in (("zh", "八\u200b事"), ("ja", "八事 "), ("en", "\ufeffYagoto"),
                            ("zh", "八　事"), ("kana", "やご‍と"), ("note", "改名\t")):
             with self.subTest(field=field, bad=bad):
                 s = self.station("M20")

@@ -661,24 +661,23 @@ class MapPackDownloadHub internal constructor(
         for (pack in packs) {
             val region = pack.launchRegion
             var previousRemoval: RegionRemovalUiState = RegionRemovalUiState.Idle
-            val canProceed = synchronized(runs) {
+            val store = synchronized(runs) {
                 if (isRemovalBlockedLocked(region, pack, activeRegion)) {
                     skipped += pack
-                    false
+                    null
                 } else if (delivery == null || !isPadActive) {
                     failed += pack
-                    false
+                    null
                 } else {
                     previousRemoval = allRemovals.value[region] ?: RegionRemovalUiState.Idle
                     setRemoval(region, RegionRemovalUiState.Removing)
-                    true
+                    delivery
                 }
-            }
-            if (!canProceed) continue
+            } ?: continue
 
-            val bytes = runCatching { delivery!!.packAssetsPath(pack)?.let(::bytesUnder) }.getOrNull() ?: 0L
+            val bytes = runCatching { store.packAssetsPath(pack)?.let(::bytesUnder) }.getOrNull() ?: 0L
             val isRemoved = try {
-                delivery!!.remove(pack)
+                store.remove(pack)
             } catch (e: CancellationException) {
                 if (!currentCoroutineContext().isActive) {
                     synchronized(runs) { setRemoval(region, previousRemoval) }

@@ -191,7 +191,7 @@ def daily_from_csv(text):
     rows = list(csv.reader(io.StringIO(text)))
     header = None
     for i, row in enumerate(rows):
-        cells = [c.strip().lstrip("﻿") for c in row]
+        cells = [c.strip().lstrip("\ufeff") for c in row]
         if "1月" in cells and any("年" in c for c in cells):
             header = cells
             start = i + 1
