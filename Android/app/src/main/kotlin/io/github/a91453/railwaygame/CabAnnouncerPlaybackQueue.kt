@@ -19,6 +19,8 @@ internal sealed interface CabAnnouncementClip {
         val assetPath: String,
         val language: SpeechLanguage,
         val estimatedDurationMs: Long = 0L,
+        /** What the system's voice says when the recording is not there (decision 2615). */
+        val spoken: String? = null,
     ) : CabAnnouncementClip
 
     /** Byte slice inside a packed regional `cab_stations.bin` blob (overseas stations). */
@@ -30,6 +32,8 @@ internal sealed interface CabAnnouncementClip {
         val sha256: String,
         val language: SpeechLanguage,
         val estimatedDurationMs: Long = 0L,
+        /** As [AssetAudio.spoken]. */
+        val spoken: String? = null,
     ) : CabAnnouncementClip
 
     /** Spoken fallback segment when a station or custom line has no pre-recorded `.m4a`. */

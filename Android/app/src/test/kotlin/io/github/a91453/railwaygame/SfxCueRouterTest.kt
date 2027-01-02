@@ -38,7 +38,7 @@ class SfxCueRouterTest {
 
     private class FakeFocus(val changed: (Int) -> Unit) : MusicFocusSource {
         var answer = MusicFocus.HELD
-        override fun request(): MusicFocus = answer
+        override fun request(use: FocusUse): MusicFocus = answer
         override fun abandon() = Unit
     }
 

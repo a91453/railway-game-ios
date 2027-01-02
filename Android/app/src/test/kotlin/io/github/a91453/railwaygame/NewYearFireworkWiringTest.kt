@@ -398,13 +398,13 @@ class NewYearFireworkWiringTest {
         for (sink in listOf<() -> TrainSoundSink>({ throw IllegalStateException("no AudioTrack") }, { Sink { throw IOException("no") } })) {
             val opened = AtomicInteger()
             val failures = AtomicInteger()
-            val voice = FireworkBoomVoice(open = { opened.incrementAndGet(); sink() }, failed = { failures.incrementAndGet() })
+            val voice = FireworkBoomVoice(open = { opened.incrementAndGet(); sink() }, failed = { failures.incrementAndGet() }, firstWaitMillis = 1)
             voice.setGain(1f)
             voice.boom(boom(100.0))
             waitFor("it fails") { failures.get() == 1 && threads() == 0 }
             repeat(20) { voice.boom(boom(100.0)) }
             Thread.sleep(20)
-            assertEquals(1, opened.get())
+            assertEquals("once, and three times more (decision 2615)", 4, opened.get())
             voice.silence()
             voice.boom(boom(100.0))
             waitFor("tried again") { failures.get() == 2 && threads() == 0 }
@@ -448,7 +448,7 @@ class NewYearFireworkWiringTest {
     ) { changed ->
         focusChanged = changed
         object : MusicFocusSource {
-            override fun request(): MusicFocus = MusicFocus.HELD
+            override fun request(use: FocusUse): MusicFocus = MusicFocus.HELD
             override fun abandon() = Unit
         }
     }

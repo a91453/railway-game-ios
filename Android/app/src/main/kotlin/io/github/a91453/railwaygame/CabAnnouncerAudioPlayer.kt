@@ -7,13 +7,18 @@ package io.github.a91453.railwaygame
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.os.Bundle
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import io.github.a91453.railwaygame.CabAnnouncerEngine.Announcement
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
@@ -28,9 +33,9 @@ internal interface ClipPlaybackBackend {
     /**
      * Starts playing [clip] at [volume] (finite in `(0f, 1f]`).
      *
-     * Returns `true` when playback started asynchronously (the backend must then
-     * invoke either [onCompleted] or [onFailed] once). Returns `false` synchronously
-     * when the asset is absent, unsupported, or cannot be opened; the player
+     * Returns `true` when the backend has taken it on (it must then invoke either
+     * [onCompleted] or [onFailed] once, unless stopped first), before it has been
+     * opened. Returns `false` synchronously for a clip it never plays; the player
      * immediately skips to the next clip without stalling the queue.
      */
     fun start(
@@ -553,7 +558,7 @@ internal class CabAnnouncerAudioPlayer(
         if (deltaMs > 0L && baseMs > Long.MAX_VALUE - deltaMs) Long.MAX_VALUE else baseMs + deltaMs
 
     companion object {
-        /** Production Android factory backed by [AndroidMediaPlayerClipBackend] and main-looper [Handler]. */
+        /** Production Android factory backed by [WorkerClipBackend], whose answers come on the main looper's [Handler]. */
         fun create(
             context: Context,
             manifestLibrary: CabAnnouncerManifestLibrary = CabAnnouncerManifestLibrary.EMPTY,
@@ -562,14 +567,18 @@ internal class CabAnnouncerAudioPlayer(
             onDuckStateChanged: ((Boolean) -> Unit)? = null,
         ): CabAnnouncerAudioPlayer {
             val app = context.applicationContext
+            val main = Handler(Looper.getMainLooper())
+            val worker = HandlerClipWorker()
             return CabAnnouncerAudioPlayer(
-                backend = AndroidMediaPlayerClipBackend(
-                    context = app,
-                    packedBinaryResolver = packedBinaryResolver,
+                backend = WorkerClipBackend(
+                    worker = worker,
+                    recorded = MediaPlayerClipSource(app, packedBinaryResolver),
+                    speech = SystemSpeechSource(app, worker),
+                    deliver = { answer -> main.post(answer) },
                 ),
                 manifestLibrary = manifestLibrary,
                 queue = queue,
-                pauseScheduler = HandlerPauseScheduler(Handler(Looper.getMainLooper())),
+                pauseScheduler = HandlerPauseScheduler(main),
                 onDuckStateChanged = onDuckStateChanged,
             )
         }
@@ -584,27 +593,58 @@ private class HandlerPauseScheduler(private val handler: Handler) : PauseSchedul
     }
 }
 
-/**
- * Default Android runtime [ClipPlaybackBackend] backed by [MediaPlayer] with
- * `USAGE_GAME` + `CONTENT_TYPE_SPEECH`.
- *
- * Opens bundled `.m4a` clips directly via `AssetFileDescriptor` when stored
- * uncompressed, falling back to an atomic cache copy under `cacheDir` when the
- * APK deflates the asset. For overseas packed `cab_stations.bin` slices,
- * verifies SHA-256 integrity before caching and playing (iOS decision 1827).
- */
-internal class AndroidMediaPlayerClipBackend(
-    context: Context,
-    private val packedBinaryResolver: (String) -> File? = { null },
-) : ClipPlaybackBackend {
-    private val appContext = context.applicationContext
-    private val lock = ReentrantLock()
-    private val speechAttributes: AudioAttributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_GAME)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        .build()
+/** One clip ready to be heard (decision 2615). Only the [ClipWorker] touches it. */
+internal interface ClipVoice {
+    /** Begins, or goes on after [pause]. */
+    fun play()
+    fun pause()
+    fun setVolume(volume: Float)
+    fun release()
+}
 
-    private var activePlayer: MediaPlayer? = null
+/** Makes [ClipVoice]s on the [ClipWorker], where opening files and waiting for a player is allowed. */
+internal interface ClipVoiceSource {
+    /**
+     * [clip], not sounding yet; `null` when this source cannot play it. A voice it
+     * gives ends with one of [onCompleted] and [onFailed], on the worker.
+     */
+    fun open(clip: CabAnnouncementClip, volume: Float, onCompleted: () -> Unit, onFailed: (Throwable?) -> Unit): ClipVoice?
+    fun close()
+}
+
+/** The one thread the cabin announcer's players live on. Work runs in the order given. */
+internal interface ClipWorker {
+    fun run(work: () -> Unit)
+    fun runLater(delayMs: Long, work: () -> Unit)
+
+    /** Ends once the work already given has run. */
+    fun quit()
+}
+
+/**
+ * Decision 2615: plays clips on [worker], so that the caller, the game's main
+ * thread, never waits for a file, a checksum or a player. A recorded clip that is
+ * not on the device, or that does not play, is spoken by [speech] when it has
+ * words ([CabAnnouncementClip.spokenFallback]); only when that fails too is
+ * [ClipPlaybackBackend.start]'s `onFailed` told. Its answers go through [deliver].
+ */
+internal class WorkerClipBackend(
+    private val worker: ClipWorker,
+    private val recorded: ClipVoiceSource,
+    private val speech: ClipVoiceSource,
+    private val deliver: (() -> Unit) -> Unit,
+) : ClipPlaybackBackend {
+    /** One [start]; of two, only the newer is heard. */
+    private class Play(var volume: Float) {
+        @Volatile var isOver = false
+        var isPaused = false
+        /** The worker's alone. */
+        var voice: ClipVoice? = null
+    }
+
+    private val lock = ReentrantLock()
+    // Both under [lock].
+    private var current: Play? = null
     private var released = false
 
     override fun start(
@@ -613,22 +653,302 @@ internal class AndroidMediaPlayerClipBackend(
         onCompleted: () -> Unit,
         onFailed: (Throwable?) -> Unit,
     ): Boolean {
-        val clamped = CabAnnouncerPlaybackQueue.clampGain(volume)
-        if (clamped <= 0f) return false
-
-        val previous = lock.withLock {
+        val level = CabAnnouncerPlaybackQueue.clampGain(volume)
+        if (level <= 0f || clip is CabAnnouncementClip.Pause) return false
+        val play = Play(level)
+        lock.withLock {
             if (released) return false
-            val old = activePlayer
-            activePlayer = null
-            old
+            end(current)
+            current = play
         }
-        releaseMediaPlayer(previous)
+        worker.run { open(play, clip, onCompleted, onFailed) }
+        return true
+    }
 
-        if (clip is CabAnnouncementClip.SpokenText || clip is CabAnnouncementClip.Pause) {
-            return false
+    override fun pause() = tell { play ->
+        play.isPaused = true
+        play.voice?.pause()
+    }
+
+    override fun resume() = tell { play ->
+        play.isPaused = false
+        play.voice?.play()
+    }
+
+    override fun stop() = lock.withLock {
+        end(current)
+        current = null
+    }
+
+    override fun setVolume(volume: Float) {
+        val level = CabAnnouncerPlaybackQueue.clampGain(volume)
+        tell { play ->
+            play.volume = level
+            play.voice?.setVolume(level)
+        }
+    }
+
+    override fun release() {
+        lock.withLock {
+            if (released) return
+            released = true
+            end(current)
+            current = null
+        }
+        worker.run {
+            recorded.close()
+            speech.close()
+        }
+        worker.quit()
+    }
+
+    private fun tell(change: (Play) -> Unit) {
+        val play = lock.withLock { current } ?: return
+        worker.run { if (!play.isOver) change(play) }
+    }
+
+    private fun end(play: Play?) {
+        if (play == null) return
+        play.isOver = true
+        worker.run { drop(play) }
+    }
+
+    // All below on the worker.
+
+    private fun drop(play: Play) {
+        play.voice?.release()
+        play.voice = null
+    }
+
+    private fun open(play: Play, clip: CabAnnouncementClip, onCompleted: () -> Unit, onFailed: (Throwable?) -> Unit) {
+        val completes = { deliver(onCompleted) }
+        val fails = { error: Throwable? -> deliver { onFailed(error) } }
+        if (clip is CabAnnouncementClip.SpokenText) return sound(play, speech, clip, completes, fails)
+        val words = clip.spokenFallback
+        sound(play, recorded, clip, completes) { error ->
+            if (words == null) fails(error) else sound(play, speech, words, completes, fails)
+        }
+    }
+
+    /** Plays [clip] from [source], and tells one of [onCompleted] and [onFailed], once, unless [play] is over first. */
+    private fun sound(
+        play: Play,
+        source: ClipVoiceSource,
+        clip: CabAnnouncementClip,
+        onCompleted: () -> Unit,
+        onFailed: (Throwable?) -> Unit,
+    ) {
+        if (play.isOver) return
+        val settled = AtomicBoolean(false)
+        fun settle(answer: () -> Unit) {
+            if (!settled.compareAndSet(false, true)) return
+            worker.run {
+                if (play.isOver) return@run
+                drop(play)
+                answer()
+            }
+        }
+        val fails = { error: Throwable? -> settle { onFailed(error) } }
+        val voice = try {
+            source.open(clip, play.volume, { settle(onCompleted) }, fails)
+        } catch (error: Exception) {
+            return fails(error)
+        } ?: return fails(null)
+        play.voice = voice
+        // Stopped while the file was being read: the next thing the worker does is drop it.
+        if (!play.isOver && !play.isPaused) voice.play()
+    }
+}
+
+/** What the system's voice says in place of a clip that does not play; `null` when there is nothing to say. */
+internal val CabAnnouncementClip.spokenFallback: CabAnnouncementClip.SpokenText?
+    get() = when (this) {
+        is CabAnnouncementClip.AssetAudio -> spoken?.let { CabAnnouncementClip.SpokenText(it, language) }
+        is CabAnnouncementClip.PackedAudio -> spoken?.let { CabAnnouncementClip.SpokenText(it, language) }
+        is CabAnnouncementClip.SpokenText, is CabAnnouncementClip.Pause -> null
+    }
+
+/** [ClipWorker] on a [HandlerThread] of its own. */
+private class HandlerClipWorker : ClipWorker {
+    private val thread = HandlerThread("CabAnnouncerAudio").apply { start() }
+    private val handler = Handler(thread.looper)
+
+    override fun run(work: () -> Unit) {
+        handler.post(guarded(work))
+    }
+
+    override fun runLater(delayMs: Long, work: () -> Unit) {
+        handler.postDelayed(guarded(work), delayMs)
+    }
+
+    override fun quit() {
+        thread.quitSafely()
+    }
+
+    private fun guarded(work: () -> Unit) = Runnable {
+        try {
+            work()
+        } catch (error: RuntimeException) {
+            Log.w("CabAnnouncerAudio", "The cabin announcer's player refused", error)
+        }
+    }
+}
+
+private val speechAttributes: AudioAttributes
+    get() = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_GAME)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+
+/**
+ * Decision 2615: station names and lines with no recording, and the words of a
+ * recording that is not there, in the device's own voice, when it has one for the
+ * language. It is started with the first words, which wait for it.
+ */
+private class SystemSpeechSource(
+    private val context: Context,
+    private val worker: ClipWorker,
+) : ClipVoiceSource {
+    private var engine: TextToSpeech? = null
+    /** `null` until the engine has said whether it started. */
+    private var isReady: Boolean? = null
+    private var speaking: Utterance? = null
+    private var lastId = 0
+
+    override fun open(
+        clip: CabAnnouncementClip,
+        volume: Float,
+        onCompleted: () -> Unit,
+        onFailed: (Throwable?) -> Unit,
+    ): ClipVoice? {
+        if (clip !is CabAnnouncementClip.SpokenText) return null
+        if (engine == null) {
+            isReady = null
+            engine = TextToSpeech(context) { status -> worker.run { started(status == TextToSpeech.SUCCESS) } }
+        }
+        return Utterance(clip, volume, onCompleted, onFailed)
+    }
+
+    override fun close() {
+        speaking = null
+        engine?.shutdown()
+        engine = null
+    }
+
+    private fun started(isSuccess: Boolean) {
+        val engine = engine ?: return
+        isReady = isSuccess
+        if (isSuccess) {
+            engine.setAudioAttributes(speechAttributes)
+            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+                override fun onDone(utteranceId: String?) = worker.run { speaking?.ended(utteranceId, isDone = true) }
+
+                @Deprecated("The system still asks for it")
+                override fun onError(utteranceId: String?) = worker.run { speaking?.ended(utteranceId, isDone = false) }
+            })
+        }
+        speaking?.takeIf { it.isWaiting }?.say()
+    }
+
+    private inner class Utterance(
+        private val words: CabAnnouncementClip.SpokenText,
+        private var volume: Float,
+        private val onCompleted: () -> Unit,
+        private val onFailed: (Throwable?) -> Unit,
+    ) : ClipVoice {
+        /** Of what it waits for, or is saying; `null` when paused or at its end. */
+        private var id: String? = null
+        val isWaiting: Boolean get() = id != null
+
+        /** From its first word again after a pause: the system's voice cannot go on from the middle. */
+        override fun play() {
+            speaking = this
+            if (isReady == null) {
+                val waited = "start ${++lastId}".also { id = it }
+                worker.runLater(START_MILLIS) { if (id == waited && isReady == null) giveUp("The system's voice did not start") }
+            } else {
+                say()
+            }
         }
 
+        fun say() {
+            val engine = engine
+            if (engine == null || isReady != true) return giveUp("The device has no voice")
+            if (engine.setLanguage(Locale.forLanguageTag(words.language.bcp47)) < TextToSpeech.LANG_AVAILABLE) {
+                return giveUp("The device has no voice for ${words.language.bcp47}")
+            }
+            val next = "say ${++lastId}".also { id = it }
+            val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume) }
+            if (engine.speak(words.text, TextToSpeech.QUEUE_FLUSH, params, next) != TextToSpeech.SUCCESS) {
+                return giveUp("The system's voice refused")
+            }
+            // A voice that never says it has finished must not hold up the next announcement.
+            worker.runLater(LEAST_MILLIS + MILLIS_PER_LETTER * words.text.length) {
+                if (id == next) giveUp("The system's voice did not finish")
+            }
+        }
+
+        fun ended(utteranceId: String?, isDone: Boolean) {
+            if (id == null || utteranceId != id) return
+            if (isDone) {
+                id = null
+                onCompleted()
+            } else {
+                giveUp("The system's voice failed")
+            }
+        }
+
+        private fun giveUp(why: String) {
+            id = null
+            onFailed(IOException(why))
+        }
+
+        override fun pause() {
+            id = null
+            engine?.stop()
+        }
+
+        /** Heard from the next words on: the system's voice has no volume to turn while it speaks. */
+        override fun setVolume(volume: Float) {
+            this.volume = volume
+        }
+
+        override fun release() {
+            if (speaking !== this) return
+            speaking = null
+            pause()
+        }
+    }
+
+    private companion object {
+        const val START_MILLIS = 5_000L
+        const val LEAST_MILLIS = 5_000L
+        const val MILLIS_PER_LETTER = 500L
+    }
+}
+
+/**
+ * The recordings, through [MediaPlayer] with `USAGE_GAME` + `CONTENT_TYPE_SPEECH`.
+ *
+ * Opens bundled `.m4a` clips directly via `AssetFileDescriptor` when stored
+ * uncompressed, falling back to an atomic cache copy under `cacheDir` when the
+ * APK deflates the asset. For overseas packed `cab_stations.bin` slices,
+ * verifies SHA-256 integrity before caching and playing (iOS decision 1827).
+ */
+private class MediaPlayerClipSource(
+    private val appContext: Context,
+    private val packedBinaryResolver: (String) -> File?,
+) : ClipVoiceSource {
+    override fun open(
+        clip: CabAnnouncementClip,
+        volume: Float,
+        onCompleted: () -> Unit,
+        onFailed: (Throwable?) -> Unit,
+    ): ClipVoice? {
+        // Made on the worker, whose looper it then tells its end on.
         val player = MediaPlayer()
+        var isReady = false
         try {
             player.setAudioAttributes(speechAttributes)
             val configured = when (clip) {
@@ -638,97 +958,37 @@ internal class AndroidMediaPlayerClipBackend(
                 is CabAnnouncementClip.Pause,
                 -> false
             }
-            if (!configured) {
-                releaseMediaPlayer(player)
-                return false
-            }
-
-            val settled = AtomicBoolean(false)
-            player.setVolume(clamped, clamped)
-            player.setOnCompletionListener { mp ->
-                if (!settled.compareAndSet(false, true)) return@setOnCompletionListener
-                detachIfActive(mp)
-                releaseMediaPlayer(mp)
-                onCompleted()
-            }
-            player.setOnErrorListener { mp, what, extra ->
-                if (settled.compareAndSet(false, true)) {
-                    detachIfActive(mp)
-                    releaseMediaPlayer(mp)
-                    onFailed(IOException("MediaPlayer error what=$what extra=$extra"))
-                }
+            if (!configured) return null
+            player.setVolume(volume, volume)
+            player.setOnCompletionListener { onCompleted() }
+            player.setOnErrorListener { _, what, extra ->
+                onFailed(IOException("MediaPlayer error what=$what extra=$extra"))
                 true
             }
             player.prepare()
-
-            val attached = lock.withLock {
-                if (released) {
-                    false
-                } else {
-                    activePlayer = player
-                    true
-                }
-            }
-            if (!attached) {
-                releaseMediaPlayer(player)
-                return false
-            }
-            player.start()
-            return true
+            isReady = true
+            return PlayerVoice(player)
         } catch (error: Exception) {
             Log.w(TAG, "Unable to play cabin announcement clip: $clip", error)
-            detachIfActive(player)
-            releaseMediaPlayer(player)
-            return false
+            return null
+        } finally {
+            if (!isReady) player.release()
         }
     }
 
-    override fun pause() {
-        val player = lock.withLock { activePlayer } ?: return
-        try {
-            if (player.isPlaying) player.pause()
-        } catch (error: IllegalStateException) {
-            Log.w(TAG, "MediaPlayer pause ignored", error)
-        }
-    }
+    override fun close() = Unit
 
-    override fun resume() {
-        val player = lock.withLock { activePlayer } ?: return
-        try {
+    private class PlayerVoice(private val player: MediaPlayer) : ClipVoice {
+        override fun play() {
             if (!player.isPlaying) player.start()
-        } catch (error: IllegalStateException) {
-            Log.w(TAG, "MediaPlayer resume ignored", error)
         }
-    }
 
-    override fun stop() {
-        val player = lock.withLock {
-            val old = activePlayer
-            activePlayer = null
-            old
+        override fun pause() {
+            if (player.isPlaying) player.pause()
         }
-        releaseMediaPlayer(player)
-    }
 
-    override fun setVolume(volume: Float) {
-        val clamped = CabAnnouncerPlaybackQueue.clampGain(volume)
-        val player = lock.withLock { activePlayer } ?: return
-        try {
-            player.setVolume(clamped, clamped)
-        } catch (error: IllegalStateException) {
-            Log.w(TAG, "MediaPlayer setVolume ignored", error)
-        }
-    }
-
-    override fun release() {
-        val player = lock.withLock {
-            if (released) return
-            released = true
-            val old = activePlayer
-            activePlayer = null
-            old
-        }
-        releaseMediaPlayer(player)
+        override fun setVolume(volume: Float) = player.setVolume(volume, volume)
+        override fun release() = player.release()
     }
 
     private fun configureAssetDataSource(player: MediaPlayer, assetPath: String): Boolean {
@@ -831,28 +1091,6 @@ internal class AndroidMediaPlayerClipBackend(
         val cleanExpected = expectedSha256.trim().lowercase()
         if (cleanExpected.length != 64) return false
         return CabAnnouncerManifest.sha256Hex(bytes) == cleanExpected
-    }
-
-    private fun detachIfActive(mp: MediaPlayer) {
-        lock.withLock {
-            if (activePlayer === mp) activePlayer = null
-        }
-    }
-
-    private fun releaseMediaPlayer(mp: MediaPlayer?) {
-        if (mp == null) return
-        try {
-            if (mp.isPlaying) mp.stop()
-        } catch (_: IllegalStateException) {
-            // Already stopped or uninitialized.
-        }
-        try {
-            mp.reset()
-        } catch (_: IllegalStateException) {
-            // Ignore teardown state races.
-        } finally {
-            mp.release()
-        }
     }
 
     private companion object {

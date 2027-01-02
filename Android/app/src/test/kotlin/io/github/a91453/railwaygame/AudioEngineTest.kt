@@ -1,9 +1,11 @@
 package io.github.a91453.railwaygame
 
 import android.media.AudioManager
+import android.media.AudioTrack
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,6 +16,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.abs
 import kotlin.math.log10
@@ -24,8 +27,10 @@ class AudioEngineTest {
         var answer = MusicFocus.HELD
         var requests = 0
         var abandons = 0
-        override fun request(): MusicFocus {
+        val uses = mutableListOf<FocusUse>()
+        override fun request(use: FocusUse): MusicFocus {
             requests += 1
+            uses += use
             return answer
         }
         override fun abandon() {
@@ -55,8 +60,55 @@ class AudioEngineTest {
     private val saved = mutableListOf<MusicSettings>()
     private lateinit var focus: Focus
 
-    private fun engine(settings: MusicSettings = MusicSettings()) =
-        AudioEngine(settings, saved::add, output) { changed -> Focus(changed).also { focus = it } }
+    /** The music alone: the trains and the effects switched off. */
+    private fun engine(settings: MusicSettings = MusicSettings()) = engine(settings, trains = OFF, effects = OFF)
+
+    private val sfx = Sfx()
+    private val train = Train()
+    private var unplug: (() -> Unit)? = null
+
+    private fun engine(music: MusicSettings, trains: MusicSettings, effects: MusicSettings) = AudioEngine(
+        music, saved::add, output,
+        initialTrainSounds = trains,
+        trainOutput = train,
+        initialSfxSettings = effects,
+        sfxOutput = sfx,
+        noisySource = { became ->
+            unplug = became
+            AutoCloseable { unplug = null }
+        },
+    ) { changed -> Focus(changed).also { focus = it } }
+
+    private class Sfx : SfxOutput {
+        var plays = 0
+        var stops = 0
+        override fun play(cue: GameSfxCue, gain: Float) {
+            plays += 1
+        }
+        override fun stopAll() {
+            stops += 1
+        }
+        override fun release() = Unit
+    }
+
+    private class Train : TrainSoundOutput {
+        var isSounding = false
+        override fun play(mix: SpeedAcousticMix) {
+            isSounding = mix.volume > 0
+        }
+        override fun strikeBlast(blast: PassingBlast) = Unit
+        override fun strikePortal(strength: Double) = Unit
+        override fun strikeGap() = Unit
+        override fun silence() {
+            isSounding = false
+        }
+        override fun release() = silence()
+    }
+
+    private companion object {
+        val OFF = MusicSettings(on = false)
+        val ON = MusicSettings()
+    }
 
     // region When it plays
 
@@ -198,6 +250,152 @@ class AudioEngineTest {
         assertEquals(1, output.releases)
         assertEquals(1, focus.abandons)
         assertEquals(1, focus.requests)
+    }
+
+    // endregion
+
+    // region The trains and the effects without the music, and the headphones (decision 2615)
+
+    private val riding = RideSound(RunningAcoustics(200, TrainAcoustics(TrainAcousticClass.HIGH_SPEED), TrackSection.TUNNEL))
+
+    @Test
+    fun withOnlyTheEffectsOrTheTrains_aCallSilencesThem_andItsEndBringsThemBack() {
+        for ((trains, effects) in listOf(OFF to ON, ON to OFF, ON to ON)) {
+            val engine = engine(OFF, trains, effects)
+            engine.setInFront(true)
+            assertEquals("asked for, without stopping the player's own music", listOf(FocusUse.EFFECTS), focus.uses)
+            engine.ride(riding)
+            assertEquals(trains.on, train.isSounding)
+            val stops = sfx.stops
+            focus.changed(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+            assertFalse(train.isSounding)
+            assertTrue("what sounds is cut", sfx.stops > stops)
+            val plays = sfx.plays
+            engine.playSfx(GameSfxCue.COINS)
+            assertEquals("nothing in a call", plays, sfx.plays)
+            focus.changed(AudioManager.AUDIOFOCUS_GAIN)
+            engine.playSfx(GameSfxCue.COINS)
+            assertEquals(if (effects.on) plays + 1 else plays, sfx.plays)
+            engine.ride(riding)
+            assertEquals(trains.on, train.isSounding)
+            assertFalse("the music stays off", output.playing)
+            engine.setInFront(false)
+            assertEquals(1, focus.abandons)
+            engine.release()
+        }
+    }
+
+    @Test
+    fun theSystemIsAskedAnew_onlyWhenWhatPlaysChangesItsKind() {
+        val engine = engine(ON, ON, ON)
+        engine.setInFront(true)
+        engine.setSfxOn(false)
+        engine.setVolume(0.4f)
+        assertEquals(listOf(FocusUse.MUSIC), focus.uses)
+        engine.setMusicOn(false)
+        assertEquals(listOf(FocusUse.MUSIC, FocusUse.EFFECTS), focus.uses)
+        assertEquals(1, focus.abandons)
+        engine.setTrainSoundsOn(false)
+        assertEquals("nothing left to play", 2, focus.abandons)
+        engine.setSfxOn(true)
+        engine.setMusicOn(true)
+        assertEquals(listOf(FocusUse.MUSIC, FocusUse.EFFECTS, FocusUse.EFFECTS, FocusUse.MUSIC), focus.uses)
+        assertTrue(output.playing)
+    }
+
+    @Test
+    fun theHeadphonesComeOff_everythingStopsAtOnce_untilThePlayerComesBack() {
+        val engine = engine(ON, ON, ON)
+        engine.setInFront(true)
+        engine.ride(riding)
+        assertTrue(train.isSounding)
+        requireNotNull(unplug)()
+        assertFalse(output.playing)
+        assertFalse(train.isSounding)
+        val plays = sfx.plays
+        engine.playSfx(GameSfxCue.COINS)
+        assertEquals(plays, sfx.plays)
+        assertEquals("nothing may start it again out of the speaker", 1, focus.abandons)
+        engine.ride(riding)
+        assertFalse(train.isSounding)
+        engine.setInFront(false)
+        engine.setInFront(true)
+        assertTrue(output.playing)
+        engine.release()
+        assertNull("no longer listened for", unplug)
+    }
+
+    // endregion
+
+    // region A way out that breaks (decision 2615)
+
+    /** Answers as [AudioTrack] does once the audio service is gone, from the write on that [lasts] says. */
+    private class BreakingSink(private val lasts: Int, private val heard: MutableList<Byte>) : MusicSink {
+        private var writes = 0
+        override fun play() = Unit
+        override fun pause() = Unit
+        override fun setVolume(level: Float) = Unit
+        override fun write(bytes: ByteArray, from: Int, size: Int): Int {
+            if (writes >= lasts) return AudioTrack.ERROR_DEAD_OBJECT
+            writes += 1
+            val some = minOf(size, 4_800)
+            synchronized(heard) { for (at in from until from + some) heard += bytes[at] }
+            Thread.sleep(1)
+            return some
+        }
+        override fun close() = Unit
+    }
+
+    private fun waitFor(what: String, isSo: () -> Boolean) {
+        val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (!isSo()) {
+            assertTrue(what, System.nanoTime() < until)
+            Thread.sleep(2)
+        }
+    }
+
+    @Test
+    fun aDeadOutput_isOpenedAgain_threeTimesAtMost_andTheNextPlayTriesAgain() {
+        val opened = AtomicInteger()
+        val failures = AtomicInteger()
+        val music = LoopingMusicTrack(
+            firstWaitMillis = 1,
+            failed = { failures.incrementAndGet() },
+            openSink = { _, _ -> opened.incrementAndGet(); BreakingSink(lasts = 0, heard = mutableListOf()) },
+        ) { ByteArrayInputStream(wav(ByteArray(40))) }
+        music.play()
+        waitFor("it gives up") { failures.get() == 1 }
+        assertEquals(4, opened.get())
+        waitFor("the next play tries again") {
+            music.play()
+            failures.get() >= 2
+        }
+        music.release()
+    }
+
+    @Test
+    fun anOutputThatDiesOnce_isHeardAgain_andTheMusicGoesOn() {
+        val opened = AtomicInteger()
+        val heard = mutableListOf<Byte>()
+        val music = LoopingMusicTrack(
+            firstWaitMillis = 1,
+            failed = { throw AssertionError(it) },
+            openSink = { _, _ -> BreakingSink(if (opened.incrementAndGet() == 1) 3 else Int.MAX_VALUE, heard) },
+        ) { ByteArrayInputStream(wav(ByteArray(40) { it.toByte() })) }
+        music.play()
+        waitFor("it goes on") { opened.get() == 2 && synchronized(heard) { heard.size } > 10 * 4_800 }
+        music.release()
+        assertEquals("the samples go on in turn", 0, synchronized(heard) { heard.first().toInt() })
+    }
+
+    @Test
+    fun eachWait_isTwiceTheOneBefore_andASecondOfSoundForgetsThem() {
+        val rebuild = AudioRebuild()
+        assertEquals(listOf(500L, 1_000L, 2_000L, null), List(4) { rebuild.waitAfterFailure() })
+        rebuild.played(0.5)
+        assertNull("half a second is not enough", rebuild.waitAfterFailure())
+        rebuild.played(1.0)
+        assertEquals(500L, rebuild.waitAfterFailure())
     }
 
     // endregion

@@ -412,6 +412,8 @@ android {
         // Decision 2491: common cabin PA phrases are already AAC-compressed; keep stored
         // so MediaPlayer opens AssetFileDescriptor directly without copying to cacheDir.
         noCompress += "m4a"
+        // Decision 2615: and the short sound effects, so that SoundPool opens them where they lie.
+        noCompress += "wav"
         // Decision 2563: only the languages the game is written in, so that Google
         // Play does not list the 80 or so its libraries bring. verify<Variant>PackagedLocales
         // reads what is left in the compiled resources.

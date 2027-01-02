@@ -17,6 +17,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.io.RandomAccessFile
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Decision 2487: cross-platform real-asset manifest integrity across all 5
@@ -694,6 +698,179 @@ class CabAnnouncerPlaybackTest {
             onFailed = null
         }
     }
+
+    // region The players' own thread, and the system's voice in place of a recording (decision 2615)
+
+    /** A thread of its own, as on the device; [Later] work is run by hand. */
+    private class TestWorker : ClipWorker {
+        private val thread = Executors.newSingleThreadExecutor { Thread(it, NAME) }
+        override fun run(work: () -> Unit) {
+            if (!thread.isShutdown) thread.execute(work)
+        }
+        override fun runLater(delayMs: Long, work: () -> Unit) = Unit
+        override fun quit() = thread.shutdown()
+
+        /** Until all that was given to it has run, and what that gave it in turn. */
+        fun settle() = repeat(4) { thread.submit {}.get(10, TimeUnit.SECONDS) }
+        fun hasEnded() = thread.awaitTermination(10, TimeUnit.SECONDS)
+
+        companion object {
+            const val NAME = "cab-worker"
+        }
+    }
+
+    /** Plays every clip [plays] says it can, and notes each call with the thread it came on. */
+    private class TestSource(private val name: String, private val calls: MutableList<String>, private val plays: (CabAnnouncementClip) -> Boolean) :
+        ClipVoiceSource {
+        val threads = Collections.synchronizedSet(HashSet<String>())
+        @Volatile var finish: () -> Unit = {}
+        @Volatile var fail: () -> Unit = {}
+        @Volatile var beforeOpen: () -> Unit = {}
+
+        private fun note(what: String) {
+            threads += Thread.currentThread().name
+            calls += "$name $what"
+        }
+
+        override fun open(
+            clip: CabAnnouncementClip,
+            volume: Float,
+            onCompleted: () -> Unit,
+            onFailed: (Throwable?) -> Unit,
+        ): ClipVoice? {
+            beforeOpen()
+            note("open " + if (clip is CabAnnouncementClip.SpokenText) "${clip.text}/${clip.language.bcp47}" else "clip")
+            if (!plays(clip)) return null
+            finish = onCompleted
+            fail = { onFailed(null) }
+            return object : ClipVoice {
+                override fun play() = note("play")
+                override fun pause() = note("pause")
+                override fun setVolume(volume: Float) = note("volume $volume")
+                override fun release() = note("release")
+            }
+        }
+
+        override fun close() = note("close")
+    }
+
+    private val calls: MutableList<String> = Collections.synchronizedList(ArrayList())
+    private val answers: MutableList<String> = Collections.synchronizedList(ArrayList())
+    private val station = CabAnnouncementClip.AssetAudio("CabStations/taiwan/zh-TW/a.m4a", SpeechLanguage.ZH_TW, spoken = "風鈴谷")
+
+    private fun WorkerClipBackend.startNoted(clip: CabAnnouncementClip) =
+        start(clip, 0.5f, onCompleted = { answers += "completed" }, onFailed = { answers += "failed" })
+
+    @Test
+    fun callerThread_neverOpensPreparesOrReleases_evenWhileAFileIsSlow() {
+        val worker = TestWorker()
+        val recorded = TestSource("recorded", calls) { true }
+        val isOpen = CountDownLatch(1)
+        recorded.beforeOpen = { isOpen.await(10, TimeUnit.SECONDS) }
+        val backend = WorkerClipBackend(worker, recorded, TestSource("speech", calls) { true }, deliver = { it() })
+        // All of it answers while the first file is still being read.
+        assertTrue(backend.startNoted(station))
+        backend.setVolume(0.25f)
+        backend.pause()
+        backend.resume()
+        assertEquals(emptyList<String>(), calls)
+        isOpen.countDown()
+        worker.settle()
+        assertEquals(listOf("open clip", "play", "volume 0.25", "pause", "play").map { "recorded $it" }, calls.toList())
+        recorded.finish()
+        worker.settle()
+        assertEquals("recorded release", calls.last())
+        assertEquals(listOf("completed"), answers.toList())
+        backend.release()
+        backend.release()
+        assertTrue(worker.hasEnded())
+        assertEquals(listOf("recorded close", "speech close"), calls.takeLast(2))
+        assertEquals(setOf(TestWorker.NAME), recorded.threads.toSet())
+        assertFalse("released", backend.startNoted(station))
+    }
+
+    @Test
+    fun stoppedWhileItsFileIsRead_aClipIsNeverHeard_andTheNextOneIs() {
+        val worker = TestWorker()
+        val recorded = TestSource("recorded", calls) { true }
+        val isOpen = CountDownLatch(1)
+        recorded.beforeOpen = { isOpen.await(10, TimeUnit.SECONDS) }
+        val backend = WorkerClipBackend(worker, recorded, TestSource("speech", calls) { true }, deliver = { it() })
+        backend.startNoted(station)
+        backend.stop()
+        backend.startNoted(station)
+        backend.startNoted(station)
+        isOpen.countDown()
+        worker.settle()
+        assertEquals("only the last is heard", 1, calls.count { it == "recorded play" })
+        assertEquals("recorded play", calls.last())
+        assertEquals(emptyList<String>(), answers)
+        backend.release()
+        assertTrue(worker.hasEnded())
+        assertEquals("every player made is given back", calls.count { it == "recorded open clip" }, calls.count { it == "recorded release" })
+    }
+
+    @Test
+    fun aNameWithNoRecording_orWhoseRecordingIsGoneOrBroken_isSpoken() {
+        val worker = TestWorker()
+        for (way in listOf("text", "absent", "broken")) {
+            calls.clear()
+            answers.clear()
+            val recorded = TestSource("recorded", calls) { way == "broken" }
+            val speech = TestSource("speech", calls) { true }
+            val backend = WorkerClipBackend(worker, recorded, speech, deliver = { it() })
+            assertTrue(way, backend.startNoted(if (way == "text") station.spokenFallback!! else station))
+            worker.settle()
+            if (way == "broken") recorded.fail()
+            worker.settle()
+            assertTrue(way, "speech open 風鈴谷/zh-TW" in calls)
+            assertEquals(way, "speech play", calls.last())
+            assertEquals("$way: not over until it has been said", emptyList<String>(), answers)
+            speech.finish()
+            speech.finish()
+            speech.fail()
+            worker.settle()
+            assertEquals(way, listOf("completed"), answers.toList())
+            backend.stop()
+        }
+        worker.quit()
+    }
+
+    @Test
+    fun withNoVoiceEither_orNoWords_itFailsOnce_soTheQueueGoesOn() {
+        val worker = TestWorker()
+        val backend = WorkerClipBackend(
+            worker, TestSource("recorded", calls) { false }, TestSource("speech", calls) { error("no voice") }, deliver = { it() },
+        )
+        backend.startNoted(station)
+        worker.settle()
+        assertEquals(listOf("failed"), answers.toList())
+        backend.startNoted(station.copy(spoken = null))
+        worker.settle()
+        assertEquals(listOf("failed", "failed"), answers.toList())
+        assertFalse("a pause is the queue's", backend.startNoted(CabAnnouncementClip.Pause(100)))
+        backend.release()
+    }
+
+    @Test
+    fun everyStationClip_carriesTheWordsToSayInItsPlace() {
+        val segment = CabAnnouncerEngine.Segment.StationName("台北", "台北", SpeechLanguage.ZH_TW)
+        val clip = loadAllFiveRealRegions().resolveSegment(segment)
+        assertTrue(clip is CabAnnouncementClip.AssetAudio)
+        assertEquals(CabAnnouncementClip.SpokenText("台北", SpeechLanguage.ZH_TW), clip!!.spokenFallback)
+    }
+
+    @Test
+    fun theDevicesVoice_isAskedForInTheManifest_andThePlayersLiveOffTheMainThread() {
+        val manifest = File(StringsAndWiringTestSources.mainDir(), "AndroidManifest.xml").readText()
+        assertTrue(manifest.substringAfter("<queries>").substringBefore("</queries>").contains("android.intent.action.TTS_SERVICE"))
+        val player = StringsAndWiringTestSources.source("CabAnnouncerAudioPlayer.kt")
+        assertTrue(player.contains("HandlerThread(\"CabAnnouncerAudio\")"))
+        assertEquals("the one place that waits for a player", 1, Regex("""\.prepare\(\)""").findAll(player).count())
+        assertTrue(player.substringAfter("class MediaPlayerClipSource").contains("player.prepare()"))
+    }
+
+    // endregion
 
     private class ManualPauseScheduler(private val nowProvider: () -> Long) : PauseScheduler {
         private data class ScheduledTask(val dueMs: Long, val action: () -> Unit, var cancelled: Boolean = false)

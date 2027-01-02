@@ -91,7 +91,7 @@ class AndroidRuntimeWiringTest {
         private val listener: (Int) -> Unit,
         var granted: MusicFocus = MusicFocus.HELD,
     ) : MusicFocusSource {
-        override fun request(): MusicFocus = granted
+        override fun request(use: FocusUse): MusicFocus = granted
         override fun abandon() = Unit
         fun notifyFocus(change: Int) = listener(change)
     }
