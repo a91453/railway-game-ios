@@ -268,6 +268,39 @@ final class ZoningTests: XCTestCase {
         XCTAssertThrowsError(try decoder.decode(GameWorld.self, from: Data(outside.utf8)))
     }
 
+    /// Decision 2606: sixty bytes of zones, 67 million cells in one run, are
+    /// refused before they are spread out: a world takes no more zones than it
+    /// has cells, each run within a row of it.
+    func testARunWiderThanTheWorldIsRefusedBeforeItIsSpreadOut() throws {
+        var world = try world()
+        try world.setZone(.office, rows: 23...23, columns: 0...31)
+        let text = String(decoding: try JSONEncoder().encode(world), as: UTF8.self)
+        let match = try XCTUnwrap(text.range(of: #""zones":\[[^\]]*\]"#, options: .regularExpression))
+        func read(_ runs: String) throws -> GameWorld {
+            try JSONDecoder().decode(GameWorld.self, from: Data(text.replacingCharacters(in: match, with: #""zones":"# + runs).utf8))
+        }
+        func refusal(_ runs: String) -> String {
+            do {
+                _ = try read(runs)
+                return "read"
+            } catch DecodingError.dataCorrupted(let context) {
+                return context.debugDescription
+            } catch { return "\(error)" }
+        }
+        let bomb = #"[{"row":0,"column":0,"zone":"office","count":67108864}]"#
+        XCTAssertLessThanOrEqual(bomb.utf8.count, 60)
+        XCTAssertEqual(refusal(bomb), "A run of zones is empty or out of range.")
+        for run in [
+            #"{"row":0,"column":0,"zone":"office","count":33}"#, #"{"row":0,"column":1,"zone":"office","count":32}"#,
+            #"{"row":24,"column":0,"zone":"office","count":1}"#, #"{"row":0,"column":32,"zone":"office","count":1}"#,
+        ] { XCTAssertEqual(refusal("[\(run)]"), "A run of zones is empty or out of range.", run) }
+        // Every cell of the world zoned is not too many; one more is.
+        let full = (0..<24).map { #"{"row":\#($0),"column":0,"zone":"office","count":32}"# }
+        XCTAssertEqual(try read("[" + full.joined(separator: ",") + "]").zones.cells.count, 24 * 32)
+        XCTAssertEqual(refusal("[" + (full + full.prefix(1)).joined(separator: ",") + "]"), "A run of zones is empty or out of range.")
+        XCTAssertEqual(try read(#"[{"row":23,"column":0,"zone":"office","count":32}]"#).zones, world.zones)
+    }
+
     /// `SaveFixtures/` at the repository root.
     private static let fixtures = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

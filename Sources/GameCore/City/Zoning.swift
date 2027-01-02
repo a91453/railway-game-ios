@@ -266,15 +266,28 @@ extension Zoning: Codable {
         var count: Int
     }
 
+    /// The most cells a list of runs may spread out to, whatever the world.
+    private static let maximumDecodedCells = 1 << 26
+
     /// Decodes a list of runs. The cells must be in order and each once;
     /// the world checks they lie in its bounds.
     public init(from decoder: any Decoder) throws {
+        try self.init(from: decoder, rows: .max, columns: .max, cellLimit: Self.maximumDecodedCells)
+    }
+
+    /// As ``init(from:)``, for a world of `rows` by `columns` cells,
+    /// `cellLimit` in all: a run outside it, or more cells than it has, is
+    /// refused before the runs are spread out (decision 2606, as
+    /// ``RoadGrid/init(from:cellLimit:blockLimit:)``). A save of sixty bytes
+    /// could ask for 67 million cells, some 2 GB.
+    init(from decoder: any Decoder, rows: Int, columns: Int, cellLimit: Int) throws {
         let container = try decoder.singleValueContainer()
+        let limit = min(cellLimit, Self.maximumDecodedCells)
         var cells: [ZonedCell] = []
         for run in try container.decode([Run].self) {
-            // `cells` holds at most 2^26 cells here, so the subtraction
+            // `cells` holds at most `limit` cells here, so the subtraction
             // cannot overflow where adding a huge count would.
-            guard run.row >= 0, run.column >= 0, run.count > 0, run.count <= Int.max - run.column, run.count <= (1 << 26) - cells.count else {
+            guard run.row >= 0, run.row < rows, run.column >= 0, run.count > 0, run.count <= columns - run.column, run.count <= limit - cells.count else {
                 throw DecodingError.dataCorruptedError(in: container, debugDescription: "A run of zones is empty or out of range.")
             }
             for offset in 0..<run.count {

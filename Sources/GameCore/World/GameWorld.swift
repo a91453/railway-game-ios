@@ -4079,7 +4079,12 @@ extension GameWorld: Codable {
         careerGoal = try container.decodeIfPresent(CareerGoalState.self, forKey: .careerGoal)
         placedBuildings = container.contains(.placedBuildings) ? try container.decode([PlacedBuilding].self, forKey: .placedBuildings) : []
         nextPlacedBuildingID = container.contains(.nextPlacedBuildingID) ? try container.decode(Int.self, forKey: .nextPlacedBuildingID) : 1
-        zones = container.contains(.zones) ? try container.decode(Zoning.self, forKey: .zones) : Zoning()
+        // Decision 2606: no more zones than the world has cells, refused
+        // before they are spread out.
+        zones = container.contains(.zones)
+            ? try Zoning(from: container.superDecoder(forKey: .zones), rows: Land.rows(in: bounds), columns: Land.columns(in: bounds),
+                         cellLimit: Land.rows(in: bounds) * Land.columns(in: bounds))
+            : Zoning()
         terrain = container.contains(.terrain) ? try container.decode(Terrain.self, forKey: .terrain) : Terrain()
         landLocations = container.contains(.landLocations) ? try container.decode(LandLocations.self, forKey: .landLocations) : LandLocations()
         ground = container.contains(.ground) ? try container.decode(Ground.self, forKey: .ground) : Ground()

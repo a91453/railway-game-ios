@@ -69,7 +69,7 @@ class LandZoningGroundTest {
             "Ground" to "f0ade3fbb60c3b44cc7f36229f3c990123ef43c1338a4f1f2f12d9e460920169",
             "LandBlocks" to "795d90689e2e0783fae4bccb9e58a898180b0bf75121a185debee480314acea0",
             "LandLocation" to "567f727d03729e16a8330c8ae29f4e64e1c2b5377cb56f1ba7b861ce8c89e827",
-            "Zoning" to "8575b86906dd4a1c01b9743f790a2670007bda502db61b255eb669129ef3b4bd",
+            "Zoning" to "5d98996fdad2fd88b148125bba7e1fe984cb0dce2fd9d87231fb783e22df9f85",
         )
         for ((name, lock) in locks) {
             assertEquals(name, lock, sha256(swift("City/$name.swift").replace(Regex("//.*"), "").replace(Regex("\\s+"), "")))
@@ -502,6 +502,22 @@ class LandZoningGroundTest {
             """[{"row":0,"column":0,"zone":"office","count":2},{"row":0,"column":1,"zone":"office","count":1}]""" to zoneOrder,
             """[{"row":1,"column":0,"zone":"office","count":1},{"row":0,"column":0,"zone":"office","count":1}]""" to zoneOrder,
         )
+        // Decision 2606: for a world of 24 by 32 cells, as GameCore's `testARunWiderThanTheWorldIsRefusedBeforeItIsSpreadOut`.
+        val bomb = """[{"row":0,"column":0,"zone":"office","count":67108864}]"""
+        assertTrue(bomb.length <= 60)
+        val full = (0 until 24).joinToString(",") { """{"column":0,"count":32,"row":$it,"zone":"office"}""" }
+        check(
+            { Zoning.fromJson(it, rows = 24L, columns = 32L, cellLimit = 768L) },
+            bomb to emptyRun,
+            """[{"row":0,"column":0,"zone":"office","count":33}]""" to emptyRun,
+            """[{"row":0,"column":1,"zone":"office","count":32}]""" to emptyRun,
+            """[{"row":24,"column":0,"zone":"office","count":1}]""" to emptyRun,
+            """[{"row":0,"column":32,"zone":"office","count":1}]""" to emptyRun,
+            "[$full]" to "[$full]",
+            """[$full,{"column":0,"count":32,"row":0,"zone":"office"}]""" to emptyRun,
+        )
+        val codable = StringsAndWiringTestSources.source("GameWorldCodableEngine.kt")
+        assertTrue("a save's zones are read for its world", "cellLimit = Math.multiplyExact(LandBlocksEngine.rows(bounds), LandBlocksEngine.columns(bounds)),\n            )\n        } else {\n            Zoning()" in codable)
         check(
             LandBlockRun::fromJson,
             """{"row":-3,"column":4,"count":-2}""" to """{"column":4,"count":-2,"row":-3}""",
