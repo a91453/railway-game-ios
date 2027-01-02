@@ -102,7 +102,7 @@ class TrainFollowPolicyTest {
         for (broken in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
             val trains = rows(3, 5, 7)
             trains[GameCoreNative.TRAIN_3D_STRIDE] = broken
-            assertEquals(0L, trainIdAt(trains, 1))
+            assertEquals(Long.MIN_VALUE, trainIdAt(trains, 1))
             assertEquals(2, trainIndexOf(trains, 3, 7L))
             assertEquals(-1, trainIndexOf(trains, 3, 5L))
             assertEquals(3L, nextTrainId(trains, 3, 7L))

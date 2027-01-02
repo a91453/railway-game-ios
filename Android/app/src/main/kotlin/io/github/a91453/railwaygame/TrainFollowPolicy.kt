@@ -9,12 +9,12 @@ import kotlin.math.roundToLong
  * (the row's first float) is the train's own and stays.
  */
 
-/** The number of the train in row [index] of [trains3d]; 0, which no train has, when the row is out of bounds or holds no number (decision 2609). */
+/** The number of the train in row [index] of [trains3d]; [Long.MIN_VALUE], which no train has, when the row is out of bounds or holds no number (decisions 2590, 2609). */
 internal fun trainIdAt(trains3d: FloatArray, index: Int): Long {
     val offset = index * GameCoreNative.TRAIN_3D_STRIDE
-    if (offset < 0 || offset >= trains3d.size) return 0L
+    if (offset < 0 || offset >= trains3d.size) return Long.MIN_VALUE
     val raw = trains3d[offset]
-    return if (raw.isFinite()) raw.roundToLong() else 0L
+    return if (raw.isFinite()) raw.roundToLong() else Long.MIN_VALUE
 }
 
 /**
