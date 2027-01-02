@@ -1604,6 +1604,27 @@ struct Map3DPreviewScreen: View {
                 Self.framed(PhotoSpots.skylineCamera(from: camera, turn: turn, in: world, scene: scene),
                             with: lens, ground: Self.ground(of: scene, in: world))
             }
+        case .scenic:
+            // Decision 2581: as the stations', the whole map where the
+            // camera builds ahead.
+            let region = Map3DStreaming.streams(world) ? nil : scene.region
+            guard let preset = photoMode.tour.nextScenic(among: PhotoSpots.scenicPresets(in: world, within: region)) else {
+                if let none = spot.none(in: language) { photoMode.say(none, symbol: "exclamationmark.circle.fill") }
+                return
+            }
+            leavePhotoFollow()
+            let lens = photoMode.look?.lens
+            view.fly(reduceMotion: reduceMotion) { camera in
+                PhotoSpots.camera(scenic: preset, in: world, scene: scene, from: camera)
+                    .map { Self.framed($0, with: lens, ground: Self.ground(of: scene, in: world)) }
+            }
+            // The light it looks best in lights the picture alone, never the
+            // game's clock; left as it is where this day's sun has none.
+            let light = preset.suggestedTimeOfDay.photoLookLight
+            if let sun = photoMode.sun, light.isAvailable(on: sun) {
+                photoMode.choose(light, at: world.clock.now)
+            }
+            photoMode.say(preset.title(in: language), detail: preset.description(in: language), symbol: Map3DPhotoBar.symbol(of: spot))
         }
     }
 

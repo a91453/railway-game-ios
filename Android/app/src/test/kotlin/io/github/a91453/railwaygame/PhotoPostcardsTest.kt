@@ -334,6 +334,7 @@ class PhotoPostcardsTest {
         override fun stand() = PhotoStand(PhotoCamera3D(0.0, 0.0, 0.0, 0.0, 500.0), 40.0, 45.0, Map3DFollowEngine.Viewport(100f, 200f)) { _, _ -> 0f }
         override fun show(camera: PhotoCamera3D) = Unit
         override fun light(light: PhotoLightingOverride, exposure: PhotoExposureBias) = Unit
+        override fun leaveTrain() = Unit
         override fun end() = Unit
         override fun sight(): PhotoSight? = null
     }

@@ -202,6 +202,66 @@ final class PhotoSpotsTests: XCTestCase {
         XCTAssertEqual(left.tilt, Map3DCamera.tilt(atDistance: spot.distance))
     }
 
+    // MARK: - The scenic spots (decision 2581)
+
+    /// Each tap goes to the next of the map's scenic spots in the catalog's
+    /// order, and after the last to the first again.
+    func testTheScenicSpotsAreGoneThroughInTheirOrder() throws {
+        for (map, count) in [(Map3DScenicMapID.taiwan, 6), (.hongKong, 1), (.fukuoka, 2), (.kansai, 2), (.rovaniemi, 1)] {
+            let presets = Map3DScenicPresetCatalog.presets(for: map)
+            XCTAssertEqual(presets.count, count, map.rawValue)
+            var tour = PhotoTour()
+            _ = tour.nextSkylineTurn()
+            let gone = (0..<count * 2).compactMap { _ in tour.nextScenic(among: presets)?.id }
+            XCTAssertEqual(gone, presets.map(\.id) + presets.map(\.id), map.rawValue)
+            XCTAssertFalse(tour.atSkyline, "the next skyline tap does not turn")
+        }
+        var tour = PhotoTour()
+        XCTAssertNil(tour.nextScenic(among: []))
+        // One shown on another map, or not in reach now: from the first.
+        let taiwan = Map3DScenicPresetCatalog.presets(for: .taiwan)
+        _ = tour.nextScenic(among: Map3DScenicPresetCatalog.presets(for: .hongKong))
+        XCTAssertEqual(tour.nextScenic(among: taiwan)?.id, taiwan[0].id)
+    }
+
+    /// On the whole Taiwan map all six are there and each has the camera of
+    /// its preset, with the picture's own shape; a region keeps those in it;
+    /// a map of no real place has none.
+    func testTheScenicSpotsOfAMapAndTheirCameras() throws {
+        let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.517)))
+        let presets = PhotoSpots.scenicPresets(in: world)
+        XCTAssertFalse(presets.isEmpty)
+        XCTAssertEqual(presets, Map3DScenicPresetCatalog.presets(for: world, withinWorldBoundsOnly: true))
+        let frame = try XCTUnwrap(RealWorldFrame(world: world)), scene = Map3DScene(world: world)
+        let first = frame.worldPosition(latitude: presets[0].latitude, longitude: presets[0].longitude)
+        let round = WorldRegion(minX: first.x - 64, minY: first.y - 64, maxX: first.x + 64, maxY: first.y + 64)
+        XCTAssertEqual(PhotoSpots.scenicPresets(in: world, within: round).map(\.id), [presets[0].id])
+        var camera = Map3DCamera(target: .zero, distance: 500, heading: 1, viewport: (844, 390))
+        camera.lean = 0.2
+        for preset in presets {
+            let goal = try XCTUnwrap(PhotoSpots.camera(scenic: preset, in: world, scene: scene, from: camera))
+            let spot = try XCTUnwrap(preset.camera(in: scene, of: world, viewport: camera.viewport))
+            XCTAssertEqual(goal.target, spot.target, preset.id)
+            XCTAssertEqual(goal.distance, Float(preset.distanceMeters), accuracy: 0.01, preset.id)
+            XCTAssertEqual(goal.pitch, spot.pitch, preset.id)
+            XCTAssertEqual(goal.lean, 0, preset.id)
+            XCTAssertNil(goal.lens, preset.id)
+            XCTAssertEqual(goal.viewport.width, 844, preset.id)
+        }
+        let demo = try playedDemo()
+        XCTAssertEqual(PhotoSpots.scenicPresets(in: demo), [])
+    }
+
+    /// The light a spot looks best in is one of the photo mode's own, so
+    /// that choosing it never needs the game's clock.
+    func testTheScenicSpotsLightIsThePhotoModesOwn() {
+        for preset in Map3DScenicPresetCatalog.all {
+            let light = preset.suggestedTimeOfDay.photoLookLight
+            XCTAssertNotEqual(light, .live, preset.id)
+            if case .custom = light { XCTFail(preset.id) }
+        }
+    }
+
     // MARK: - Words
 
     /// Every spot has a name and a hint in both languages; the train and
@@ -217,5 +277,7 @@ final class PhotoSpotsTests: XCTestCase {
         XCTAssertNotNil(PhotoSpot.train.none(in: .english))
         XCTAssertNotNil(PhotoSpot.station.none(in: .traditionalChinese))
         XCTAssertNil(PhotoSpot.skyline.none(in: .english))
+        XCTAssertEqual(DisplayLanguage.allCases.map { PhotoSpot.scenic.text(in: $0) }.sorted(), ["Scenic", "おすすめ", "精選"].sorted())
+        for language in DisplayLanguage.allCases { XCTAssertNotNil(PhotoSpot.scenic.none(in: language)) }
     }
 }

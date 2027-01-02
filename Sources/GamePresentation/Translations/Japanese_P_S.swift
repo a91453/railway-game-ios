@@ -85,6 +85,7 @@ Philosopher's Path	哲学の道
 Photo Mode	撮影モード
 Photo Mode shows how to frame each postcard, sets the lens and exposure in one tap, and adds 14, 135 and 200 mm lenses, ±2 EV and a thirds grid.	撮影モードが絵はがきの構図を案内し、焦点距離と露出をワンタップで設定できます。14・135・200 mmのレンズ、±2 EV、三分割グリッドも加わりました。
 Photo mode can set the light of the hour and the lens, and has a trackside camera that waits by the line ahead of the train you follow.	撮影モードで時間帯の光とレンズを選べるようになり、追いかけている列車の前方で待ち構える沿線撮影カメラも使えます。
+Photo mode has a Scenic button that flies to the best views on each map. By day, the Blue Train dims its coach lights in tunnels.	撮影モードの「おすすめ」ボタンで、各地図の絶景ポイントへ飛べます。藍皮解憂号は昼間にトンネルへ入ると、車内の明かりを落とします。
 Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.	1・2・4番線の駅テンプレートと渡り線切替に対応し、60倍速以上で詰まりや満員・資金難が起きると自動で10倍速に減速します。
 Pick From and To, turn on Non-stop to skip the stops between, then tap Add.	「発」と「着」を選び、「直通」をオンにすると間の駅を通過します。最後に「追加」をタップします。
 Pick a car and a window seat to look out from.	車両と窓側の席を選んで、そこから車窓を眺めます。

@@ -2,9 +2,9 @@ import Foundation
 import GameCore
 
 /// Decision 987 (PHOTO-MODE): the 3D map's photo mode. Its controls are
-/// put away, three buttons take the camera to a place worth a picture
-/// (one of the player's trains, one of their stations, the skyline), and
-/// the shutter saves the frame to the Photos app. View state only: it
+/// put away, four buttons take the camera to a place worth a picture (one
+/// of the player's trains, one of their stations, the skyline, and, decision
+/// 2581, the map's own scenic spots), and the shutter saves the frame to the Photos app. View state only: it
 /// reads the world and never changes it.
 ///
 /// The idea is the photo modes of the references (`commuter_journey`'s
@@ -18,12 +18,23 @@ public enum PhotoSpot: String, CaseIterable, Hashable, Sendable {
     case station
     /// Low over the ground, looking far, the horizon in the picture.
     case skyline
+    /// Decision 2581: the map's scenic spots (``Map3DScenicPresetCatalog``,
+    /// decision 1661), one after another.
+    case scenic
 
     public func text(in language: DisplayLanguage) -> String {
         switch self {
         case .train: language.text("Train", "列車")
         case .station: language.text("Station", "車站")
         case .skyline: language.text("Skyline", "天際線")
+        // Not `language.text`: "Scenic" has the Japanese of the sightseeing
+        // trains (観光) in the translation table.
+        case .scenic:
+            switch language {
+            case .english: "Scenic"
+            case .traditionalChinese: "精選"
+            case .japanese: "おすすめ"
+            }
         }
     }
 
@@ -33,6 +44,7 @@ public enum PhotoSpot: String, CaseIterable, Hashable, Sendable {
         case .train: language.text("Follows one of your trains. Tap again for the next one.", "跟著你的一列車。再點一次換下一列。")
         case .station: language.text("Goes to one of your stations. Tap again for the next one.", "到你的一座車站。再點一次換下一座。")
         case .skyline: language.text("Looks far over the town from low down. Tap again to turn a quarter turn.", "從低處往遠方看。再點一次轉四分之一圈。")
+        case .scenic: language.text("Flies to one of this map's scenic spots. Tap again for the next one.", "飛到這張地圖的精選機位。再點一次換下一處。")
         }
     }
 
@@ -42,6 +54,7 @@ public enum PhotoSpot: String, CaseIterable, Hashable, Sendable {
         case .train: language.text("No train is running yet.", "還沒有列車在路上。")
         case .station: language.text("No station here yet.", "這裡還沒有車站。")
         case .skyline: nil
+        case .scenic: language.text("No scenic spot on this map.", "這張地圖沒有精選機位。")
         }
     }
 }
@@ -73,6 +86,8 @@ public struct PhotoTour: Equatable, Sendable {
     public private(set) var trainCount = 0
     /// Whether the camera is at the skyline spot, so the next tap turns it.
     public private(set) var atSkyline = false
+    /// Decision 2581: the scenic spot shown last.
+    public private(set) var scenic: String?
 
     public init() {}
 
@@ -129,6 +144,19 @@ public struct PhotoTour: Equatable, Sendable {
     public mutating func nextSkylineTurn() -> Float {
         defer { atSkyline = true }
         return atSkyline ? .pi / 2 : 0
+    }
+
+    /// Decision 2581: the scenic spot to go to next: the first of `presets`,
+    /// then each in their order, and the first again after the last. By the
+    /// catalog's order and not by what is nearest, so that a tap never goes
+    /// back to one just seen. `nil` with none.
+    public mutating func nextScenic(among presets: [Map3DScenicPreset]) -> Map3DScenicPreset? {
+        guard !presets.isEmpty else { return nil }
+        let last = presets.firstIndex { $0.id == scenic }
+        let next = presets[last.map { ($0 + 1) % presets.count } ?? 0]
+        scenic = next.id
+        atSkyline = false
+        return next
     }
 }
 
@@ -243,6 +271,36 @@ public enum PhotoSpots {
     /// The skyline spot over `scene`'s ground.
     public static func skylineCamera(from camera: Map3DCamera, turn: Float, in world: GameWorld, scene: Map3DScene) -> Map3DCamera {
         skylineCamera(from: camera, turn: turn) { x, z in scene.drawnGround.height(x: x, z: z, world: world) }
+    }
+
+    // MARK: - The scenic spots
+
+    /// Decision 2581: the scenic spots of `world`'s map that stand on it, in
+    /// the catalog's order, within `region` (as ``stations(in:within:)``);
+    /// none on a map of no real place.
+    public static func scenicPresets(in world: GameWorld, within region: WorldRegion? = nil) -> [Map3DScenicPreset] {
+        let presets = Map3DScenicPresetCatalog.presets(for: world, withinWorldBoundsOnly: true)
+        guard let region, let frame = RealWorldFrame(world: world) else { return presets }
+        return presets.filter { preset in
+            let point = frame.worldPosition(latitude: preset.latitude, longitude: preset.longitude)
+            return (region.minX...region.maxX).contains(point.x) && (region.minY...region.maxY).contains(point.y)
+        }
+    }
+
+    /// Decision 2581: the camera at `preset`, from `camera`, which keeps its
+    /// picture's shape: the preset's own (``Map3DScenicPreset/camera(in:of:viewport:minimumEyeClearance:)``),
+    /// over the ground drawn there. `nil` on a map of no real place.
+    public static func camera(scenic preset: Map3DScenicPreset, in world: GameWorld, scene: Map3DScene, from camera: Map3DCamera) -> Map3DCamera? {
+        guard let spot = preset.camera(in: scene, of: world, viewport: camera.viewport) else { return nil }
+        var goal = camera
+        goal.target = spot.target
+        goal.distance = spot.distance
+        goal.heading = Map3DCamera.turnFromNorth(spot.heading)
+        goal.pitch = spot.pitch
+        goal.lens = nil
+        goal.lean = 0
+        goal.roll = 0
+        return goal
     }
 
     // MARK: - Leaving

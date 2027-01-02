@@ -586,7 +586,9 @@ public enum Map3DTrainLights {
     /// windows' model as an instance of its own, its colour ``saloon`` times
     /// its effective light; each train's first car's headlamps and last car's
     /// tail lamps (``Map3DTrains/Frame/ends``) added to its boxes, lit when
-    /// night or tunnel immersion activates that end car.
+    /// night or tunnel immersion activates that end car. Decision 2581: the
+    /// Blue Train's coaches by day in a tunnel their own, dim and amber
+    /// (``Map3DBlueTrainTunnel``); every other car as before.
     public static func add(to frame: inout Map3DTrains.Frame, pack: Map3DModelPack, lights: Float) {
         guard !pack.lights.isEmpty else { return }
         let ambient = min(max(lights.isFinite ? lights : 0, 0), 1)
@@ -597,9 +599,15 @@ public enum Map3DTrainLights {
         for index in 0..<originalCount {
             let instance = frame.instances[index]
             guard let windows = pack.lights[instance.model]?.windows else { continue }
-            let share = Map3DTrainTunnelLighting.effectiveLight(ambientLights: ambient, tunnelImmersion: instance.tunnelImmersion)
+            var share = Map3DTrainTunnelLighting.effectiveLight(ambientLights: ambient, tunnelImmersion: instance.tunnelImmersion)
+            var tone = (r: r, g: g, b: b)
+            if ambient < 1, instance.tunnelImmersion > 0, Map3DBlueTrainTunnel.isCoach(pack.models[instance.model].name) {
+                let light = Map3DBlueTrainTunnel.light(ambientLights: ambient, tunnelImmersion: instance.tunnelImmersion)
+                share = light.share
+                tone = Map3DBlueTrainTunnel.tone(amber: light.amber)
+            }
             guard ambient > 0 ? share > 0 : share >= Map3DTrainTunnelLighting.minimumVisibleLight else { continue }
-            let panes = Map3DInstance(model: windows, transform: instance.transform, stripe: (r * share, g * share, b * share))
+            let panes = Map3DInstance(model: windows, transform: instance.transform, stripe: (tone.r * share, tone.g * share, tone.b * share))
             if instance.doorOpening > 0.001, pack.doorRigs[instance.model] != nil {
                 frame.instances[index].doorLight = panes.packed.stripeRGBA
             } else {

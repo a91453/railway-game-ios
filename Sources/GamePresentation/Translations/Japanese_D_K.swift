@@ -530,6 +530,7 @@ Fleet	車両一覧
 Fleet Overview	車両一覧
 Fleet Overview…	車両一覧…
 Fleet Size	保有車両数
+Flies to one of this map's scenic spots. Tap again for the next one.	この地図のおすすめ撮影地へ飛びます。もう一度タップで次の場所へ。
 Flight	フライト
 Flights	便数
 Flights between {0} and {1} are open. On the start screen, tap New Game, then Real-World Map: {2} is at the top of the list.	{0}〜{1}便が就航しました。スタート画面で「ニューゲーム」→「実在の地図」をタップすると、一覧の一番上に{2}があります。

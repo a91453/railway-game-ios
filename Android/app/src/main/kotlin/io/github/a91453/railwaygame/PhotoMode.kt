@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import io.github.a91453.railwaygame.Map3DFollowEngine.PI_FLOAT
 import io.github.a91453.railwaygame.Map3DFollowEngine.Point
 import io.github.a91453.railwaygame.PhotoPostcardSightlineEngine as Sight
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
@@ -82,6 +83,8 @@ internal class PhotoStand(
     val viewport: Map3DFollowEngine.Viewport,
     /** It goes with a train: its place is the train's, and a lens only draws with it. */
     val isFollowing: Boolean = false,
+    /** Whether [ground] is the land's own: the land of a place far off comes after the camera. */
+    val knowsGround: (x: Float, z: Float) -> Boolean = { _, _ -> true },
     /** The ground's height at a scene x and z, metres; always a number. */
     val ground: (x: Float, z: Float) -> Float = { _, _ -> 0f },
 )
@@ -93,6 +96,9 @@ internal interface PhotoMapPort {
 
     /** Puts the camera there, and leaves it to the player's fingers from there on. */
     fun show(camera: PhotoCamera3D)
+
+    /** Lets go of the train it goes with, and stays where it is as the screen does the same. */
+    fun leaveTrain()
 
     /** Draws the next frames in [light] with [exposure]. */
     fun light(light: PhotoLightingOverride, exposure: PhotoExposureBias)
@@ -119,7 +125,10 @@ internal data class PhotoLook(
 }
 
 /** Something said over the photo mode for a few seconds. */
-internal data class PhotoNotice(val kind: Kind, val serial: Int, val text: String? = null) {
+internal data class PhotoNotice(val kind: Kind, val serial: Int, val text: String? = null, val title: String? = null) {
+    /** How long it stays up: a scenic spot has more to read. */
+    val millis: Long get() = if (kind == Kind.SCENIC) PhotoMode.NOTICE_MILLIS * 2 else PhotoMode.NOTICE_MILLIS
+
     enum class Kind {
         /** How the buttons go and come back. */
         HINT,
@@ -133,6 +142,12 @@ internal data class PhotoNotice(val kind: Kind, val serial: Int, val text: Strin
 
         /** The picture is a postcard, but the passport could not keep it; [PhotoNotice.text] says why. */
         PASSPORT_NOT_KEPT,
+
+        /** Decision 2581: the scenic spot the camera went to, [PhotoNotice.title], and what it shows. */
+        SCENIC,
+
+        /** Decision 2581: this map has none. */
+        NO_SCENIC,
     }
 }
 
@@ -143,6 +158,16 @@ internal class PhotoMode {
     /** The camera as the mode opened, and the angle it was drawn at. */
     private var entry: PhotoCamera3D? = null
     private var entryPitchDeg = 0.0
+
+    /** What the map's own lens stands at where the camera is: as the mode opened, or as the last scenic spot has it. */
+    private var ownDistance = 0.0
+    private var ownPitchDeg = 0.0
+    private var ownLensDegrees = 0.0
+
+    /** Decision 2581: the scenic spot shown last, and whether its land is still to come. */
+    private var scenic: PhotoScenicSpot? = null
+    var isSettling by mutableStateOf(false)
+        private set
 
     /** What is chosen; `null` while the mode is closed. */
     var look by mutableStateOf<PhotoLook?>(null)
@@ -185,6 +210,9 @@ internal class PhotoMode {
         port = map
         entry = stand.camera.copy(pitchDeg = null, lens = null)
         entryPitchDeg = PhotoCamera3D.heldPitch(stand.seenPitchDeg)
+        ownDistance = stand.camera.distance
+        ownPitchDeg = entryPitchDeg
+        ownLensDegrees = stand.lensDegrees
         look = PhotoLook()
         showsControls = true
         map.show(stand.camera.copy(pitchDeg = entryPitchDeg, lens = null))
@@ -207,39 +235,96 @@ internal class PhotoMode {
 
     /**
      * Takes [lens]: the camera goes nearer or farther so what it looks at stays the same size
-     * ([PhotoLensPreset.framing]); `null` for the lens, distance and tilt the mode opened with, where
-     * the camera looks now. With a train it keeps its place, and the lens only draws.
+     * ([PhotoLensPreset.framing]); `null` for the map's own lens, with the distance and tilt the mode
+     * opened with or the last scenic spot has, where the camera looks now. With a train it keeps its place, and the lens only draws.
      */
     fun choose(lens: PhotoLensPreset?) {
         val chosen = look ?: return
         val map = port ?: return
         val stand = map.stand() ?: return
-        val opened = entry ?: return
         look = chosen.copy(lens = lens)
         val now = stand.camera.copy(pitchDeg = PhotoCamera3D.heldPitch(stand.seenPitchDeg), lens = lens)
         map.show(
             when {
                 stand.isFollowing -> now
-                lens == null -> now.copy(distance = opened.distance, pitchDeg = entryPitchDeg)
-                else -> framed(lens, stand, now)
+                lens == null -> now.copy(distance = ownDistance, pitchDeg = ownPitchDeg)
+                else -> framed(lens, stand, now, stand.lensDegrees)
             },
         )
     }
 
-    private fun framed(lens: PhotoLensPreset, stand: PhotoStand, now: PhotoCamera3D): PhotoCamera3D {
+    /** [now], seen through a lens [fromDegrees] tall, as [lens] frames it the same. */
+    private fun framed(lens: PhotoLensPreset, stand: PhotoStand, now: PhotoCamera3D, fromDegrees: Double): PhotoCamera3D {
         val goal = lens.framing(
             Map3DFollowEngine.Camera(
                 target = Point(now.targetX.toFloat(), now.targetY.toFloat(), now.targetZ.toFloat()),
                 distance = now.distance.toFloat(),
                 heading = Math.toRadians(now.yawDeg).toFloat(),
                 viewport = stand.viewport,
-                pitch = Math.toRadians(90.0 - stand.seenPitchDeg).toFloat(),
-                lens = Math.toRadians(stand.lensDegrees).toFloat(),
+                pitch = Math.toRadians(90.0 - (now.pitchDeg ?: stand.seenPitchDeg)).toFloat(),
+                lens = Math.toRadians(fromDegrees).toFloat(),
             ),
             stand.ground,
         )
         return now.copy(distance = goal.distance.toDouble(), pitchDeg = PhotoCamera3D.heldPitch(90.0 - Math.toDegrees(goal.tilt.toDouble())))
     }
+
+    /**
+     * Decision 2581: goes to the next of [spots], the first again after the last, and says what it shows;
+     * in the light it looks best in, which lights the picture alone. The lens chosen stays, framing it the same.
+     */
+    fun goToScenic(spots: List<PhotoScenicSpot>, language: AdvisorLanguage) {
+        if (!isOpen) return
+        val map = port ?: return
+        val stand = map.stand() ?: return
+        if (spots.isEmpty()) {
+            say(PhotoNotice.Kind.NO_SCENIC)
+            return
+        }
+        val spot = spots[(spots.indexOfFirst { it.preset.id == scenic?.preset?.id } + 1) % spots.size]
+        scenic = spot
+        if (stand.camera.lens == null) ownLensDegrees = stand.lensDegrees
+        // The catalog's distances are for iOS's lens.
+        val pose = spot.preset.clampedCameraPose
+        val scale = PhotoLensPreset.framingDistanceScale(Map3DFollowEngine.Camera.FIELD_OF_VIEW, Math.toRadians(ownLensDegrees).toFloat())
+        val distance = (pose.distanceMeters * scale).coerceIn(PhotoCamera3D.PHOTO_DISTANCES)
+        val targetY = stand.ground(spot.x.toFloat(), spot.z.toFloat()).toDouble()
+        val own = PhotoCamera3D(
+            spot.x, targetY, spot.z, pose.bearingDegrees, distance,
+            clearPitch(stand, 90.0 - pose.pitchDegrees, spot.x, targetY, spot.z, pose.bearingDegrees, distance),
+        )
+        ownDistance = own.distance
+        ownPitchDeg = own.pitchDeg ?: ownPitchDeg
+        map.show(look?.lens?.let { framed(it, stand, own.copy(lens = it), ownLensDegrees) } ?: own)
+        isSettling = !stand.knowsGround(spot.x.toFloat(), spot.z.toFloat())
+        choose(spot.light)
+        say(PhotoNotice.Kind.SCENIC, spot.preset.description(language), spot.preset.title(language))
+    }
+
+    /** Sets the camera on the scenic spot's ground once its land has come, unless it was moved on. */
+    fun settle() {
+        if (!isSettling) return
+        val spot = scenic ?: return
+        val map = port ?: return
+        val stand = map.stand() ?: return
+        val now = stand.camera
+        if (stand.isFollowing || abs(now.targetX - spot.x) > 1.0 || abs(now.targetZ - spot.z) > 1.0) {
+            isSettling = false
+            return
+        }
+        if (!stand.knowsGround(spot.x.toFloat(), spot.z.toFloat())) return
+        isSettling = false
+        val targetY = stand.ground(spot.x.toFloat(), spot.z.toFloat()).toDouble()
+        map.show(
+            now.copy(
+                targetY = targetY,
+                pitchDeg = clearPitch(stand, now.pitchDeg ?: stand.seenPitchDeg, now.targetX, targetY, now.targetZ, now.yawDeg, now.distance),
+            ),
+        )
+    }
+
+    private fun clearPitch(stand: PhotoStand, pitchDeg: Double, x: Double, y: Double, z: Double, yawDeg: Double, distance: Double): Double =
+        PhotoCamera3D.clearPitch(pitchDeg, x, y, z, yawDeg, distance) { atX, atZ -> stand.ground(atX.toFloat(), atZ.toFloat()).toDouble() }
 
     fun choose(light: PhotoLightingOverride) {
         relight { it.copy(light = light) }
@@ -314,9 +399,9 @@ internal class PhotoMode {
         }
     }
 
-    private fun say(kind: PhotoNotice.Kind, text: String? = null) {
+    private fun say(kind: PhotoNotice.Kind, text: String? = null, title: String? = null) {
         notices += 1
-        notice = PhotoNotice(kind, notices, text)
+        notice = PhotoNotice(kind, notices, text, title)
     }
 
     /** The notice numbered [serial] has been up long enough. */
@@ -362,6 +447,8 @@ internal class PhotoMode {
         port = null
         entry = null
         look = null
+        scenic = null
+        isSettling = false
         showsControls = true
         guidance = null
         showsTip = false

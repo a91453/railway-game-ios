@@ -43,6 +43,8 @@ internal fun PhotoModeHost(
     sceneMesh: Scene3DMeshData?,
     language: AdvisorLanguage,
     creditLanguage: CreditLanguage,
+    isFollowing: Boolean,
+    onLeaveTrain: () -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -81,8 +83,17 @@ internal fun PhotoModeHost(
     val notice = mode.notice
     LaunchedEffect(notice?.serial) {
         if (notice == null) return@LaunchedEffect
-        delay(PhotoMode.NOTICE_MILLIS)
+        delay(notice.millis)
         mode.sayNothing(notice.serial)
+    }
+
+    // Decision 2581: the land of a scenic spot far off comes after the camera.
+    val isSettling = mode.isSettling
+    LaunchedEffect(isSettling) {
+        while (isSettling && mode.isSettling) {
+            delay(PhotoMode.GUIDE_MILLIS)
+            mode.settle()
+        }
     }
 
     if (!isOpen) return
@@ -90,6 +101,14 @@ internal fun PhotoModeHost(
         mode = mode,
         language = language,
         onClose = onClose,
+        onScenic = {
+            val spots = PhotoScenic.spots(region, SceneGeoFrame.of(region, stations))
+            if (isFollowing && spots.isNotEmpty()) {
+                bridge.photo?.leaveTrain()
+                onLeaveTrain()
+            }
+            mode.goToScenic(spots, language)
+        },
         onShutter = {
             val map = bridge.photo
             if (map != null && mode.beginTaking()) {

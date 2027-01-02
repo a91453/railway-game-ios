@@ -924,6 +924,9 @@
     <string name="photo_mode_close">撮影モードを終了</string>
     <string name="photo_controls_show">撮影ボタンを表示</string>
     <string name="photo_hint">地図をタップするとボタンが隠れ、もう一度タップすると戻ります。</string>
+    <string name="photo_scenic">おすすめ</string>
+    <string name="photo_scenic_hint">この地図のおすすめ撮影地へ飛びます。もう一度タップで次の場所へ。</string>
+    <string name="photo_scenic_none">この地図におすすめの撮影地はありません。</string>
     <string name="photo_shutter">撮影する</string>
     <string name="photo_reset">レンズ・露出・光を元に戻す</string>
     <string name="photo_light_fmt">光：%1$s</string>
