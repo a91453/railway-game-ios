@@ -1835,8 +1835,8 @@ internal object RouteNeedsEngine {
             candidate.scheduledArrival(stop, cycle).seconds,
             candidate.scheduledDeparture(previousStop, previousCycle).seconds,
         )
-        // Decision 2565: of real runs too, as on its own way (decisions 306 and 308).
-        val scheduled = if (world.realisticOperation || ops.followsRealTimetable(candidate)) {
+        // Decision 2565: of real runs too in block sections, as on its own way (decision 306).
+        val scheduled = if (world.realisticOperation || (world.blockSections && ops.followsRealTimetable(candidate))) {
             ops.secondsToScheduledArrival(candidate, stop, cycle, world.clockNow)
         } else {
             timetabled

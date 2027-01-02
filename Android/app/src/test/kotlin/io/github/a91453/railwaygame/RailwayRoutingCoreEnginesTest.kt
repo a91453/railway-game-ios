@@ -169,7 +169,7 @@ class RailwayRoutingCoreEnginesTest {
         val locks = mapOf(
             "RailwayNetwork.swift" to "9243203a712a2107d5ec92b91cf2760daf2d29e5a70da95c014eb5c8c3d0ad38",
             "RouteFollowing.swift" to "a86156414adcebcc9d26f0f63e28ceef427c155de1a33351178276003bacf42d",
-            "RouteNeeds.swift" to "62290accc15732ebf67e34b2fde7c6dcc63fa5c978e0a6489f64cb9522416680",
+            "RouteNeeds.swift" to "174c9e3546064ec69bcbddc883150cb52990a9650df09caa5867534cf212e8ab",
             "RouteResources.swift" to "d3681f65d88ab1e7584f71141f866c7d1226e84fa26b97625b955df307543b9c",
         )
         assertEquals(4, locks.size)
@@ -1266,7 +1266,7 @@ class RailwayRoutingCoreEnginesTest {
             execution = ServiceDwellExecution.TravellingToStop(1, 0L),
         )
         val way = RouteNeedsEngine.TrainPath(listOf(TrackTraversal(TrackEdgeID.edge(2), TrackEdgeDirection.FORWARD)), end = 2000L, distance = 9000L)
-        val world = RouteNeedsEngine.World(network = RailwayNetworkEngine.RailwayNetwork(), trains = listOf(late), clockNow = GameTime(200L))
+        val world = RouteNeedsEngine.World(network = RailwayNetworkEngine.RailwayNetwork(), trains = listOf(late), blockSections = true, clockNow = GameTime(200L))
         fun scheduled(world: RouteNeedsEngine.World, real: Boolean): Pair<Long, Long> {
             var given: Pair<Long, Long>? = null
             val ops = object : RouteNeedsEngine.Ops {
@@ -1279,6 +1279,7 @@ class RailwayRoutingCoreEnginesTest {
         // The timetable gives 180 seconds; 40 are left.
         assertEquals(180L to 180L, scheduled(world, real = false))
         assertEquals(40L to 180L, scheduled(world, real = true))
+        assertEquals(180L to 180L, scheduled(world.copy(blockSections = false), real = true))
         assertEquals(40L to 180L, scheduled(world.copy(realisticOperation = true), real = false))
     }
 

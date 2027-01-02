@@ -422,12 +422,12 @@ final class RegionalStarterLoanTests: XCTestCase {
     /// Decision 2565: such a start begins as Taiwan does: the standard cash,
     /// nothing owed and the bank's revolving loan still to draw on.
     func testStartsWhoseLineLosesMoneyBeginWithStandardCash() async throws {
-        let directory = makeDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let launcher = await makeLauncher(in: directory, overseas: [.fukuoka, .kansai], language: .traditionalChinese)
         for (city, start, wholeMap) in Self.startsWithoutLoan {
             let label = "\(city) start=\(start) wholeMap=\(wholeMap)"
-            XCTAssertTrue(launcher.startOverseasMap(city, wholeMap: wholeMap, start: start), label)
+            let directory = makeDirectory()
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let launcher = await makeLauncher(in: directory, overseas: [city], language: .traditionalChinese)
+            XCTAssertTrue(launcher.startOverseasMap(city, wholeMap: wholeMap, start: start), "\(label): \(launcher.message?.text ?? "")")
             let session = try XCTUnwrap(launcher.session, label).kept()
             var world = session.world
             XCTAssertEqual(world.economy.balance, NewGameOptions.Difficulty.standard.startingBalance, label)
