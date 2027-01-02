@@ -329,7 +329,7 @@ else
       ext_ok=false
       app_group_ok=false
     fi
-    if [[ "$app_group_ent" != "$ext_group_ent" || "$app_group_ent" != "$info_ba_group" ]]; then
+    if ! [[ "$app_group_ent" == "$ext_group_ent" && "$app_group_ent" == "$info_ba_group" ]]; then
       if [[ "$app_group_ok" == true ]]; then
         fail "Three-way App Group mismatch between app entitlements, extension entitlements, and Info.plist BAAppGroupID."
       fi
