@@ -228,6 +228,7 @@ final class LineTrainCountTests: XCTestCase {
         let trains = try XCTUnwrap(session.world.line(id: Self.line)?.trains.count)
         XCTAssertEqual(session.world.lineTrainsRowText(Self.line, in: .traditionalChinese), "\(trains) 列 · 每 10 分鐘一班")
         XCTAssertEqual(session.world.lineTrainsRowText(Self.line, in: .english), "\(trains) trains · every 10 min")
+        XCTAssertEqual(session.world.lineTrainsRowText(Self.line, in: .japanese), "列車\(trains)本 · 10分間隔")
 
         let memo = LinePanelMemo()
         XCTAssertEqual(memo.trainsRowText(Self.line, of: session), "\(trains) trains · every 10 min")

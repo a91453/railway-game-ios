@@ -7,3 +7,4 @@ app/src/main/jniLibs/
 # Staged by tools/android-probe/stage-pad-packs.py for Play Asset Delivery AAB builds.
 pack_*/src/main/assets/scene3d/
 pack_*/src/main/assets/mappacks/
+pack_*/src/main/assets/CabStations/

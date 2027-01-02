@@ -647,7 +647,7 @@ class SpeedAcousticEngineTest {
     }
 
     @Test
-    fun aDeviceThatCannotPlay_isTriedOnce_untilTheNextSilence() {
+    fun aDeviceThatCannotPlay_isTriedThreeTimesMore_untilTheNextSilence() {
         val opened = AtomicInteger()
         val failures = AtomicInteger()
         val voice = TrainSoundVoice(
@@ -656,16 +656,17 @@ class SpeedAcousticEngineTest {
                 Sink { throw java.io.IOException("no") }
             },
             failed = { failures.incrementAndGet() },
+            firstWaitMillis = 1,
         )
         voice.play(loud)
         waitFor("it fails") { failures.get() == 1 && threads() == 0 }
         repeat(20) { voice.play(loud) }
         Thread.sleep(20)
-        assertEquals(1, opened.get())
+        assertEquals(4, opened.get())
         voice.silence()
         voice.play(loud)
         waitFor("tried again") { failures.get() == 2 }
-        assertEquals(2, opened.get())
+        assertEquals(8, opened.get())
     }
 
     @Test
@@ -729,7 +730,7 @@ class SpeedAcousticEngineTest {
 
     private val train = Train()
     private val saved = ArrayList<MusicSettings>()
-    private var requests = 0
+    private val requests = mutableListOf<FocusUse>()
     private lateinit var focusChanged: (Int) -> Unit
     private val riding = RideSound(RunningAcoustics(100, commuter))
 
@@ -746,7 +747,7 @@ class SpeedAcousticEngineTest {
     ) { changed ->
         focusChanged = changed
         object : MusicFocusSource {
-            override fun request(): MusicFocus = MusicFocus.HELD.also { requests += 1 }
+            override fun request(use: FocusUse): MusicFocus = MusicFocus.HELD.also { requests += use }
             override fun abandon() = Unit
         }
     }
@@ -842,7 +843,7 @@ class SpeedAcousticEngineTest {
         audio.setInFront(true)
         audio.ride(riding)
         assertEquals(0.35, train.volume, 1e-6)
-        assertEquals(0, requests)
+        assertEquals("their music goes on, more quietly (decision 2615)", listOf(FocusUse.EFFECTS), requests)
     }
 
     @Test

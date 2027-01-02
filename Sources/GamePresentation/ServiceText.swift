@@ -92,7 +92,7 @@ public struct LevelServiceSummary: Hashable, Sendable {
     public func text(in language: DisplayLanguage) -> String {
         guard let trains else { return language.text("No route", "沒有可行駛的路") }
         guard trains > 0, let headway else { return language.text("No trains", "沒有列車") }
-        let count = language.text("\(trains) \(trains == 1 ? "train" : "trains")", "\(trains) 列")
+        let count = trains == 1 ? language.text("1 train", "1 列") : language.text("\(trains) trains", "\(trains) 列")
         guard isRing else { return "\(count) · \(headwayText(minutes: headway, in: language))" }
         let every = headwayText(minutes: headway, in: language)
         return language.text(

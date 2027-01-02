@@ -965,12 +965,12 @@
     <string name="unlock_result_none">這個 Google 帳號沒有可恢復的購買。</string>
     <string name="unlock_result_offline_restore">目前連不上 Google Play。這台裝置上已開放的地區照常可玩。</string>
     <string name="unlock_lost_refunded">「全地圖解鎖」已退款。已存的遊戲照常能讀、能玩、能存；在其他地區開新局需要再次購買。</string>
-    <string name="unlock_lost_family">家人共享的「全地圖解鎖」已結束。已存的遊戲照常能讀、能玩、能存；在其他地區開新局需要購買。</string>
+    <string name="unlock_lost_family">「全地圖解鎖」已不再和這個 Google 帳號共用。已存的遊戲照常能讀、能玩、能存；在其他地區開新局需要購買。</string>
     <string name="unlock_lost_not_owned">這個 Google 帳號查不到「全地圖解鎖」的購買。已存的遊戲照常能讀、能玩、能存。</string>
     <string name="unlock_lost_ok">知道了</string>
     <string name="unlock_settings_heading">購買</string>
     <string name="unlock_status_owned">已購買「全地圖解鎖」，所有地區已開放。謝謝支持！</string>
-    <string name="unlock_status_family">透過家人共享開放了「全地圖解鎖」，所有地區已開放。</string>
+    <string name="unlock_status_family">這個 Google 帳號可以共用「全地圖解鎖」，所有地區已開放。</string>
     <string name="unlock_status_locked_fmt">免費地區：%1$s。其他地區需要「全地圖解鎖」。</string>
     <string name="unlock_status_unselected">還沒選免費地區。其他地區需要「全地圖解鎖」。</string>
     <string name="unlock_status_refunded">因為「全地圖解鎖」已退款，目前沒有可選的免費地區。羅瓦涅米仍可免費玩，已存的遊戲照常能讀、能玩、能存。</string>

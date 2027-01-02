@@ -23,14 +23,18 @@ Before building a Play release `.aab`, this script stages:
   `mappacks/<mainFolder>/terrain.pmtiles` when present
 - `mappacks/<mainFolder>/` the five files of REAL_RAILWAY_FILES, the real lines
   the map sells (Taiwan's are in the APK)
+- the cabin announcer's station names (decision 2615): `mappacks/<mainFolder>/`
+  CAB_STATION_FILES, and Taiwan's in `pack_taiwan_3d`, as `CabStations/taiwan/`
 
 Every staged file is verified before exit (M3DA header, JSON array start,
 PMTiles v3 header >= 127 bytes, the landmarks of REQUIRED_LANDMARKS both
-anchored and in their pack, and real railways that parse and hold something). A generated `*_pack.m3da` that no module takes
+anchored and in their pack, real railways that parse and hold something, and
+station names whose every clip is there, whole). A generated `*_pack.m3da` that no module takes
 fails the run, so no region is dropped from a release unseen. Uses only the Python standard library.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -94,6 +98,13 @@ REAL_RAILWAY_FILES = {
     "rail_structures.json": "structures",
 }
 
+# Decision 2615: an overseas map's station names for the cabin announcer, the list
+# and the clips it cuts out of one file (CabAnnouncerManifest.kt).
+CAB_STATION_FILES = ("cab_stations_index.json", "cab_stations.bin")
+# Taiwan's are a folder of clips and their list, where the app's own assets are read.
+TAIWAN_CAB_PACK = "pack_taiwan_3d"
+TAIWAN_CAB_FOLDER = "CabStations/taiwan"
+
 
 def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
@@ -148,10 +159,37 @@ def verify_real_railways(path: Path, member: str) -> None:
         raise ValueError(f"No {member} in {path}")
 
 
+def verify_cab_stations(listing: Path, packed: Path | None) -> list[str]:
+    """The clips [listing] names, each whole: cut out of [packed], or a file beside [listing]."""
+    if not listing.is_file():
+        raise ValueError(f"Missing station name list: {listing}")
+    if packed is not None and not packed.is_file():
+        raise ValueError(f"Missing station name clips: {packed}")
+    try:
+        entries = json.loads(listing.read_text(encoding="utf-8"))["entries"]
+        clips = [(str(e["file"]), int(e["sizeBytes"]), str(e["sha256"]), int(e.get("offset", 0))) for e in entries]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ValueError(f"Not a station name list: {listing}: {exc!r}") from exc
+    if not clips:
+        raise ValueError(f"No station names in {listing}")
+    whole = packed.read_bytes() if packed is not None else b""
+    for name, size, digest, offset in clips:
+        if name.startswith("/") or ".." in name.split("/"):
+            raise ValueError(f"{listing} names {name}, outside its folder")
+        if packed is None:
+            file = listing.parent / name
+            clip = file.read_bytes() if file.is_file() else b""
+        else:
+            clip = whole[offset : offset + size]
+        if len(clip) != size or hashlib.sha256(clip).hexdigest() != digest:
+            raise ValueError(f"The clip {name} of {listing} is missing or not the one listed")
+    return [name for name, _, _, _ in clips]
+
+
 def clean_packs(android_dir: Path) -> None:
     for pack_name, _, _ in PAD_PACKS:
         assets_dir = android_dir / pack_name / "src" / "main" / "assets"
-        for sub in ("scene3d", "mappacks"):
+        for sub in ("scene3d", "mappacks", "CabStations"):
             target = assets_dir / sub
             if target.exists():
                 shutil.rmtree(target)
@@ -175,6 +213,7 @@ def stage_packs(
     grow_sea: bool = True,
     sea_box_script: Path | None = None,
     summary_file: Path | None = None,
+    cab_stations_dir: Path | None = None,
 ) -> dict[str, int]:
     if len(PAD_PACKS) > PLAY_ASSET_PACK_QUOTA:
         raise ValueError(f"PAD pack count {len(PAD_PACKS)} exceeds Play quota {PLAY_ASSET_PACK_QUOTA}")
@@ -184,6 +223,9 @@ def stage_packs(
         if not candidate.is_file():
             raise ValueError(f"sea_box.py not found at {candidate}")
         sea_box_script = candidate
+
+    if cab_stations_dir is None:
+        cab_stations_dir = repo_root() / "Sources/GamePresentation/Resources/CabStations"
 
     staged_keys = {key for _, region_keys, _ in PAD_PACKS for key in region_keys}
     for generated in sorted(scene3d_dir.glob("*_pack.m3da")):
@@ -195,8 +237,8 @@ def stage_packs(
     lines = [
         "## Android Play Asset Delivery Regional Packs",
         "",
-        "| PAD Module | Region Keys | 3D (`.m3da` + anchors) | 2D Basemaps (`.pmtiles`) | Real Railways | Total |",
-        "| --- | --- | ---: | ---: | ---: | ---: |",
+        "| PAD Module | Region Keys | 3D (`.m3da` + anchors) | 2D Basemaps (`.pmtiles`) | Real Railways | Station Names | Total |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
     ]
 
     for pack_name, region_keys, basemap_folders in PAD_PACKS:
@@ -257,20 +299,35 @@ def stage_packs(
                 shutil.copy2(src_file, dst_file)
                 railway_bytes += dst_file.stat().st_size
 
-        total = scene_bytes + basemap_bytes + railway_bytes
+        voice_bytes = 0
+        for folder in basemap_folders[:1]:
+            sources = [mappacks_dir / folder / name for name in CAB_STATION_FILES]
+            verify_cab_stations(sources[0], sources[1])
+            for src_file in sources:
+                shutil.copy2(src_file, assets_dir / "mappacks" / folder / src_file.name)
+                voice_bytes += src_file.stat().st_size
+        if pack_name == TAIWAN_CAB_PACK:
+            listing = cab_stations_dir / "taiwan" / "manifest.json"
+            for name in [listing.name, *verify_cab_stations(listing, None)]:
+                dst_file = assets_dir / TAIWAN_CAB_FOLDER / name
+                dst_file.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(listing.parent / name, dst_file)
+                voice_bytes += dst_file.stat().st_size
+
+        total = scene_bytes + basemap_bytes + railway_bytes + voice_bytes
         totals[pack_name] = total
         mb = 1024 * 1024
         keys = ", ".join(region_keys)
         lines.append(
-            f"| `:{pack_name}` | `{keys}` | {scene_bytes / mb:.2f} MB | {basemap_bytes / mb:.2f} MB | {railway_bytes / mb:.2f} MB | {total / mb:.2f} MB |"
+            f"| `:{pack_name}` | `{keys}` | {scene_bytes / mb:.2f} MB | {basemap_bytes / mb:.2f} MB | {railway_bytes / mb:.2f} MB | {voice_bytes / mb:.2f} MB | {total / mb:.2f} MB |"
         )
         print(
-            f"staged :{pack_name} ({keys}): 3D {scene_bytes / mb:.2f} MB + 2D {basemap_bytes / mb:.2f} MB + railways {railway_bytes / mb:.2f} MB = {total / mb:.2f} MB",
+            f"staged :{pack_name} ({keys}): 3D {scene_bytes / mb:.2f} MB + 2D {basemap_bytes / mb:.2f} MB + railways {railway_bytes / mb:.2f} MB + station names {voice_bytes / mb:.2f} MB = {total / mb:.2f} MB",
             flush=True,
         )
 
     grand_total = sum(totals.values())
-    lines.append(f"| **Total ({len(PAD_PACKS)}/{PLAY_ASSET_PACK_QUOTA} packs)** | | | | | **{grand_total / (1024 * 1024):.2f} MB** |")
+    lines.append(f"| **Total ({len(PAD_PACKS)}/{PLAY_ASSET_PACK_QUOTA} packs)** | | | | | | **{grand_total / (1024 * 1024):.2f} MB** |")
     if summary_file is not None:
         with summary_file.open("a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
@@ -293,9 +350,19 @@ def selftest() -> bool:
     def make_anchors(names: tuple[str, ...]) -> str:
         return json.dumps([{"name": n, "latitude": 0, "longitude": 0, "baseHeight": 0} for n in names])
 
+    def cab_listing(files: dict[str, bytes]) -> str:
+        at, entries = 0, []
+        for name, clip in files.items():
+            entries.append({"file": name, "sizeBytes": len(clip), "sha256": hashlib.sha256(clip).hexdigest(), "offset": at})
+            at += len(clip)
+        return json.dumps({"entries": entries})
+
+    def stage(summary_file: Path | None = None) -> dict[str, int]:
+        return stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False, summary_file=summary_file, cab_stations_dir=cab_dir)
+
     def expect_refused(what: str) -> None:
         try:
-            stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False)
+            stage()
         except ValueError:
             return
         raise AssertionError(f"Expected {what} to fail")
@@ -307,6 +374,12 @@ def selftest() -> bool:
         android_dir = root / "Android"
         summary = root / "summary.md"
         scene_dir.mkdir()
+        cab_dir = root / "CabStations"
+        clips = {"en-US/en_taipei.m4a": b"one", "zh-TW/tw_taipei.m4a": b"three"}
+        for name, clip in clips.items():
+            (cab_dir / "taiwan" / name).parent.mkdir(parents=True)
+            (cab_dir / "taiwan" / name).write_bytes(clip)
+        (cab_dir / "taiwan/manifest.json").write_text(cab_listing(clips), encoding="utf-8")
 
         for pack_name, region_keys, folders in PAD_PACKS:
             for region_key in region_keys:
@@ -324,8 +397,10 @@ def selftest() -> bool:
                     (fdir / "terrain.pmtiles").write_bytes(make_pmtiles(160))
                     for name, member in REAL_RAILWAY_FILES.items():
                         (fdir / name).write_text(json.dumps({member: [folder]}), encoding="utf-8")
+                    (fdir / "cab_stations.bin").write_bytes(b"".join(clips.values()))
+                    (fdir / "cab_stations_index.json").write_text(cab_listing(clips), encoding="utf-8")
 
-        totals = stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False, summary_file=summary)
+        totals = stage(summary_file=summary)
         assert sorted(totals.keys()) == sorted(p[0] for p in PAD_PACKS)
         assert (android_dir / "pack_hongkong/src/main/assets/scene3d/hongKong_pack.m3da").is_file()
         assert (android_dir / "pack_hongkong/src/main/assets/scene3d/hongKong_anchors.json").is_file()
@@ -333,12 +408,13 @@ def selftest() -> bool:
         assert (android_dir / "pack_hongkong/src/main/assets/mappacks/hongkong/terrain.pmtiles").is_file()
         assert (android_dir / "pack_kyushu/src/main/assets/mappacks/fukuoka-yamaguchi/basemap.pmtiles").is_file()
         assert (android_dir / "pack_kansai/src/main/assets/mappacks/kansai-kyoto/basemap.pmtiles").is_file()
-        # Decision 2291: each overseas map's real railways lie beside its base map, and in no part's folder.
+        # Decisions 2291 and 2615: each overseas map's real railways and station names lie beside its
+        # base map, and in no part's folder.
         for pack_name, _, folders in PAD_PACKS:
             for idx, folder in enumerate(folders):
                 staged = android_dir / pack_name / "src/main/assets/mappacks" / folder
                 found = {f.name for f in staged.iterdir()} - {"basemap.pmtiles", "terrain.pmtiles"}
-                assert found == (set(REAL_RAILWAY_FILES) if idx == 0 else set()), f"{folder}: {found}"
+                assert found == ({*REAL_RAILWAY_FILES, *CAB_STATION_FILES} if idx == 0 else set()), f"{folder}: {found}"
         # Decision 2287: both halves of Taiwan, 3D alone, in the one install-time module.
         assert dict((p[0], p[1]) for p in PAD_PACKS)["pack_taiwan_3d"] == ("taipeiNorth", "taiwanSouth")
         taiwan = android_dir / "pack_taiwan_3d/src/main/assets"
@@ -346,7 +422,12 @@ def selftest() -> bool:
             "taipeiNorth_anchors.json", "taipeiNorth_pack.m3da", "taiwanSouth_anchors.json", "taiwanSouth_pack.m3da",
         ]
         assert not (taiwan / "mappacks").exists()
-        assert totals["pack_taiwan_3d"] == sum(f.stat().st_size for f in (taiwan / "scene3d").iterdir())
+        # Decision 2615: and its station names, where the app's own assets are read.
+        names = taiwan / TAIWAN_CAB_FOLDER
+        assert {str(f.relative_to(names)) for f in names.rglob("*") if f.is_file()} == {"manifest.json", *clips}
+        assert totals["pack_taiwan_3d"] == sum(
+            f.stat().st_size for part in ("scene3d", "CabStations") for f in (taiwan / part).rglob("*") if f.is_file()
+        )
         assert "5/100 packs" in summary.read_text(encoding="utf-8")
         assert "`taipeiNorth, taiwanSouth`" in summary.read_text(encoding="utf-8")
 
@@ -357,6 +438,7 @@ def selftest() -> bool:
         assert not (android_dir / "pack_hongkong/src/main/assets/mappacks").exists()
         assert (taiwan / "pack_taiwan_3d_meta.json").is_file()
         assert not (taiwan / "scene3d").exists()
+        assert not (taiwan / "CabStations").exists()
 
         # Decision 2287: a release without half of Taiwan, or one of its named landmarks, is refused.
         for region_key in ("taipeiNorth", "taiwanSouth"):
@@ -375,7 +457,7 @@ def selftest() -> bool:
         (scene_dir / "tokyo_pack.m3da").write_bytes(make_m3da())
         expect_refused("a pack no module takes")
         (scene_dir / "tokyo_pack.m3da").unlink()
-        stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False)
+        stage()
 
         # Decision 2291: so is a map whose real railways are missing, cut short or empty.
         runs = mappacks_dir / "fukuoka/metro_runs.json"
@@ -386,7 +468,24 @@ def selftest() -> bool:
             runs.write_bytes(wrong)
             expect_refused(f"metro_runs.json holding {wrong!r}")
         runs.write_bytes(whole)
-        stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False)
+        stage()
+
+        # Decision 2615: so are station names with a clip missing or changed, or no list.
+        for clip_file in (cab_dir / "taiwan/zh-TW/tw_taipei.m4a", mappacks_dir / "kansai/cab_stations.bin"):
+            whole = clip_file.read_bytes()
+            for wrong in (whole[:-1], whole[:-1] + b"?"):
+                clip_file.write_bytes(wrong)
+                expect_refused(f"{clip_file.name} holding {wrong!r}")
+            clip_file.unlink()
+            expect_refused(f"no {clip_file.name}")
+            clip_file.write_bytes(whole)
+        for listing in (cab_dir / "taiwan/manifest.json", mappacks_dir / "rovaniemi/cab_stations_index.json"):
+            whole = listing.read_bytes()
+            for wrong in (b'{"entries": []}', b"[]", whole.replace(b"en-US/", b"../")):
+                listing.write_bytes(wrong)
+                expect_refused(f"{listing.name} holding {wrong!r}")
+            listing.write_bytes(whole)
+        stage()
 
         # Corrupt M3DA is rejected.
         (scene_dir / "hongKong_pack.m3da").write_bytes(b"BAD!" + b"\x00" * 32)

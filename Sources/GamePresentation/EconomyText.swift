@@ -93,7 +93,9 @@ extension Money {
     /// balance (decision 523; decision 1079 for local currencies).
     public static func currencyNoteText(in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String? {
         if currency == .twd {
-            return language.base == .english ? "Prices are in New Taiwan dollars (NT$); the US$ figures are a rough guide." : nil
+            // Chinese shows no US$ figures, so it has nothing to explain.
+            guard language.base == .english else { return nil }
+            return language.text("Prices are in New Taiwan dollars (NT$); the US$ figures are a rough guide.", "")
         }
         return language.text(
             "Prices are shown in \(currency.displayName(in: language)) (\(currency.symbol)) at a fixed reference rate; switch back to \(DisplayCurrency.twd.symbol) in Settings.",

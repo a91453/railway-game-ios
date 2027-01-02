@@ -12,6 +12,14 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 
+    <!-- Decision 2615: from Android 11 on, the device's own voice is seen only when
+         asked for here; the cabin announcer speaks names with no recording in it. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <!-- Decision 2605: require a touchscreen on Google Play so non-touch desktop,
          TV, and PC emulator platforms are filtered out before install while
          Android phones, tablets, and foldables remain eligible. Android's

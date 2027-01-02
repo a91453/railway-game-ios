@@ -1,3 +1,4 @@
+import GameCore
 @testable import GamePresentation
 @testable import GameText
 import XCTest
@@ -68,6 +69,35 @@ final class TranslationTableTests: XCTestCase {
             for case .argument(let n) in pieces {
                 XCTAssertLessThan(n, count, "\(key): {\(n)}")
             }
+        }
+    }
+
+    /// Decision 2615: "{0} {1}" says nothing of what it counts, yet the
+    /// table had it as so many cars, and every sentence written with a
+    /// number and an interpolated plural came out "…両" in Japanese.
+    func testCountsSayWhatTheyCountInJapanese() {
+        let table = TranslationTable.japanese
+        XCTAssertNil(table.entries["{0} {1}"], "a key without words fits every pair")
+        let ja = DisplayLanguage.japanese
+        // The one that does count cars.
+        XCTAssertEqual(Train.carsText(1, in: ja), "1両")
+        XCTAssertEqual(Train.carsText(8, in: ja), "8両")
+        // The clock keeps its time, and no car count follows the date.
+        let day: Int64 = 491 * 86_400
+        let morning = GameTime(seconds: day + 31_200)
+        XCTAssertTrue(morning.calendarText(in: ja).hasSuffix(" 08:40"), morning.calendarText(in: ja))
+        XCTAssertFalse(morning.calendarText(in: ja).contains("両"), morning.calendarText(in: ja))
+        XCTAssertEqual(TermLoanBoard.yearsText(1, in: ja), "1年")
+        XCTAssertEqual(TermLoanBoard.yearsText(5, in: ja), "5年")
+        XCTAssertEqual(GameWorld.starsCount(100, in: ja), "星1個")
+        XCTAssertEqual(GameWorld.starsCount(50, in: ja), "星0.5個")
+        XCTAssertEqual(StationDemand.tripsText(1, in: ja), "1日1人")
+        XCTAssertEqual(StationDemand.tripsText(1_200, in: ja), "1日1,200人")
+        XCTAssertEqual(LevelServiceSummary(level: .peak, trains: 3, headway: 8, isRing: false).text(in: ja), "列車3本 · 8分間隔")
+        for lesson in Lesson.all {
+            let stars = lesson.starsText(in: ja)
+            XCTAssertFalse(stars.contains("両") || stars.contains("day"), stars)
+            XCTAssertEqual(stars.components(separatedBy: "日").count, 4, stars)
         }
     }
 

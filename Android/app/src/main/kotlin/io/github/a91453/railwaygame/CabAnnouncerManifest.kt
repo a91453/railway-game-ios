@@ -852,10 +852,10 @@ internal class CabAnnouncerManifestLibrary(
         is Segment.Pause -> if (segment.milliseconds > 0) CabAnnouncementClip.Pause(segment.milliseconds.toLong()) else null
         is Segment.StationName -> {
             val resolved = resolveStation(segment.rawName, segment.language, context)
+            val spoken = SwiftText.trimmed(segment.spokenText).ifEmpty { SwiftText.trimmed(segment.rawName) }
             if (resolved != null) {
-                resolvedClipToPlaybackClip(resolved)
+                resolvedClipToPlaybackClip(resolved, spoken)
             } else {
-                val spoken = SwiftText.trimmed(segment.spokenText).ifEmpty { SwiftText.trimmed(segment.rawName) }
                 if (spoken.isEmpty()) {
                     null
                 } else {
@@ -900,12 +900,13 @@ internal class CabAnnouncerManifestLibrary(
         return listOf(CabAnnouncementClip.SpokenText(text = fallbackText, language = fallbackLang))
     }
 
-    private fun resolvedClipToPlaybackClip(resolved: CabAnnouncerManifest.ResolvedStationClip): CabAnnouncementClip =
+    private fun resolvedClipToPlaybackClip(resolved: CabAnnouncerManifest.ResolvedStationClip, spoken: String): CabAnnouncementClip =
         when (resolved.storage) {
             CabAnnouncerManifest.StorageKind.BUNDLE_FILES -> CabAnnouncementClip.AssetAudio(
                 assetPath = resolved.assetPath,
                 language = resolved.entry.language,
                 estimatedDurationMs = resolved.durationMillis,
+                spoken = spoken,
             )
             CabAnnouncerManifest.StorageKind.PACKED_BINARY -> CabAnnouncementClip.PackedAudio(
                 binaryAssetPath = resolved.assetPath,
@@ -915,6 +916,7 @@ internal class CabAnnouncerManifestLibrary(
                 sha256 = resolved.sha256,
                 language = resolved.entry.language,
                 estimatedDurationMs = resolved.durationMillis,
+                spoken = spoken,
             )
         }
 

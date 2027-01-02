@@ -78,7 +78,7 @@ public struct Lesson: Sendable, Identifiable {
     /// · 1 star: 3 days".
     public func starsText(in language: DisplayLanguage) -> String {
         let scenario = challenge.scenario(seed: Self.seed, in: GameWorld.newGameBounds)
-        func days(_ count: Int64) -> String { language.text("\(count) \(count == 1 ? "day" : "days")", "\(count) 天") }
+        func days(_ count: Int64) -> String { count == 1 ? language.text("1 day", "1 天") : language.text("\(count) days", "\(count) 天") }
         return [
             language.text("★★★ within ", "★★★ ") + days(scenario.goldDays),
             language.text("★★ within ", "★★ ") + days(scenario.silverDays),

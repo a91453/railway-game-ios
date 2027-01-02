@@ -103,6 +103,44 @@ final class CabStationAudioLibraryTests: XCTestCase {
         }
     }
 
+    /// What a clip says, by its file's name without the check at its end: 台中
+    /// of the High Speed Rail and 臺中 of the TRA are two files of one name.
+    private static func spoken(_ clip: URL) -> String {
+        String(clip.lastPathComponent.prefix(while: { $0 != "." }).split(separator: "_").dropLast().joined(separator: "_"))
+    }
+
+    /// Decision 2615: a station's English or Japanese name, as the game shows it
+    /// in those languages, finds a clip that says what its Chinese name's does, in
+    /// Taiwan and in Rovaniemi alike.
+    func testEveryNameOfAStationInTheThreeLanguagesFindsTheSameClip() throws {
+        struct StationNamesFile: Decodable {
+            let systems: [String: [String: [String: String]]]
+        }
+        let library = try makeLibrary()
+        let pack = HongKongRailwaysTests.pack(.rovaniemi)
+        let maps: [(RailDiscoveryRegion, Data, [CabSpeechLanguage], Int)] = [
+            (.taiwan, try BundledRealData.file("station_names", "json"), [.zhTW, .enUS], 546),
+            (.rovaniemi, try XCTUnwrap(pack).file("station_names", "json"), [.fiFI, .enUS], 4),
+        ]
+        for (region, data, voices, count) in maps {
+            let systems = try JSONDecoder().decode(StationNamesFile.self, from: data).systems
+            XCTAssertEqual(systems.values.map(\.count).reduce(0, +), count, "\(region)")
+            for (systemID, stations) in systems {
+                let context = CabStationAudioContext(region: region, systemID: systemID)
+                for (chinese, names) in stations {
+                    for voice in voices {
+                        let clip = try XCTUnwrap(library.audioURL(for: chinese, language: voice, context: context), "\(systemID) \(chinese)")
+                        for language in ["en", "ja"] {
+                            let name = try XCTUnwrap(names[language], "\(systemID) \(chinese) \(language)")
+                            let found = library.audioURL(for: name, language: voice, context: context)
+                            XCTAssertEqual(found.map(Self.spoken), Self.spoken(clip), "\(systemID) \(chinese): \(name), \(voice)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     func testOverseasPackedBinaryLibrariesExtractReuseCacheAndMatchAll674Clips() throws {
         let cacheDir = try makeTempDirectory(prefix: "CabStationOverseasCache")
         let library = try makeLibrary(cacheDir: cacheDir)

@@ -7,28 +7,29 @@ final class CabAndStartViewSourceTests: XCTestCase {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("RailwayGameApp")
 
+    /// Decision 2615: the check that the engine runs, the buffer and
+    /// `play()` are one turn of the engine's queue, looked at again right
+    /// before playing; nowhere else is the player node touched.
     func testCabChecksLiveGraphBeforeSchedulingAndAgainBeforePlay() throws {
         let source = try String(contentsOf: Self.app.appendingPathComponent("App/CabAnnouncerSpeaker.swift"), encoding: .utf8)
-        let start = try XCTUnwrap(source.range(of: "let started = await Self.startOffMain"))
-        let gate = try XCTUnwrap(source[start.upperBound...].range(of: "func canPlay() -> Bool {"))
-        let body = source[gate.upperBound...].prefix { $0 != "}" }
-        for condition in [
-            "!Task.isCancelled", "playbackGeneration == generation", "audioEngine === bus.engine",
-            "playerNode === bus.player", "bus.player.engine === bus.engine", "bus.engine.isRunning"
+        let start = try XCTUnwrap(source.range(of: "private nonisolated static func start("))
+        let end = try XCTUnwrap(source.range(of: "private func pauseEngineIfIdle()"))
+        let body = source[start.upperBound..<end.lowerBound]
+        var from = body.startIndex
+        for step in [
+            "sessionQueue.async {", "engine.start()", "guard player.engine === engine, engine.isRunning else { return failed() }",
+            "player.stop()", "player.scheduleBuffer(", "guard engine.isRunning else { return failed() }", "player.play()",
         ] {
-            XCTAssertTrue(body.contains(condition), condition)
+            let found = try XCTUnwrap(body.range(of: step, range: from..<body.endIndex), step)
+            from = found.upperBound
         }
-        let continuation = try XCTUnwrap(source[gate.upperBound...].range(of: "await withCheckedContinuation"))
-        let schedule = try XCTUnwrap(source[continuation.upperBound...].range(of: "bus.player.scheduleBuffer("))
-        let play = try XCTUnwrap(source[schedule.upperBound...].range(of: "bus.player.play()"))
-        for block in [source[continuation.upperBound..<schedule.lowerBound], source[schedule.upperBound..<play.lowerBound]] {
-            let check = try XCTUnwrap(block.range(of: "guard canPlay() else {"))
-            let afterCheck = block[check.upperBound...]
-            XCTAssertTrue(afterCheck.contains("continuation.resume(returning: false)"))
-            XCTAssertTrue(afterCheck.contains("return\n"))
-            XCTAssertFalse(afterCheck.contains("await "))
+        XCTAssertFalse(body.contains("await "))
+        XCTAssertFalse(body.contains("@MainActor"))
+        XCTAssertEqual(source.components(separatedBy: "player.play()").count, 2)
+        XCTAssertEqual(source.components(separatedBy: ".scheduleBuffer(").count, 2)
+        for direct in ["playerNode?.stop()", "playerNode?.play()", "playerNode?.pause()", "bus.player.stop()", "bus.player.play()"] {
+            XCTAssertFalse(source.contains(direct), direct)
         }
-        XCTAssertEqual(source.components(separatedBy: "bus.player.play()").count, 2)
     }
 
     func testHighSpeedTitleInBothStartPathsAndCatalog() throws {

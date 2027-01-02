@@ -49,6 +49,7 @@ final class TrackInfoTextTests: XCTestCase {
         XCTAssertEqual(world.networkSections().count, 4)
         XCTAssertEqual(world.trackSectionsSummary(in: .english), "4 sections")
         XCTAssertEqual(world.trackSectionsSummary(in: .traditionalChinese), "4 個區段")
+        XCTAssertEqual(world.trackSectionsSummary(in: .japanese), "4区間")
         XCTAssertNil(try makeWorld().trackSectionsSummary(in: .english), "no track")
     }
 
@@ -80,6 +81,7 @@ final class TrackInfoTextTests: XCTestCase {
         try turn(6, 1, leaving: (0, -1), arriving: (1, 0))
         XCTAssertEqual(world.trackSectionsSummary(in: .english), "1 section · 1 loop")
         XCTAssertEqual(world.trackSectionsSummary(in: .traditionalChinese), "1 個區段 · 1 個環線")
+        XCTAssertEqual(world.trackSectionsSummary(in: .japanese), "1区間 · ループ1か所")
     }
 
     func testALineSaysHowManyTracksJoinEachPairOfStops() throws {

@@ -901,7 +901,9 @@ extension GameTime {
     public func calendarText(in language: DisplayLanguage) -> String {
         let minuteOfDay = (minute % Self.minutesPerDay + Self.minutesPerDay) % Self.minutesPerDay
         let time = "\(Self.twoDigits(minuteOfDay / 60)):\(Self.twoDigits(minuteOfDay % 60))"
-        return language.text("\(date.text(in: language)) \(time)", "\(date.text(in: language))\(time)")
+        // The date is in its language already; only the space is a
+        // language's own, so no table is asked (decision 2615).
+        return date.text(in: language) + (language.base == .english ? " " : "") + time
     }
 
     /// The status board's shorter clock (decision 226), for when the

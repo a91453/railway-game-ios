@@ -1068,10 +1068,11 @@ extension GameSession {
         let targets = real.flatMap { realTargetHeadways(of: $0.line, inSystem: $0.system) }
         let headway = targets?.peak ?? DemoRealLines.headway(ofSystem: route.system.id)
         let ends = [stations.first, stations.last].compactMap { $0.flatMap { world.station(id: $0)?.name } }
-        let name = language.text(
-            "\(route.system.name(in: language)) \(ends.joined(separator: "–"))",
-            "\(route.name.split(separator: "（").first.map(String.init) ?? route.name) \(ends.joined(separator: "–"))"
-        )
+        // Names only, each already in its language: nothing for a
+        // translation table (decision 2615).
+        let owner = language.base == .english
+            ? route.system.name(in: language) : route.name.split(separator: "（").first.map(String.init) ?? route.name
+        let name = "\(owner) \(ends.joined(separator: "–"))"
         guard let line = try? performCommand(.edit(.createLine(name: name, stops: stations, targets: targets))).line else { return false }
         linesLaidByTheDemo.insert(line.id)
         let color = route.color

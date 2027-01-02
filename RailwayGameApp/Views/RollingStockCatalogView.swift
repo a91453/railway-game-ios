@@ -666,7 +666,7 @@ struct RollingStockCatalogView: View {
     @ViewBuilder
     private func carsControl(language: DisplayLanguage, riders: Int64) -> some View {
         let label = VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: language.text("\(shownCars) \(shownCars == 1 ? "car" : "cars")", "\(shownCars) 節"))
+            Text(verbatim: shownCars == 1 ? language.text("1 car", "1 節") : language.text("\(shownCars) cars", "\(shownCars) 節"))
                 .font(.headline.monospacedDigit())
             Text(verbatim: language.text("\(riders) riders", "共 \(riders) 人"))
                 .font(.caption)

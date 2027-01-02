@@ -50,7 +50,8 @@
       "writtenText": "Airport Hotel Station",
       "aliases": [
         "Airport Hotel Station",
-        "機場旅館站"
+        "機場旅館站",
+        "空港ホテル駅"
       ],
       "sizeBytes": 13211,
       "durationSec": 1.571,
@@ -63,7 +64,8 @@
       "writtenText": "Airport Terminal 1 Station",
       "aliases": [
         "Airport Terminal 1 Station",
-        "機場第一航廈站"
+        "機場第一航廈站",
+        "空港第1ターミナル駅"
       ],
       "sizeBytes": 16860,
       "durationSec": 1.931,
@@ -76,7 +78,8 @@
       "writtenText": "Airport Terminal 2 Station",
       "aliases": [
         "Airport Terminal 2 Station",
-        "機場第二航廈站"
+        "機場第二航廈站",
+        "空港第2ターミナル駅"
       ],
       "sizeBytes": 16479,
       "durationSec": 1.899,
@@ -180,7 +183,8 @@
       "writtenText": "Balin",
       "aliases": [
         "Balin",
-        "拔林"
+        "拔林",
+        "抜林"
       ],
       "sizeBytes": 5821,
       "durationSec": 0.576,
@@ -284,7 +288,8 @@
       "writtenText": "Beitun Main Station",
       "aliases": [
         "Beitun Main Station",
-        "北屯總站"
+        "北屯總站",
+        "北屯総駅"
       ],
       "sizeBytes": 14231,
       "durationSec": 1.749,
@@ -297,7 +302,8 @@
       "writtenText": "Binhai Shalun",
       "aliases": [
         "Binhai Shalun",
-        "濱海沙崙"
+        "濱海沙崙",
+        "浜海沙崙"
       ],
       "sizeBytes": 11516,
       "durationSec": 1.349,
@@ -310,7 +316,8 @@
       "writtenText": "Binhai Yishan",
       "aliases": [
         "Binhai Yishan",
-        "濱海義山"
+        "濱海義山",
+        "浜海義山"
       ],
       "sizeBytes": 12036,
       "durationSec": 1.414,
@@ -349,7 +356,8 @@
       "writtenText": "Cardinal Tien Hospital An Kang Branch",
       "aliases": [
         "Cardinal Tien Hospital An Kang Branch",
-        "耕莘安康院區"
+        "耕莘安康院區",
+        "耕莘安康院区"
       ],
       "sizeBytes": 24898,
       "durationSec": 2.963,
@@ -388,7 +396,8 @@
       "writtenText": "Chang Gung Memorial Hospital Station",
       "aliases": [
         "Chang Gung Memorial Hospital Station",
-        "長庚醫院站"
+        "長庚醫院站",
+        "長庚病院駅"
       ],
       "sizeBytes": 22550,
       "durationSec": 2.65,
@@ -401,7 +410,8 @@
       "writtenText": "Chang Jung Christian University",
       "aliases": [
         "Chang Jung Christian University",
-        "長榮大學"
+        "長榮大學",
+        "長栄大学"
       ],
       "sizeBytes": 18140,
       "durationSec": 2.083,
@@ -427,7 +437,8 @@
       "writtenText": "Changshoushan",
       "aliases": [
         "Changshoushan",
-        "長壽山"
+        "長壽山",
+        "長寿山"
       ],
       "sizeBytes": 10829,
       "durationSec": 1.184,
@@ -518,7 +529,8 @@
       "writtenText": "Chongde",
       "aliases": [
         "Chongde",
-        "崇德"
+        "崇德",
+        "崇徳"
       ],
       "sizeBytes": 7793,
       "durationSec": 0.83,
@@ -531,7 +543,8 @@
       "writtenText": "Cianjhen Senior High School",
       "aliases": [
         "Cianjhen Senior High School",
-        "前鎮高中"
+        "前鎮高中",
+        "前鎮高校"
       ],
       "sizeBytes": 16210,
       "durationSec": 1.88,
@@ -570,7 +583,8 @@
       "writtenText": "Ciaotou Station",
       "aliases": [
         "Ciaotou Station",
-        "橋頭火車站"
+        "橋頭火車站",
+        "橋頭駅"
       ],
       "sizeBytes": 11564,
       "durationSec": 1.329,
@@ -583,7 +597,8 @@
       "writtenText": "Ciaotou Sugar Refinery",
       "aliases": [
         "Ciaotou Sugar Refinery",
-        "橋頭糖廠"
+        "橋頭糖廠",
+        "橋頭製糖工場"
       ],
       "sizeBytes": 15354,
       "durationSec": 1.787,
@@ -609,7 +624,8 @@
       "writtenText": "Commerce and Trade Park",
       "aliases": [
         "Commerce and Trade Park",
-        "經貿園區"
+        "經貿園區",
+        "経済貿易パーク"
       ],
       "sizeBytes": 11837,
       "durationSec": 1.336,
@@ -622,7 +638,8 @@
       "writtenText": "Cruise Terminal",
       "aliases": [
         "Cruise Terminal",
-        "旅運中心"
+        "旅運中心",
+        "クルーズターミナル"
       ],
       "sizeBytes": 8652,
       "durationSec": 0.954,
@@ -635,7 +652,8 @@
       "writtenText": "Cultural Center",
       "aliases": [
         "Cultural Center",
-        "文化中心"
+        "文化中心",
+        "文化センター"
       ],
       "sizeBytes": 8756,
       "durationSec": 0.93,
@@ -960,7 +978,8 @@
       "writtenText": "Daxi",
       "aliases": [
         "Daxi",
-        "大溪"
+        "大溪",
+        "大渓"
       ],
       "sizeBytes": 8059,
       "durationSec": 0.883,
@@ -986,7 +1005,8 @@
       "writtenText": "Dayuan Station",
       "aliases": [
         "Dayuan Station",
-        "大園站"
+        "大園站",
+        "大園駅"
       ],
       "sizeBytes": 12643,
       "durationSec": 1.416,
@@ -1012,7 +1032,8 @@
       "writtenText": "Department of Health",
       "aliases": [
         "Department of Health",
-        "衛生局站"
+        "衛生局站",
+        "衛生局"
       ],
       "sizeBytes": 9144,
       "durationSec": 0.96,
@@ -1038,7 +1059,8 @@
       "writtenText": "Dingxi",
       "aliases": [
         "Dingxi",
-        "頂溪"
+        "頂溪",
+        "頂渓"
       ],
       "sizeBytes": 6350,
       "durationSec": 0.71,
@@ -1181,7 +1203,8 @@
       "writtenText": "Duigaoyue",
       "aliases": [
         "Duigaoyue",
-        "對高岳"
+        "對高岳",
+        "対高岳"
       ],
       "sizeBytes": 8041,
       "durationSec": 0.884,
@@ -1194,7 +1217,8 @@
       "writtenText": "Dulishan",
       "aliases": [
         "Dulishan",
-        "獨立山"
+        "獨立山",
+        "独立山"
       ],
       "sizeBytes": 8402,
       "durationSec": 0.909,
@@ -1220,7 +1244,8 @@
       "writtenText": "Ecological District",
       "aliases": [
         "Ecological District",
-        "生態園區"
+        "生態園區",
+        "生態園区"
       ],
       "sizeBytes": 11583,
       "durationSec": 1.362,
@@ -1259,7 +1284,8 @@
       "writtenText": "Erwanping",
       "aliases": [
         "Erwanping",
-        "二萬平"
+        "二萬平",
+        "二万平"
       ],
       "sizeBytes": 8657,
       "durationSec": 0.923,
@@ -1311,7 +1337,8 @@
       "writtenText": "Far Eastern Hospital",
       "aliases": [
         "Far Eastern Hospital",
-        "亞東醫院"
+        "亞東醫院",
+        "亜東病院"
       ],
       "sizeBytes": 11467,
       "durationSec": 1.28,
@@ -1324,7 +1351,8 @@
       "writtenText": "Feng-le Park",
       "aliases": [
         "Feng-le Park",
-        "豐樂公園"
+        "豐樂公園",
+        "豊楽公園"
       ],
       "sizeBytes": 7941,
       "durationSec": 0.825,
@@ -1337,7 +1365,8 @@
       "writtenText": "Fengfu",
       "aliases": [
         "Fengfu",
-        "豐富"
+        "豐富",
+        "豊富"
       ],
       "sizeBytes": 6902,
       "durationSec": 0.72,
@@ -1376,7 +1405,8 @@
       "writtenText": "Fengtian",
       "aliases": [
         "Fengtian",
-        "豐田"
+        "豐田",
+        "豊田"
       ],
       "sizeBytes": 7623,
       "durationSec": 0.78,
@@ -1389,7 +1419,8 @@
       "writtenText": "Fengyuan",
       "aliases": [
         "Fengyuan",
-        "豐原"
+        "豐原",
+        "豊原"
       ],
       "sizeBytes": 7187,
       "durationSec": 0.74,
@@ -1428,7 +1459,8 @@
       "writtenText": "Fongshan Junior High School",
       "aliases": [
         "Fongshan Junior High School",
-        "鳳山國中"
+        "鳳山國中",
+        "鳳山中学校"
       ],
       "sizeBytes": 16115,
       "durationSec": 1.852,
@@ -1441,7 +1473,8 @@
       "writtenText": "Fongshan West",
       "aliases": [
         "Fongshan West",
-        "鳳山西站"
+        "鳳山西站",
+        "鳳山西(高雄市議会)"
       ],
       "sizeBytes": 10930,
       "durationSec": 1.203,
@@ -1467,7 +1500,8 @@
       "writtenText": "Fu Jen University",
       "aliases": [
         "Fu Jen University",
-        "輔大"
+        "輔大",
+        "輔仁大学"
       ],
       "sizeBytes": 13478,
       "durationSec": 1.521,
@@ -1610,7 +1644,8 @@
       "writtenText": "Gangshan Station",
       "aliases": [
         "Gangshan Station",
-        "岡山車站"
+        "岡山車站",
+        "岡山駅"
       ],
       "sizeBytes": 13772,
       "durationSec": 1.553,
@@ -1636,7 +1671,8 @@
       "writtenText": "Glory Pier",
       "aliases": [
         "Glory Pier",
-        "光榮碼頭"
+        "光榮碼頭",
+        "光栄埠頭"
       ],
       "sizeBytes": 9281,
       "durationSec": 0.987,
@@ -1675,7 +1711,8 @@
       "writtenText": "Guandu",
       "aliases": [
         "Guandu",
-        "關渡"
+        "關渡",
+        "関渡"
       ],
       "sizeBytes": 8636,
       "durationSec": 0.9,
@@ -1714,7 +1751,8 @@
       "writtenText": "Guanshan",
       "aliases": [
         "Guanshan",
-        "關山"
+        "關山",
+        "関山"
       ],
       "sizeBytes": 7870,
       "durationSec": 0.849,
@@ -1727,7 +1765,8 @@
       "writtenText": "Guilai",
       "aliases": [
         "Guilai",
-        "歸來"
+        "歸來",
+        "帰来"
       ],
       "sizeBytes": 6478,
       "durationSec": 0.706,
@@ -1740,7 +1779,8 @@
       "writtenText": "Guishan",
       "aliases": [
         "Guishan",
-        "龜山"
+        "龜山",
+        "亀山"
       ],
       "sizeBytes": 7373,
       "durationSec": 0.775,
@@ -1753,7 +1793,8 @@
       "writtenText": "Guohua",
       "aliases": [
         "Guohua",
-        "國華"
+        "國華",
+        "国華"
       ],
       "sizeBytes": 7391,
       "durationSec": 0.789,
@@ -1779,7 +1820,8 @@
       "writtenText": "Gushan District Office",
       "aliases": [
         "Gushan District Office",
-        "鼓山區公所站"
+        "鼓山區公所站",
+        "鼓山区役所"
       ],
       "sizeBytes": 14646,
       "durationSec": 1.771,
@@ -1883,7 +1925,8 @@
       "writtenText": "Hengshan",
       "aliases": [
         "Hengshan",
-        "橫山"
+        "橫山",
+        "横山"
       ],
       "sizeBytes": 7867,
       "durationSec": 0.82,
@@ -1896,7 +1939,8 @@
       "writtenText": "Hengshan Station",
       "aliases": [
         "Hengshan Station",
-        "橫山站"
+        "橫山站",
+        "橫山駅"
       ],
       "sizeBytes": 9530,
       "durationSec": 1.139,
@@ -1909,7 +1953,8 @@
       "writtenText": "Hengxi",
       "aliases": [
         "Hengxi",
-        "橫溪"
+        "橫溪",
+        "横渓"
       ],
       "sizeBytes": 6893,
       "durationSec": 0.72,
@@ -2039,7 +2084,8 @@
       "writtenText": "Houtong",
       "aliases": [
         "Houtong",
-        "猴硐"
+        "猴硐",
+        "侯硐"
       ],
       "sizeBytes": 8941,
       "durationSec": 0.92,
@@ -2052,7 +2098,8 @@
       "writtenText": "Houyi",
       "aliases": [
         "Houyi",
-        "後驛"
+        "後驛",
+        "後駅"
       ],
       "sizeBytes": 7687,
       "durationSec": 0.8,
@@ -2092,7 +2139,8 @@
       "aliases": [
         "HSR Taichung Station",
         "高鐵台中站",
-        "高鐵臺中站"
+        "高鐵臺中站",
+        "高速鉄道台中駅"
       ],
       "sizeBytes": 17956,
       "durationSec": 2.079,
@@ -2118,7 +2166,8 @@
       "writtenText": "Huanbei Station",
       "aliases": [
         "Huanbei Station",
-        "環北站"
+        "環北站",
+        "環北駅"
       ],
       "sizeBytes": 10794,
       "durationSec": 1.193,
@@ -2222,7 +2271,8 @@
       "writtenText": "Jialu",
       "aliases": [
         "Jialu",
-        "加祿"
+        "加祿",
+        "加禄"
       ],
       "sizeBytes": 7320,
       "durationSec": 0.798,
@@ -2248,7 +2298,8 @@
       "writtenText": "Jiannan Rd.",
       "aliases": [
         "Jiannan Rd.",
-        "劍南路"
+        "劍南路",
+        "剣南路"
       ],
       "sizeBytes": 9915,
       "durationSec": 1.071,
@@ -2261,7 +2312,8 @@
       "writtenText": "Jiantan",
       "aliases": [
         "Jiantan",
-        "劍潭"
+        "劍潭",
+        "剣潭"
       ],
       "sizeBytes": 8369,
       "durationSec": 0.884,
@@ -2287,7 +2339,8 @@
       "writtenText": "Jiaoxi",
       "aliases": [
         "Jiaoxi",
-        "礁溪"
+        "礁溪",
+        "礁渓"
       ],
       "sizeBytes": 7032,
       "durationSec": 0.74,
@@ -2430,7 +2483,8 @@
       "writtenText": "Jiushe",
       "aliases": [
         "Jiushe",
-        "舊社"
+        "舊社",
+        "旧社"
       ],
       "sizeBytes": 6171,
       "durationSec": 0.631,
@@ -2443,7 +2497,8 @@
       "writtenText": "Jiuzantou",
       "aliases": [
         "Jiuzantou",
-        "九讚頭"
+        "九讚頭",
+        "九讃頭"
       ],
       "sizeBytes": 8253,
       "durationSec": 0.872,
@@ -2482,7 +2537,8 @@
       "writtenText": "Kaisyuan Ersheng",
       "aliases": [
         "Kaisyuan Ersheng",
-        "凱旋二聖站"
+        "凱旋二聖站",
+        "凱旋二聖"
       ],
       "sizeBytes": 13335,
       "durationSec": 1.528,
@@ -2508,7 +2564,8 @@
       "writtenText": "Kaisyuan Park",
       "aliases": [
         "Kaisyuan Park",
-        "凱旋公園站"
+        "凱旋公園站",
+        "凱旋公園"
       ],
       "sizeBytes": 9245,
       "durationSec": 1.012,
@@ -2534,7 +2591,8 @@
       "writtenText": "Kaisyuan Wuchang",
       "aliases": [
         "Kaisyuan Wuchang",
-        "凱旋武昌站"
+        "凱旋武昌站",
+        "凱旋武昌"
       ],
       "sizeBytes": 12315,
       "durationSec": 1.434,
@@ -2560,7 +2618,8 @@
       "writtenText": "Kangle",
       "aliases": [
         "Kangle",
-        "康樂"
+        "康樂",
+        "康楽"
       ],
       "sizeBytes": 6603,
       "durationSec": 0.657,
@@ -2586,7 +2645,8 @@
       "writtenText": "Kaohsiung Arena",
       "aliases": [
         "Kaohsiung Arena",
-        "巨蛋"
+        "巨蛋",
+        "高雄アリーナ"
       ],
       "sizeBytes": 11066,
       "durationSec": 1.22,
@@ -2599,7 +2659,8 @@
       "writtenText": "Kaohsiung Exhibition Center",
       "aliases": [
         "Kaohsiung Exhibition Center",
-        "高雄展覽館"
+        "高雄展覽館",
+        "高雄展覧館"
       ],
       "sizeBytes": 16806,
       "durationSec": 2.01,
@@ -2612,7 +2673,8 @@
       "writtenText": "Kaohsiung Industrial High School",
       "aliases": [
         "Kaohsiung Industrial High School",
-        "高雄高工"
+        "高雄高工",
+        "高雄工業高校"
       ],
       "sizeBytes": 18377,
       "durationSec": 2.155,
@@ -2625,7 +2687,8 @@
       "writtenText": "Kaohsiung International Airport",
       "aliases": [
         "Kaohsiung International Airport",
-        "高雄國際機場"
+        "高雄國際機場",
+        "高雄国際空港"
       ],
       "sizeBytes": 19268,
       "durationSec": 2.231,
@@ -2638,7 +2701,8 @@
       "writtenText": "Kaohsiung Main Station",
       "aliases": [
         "Kaohsiung Main Station",
-        "高雄車站"
+        "高雄車站",
+        "高雄駅"
       ],
       "sizeBytes": 14519,
       "durationSec": 1.67,
@@ -2651,7 +2715,8 @@
       "writtenText": "Kaohsiung Medical University Gangshan Hospital",
       "aliases": [
         "Kaohsiung Medical University Gangshan Hospital",
-        "岡山高醫"
+        "岡山高醫",
+        "岡山高医"
       ],
       "sizeBytes": 27713,
       "durationSec": 3.4,
@@ -2664,7 +2729,8 @@
       "writtenText": "Kaohsiung Municipal United Hospital",
       "aliases": [
         "Kaohsiung Municipal United Hospital",
-        "聯合醫院"
+        "聯合醫院",
+        "聯合病院"
       ],
       "sizeBytes": 21476,
       "durationSec": 2.511,
@@ -2708,7 +2774,8 @@
       "writtenText": "Kengkou Station",
       "aliases": [
         "Kengkou Station",
-        "坑口站"
+        "坑口站",
+        "坑口駅"
       ],
       "sizeBytes": 11611,
       "durationSec": 1.337,
@@ -2734,7 +2801,8 @@
       "writtenText": "Laojie River Station",
       "aliases": [
         "Laojie River Station",
-        "老街溪站"
+        "老街溪站",
+        "老街溪駅"
       ],
       "sizeBytes": 15971,
       "durationSec": 1.925,
@@ -2760,7 +2828,8 @@
       "writtenText": "Linbian",
       "aliases": [
         "Linbian",
-        "林邊"
+        "林邊",
+        "林辺"
       ],
       "sizeBytes": 8149,
       "durationSec": 0.853,
@@ -2773,7 +2842,8 @@
       "writtenText": "Linfengying",
       "aliases": [
         "Linfengying",
-        "林鳳營"
+        "林鳳營",
+        "林鳳営"
       ],
       "sizeBytes": 9583,
       "durationSec": 1.059,
@@ -2786,7 +2856,8 @@
       "writtenText": "Linghang Station",
       "aliases": [
         "Linghang Station",
-        "領航站"
+        "領航站",
+        "領航駅"
       ],
       "sizeBytes": 12082,
       "durationSec": 1.352,
@@ -2799,7 +2870,8 @@
       "writtenText": "Lingjiao",
       "aliases": [
         "Lingjiao",
-        "嶺腳"
+        "嶺腳",
+        "嶺脚"
       ],
       "sizeBytes": 7472,
       "durationSec": 0.78,
@@ -2825,7 +2897,8 @@
       "writtenText": "Lingya Sports Park",
       "aliases": [
         "Lingya Sports Park",
-        "苓雅運動園區"
+        "苓雅運動園區",
+        "苓雅スポーツパーク"
       ],
       "sizeBytes": 12908,
       "durationSec": 1.487,
@@ -2838,7 +2911,8 @@
       "writtenText": "Linkou Station",
       "aliases": [
         "Linkou Station",
-        "林口站"
+        "林口站",
+        "林口駅"
       ],
       "sizeBytes": 11074,
       "durationSec": 1.208,
@@ -2864,7 +2938,8 @@
       "writtenText": "Linnei",
       "aliases": [
         "Linnei",
-        "林內"
+        "林內",
+        "林内"
       ],
       "sizeBytes": 7491,
       "durationSec": 0.75,
@@ -2877,7 +2952,8 @@
       "writtenText": "Linrong Shin Kong",
       "aliases": [
         "Linrong Shin Kong",
-        "林榮新光"
+        "林榮新光",
+        "林栄新光"
       ],
       "sizeBytes": 12808,
       "durationSec": 1.397,
@@ -2916,7 +2992,8 @@
       "writtenText": "Liuying",
       "aliases": [
         "Liuying",
-        "柳營"
+        "柳營",
+        "柳営"
       ],
       "sizeBytes": 7959,
       "durationSec": 0.813,
@@ -2981,7 +3058,8 @@
       "writtenText": "Longhua Elementary School",
       "aliases": [
         "Longhua Elementary School",
-        "龍華國小"
+        "龍華國小",
+        "龍華小学校"
       ],
       "sizeBytes": 14789,
       "durationSec": 1.691,
@@ -3059,7 +3137,8 @@
       "writtenText": "Longxi",
       "aliases": [
         "Longxi",
-        "瀧溪"
+        "瀧溪",
+        "瀧渓"
       ],
       "sizeBytes": 7529,
       "durationSec": 0.809,
@@ -3072,7 +3151,8 @@
       "writtenText": "Love Pier",
       "aliases": [
         "Love Pier",
-        "真愛碼頭"
+        "真愛碼頭",
+        "真愛埠頭"
       ],
       "sizeBytes": 7790,
       "durationSec": 0.847,
@@ -3085,7 +3165,8 @@
       "writtenText": "LRT Depot",
       "aliases": [
         "LRT Depot",
-        "輕軌機廠站"
+        "輕軌機廠站",
+        "LRT車両基地"
       ],
       "sizeBytes": 12004,
       "durationSec": 1.332,
@@ -3098,7 +3179,8 @@
       "writtenText": "Lumachan",
       "aliases": [
         "Lumachan",
-        "鹿麻產"
+        "鹿麻產",
+        "鹿麻産"
       ],
       "sizeBytes": 7570,
       "durationSec": 0.775,
@@ -3189,7 +3271,8 @@
       "writtenText": "Metropolitan Park",
       "aliases": [
         "Metropolitan Park",
-        "都會公園"
+        "都會公園",
+        "都会公園"
       ],
       "sizeBytes": 10557,
       "durationSec": 1.195,
@@ -3215,7 +3298,8 @@
       "writtenText": "Mingde",
       "aliases": [
         "Mingde",
-        "明德"
+        "明德",
+        "明徳"
       ],
       "sizeBytes": 6455,
       "durationSec": 0.638,
@@ -3228,7 +3312,8 @@
       "writtenText": "Minquan W. Rd.",
       "aliases": [
         "Minquan W. Rd.",
-        "民權西路"
+        "民權西路",
+        "民権西路"
       ],
       "sizeBytes": 11773,
       "durationSec": 1.373,
@@ -3280,7 +3365,8 @@
       "writtenText": "Museum of Fine Arts",
       "aliases": [
         "Museum of Fine Arts",
-        "美術館"
+        "美術館",
+        "高雄美術館"
       ],
       "sizeBytes": 13879,
       "durationSec": 1.574,
@@ -3338,7 +3424,8 @@
       "writtenText": "Nangang Software Park",
       "aliases": [
         "Nangang Software Park",
-        "南港軟體園區"
+        "南港軟體園區",
+        "南港ソフトウェアパーク"
       ],
       "sizeBytes": 14578,
       "durationSec": 1.666,
@@ -3481,7 +3568,8 @@
       "writtenText": "Nanzih Technology Industrial Park",
       "aliases": [
         "Nanzih Technology Industrial Park",
-        "楠梓科技園區"
+        "楠梓科技園區",
+        "楠梓テクノロジーパーク"
       ],
       "sizeBytes": 18571,
       "durationSec": 2.176,
@@ -3495,7 +3583,8 @@
       "aliases": [
         "National Taipei University",
         "台北大學",
-        "臺北大學"
+        "臺北大學",
+        "台北大学"
       ],
       "sizeBytes": 14525,
       "durationSec": 1.721,
@@ -3508,7 +3597,8 @@
       "writtenText": "National Taiwan Sport University Station",
       "aliases": [
         "National Taiwan Sport University Station",
-        "體育大學站"
+        "體育大學站",
+        "体育大学駅"
       ],
       "sizeBytes": 21176,
       "durationSec": 2.575,
@@ -3521,7 +3611,8 @@
       "writtenText": "Neihu",
       "aliases": [
         "Neihu",
-        "內湖"
+        "內湖",
+        "内湖"
       ],
       "sizeBytes": 8140,
       "durationSec": 0.83,
@@ -3534,7 +3625,8 @@
       "writtenText": "Neili",
       "aliases": [
         "Neili",
-        "內壢"
+        "內壢",
+        "内壢"
       ],
       "sizeBytes": 8762,
       "durationSec": 0.926,
@@ -3547,7 +3639,8 @@
       "writtenText": "Neishi",
       "aliases": [
         "Neishi",
-        "內獅"
+        "內獅",
+        "内獅"
       ],
       "sizeBytes": 8914,
       "durationSec": 0.936,
@@ -3560,7 +3653,8 @@
       "writtenText": "Neiwan",
       "aliases": [
         "Neiwan",
-        "內灣"
+        "內灣",
+        "内湾"
       ],
       "sizeBytes": 9174,
       "durationSec": 0.964,
@@ -3573,7 +3667,8 @@
       "writtenText": "Neiwei Arts Center",
       "aliases": [
         "Neiwei Arts Center",
-        "內惟藝術中心"
+        "內惟藝術中心",
+        "内惟芸術センター"
       ],
       "sizeBytes": 14327,
       "durationSec": 1.639,
@@ -3599,7 +3694,8 @@
       "writtenText": "New Taipei Industrial Park",
       "aliases": [
         "New Taipei Industrial Park",
-        "新北產業園區"
+        "新北產業園區",
+        "新北産業園区"
       ],
       "sizeBytes": 16646,
       "durationSec": 1.944,
@@ -3612,7 +3708,8 @@
       "writtenText": "New Taipei Industrial Park Station",
       "aliases": [
         "New Taipei Industrial Park Station",
-        "新北產業園區站"
+        "新北產業園區站",
+        "新北産業園区駅"
       ],
       "sizeBytes": 21056,
       "durationSec": 2.475,
@@ -3638,7 +3735,8 @@
       "writtenText": "NTU Hospital",
       "aliases": [
         "NTU Hospital",
-        "台大醫院"
+        "台大醫院",
+        "台湾大学病院"
       ],
       "sizeBytes": 12241,
       "durationSec": 1.43,
@@ -3664,7 +3762,8 @@
       "writtenText": "Oil Refinery Elementary School",
       "aliases": [
         "Oil Refinery Elementary School",
-        "油廠國小"
+        "油廠國小",
+        "油廠小学校"
       ],
       "sizeBytes": 19029,
       "durationSec": 2.212,
@@ -3716,7 +3815,8 @@
       "writtenText": "Pingxi",
       "aliases": [
         "Pingxi",
-        "平溪"
+        "平溪",
+        "平渓"
       ],
       "sizeBytes": 8465,
       "durationSec": 0.88,
@@ -3885,7 +3985,8 @@
       "writtenText": "Rende",
       "aliases": [
         "Rende",
-        "仁德"
+        "仁德",
+        "仁徳"
       ],
       "sizeBytes": 7441,
       "durationSec": 0.755,
@@ -3911,7 +4012,8 @@
       "writtenText": "Ronghua",
       "aliases": [
         "Ronghua",
-        "榮華"
+        "榮華",
+        "栄華"
       ],
       "sizeBytes": 8786,
       "durationSec": 0.91,
@@ -3924,7 +4026,8 @@
       "writtenText": "Rose China Town",
       "aliases": [
         "Rose China Town",
-        "玫瑰中國城"
+        "玫瑰中國城",
+        "玫瑰中国城"
       ],
       "sizeBytes": 12728,
       "durationSec": 1.427,
@@ -3963,7 +4066,8 @@
       "writtenText": "Ruisui",
       "aliases": [
         "Ruisui",
-        "瑞穗"
+        "瑞穗",
+        "瑞穂"
       ],
       "sizeBytes": 8025,
       "durationSec": 0.861,
@@ -3989,7 +4093,8 @@
       "writtenText": "Sanchong Elementary School",
       "aliases": [
         "Sanchong Elementary School",
-        "三重國小"
+        "三重國小",
+        "三重小学校"
       ],
       "sizeBytes": 17332,
       "durationSec": 1.996,
@@ -4015,7 +4120,8 @@
       "writtenText": "Sanchong Station",
       "aliases": [
         "Sanchong Station",
-        "三重站"
+        "三重站",
+        "三重駅"
       ],
       "sizeBytes": 12337,
       "durationSec": 1.39,
@@ -4054,7 +4160,8 @@
       "writtenText": "Sanhe Junior High School",
       "aliases": [
         "Sanhe Junior High School",
-        "三和國中"
+        "三和國中",
+        "三和中学校"
       ],
       "sizeBytes": 16733,
       "durationSec": 1.989,
@@ -4106,7 +4213,8 @@
       "writtenText": "Sanmin Senior High School",
       "aliases": [
         "Sanmin Senior High School",
-        "三民高中"
+        "三民高中",
+        "三民高校"
       ],
       "sizeBytes": 16209,
       "durationSec": 1.88,
@@ -4158,7 +4266,9 @@
       "writtenText": "Science and Technology Museum",
       "aliases": [
         "Science and Technology Museum",
-        "科工館"
+        "科工館",
+        "国立科学工芸博物館",
+        "国立科学技術博物館"
       ],
       "sizeBytes": 16705,
       "durationSec": 1.991,
@@ -4197,7 +4307,8 @@
       "writtenText": "Shanbi Station",
       "aliases": [
         "Shanbi Station",
-        "山鼻站"
+        "山鼻站",
+        "山鼻駅"
       ],
       "sizeBytes": 12812,
       "durationSec": 1.452,
@@ -4327,7 +4438,8 @@
       "writtenText": "Shigui",
       "aliases": [
         "Shigui",
-        "石龜"
+        "石龜",
+        "石亀"
       ],
       "sizeBytes": 7328,
       "durationSec": 0.76,
@@ -4418,7 +4530,8 @@
       "writtenText": "Shoufeng",
       "aliases": [
         "Shoufeng",
-        "壽豐"
+        "壽豐",
+        "寿豊"
       ],
       "sizeBytes": 6996,
       "durationSec": 0.72,
@@ -4431,7 +4544,8 @@
       "writtenText": "Shoushan Park",
       "aliases": [
         "Shoushan Park",
-        "壽山公園站"
+        "壽山公園站",
+        "寿山公園(金馬賓館現代美術館)"
       ],
       "sizeBytes": 11749,
       "durationSec": 1.31,
@@ -4444,7 +4558,8 @@
       "writtenText": "Shu-Te Home-Economics & Commercial High School",
       "aliases": [
         "Shu-Te Home-Economics & Commercial High School",
-        "樹德家商"
+        "樹德家商",
+        "樹徳家事商業高校"
       ],
       "sizeBytes": 26058,
       "durationSec": 3.2,
@@ -4457,7 +4572,8 @@
       "writtenText": "Shuangcheng",
       "aliases": [
         "Shuangcheng",
-        "雙城"
+        "雙城",
+        "双城"
       ],
       "sizeBytes": 8766,
       "durationSec": 0.92,
@@ -4470,7 +4586,8 @@
       "writtenText": "Shuanglian",
       "aliases": [
         "Shuanglian",
-        "雙連"
+        "雙連",
+        "双連"
       ],
       "sizeBytes": 8707,
       "durationSec": 0.94,
@@ -4483,7 +4600,8 @@
       "writtenText": "Shuangxi",
       "aliases": [
         "Shuangxi",
-        "雙溪"
+        "雙溪",
+        "双渓"
       ],
       "sizeBytes": 8687,
       "durationSec": 0.914,
@@ -4587,7 +4705,8 @@
       "writtenText": "Sihwei Elementary School",
       "aliases": [
         "Sihwei Elementary School",
-        "四維國小"
+        "四維國小",
+        "四維小学校"
       ],
       "sizeBytes": 13194,
       "durationSec": 1.476,
@@ -4600,7 +4719,8 @@
       "writtenText": "Sijiaoting",
       "aliases": [
         "Sijiaoting",
-        "四腳亭"
+        "四腳亭",
+        "四脚亭"
       ],
       "sizeBytes": 9092,
       "durationSec": 0.961,
@@ -4613,7 +4733,8 @@
       "writtenText": "Sinshang Elementary School",
       "aliases": [
         "Sinshang Elementary School",
-        "新上國小"
+        "新上國小",
+        "新上小学校"
       ],
       "sizeBytes": 15248,
       "durationSec": 1.736,
@@ -4626,7 +4747,8 @@
       "writtenText": "Sinyi Elementary School",
       "aliases": [
         "Sinyi Elementary School",
-        "信義國小"
+        "信義國小",
+        "信義小学校"
       ],
       "sizeBytes": 13839,
       "durationSec": 1.559,
@@ -4639,7 +4761,8 @@
       "writtenText": "Software Technology Park",
       "aliases": [
         "Software Technology Park",
-        "軟體園區"
+        "軟體園區",
+        "ソフトウェアパーク"
       ],
       "sizeBytes": 12969,
       "durationSec": 1.459,
@@ -4678,7 +4801,8 @@
       "writtenText": "Songshan Airport",
       "aliases": [
         "Songshan Airport",
-        "松山機場"
+        "松山機場",
+        "松山空港"
       ],
       "sizeBytes": 9780,
       "durationSec": 1.066,
@@ -4717,7 +4841,8 @@
       "writtenText": "St.Joseph Hospital",
       "aliases": [
         "St.Joseph Hospital",
-        "聖功醫院"
+        "聖功醫院",
+        "聖功病院(道明中学校)"
       ],
       "sizeBytes": 13858,
       "durationSec": 1.6,
@@ -4730,7 +4855,8 @@
       "writtenText": "St.lgnatius High School",
       "aliases": [
         "St.lgnatius High School",
-        "徐匯中學"
+        "徐匯中學",
+        "徐匯高校"
       ],
       "sizeBytes": 13394,
       "durationSec": 1.661,
@@ -4769,7 +4895,8 @@
       "writtenText": "Sun Yat-Sen Memorial Hall",
       "aliases": [
         "Sun Yat-Sen Memorial Hall",
-        "國父紀念館"
+        "國父紀念館",
+        "国父紀念館"
       ],
       "sizeBytes": 16713,
       "durationSec": 1.903,
@@ -4931,7 +5058,8 @@
       "writtenText": "Taipei 101/World Trade Center",
       "aliases": [
         "Taipei 101/World Trade Center",
-        "台北101/世貿"
+        "台北101/世貿",
+        "台北101 / 世界貿易センター"
       ],
       "sizeBytes": 24754,
       "durationSec": 2.93,
@@ -4983,7 +5111,8 @@
       "writtenText": "Taipei Arena",
       "aliases": [
         "Taipei Arena",
-        "台北小巨蛋"
+        "台北小巨蛋",
+        "台北アリーナ"
       ],
       "sizeBytes": 9890,
       "durationSec": 1.05,
@@ -5009,7 +5138,8 @@
       "writtenText": "Taipei City Hall",
       "aliases": [
         "Taipei City Hall",
-        "市政府"
+        "市政府",
+        "台北市政府"
       ],
       "sizeBytes": 11155,
       "durationSec": 1.242,
@@ -5028,7 +5158,8 @@
       "writtenText": "Taipei Main Station",
       "aliases": [
         "Taipei Main Station",
-        "台北車站"
+        "台北車站",
+        "台北駅"
       ],
       "sizeBytes": 12924,
       "durationSec": 1.472,
@@ -5041,7 +5172,8 @@
       "writtenText": "Taipei Nangang Exhibition Center",
       "aliases": [
         "Taipei Nangang Exhibition Center",
-        "南港展覽館"
+        "南港展覽館",
+        "南港展覧館"
       ],
       "sizeBytes": 19201,
       "durationSec": 2.262,
@@ -5055,7 +5187,8 @@
       "aliases": [
         "Taipei Surround Island",
         "台北-環島",
-        "臺北-環島"
+        "臺北-環島",
+        "台北（台湾一周）"
       ],
       "sizeBytes": 13454,
       "durationSec": 1.548,
@@ -5068,7 +5201,8 @@
       "writtenText": "Taipei University of Marine Technology",
       "aliases": [
         "Taipei University of Marine Technology",
-        "台北海洋大學"
+        "台北海洋大學",
+        "台北海洋大学"
       ],
       "sizeBytes": 21365,
       "durationSec": 2.483,
@@ -5107,7 +5241,8 @@
       "writtenText": "Taipower Building",
       "aliases": [
         "Taipower Building",
-        "台電大樓"
+        "台電大樓",
+        "台湾電力ビル"
       ],
       "sizeBytes": 10448,
       "durationSec": 1.177,
@@ -5120,7 +5255,8 @@
       "writtenText": "Taishan Guihe Station",
       "aliases": [
         "Taishan Guihe Station",
-        "泰山貴和站"
+        "泰山貴和站",
+        "泰山貴和駅"
       ],
       "sizeBytes": 14352,
       "durationSec": 1.649,
@@ -5133,7 +5269,8 @@
       "writtenText": "Taishan Station",
       "aliases": [
         "Taishan Station",
-        "泰山站"
+        "泰山站",
+        "泰山駅"
       ],
       "sizeBytes": 12146,
       "durationSec": 1.41,
@@ -5173,7 +5310,8 @@
       "writtenText": "Tamkang University",
       "aliases": [
         "Tamkang University",
-        "淡江大學"
+        "淡江大學",
+        "淡江大学"
       ],
       "sizeBytes": 10636,
       "durationSec": 1.203,
@@ -5264,7 +5402,8 @@
       "writtenText": "Taoyuan HSR Station",
       "aliases": [
         "Taoyuan HSR Station",
-        "高鐵桃園站"
+        "高鐵桃園站",
+        "高鉄桃園駅"
       ],
       "sizeBytes": 16850,
       "durationSec": 1.97,
@@ -5277,7 +5416,8 @@
       "writtenText": "Taoyuan Sports Park Station",
       "aliases": [
         "Taoyuan Sports Park Station",
-        "桃園體育園區站"
+        "桃園體育園區站",
+        "桃園体育園区駅"
       ],
       "sizeBytes": 16929,
       "durationSec": 1.955,
@@ -5290,7 +5430,8 @@
       "writtenText": "Technology Building",
       "aliases": [
         "Technology Building",
-        "科技大樓"
+        "科技大樓",
+        "テクノロジービル"
       ],
       "sizeBytes": 10086,
       "durationSec": 1.162,
@@ -5316,7 +5457,8 @@
       "writtenText": "Tongluo",
       "aliases": [
         "Tongluo",
-        "銅鑼"
+        "銅鑼",
+        "銅羅"
       ],
       "sizeBytes": 6846,
       "durationSec": 0.686,
@@ -5329,7 +5471,8 @@
       "writtenText": "Tongxiao",
       "aliases": [
         "Tongxiao",
-        "通霄"
+        "通霄",
+        "通宵"
       ],
       "sizeBytes": 6306,
       "durationSec": 0.662,
@@ -5382,7 +5525,8 @@
       "aliases": [
         "TRA Museum of Fine Arts",
         "台鐵美術館",
-        "臺鐵美術館"
+        "臺鐵美術館",
+        "台鉄美術館"
       ],
       "sizeBytes": 17204,
       "durationSec": 1.96,
@@ -5421,7 +5565,8 @@
       "writtenText": "Wanfang Community",
       "aliases": [
         "Wanfang Community",
-        "萬芳社區"
+        "萬芳社區",
+        "万芳コミュニティ"
       ],
       "sizeBytes": 12013,
       "durationSec": 1.36,
@@ -5434,7 +5579,8 @@
       "writtenText": "Wanfang Hospital",
       "aliases": [
         "Wanfang Hospital",
-        "萬芳醫院"
+        "萬芳醫院",
+        "万芳病院"
       ],
       "sizeBytes": 11725,
       "durationSec": 1.311,
@@ -5473,7 +5619,8 @@
       "writtenText": "Wanlong",
       "aliases": [
         "Wanlong",
-        "萬隆"
+        "萬隆",
+        "万隆"
       ],
       "sizeBytes": 7062,
       "durationSec": 0.723,
@@ -5486,7 +5633,8 @@
       "writtenText": "Wanrong",
       "aliases": [
         "Wanrong",
-        "萬榮"
+        "萬榮",
+        "萬栄"
       ],
       "sizeBytes": 7222,
       "durationSec": 0.776,
@@ -5499,7 +5647,8 @@
       "writtenText": "Wanzihnei(Dashun Dingshan)",
       "aliases": [
         "Wanzihnei(Dashun Dingshan)",
-        "灣仔內(大順鼎山)"
+        "灣仔內(大順鼎山)",
+        "湾仔內(大順鼎山)"
       ],
       "sizeBytes": 19402,
       "durationSec": 2.339,
@@ -5512,7 +5661,8 @@
       "writtenText": "Weiwuying",
       "aliases": [
         "Weiwuying",
-        "衛武營"
+        "衛武營",
+        "衛武営"
       ],
       "sizeBytes": 7275,
       "durationSec": 0.732,
@@ -5525,7 +5675,8 @@
       "writtenText": "Wende",
       "aliases": [
         "Wende",
-        "文德"
+        "文德",
+        "文徳"
       ],
       "sizeBytes": 6888,
       "durationSec": 0.67,
@@ -5538,7 +5689,8 @@
       "writtenText": "Wenhua Senior High School",
       "aliases": [
         "Wenhua Senior High School",
-        "文華高中"
+        "文華高中",
+        "文華高校"
       ],
       "sizeBytes": 15519,
       "durationSec": 1.857,
@@ -5551,7 +5703,8 @@
       "writtenText": "Wenwu Temple",
       "aliases": [
         "Wenwu Temple",
-        "文武聖殿站"
+        "文武聖殿站",
+        "文武聖殿"
       ],
       "sizeBytes": 9549,
       "durationSec": 1.059,
@@ -5564,7 +5717,8 @@
       "writtenText": "Wenxin Chongde",
       "aliases": [
         "Wenxin Chongde",
-        "文心崇德"
+        "文心崇德",
+        "文心崇徳"
       ],
       "sizeBytes": 13958,
       "durationSec": 1.583,
@@ -5590,7 +5744,8 @@
       "writtenText": "Wenxin Yinghua",
       "aliases": [
         "Wenxin Yinghua",
-        "文心櫻花"
+        "文心櫻花",
+        "文心桜花"
       ],
       "sizeBytes": 11397,
       "durationSec": 1.248,
@@ -5616,7 +5771,8 @@
       "writtenText": "World Game",
       "aliases": [
         "World Game",
-        "世運"
+        "世運",
+        "ワールドゲームズ"
       ],
       "sizeBytes": 7795,
       "durationSec": 0.824,
@@ -5629,7 +5785,8 @@
       "writtenText": "Wucyuan Elementary School",
       "aliases": [
         "Wucyuan Elementary School",
-        "五權國小站"
+        "五權國小站",
+        "五権小学校"
       ],
       "sizeBytes": 15215,
       "durationSec": 1.787,
@@ -5668,7 +5825,8 @@
       "writtenText": "Wuquan",
       "aliases": [
         "Wuquan",
-        "五權"
+        "五權",
+        "五権"
       ],
       "sizeBytes": 8578,
       "durationSec": 0.867,
@@ -5850,7 +6008,9 @@
       "aliases": [
         "Xincheng, Taroko",
         "新城",
-        "新城 (太魯閣)"
+        "新城 (太魯閣)",
+        "Xincheng (Taroko)",
+        "新城（太魯閣）"
       ],
       "sizeBytes": 13742,
       "durationSec": 1.54,
@@ -5882,7 +6042,8 @@
       "writtenText": "Xindian District Office",
       "aliases": [
         "Xindian District Office",
-        "新店區公所"
+        "新店區公所",
+        "新店区役所"
       ],
       "sizeBytes": 18719,
       "durationSec": 2.16,
@@ -5895,7 +6056,8 @@
       "writtenText": "Xinfeng",
       "aliases": [
         "Xinfeng",
-        "新豐"
+        "新豐",
+        "新豊"
       ],
       "sizeBytes": 8025,
       "durationSec": 0.84,
@@ -5934,7 +6096,8 @@
       "writtenText": "Xingnan Station",
       "aliases": [
         "Xingnan Station",
-        "興南站"
+        "興南站",
+        "興南駅"
       ],
       "sizeBytes": 13624,
       "durationSec": 1.536,
@@ -5973,7 +6136,8 @@
       "writtenText": "Xinhe Elementary School",
       "aliases": [
         "Xinhe Elementary School",
-        "新和國小"
+        "新和國小",
+        "新和小学校(新和国小)"
       ],
       "sizeBytes": 17429,
       "durationSec": 2.02,
@@ -6077,7 +6241,8 @@
       "writtenText": "Xinying",
       "aliases": [
         "Xinying",
-        "新營"
+        "新營",
+        "新営"
       ],
       "sizeBytes": 8228,
       "durationSec": 0.86,
@@ -6090,7 +6255,8 @@
       "writtenText": "Xinzhuang",
       "aliases": [
         "Xinzhuang",
-        "新莊"
+        "新莊",
+        "新荘"
       ],
       "sizeBytes": 9395,
       "durationSec": 1.008,
@@ -6103,7 +6269,8 @@
       "writtenText": "Xinzhuang Fuduxin Station",
       "aliases": [
         "Xinzhuang Fuduxin Station",
-        "新莊副都心站"
+        "新莊副都心站",
+        "新荘副都心駅"
       ],
       "sizeBytes": 18943,
       "durationSec": 2.2,
@@ -6116,7 +6283,8 @@
       "writtenText": "Xinzuoying",
       "aliases": [
         "Xinzuoying",
-        "新左營"
+        "新左營",
+        "新左営"
       ],
       "sizeBytes": 10598,
       "durationSec": 1.166,
@@ -6168,7 +6336,8 @@
       "writtenText": "Yanchengpu",
       "aliases": [
         "Yanchengpu",
-        "鹽埕埔"
+        "鹽埕埔",
+        "塩埕埔"
       ],
       "sizeBytes": 10269,
       "durationSec": 1.1,
@@ -6220,7 +6389,8 @@
       "writtenText": "Yingge Station",
       "aliases": [
         "Yingge Station",
-        "鶯歌車站"
+        "鶯歌車站",
+        "鶯歌駅"
       ],
       "sizeBytes": 11464,
       "durationSec": 1.329,
@@ -6233,7 +6403,8 @@
       "writtenText": "Yingtao Fude",
       "aliases": [
         "Yingtao Fude",
-        "鶯桃福德"
+        "鶯桃福德",
+        "鶯桃福徳"
       ],
       "sizeBytes": 12113,
       "durationSec": 1.355,
@@ -6311,7 +6482,8 @@
       "writtenText": "Yongle",
       "aliases": [
         "Yongle",
-        "永樂"
+        "永樂",
+        "永楽"
       ],
       "sizeBytes": 7755,
       "durationSec": 0.785,
@@ -6428,7 +6600,8 @@
       "writtenText": "Zhangnaoliao",
       "aliases": [
         "Zhangnaoliao",
-        "樟腦寮"
+        "樟腦寮",
+        "樟脳寮"
       ],
       "sizeBytes": 12530,
       "durationSec": 1.4,
@@ -6506,7 +6679,8 @@
       "writtenText": "Zhixue",
       "aliases": [
         "Zhixue",
-        "志學"
+        "志學",
+        "志学"
       ],
       "sizeBytes": 7246,
       "durationSec": 0.756,
@@ -6573,7 +6747,8 @@
       "writtenText": "Zhongshan Elementary School",
       "aliases": [
         "Zhongshan Elementary School",
-        "中山國小"
+        "中山國小",
+        "中山小学校"
       ],
       "sizeBytes": 14344,
       "durationSec": 1.649,
@@ -6586,7 +6761,8 @@
       "writtenText": "Zhongshan Junior High School",
       "aliases": [
         "Zhongshan Junior High School",
-        "中山國中"
+        "中山國中",
+        "中山中学校"
       ],
       "sizeBytes": 19248,
       "durationSec": 2.19,
@@ -6781,7 +6957,8 @@
       "writtenText": "Zhuwei",
       "aliases": [
         "Zhuwei",
-        "竹圍"
+        "竹圍",
+        "竹囲"
       ],
       "sizeBytes": 9313,
       "durationSec": 0.977,
@@ -6807,7 +6984,8 @@
       "writtenText": "Zuoying",
       "aliases": [
         "Zuoying",
-        "左營"
+        "左營",
+        "左営"
       ],
       "sizeBytes": 8488,
       "durationSec": 0.875,
@@ -6828,7 +7006,9 @@
       "aliases": [
         "Zuoying",
         "左營",
-        "左營(舊城)"
+        "左營(舊城)",
+        "Zuoying (Jiucheng)",
+        "左営(旧城)"
       ],
       "sizeBytes": 6970,
       "durationSec": 0.732,
@@ -6873,7 +7053,8 @@
       "writtenText": "機場旅館站",
       "aliases": [
         "Airport Hotel Station",
-        "機場旅館站"
+        "機場旅館站",
+        "空港ホテル駅"
       ],
       "sizeBytes": 9749,
       "durationSec": 1.082,
@@ -6886,7 +7067,8 @@
       "writtenText": "機場第一航廈站",
       "aliases": [
         "Airport Terminal 1 Station",
-        "機場第一航廈站"
+        "機場第一航廈站",
+        "空港第1ターミナル駅"
       ],
       "sizeBytes": 19448,
       "durationSec": 2.084,
@@ -6899,7 +7081,8 @@
       "writtenText": "機場第二航廈站",
       "aliases": [
         "Airport Terminal 2 Station",
-        "機場第二航廈站"
+        "機場第二航廈站",
+        "空港第2ターミナル駅"
       ],
       "sizeBytes": 15366,
       "durationSec": 1.724,
@@ -7003,7 +7186,8 @@
       "writtenText": "拔林",
       "aliases": [
         "Balin",
-        "拔林"
+        "拔林",
+        "抜林"
       ],
       "sizeBytes": 6485,
       "durationSec": 0.659,
@@ -7107,7 +7291,8 @@
       "writtenText": "北屯總站",
       "aliases": [
         "Beitun Main Station",
-        "北屯總站"
+        "北屯總站",
+        "北屯総駅"
       ],
       "sizeBytes": 8015,
       "durationSec": 0.88,
@@ -7120,7 +7305,8 @@
       "writtenText": "濱海沙崙",
       "aliases": [
         "Binhai Shalun",
-        "濱海沙崙"
+        "濱海沙崙",
+        "浜海沙崙"
       ],
       "sizeBytes": 11823,
       "durationSec": 1.34,
@@ -7133,7 +7319,8 @@
       "writtenText": "濱海義山",
       "aliases": [
         "Binhai Yishan",
-        "濱海義山"
+        "濱海義山",
+        "浜海義山"
       ],
       "sizeBytes": 10722,
       "durationSec": 1.204,
@@ -7172,7 +7359,8 @@
       "writtenText": "耕莘安康院區",
       "aliases": [
         "Cardinal Tien Hospital An Kang Branch",
-        "耕莘安康院區"
+        "耕莘安康院區",
+        "耕莘安康院区"
       ],
       "sizeBytes": 17325,
       "durationSec": 1.857,
@@ -7211,7 +7399,8 @@
       "writtenText": "長庚醫院站",
       "aliases": [
         "Chang Gung Memorial Hospital Station",
-        "長庚醫院站"
+        "長庚醫院站",
+        "長庚病院駅"
       ],
       "sizeBytes": 9026,
       "durationSec": 0.99,
@@ -7224,7 +7413,8 @@
       "writtenText": "長榮大學",
       "aliases": [
         "Chang Jung Christian University",
-        "長榮大學"
+        "長榮大學",
+        "長栄大学"
       ],
       "sizeBytes": 10676,
       "durationSec": 1.204,
@@ -7250,7 +7440,8 @@
       "writtenText": "長壽山",
       "aliases": [
         "Changshoushan",
-        "長壽山"
+        "長壽山",
+        "長寿山"
       ],
       "sizeBytes": 9176,
       "durationSec": 1.028,
@@ -7341,7 +7532,8 @@
       "writtenText": "崇德",
       "aliases": [
         "Chongde",
-        "崇德"
+        "崇德",
+        "崇徳"
       ],
       "sizeBytes": 6233,
       "durationSec": 0.647,
@@ -7354,7 +7546,8 @@
       "writtenText": "前鎮高中",
       "aliases": [
         "Cianjhen Senior High School",
-        "前鎮高中"
+        "前鎮高中",
+        "前鎮高校"
       ],
       "sizeBytes": 9853,
       "durationSec": 1.101,
@@ -7393,7 +7586,8 @@
       "writtenText": "橋頭火車站",
       "aliases": [
         "Ciaotou Station",
-        "橋頭火車站"
+        "橋頭火車站",
+        "橋頭駅"
       ],
       "sizeBytes": 10360,
       "durationSec": 1.2,
@@ -7406,7 +7600,8 @@
       "writtenText": "橋頭糖廠",
       "aliases": [
         "Ciaotou Sugar Refinery",
-        "橋頭糖廠"
+        "橋頭糖廠",
+        "橋頭製糖工場"
       ],
       "sizeBytes": 13269,
       "durationSec": 1.471,
@@ -7432,7 +7627,8 @@
       "writtenText": "經貿園區",
       "aliases": [
         "Commerce and Trade Park",
-        "經貿園區"
+        "經貿園區",
+        "経済貿易パーク"
       ],
       "sizeBytes": 9097,
       "durationSec": 1.006,
@@ -7445,7 +7641,8 @@
       "writtenText": "旅運中心",
       "aliases": [
         "Cruise Terminal",
-        "旅運中心"
+        "旅運中心",
+        "クルーズターミナル"
       ],
       "sizeBytes": 11093,
       "durationSec": 1.287,
@@ -7458,7 +7655,8 @@
       "writtenText": "文化中心",
       "aliases": [
         "Cultural Center",
-        "文化中心"
+        "文化中心",
+        "文化センター"
       ],
       "sizeBytes": 9074,
       "durationSec": 0.998,
@@ -7783,7 +7981,8 @@
       "writtenText": "大溪",
       "aliases": [
         "Daxi",
-        "大溪"
+        "大溪",
+        "大渓"
       ],
       "sizeBytes": 5090,
       "durationSec": 0.484,
@@ -7809,7 +8008,8 @@
       "writtenText": "大園站",
       "aliases": [
         "Dayuan Station",
-        "大園站"
+        "大園站",
+        "大園駅"
       ],
       "sizeBytes": 6732,
       "durationSec": 0.693,
@@ -7835,7 +8035,8 @@
       "writtenText": "衛生局站",
       "aliases": [
         "Department of Health",
-        "衛生局站"
+        "衛生局站",
+        "衛生局"
       ],
       "sizeBytes": 9084,
       "durationSec": 0.997,
@@ -7861,7 +8062,8 @@
       "writtenText": "頂溪",
       "aliases": [
         "Dingxi",
-        "頂溪"
+        "頂溪",
+        "頂渓"
       ],
       "sizeBytes": 5859,
       "durationSec": 0.598,
@@ -8004,7 +8206,8 @@
       "writtenText": "對高岳",
       "aliases": [
         "Duigaoyue",
-        "對高岳"
+        "對高岳",
+        "対高岳"
       ],
       "sizeBytes": 5908,
       "durationSec": 0.588,
@@ -8017,7 +8220,8 @@
       "writtenText": "獨立山",
       "aliases": [
         "Dulishan",
-        "獨立山"
+        "獨立山",
+        "独立山"
       ],
       "sizeBytes": 9341,
       "durationSec": 1.047,
@@ -8043,7 +8247,8 @@
       "writtenText": "生態園區",
       "aliases": [
         "Ecological District",
-        "生態園區"
+        "生態園區",
+        "生態園区"
       ],
       "sizeBytes": 10064,
       "durationSec": 1.127,
@@ -8082,7 +8287,8 @@
       "writtenText": "二萬平",
       "aliases": [
         "Erwanping",
-        "二萬平"
+        "二萬平",
+        "二万平"
       ],
       "sizeBytes": 7792,
       "durationSec": 0.824,
@@ -8134,7 +8340,8 @@
       "writtenText": "亞東醫院",
       "aliases": [
         "Far Eastern Hospital",
-        "亞東醫院"
+        "亞東醫院",
+        "亜東病院"
       ],
       "sizeBytes": 6815,
       "durationSec": 0.719,
@@ -8147,7 +8354,8 @@
       "writtenText": "豐樂公園",
       "aliases": [
         "Feng-le Park",
-        "豐樂公園"
+        "豐樂公園",
+        "豊楽公園"
       ],
       "sizeBytes": 7502,
       "durationSec": 0.805,
@@ -8160,7 +8368,8 @@
       "writtenText": "豐富",
       "aliases": [
         "Fengfu",
-        "豐富"
+        "豐富",
+        "豊富"
       ],
       "sizeBytes": 4000,
       "durationSec": 0.359,
@@ -8199,7 +8408,8 @@
       "writtenText": "豐田",
       "aliases": [
         "Fengtian",
-        "豐田"
+        "豐田",
+        "豊田"
       ],
       "sizeBytes": 5200,
       "durationSec": 0.501,
@@ -8212,7 +8422,8 @@
       "writtenText": "豐原",
       "aliases": [
         "Fengyuan",
-        "豐原"
+        "豐原",
+        "豊原"
       ],
       "sizeBytes": 5179,
       "durationSec": 0.496,
@@ -8251,7 +8462,8 @@
       "writtenText": "鳳山國中",
       "aliases": [
         "Fongshan Junior High School",
-        "鳳山國中"
+        "鳳山國中",
+        "鳳山中学校"
       ],
       "sizeBytes": 8404,
       "durationSec": 0.916,
@@ -8264,7 +8476,8 @@
       "writtenText": "鳳山西站",
       "aliases": [
         "Fongshan West",
-        "鳳山西站"
+        "鳳山西站",
+        "鳳山西(高雄市議会)"
       ],
       "sizeBytes": 8225,
       "durationSec": 0.899,
@@ -8290,7 +8503,8 @@
       "writtenText": "輔大",
       "aliases": [
         "Fu Jen University",
-        "輔大"
+        "輔大",
+        "輔仁大学"
       ],
       "sizeBytes": 4867,
       "durationSec": 0.448,
@@ -8433,7 +8647,8 @@
       "writtenText": "岡山車站",
       "aliases": [
         "Gangshan Station",
-        "岡山車站"
+        "岡山車站",
+        "岡山駅"
       ],
       "sizeBytes": 8529,
       "durationSec": 0.935,
@@ -8459,7 +8674,8 @@
       "writtenText": "光榮碼頭",
       "aliases": [
         "Glory Pier",
-        "光榮碼頭"
+        "光榮碼頭",
+        "光栄埠頭"
       ],
       "sizeBytes": 9427,
       "durationSec": 1.06,
@@ -8498,7 +8714,8 @@
       "writtenText": "關渡",
       "aliases": [
         "Guandu",
-        "關渡"
+        "關渡",
+        "関渡"
       ],
       "sizeBytes": 4752,
       "durationSec": 0.465,
@@ -8537,7 +8754,8 @@
       "writtenText": "關山",
       "aliases": [
         "Guanshan",
-        "關山"
+        "關山",
+        "関山"
       ],
       "sizeBytes": 6130,
       "durationSec": 0.617,
@@ -8550,7 +8768,8 @@
       "writtenText": "歸來",
       "aliases": [
         "Guilai",
-        "歸來"
+        "歸來",
+        "帰来"
       ],
       "sizeBytes": 4536,
       "durationSec": 0.397,
@@ -8563,7 +8782,8 @@
       "writtenText": "龜山",
       "aliases": [
         "Guishan",
-        "龜山"
+        "龜山",
+        "亀山"
       ],
       "sizeBytes": 6342,
       "durationSec": 0.652,
@@ -8576,7 +8796,8 @@
       "writtenText": "國華",
       "aliases": [
         "Guohua",
-        "國華"
+        "國華",
+        "国華"
       ],
       "sizeBytes": 5989,
       "durationSec": 0.58,
@@ -8602,7 +8823,8 @@
       "writtenText": "鼓山區公所站",
       "aliases": [
         "Gushan District Office",
-        "鼓山區公所站"
+        "鼓山區公所站",
+        "鼓山区役所"
       ],
       "sizeBytes": 11843,
       "durationSec": 1.337,
@@ -8706,7 +8928,8 @@
       "writtenText": "橫山",
       "aliases": [
         "Hengshan",
-        "橫山"
+        "橫山",
+        "横山"
       ],
       "sizeBytes": 4695,
       "durationSec": 0.443,
@@ -8719,7 +8942,8 @@
       "writtenText": "橫山站",
       "aliases": [
         "Hengshan Station",
-        "橫山站"
+        "橫山站",
+        "橫山駅"
       ],
       "sizeBytes": 7190,
       "durationSec": 0.744,
@@ -8732,7 +8956,8 @@
       "writtenText": "橫溪",
       "aliases": [
         "Hengxi",
-        "橫溪"
+        "橫溪",
+        "横渓"
       ],
       "sizeBytes": 5190,
       "durationSec": 0.507,
@@ -8862,7 +9087,8 @@
       "writtenText": "猴硐",
       "aliases": [
         "Houtong",
-        "猴硐"
+        "猴硐",
+        "侯硐"
       ],
       "sizeBytes": 5802,
       "durationSec": 0.561,
@@ -8875,7 +9101,8 @@
       "writtenText": "後驛",
       "aliases": [
         "Houyi",
-        "後驛"
+        "後驛",
+        "後駅"
       ],
       "sizeBytes": 6174,
       "durationSec": 0.634,
@@ -8915,7 +9142,8 @@
       "aliases": [
         "HSR Taichung Station",
         "高鐵台中站",
-        "高鐵臺中站"
+        "高鐵臺中站",
+        "高速鉄道台中駅"
       ],
       "sizeBytes": 10327,
       "durationSec": 1.169,
@@ -8941,7 +9169,8 @@
       "writtenText": "環北站",
       "aliases": [
         "Huanbei Station",
-        "環北站"
+        "環北站",
+        "環北駅"
       ],
       "sizeBytes": 7090,
       "durationSec": 0.728,
@@ -9045,7 +9274,8 @@
       "writtenText": "加祿",
       "aliases": [
         "Jialu",
-        "加祿"
+        "加祿",
+        "加禄"
       ],
       "sizeBytes": 7769,
       "durationSec": 0.843,
@@ -9071,7 +9301,8 @@
       "writtenText": "劍南路",
       "aliases": [
         "Jiannan Rd.",
-        "劍南路"
+        "劍南路",
+        "剣南路"
       ],
       "sizeBytes": 12106,
       "durationSec": 1.419,
@@ -9084,7 +9315,8 @@
       "writtenText": "劍潭",
       "aliases": [
         "Jiantan",
-        "劍潭"
+        "劍潭",
+        "剣潭"
       ],
       "sizeBytes": 6509,
       "durationSec": 0.657,
@@ -9110,7 +9342,8 @@
       "writtenText": "礁溪",
       "aliases": [
         "Jiaoxi",
-        "礁溪"
+        "礁溪",
+        "礁渓"
       ],
       "sizeBytes": 5666,
       "durationSec": 0.563,
@@ -9253,7 +9486,8 @@
       "writtenText": "舊社",
       "aliases": [
         "Jiushe",
-        "舊社"
+        "舊社",
+        "旧社"
       ],
       "sizeBytes": 5859,
       "durationSec": 0.597,
@@ -9266,7 +9500,8 @@
       "writtenText": "九讚頭",
       "aliases": [
         "Jiuzantou",
-        "九讚頭"
+        "九讚頭",
+        "九讃頭"
       ],
       "sizeBytes": 7976,
       "durationSec": 0.862,
@@ -9305,7 +9540,8 @@
       "writtenText": "凱旋二聖站",
       "aliases": [
         "Kaisyuan Ersheng",
-        "凱旋二聖站"
+        "凱旋二聖站",
+        "凱旋二聖"
       ],
       "sizeBytes": 14295,
       "durationSec": 1.698,
@@ -9331,7 +9567,8 @@
       "writtenText": "凱旋公園站",
       "aliases": [
         "Kaisyuan Park",
-        "凱旋公園站"
+        "凱旋公園站",
+        "凱旋公園"
       ],
       "sizeBytes": 10146,
       "durationSec": 1.132,
@@ -9357,7 +9594,8 @@
       "writtenText": "凱旋武昌站",
       "aliases": [
         "Kaisyuan Wuchang",
-        "凱旋武昌站"
+        "凱旋武昌站",
+        "凱旋武昌"
       ],
       "sizeBytes": 10089,
       "durationSec": 1.043,
@@ -9383,7 +9621,8 @@
       "writtenText": "康樂",
       "aliases": [
         "Kangle",
-        "康樂"
+        "康樂",
+        "康楽"
       ],
       "sizeBytes": 6171,
       "durationSec": 0.606,
@@ -9409,7 +9648,8 @@
       "writtenText": "巨蛋",
       "aliases": [
         "Kaohsiung Arena",
-        "巨蛋"
+        "巨蛋",
+        "高雄アリーナ"
       ],
       "sizeBytes": 5082,
       "durationSec": 0.475,
@@ -9422,7 +9662,8 @@
       "writtenText": "高雄展覽館",
       "aliases": [
         "Kaohsiung Exhibition Center",
-        "高雄展覽館"
+        "高雄展覽館",
+        "高雄展覧館"
       ],
       "sizeBytes": 12203,
       "durationSec": 1.348,
@@ -9435,7 +9676,8 @@
       "writtenText": "高雄高工",
       "aliases": [
         "Kaohsiung Industrial High School",
-        "高雄高工"
+        "高雄高工",
+        "高雄工業高校"
       ],
       "sizeBytes": 9057,
       "durationSec": 1.024,
@@ -9448,7 +9690,8 @@
       "writtenText": "高雄國際機場",
       "aliases": [
         "Kaohsiung International Airport",
-        "高雄國際機場"
+        "高雄國際機場",
+        "高雄国際空港"
       ],
       "sizeBytes": 12364,
       "durationSec": 1.437,
@@ -9461,7 +9704,8 @@
       "writtenText": "高雄車站",
       "aliases": [
         "Kaohsiung Main Station",
-        "高雄車站"
+        "高雄車站",
+        "高雄駅"
       ],
       "sizeBytes": 8611,
       "durationSec": 0.949,
@@ -9474,7 +9718,8 @@
       "writtenText": "岡山高醫",
       "aliases": [
         "Kaohsiung Medical University Gangshan Hospital",
-        "岡山高醫"
+        "岡山高醫",
+        "岡山高医"
       ],
       "sizeBytes": 14980,
       "durationSec": 1.72,
@@ -9487,7 +9732,8 @@
       "writtenText": "聯合醫院",
       "aliases": [
         "Kaohsiung Municipal United Hospital",
-        "聯合醫院"
+        "聯合醫院",
+        "聯合病院"
       ],
       "sizeBytes": 8317,
       "durationSec": 0.912,
@@ -9531,7 +9777,8 @@
       "writtenText": "坑口站",
       "aliases": [
         "Kengkou Station",
-        "坑口站"
+        "坑口站",
+        "坑口駅"
       ],
       "sizeBytes": 7165,
       "durationSec": 0.752,
@@ -9557,7 +9804,8 @@
       "writtenText": "老街溪站",
       "aliases": [
         "Laojie River Station",
-        "老街溪站"
+        "老街溪站",
+        "老街溪駅"
       ],
       "sizeBytes": 7796,
       "durationSec": 0.835,
@@ -9583,7 +9831,8 @@
       "writtenText": "林邊",
       "aliases": [
         "Linbian",
-        "林邊"
+        "林邊",
+        "林辺"
       ],
       "sizeBytes": 6099,
       "durationSec": 0.624,
@@ -9596,7 +9845,8 @@
       "writtenText": "林鳳營",
       "aliases": [
         "Linfengying",
-        "林鳳營"
+        "林鳳營",
+        "林鳳営"
       ],
       "sizeBytes": 6852,
       "durationSec": 0.725,
@@ -9609,7 +9859,8 @@
       "writtenText": "領航站",
       "aliases": [
         "Linghang Station",
-        "領航站"
+        "領航站",
+        "領航駅"
       ],
       "sizeBytes": 6407,
       "durationSec": 0.67,
@@ -9622,7 +9873,8 @@
       "writtenText": "嶺腳",
       "aliases": [
         "Lingjiao",
-        "嶺腳"
+        "嶺腳",
+        "嶺脚"
       ],
       "sizeBytes": 4548,
       "durationSec": 0.417,
@@ -9648,7 +9900,8 @@
       "writtenText": "苓雅運動園區",
       "aliases": [
         "Lingya Sports Park",
-        "苓雅運動園區"
+        "苓雅運動園區",
+        "苓雅スポーツパーク"
       ],
       "sizeBytes": 9669,
       "durationSec": 1.077,
@@ -9661,7 +9914,8 @@
       "writtenText": "林口站",
       "aliases": [
         "Linkou Station",
-        "林口站"
+        "林口站",
+        "林口駅"
       ],
       "sizeBytes": 7156,
       "durationSec": 0.754,
@@ -9687,7 +9941,8 @@
       "writtenText": "林內",
       "aliases": [
         "Linnei",
-        "林內"
+        "林內",
+        "林内"
       ],
       "sizeBytes": 4511,
       "durationSec": 0.415,
@@ -9700,7 +9955,8 @@
       "writtenText": "林榮新光",
       "aliases": [
         "Linrong Shin Kong",
-        "林榮新光"
+        "林榮新光",
+        "林栄新光"
       ],
       "sizeBytes": 8514,
       "durationSec": 0.93,
@@ -9739,7 +9995,8 @@
       "writtenText": "柳營",
       "aliases": [
         "Liuying",
-        "柳營"
+        "柳營",
+        "柳営"
       ],
       "sizeBytes": 7160,
       "durationSec": 0.749,
@@ -9804,7 +10061,8 @@
       "writtenText": "龍華國小",
       "aliases": [
         "Longhua Elementary School",
-        "龍華國小"
+        "龍華國小",
+        "龍華小学校"
       ],
       "sizeBytes": 8435,
       "durationSec": 0.926,
@@ -9882,7 +10140,8 @@
       "writtenText": "瀧溪",
       "aliases": [
         "Longxi",
-        "瀧溪"
+        "瀧溪",
+        "瀧渓"
       ],
       "sizeBytes": 6582,
       "durationSec": 0.692,
@@ -9895,7 +10154,8 @@
       "writtenText": "真愛碼頭",
       "aliases": [
         "Love Pier",
-        "真愛碼頭"
+        "真愛碼頭",
+        "真愛埠頭"
       ],
       "sizeBytes": 7762,
       "durationSec": 0.841,
@@ -9908,7 +10168,8 @@
       "writtenText": "輕軌機廠站",
       "aliases": [
         "LRT Depot",
-        "輕軌機廠站"
+        "輕軌機廠站",
+        "LRT車両基地"
       ],
       "sizeBytes": 11254,
       "durationSec": 1.222,
@@ -9921,7 +10182,8 @@
       "writtenText": "鹿麻產",
       "aliases": [
         "Lumachan",
-        "鹿麻產"
+        "鹿麻產",
+        "鹿麻産"
       ],
       "sizeBytes": 6644,
       "durationSec": 0.687,
@@ -10012,7 +10274,8 @@
       "writtenText": "都會公園",
       "aliases": [
         "Metropolitan Park",
-        "都會公園"
+        "都會公園",
+        "都会公園"
       ],
       "sizeBytes": 6373,
       "durationSec": 0.656,
@@ -10038,7 +10301,8 @@
       "writtenText": "明德",
       "aliases": [
         "Mingde",
-        "明德"
+        "明德",
+        "明徳"
       ],
       "sizeBytes": 6461,
       "durationSec": 0.663,
@@ -10051,7 +10315,8 @@
       "writtenText": "民權西路",
       "aliases": [
         "Minquan W. Rd.",
-        "民權西路"
+        "民權西路",
+        "民権西路"
       ],
       "sizeBytes": 9761,
       "durationSec": 1.088,
@@ -10103,7 +10368,8 @@
       "writtenText": "美術館",
       "aliases": [
         "Museum of Fine Arts",
-        "美術館"
+        "美術館",
+        "高雄美術館"
       ],
       "sizeBytes": 6480,
       "durationSec": 0.647,
@@ -10161,7 +10427,8 @@
       "writtenText": "南港軟體園區",
       "aliases": [
         "Nangang Software Park",
-        "南港軟體園區"
+        "南港軟體園區",
+        "南港ソフトウェアパーク"
       ],
       "sizeBytes": 13427,
       "durationSec": 1.569,
@@ -10304,7 +10571,8 @@
       "writtenText": "楠梓科技園區",
       "aliases": [
         "Nanzih Technology Industrial Park",
-        "楠梓科技園區"
+        "楠梓科技園區",
+        "楠梓テクノロジーパーク"
       ],
       "sizeBytes": 12707,
       "durationSec": 1.488,
@@ -10318,7 +10586,8 @@
       "aliases": [
         "National Taipei University",
         "台北大學",
-        "臺北大學"
+        "臺北大學",
+        "台北大学"
       ],
       "sizeBytes": 7849,
       "durationSec": 0.83,
@@ -10331,7 +10600,8 @@
       "writtenText": "體育大學站",
       "aliases": [
         "National Taiwan Sport University Station",
-        "體育大學站"
+        "體育大學站",
+        "体育大学駅"
       ],
       "sizeBytes": 8821,
       "durationSec": 0.955,
@@ -10344,7 +10614,8 @@
       "writtenText": "內湖",
       "aliases": [
         "Neihu",
-        "內湖"
+        "內湖",
+        "内湖"
       ],
       "sizeBytes": 5989,
       "durationSec": 0.605,
@@ -10357,7 +10628,8 @@
       "writtenText": "內壢",
       "aliases": [
         "Neili",
-        "內壢"
+        "內壢",
+        "内壢"
       ],
       "sizeBytes": 5789,
       "durationSec": 0.573,
@@ -10370,7 +10642,8 @@
       "writtenText": "內獅",
       "aliases": [
         "Neishi",
-        "內獅"
+        "內獅",
+        "内獅"
       ],
       "sizeBytes": 6762,
       "durationSec": 0.709,
@@ -10383,7 +10656,8 @@
       "writtenText": "內灣",
       "aliases": [
         "Neiwan",
-        "內灣"
+        "內灣",
+        "内湾"
       ],
       "sizeBytes": 6187,
       "durationSec": 0.62,
@@ -10396,7 +10670,8 @@
       "writtenText": "內惟藝術中心",
       "aliases": [
         "Neiwei Arts Center",
-        "內惟藝術中心"
+        "內惟藝術中心",
+        "内惟芸術センター"
       ],
       "sizeBytes": 9709,
       "durationSec": 1.081,
@@ -10422,7 +10697,8 @@
       "writtenText": "新北產業園區",
       "aliases": [
         "New Taipei Industrial Park",
-        "新北產業園區"
+        "新北產業園區",
+        "新北産業園区"
       ],
       "sizeBytes": 13293,
       "durationSec": 1.509,
@@ -10435,7 +10711,8 @@
       "writtenText": "新北產業園區站",
       "aliases": [
         "New Taipei Industrial Park Station",
-        "新北產業園區站"
+        "新北產業園區站",
+        "新北産業園区駅"
       ],
       "sizeBytes": 13851,
       "durationSec": 1.538,
@@ -10461,7 +10738,8 @@
       "writtenText": "台大醫院",
       "aliases": [
         "NTU Hospital",
-        "台大醫院"
+        "台大醫院",
+        "台湾大学病院"
       ],
       "sizeBytes": 7803,
       "durationSec": 0.828,
@@ -10487,7 +10765,8 @@
       "writtenText": "油廠國小",
       "aliases": [
         "Oil Refinery Elementary School",
-        "油廠國小"
+        "油廠國小",
+        "油廠小学校"
       ],
       "sizeBytes": 9452,
       "durationSec": 1.036,
@@ -10539,7 +10818,8 @@
       "writtenText": "平溪",
       "aliases": [
         "Pingxi",
-        "平溪"
+        "平溪",
+        "平渓"
       ],
       "sizeBytes": 6593,
       "durationSec": 0.681,
@@ -10708,7 +10988,8 @@
       "writtenText": "仁德",
       "aliases": [
         "Rende",
-        "仁德"
+        "仁德",
+        "仁徳"
       ],
       "sizeBytes": 4733,
       "durationSec": 0.435,
@@ -10734,7 +11015,8 @@
       "writtenText": "榮華",
       "aliases": [
         "Ronghua",
-        "榮華"
+        "榮華",
+        "栄華"
       ],
       "sizeBytes": 7049,
       "durationSec": 0.73,
@@ -10747,7 +11029,8 @@
       "writtenText": "玫瑰中國城",
       "aliases": [
         "Rose China Town",
-        "玫瑰中國城"
+        "玫瑰中國城",
+        "玫瑰中国城"
       ],
       "sizeBytes": 9813,
       "durationSec": 1.086,
@@ -10786,7 +11069,8 @@
       "writtenText": "瑞穗",
       "aliases": [
         "Ruisui",
-        "瑞穗"
+        "瑞穗",
+        "瑞穂"
       ],
       "sizeBytes": 4839,
       "durationSec": 0.454,
@@ -10812,7 +11096,8 @@
       "writtenText": "三重國小",
       "aliases": [
         "Sanchong Elementary School",
-        "三重國小"
+        "三重國小",
+        "三重小学校"
       ],
       "sizeBytes": 9417,
       "durationSec": 1.064,
@@ -10838,7 +11123,8 @@
       "writtenText": "三重站",
       "aliases": [
         "Sanchong Station",
-        "三重站"
+        "三重站",
+        "三重駅"
       ],
       "sizeBytes": 6624,
       "durationSec": 0.677,
@@ -10877,7 +11163,8 @@
       "writtenText": "三和國中",
       "aliases": [
         "Sanhe Junior High School",
-        "三和國中"
+        "三和國中",
+        "三和中学校"
       ],
       "sizeBytes": 8427,
       "durationSec": 0.922,
@@ -10929,7 +11216,8 @@
       "writtenText": "三民高中",
       "aliases": [
         "Sanmin Senior High School",
-        "三民高中"
+        "三民高中",
+        "三民高校"
       ],
       "sizeBytes": 8475,
       "durationSec": 0.917,
@@ -10981,7 +11269,9 @@
       "writtenText": "科工館",
       "aliases": [
         "Science and Technology Museum",
-        "科工館"
+        "科工館",
+        "国立科学工芸博物館",
+        "国立科学技術博物館"
       ],
       "sizeBytes": 11150,
       "durationSec": 1.244,
@@ -11020,7 +11310,8 @@
       "writtenText": "山鼻站",
       "aliases": [
         "Shanbi Station",
-        "山鼻站"
+        "山鼻站",
+        "山鼻駅"
       ],
       "sizeBytes": 7119,
       "durationSec": 0.738,
@@ -11150,7 +11441,8 @@
       "writtenText": "石龜",
       "aliases": [
         "Shigui",
-        "石龜"
+        "石龜",
+        "石亀"
       ],
       "sizeBytes": 6275,
       "durationSec": 0.642,
@@ -11241,7 +11533,8 @@
       "writtenText": "壽豐",
       "aliases": [
         "Shoufeng",
-        "壽豐"
+        "壽豐",
+        "寿豊"
       ],
       "sizeBytes": 5177,
       "durationSec": 0.502,
@@ -11254,7 +11547,8 @@
       "writtenText": "壽山公園站",
       "aliases": [
         "Shoushan Park",
-        "壽山公園站"
+        "壽山公園站",
+        "寿山公園(金馬賓館現代美術館)"
       ],
       "sizeBytes": 10923,
       "durationSec": 1.236,
@@ -11267,7 +11561,8 @@
       "writtenText": "樹德家商",
       "aliases": [
         "Shu-Te Home-Economics & Commercial High School",
-        "樹德家商"
+        "樹德家商",
+        "樹徳家事商業高校"
       ],
       "sizeBytes": 10472,
       "durationSec": 1.164,
@@ -11280,7 +11575,8 @@
       "writtenText": "雙城",
       "aliases": [
         "Shuangcheng",
-        "雙城"
+        "雙城",
+        "双城"
       ],
       "sizeBytes": 7752,
       "durationSec": 0.853,
@@ -11293,7 +11589,8 @@
       "writtenText": "雙連",
       "aliases": [
         "Shuanglian",
-        "雙連"
+        "雙連",
+        "双連"
       ],
       "sizeBytes": 5793,
       "durationSec": 0.585,
@@ -11306,7 +11603,8 @@
       "writtenText": "雙溪",
       "aliases": [
         "Shuangxi",
-        "雙溪"
+        "雙溪",
+        "双渓"
       ],
       "sizeBytes": 6817,
       "durationSec": 0.723,
@@ -11410,7 +11708,8 @@
       "writtenText": "四維國小",
       "aliases": [
         "Sihwei Elementary School",
-        "四維國小"
+        "四維國小",
+        "四維小学校"
       ],
       "sizeBytes": 13321,
       "durationSec": 1.519,
@@ -11423,7 +11722,8 @@
       "writtenText": "四腳亭",
       "aliases": [
         "Sijiaoting",
-        "四腳亭"
+        "四腳亭",
+        "四脚亭"
       ],
       "sizeBytes": 6098,
       "durationSec": 0.618,
@@ -11436,7 +11736,8 @@
       "writtenText": "新上國小",
       "aliases": [
         "Sinshang Elementary School",
-        "新上國小"
+        "新上國小",
+        "新上小学校"
       ],
       "sizeBytes": 8495,
       "durationSec": 0.928,
@@ -11449,7 +11750,8 @@
       "writtenText": "信義國小",
       "aliases": [
         "Sinyi Elementary School",
-        "信義國小"
+        "信義國小",
+        "信義小学校"
       ],
       "sizeBytes": 8815,
       "durationSec": 0.976,
@@ -11462,7 +11764,8 @@
       "writtenText": "軟體園區",
       "aliases": [
         "Software Technology Park",
-        "軟體園區"
+        "軟體園區",
+        "ソフトウェアパーク"
       ],
       "sizeBytes": 8748,
       "durationSec": 0.966,
@@ -11501,7 +11804,8 @@
       "writtenText": "松山機場",
       "aliases": [
         "Songshan Airport",
-        "松山機場"
+        "松山機場",
+        "松山空港"
       ],
       "sizeBytes": 10115,
       "durationSec": 1.147,
@@ -11540,7 +11844,8 @@
       "writtenText": "聖功醫院",
       "aliases": [
         "St.Joseph Hospital",
-        "聖功醫院"
+        "聖功醫院",
+        "聖功病院(道明中学校)"
       ],
       "sizeBytes": 7823,
       "durationSec": 0.833,
@@ -11553,7 +11858,8 @@
       "writtenText": "徐匯中學",
       "aliases": [
         "St.lgnatius High School",
-        "徐匯中學"
+        "徐匯中學",
+        "徐匯高校"
       ],
       "sizeBytes": 7663,
       "durationSec": 0.817,
@@ -11592,7 +11898,8 @@
       "writtenText": "國父紀念館",
       "aliases": [
         "Sun Yat-Sen Memorial Hall",
-        "國父紀念館"
+        "國父紀念館",
+        "国父紀念館"
       ],
       "sizeBytes": 12237,
       "durationSec": 1.399,
@@ -11754,7 +12061,8 @@
       "writtenText": "台北101/世貿",
       "aliases": [
         "Taipei 101/World Trade Center",
-        "台北101/世貿"
+        "台北101/世貿",
+        "台北101 / 世界貿易センター"
       ],
       "sizeBytes": 19644,
       "durationSec": 2.25,
@@ -11806,7 +12114,8 @@
       "writtenText": "台北小巨蛋",
       "aliases": [
         "Taipei Arena",
-        "台北小巨蛋"
+        "台北小巨蛋",
+        "台北アリーナ"
       ],
       "sizeBytes": 10206,
       "durationSec": 1.151,
@@ -11832,7 +12141,8 @@
       "writtenText": "市政府",
       "aliases": [
         "Taipei City Hall",
-        "市政府"
+        "市政府",
+        "台北市政府"
       ],
       "sizeBytes": 6841,
       "durationSec": 0.688,
@@ -11851,7 +12161,8 @@
       "writtenText": "台北車站",
       "aliases": [
         "Taipei Main Station",
-        "台北車站"
+        "台北車站",
+        "台北駅"
       ],
       "sizeBytes": 8221,
       "durationSec": 0.867,
@@ -11864,7 +12175,8 @@
       "writtenText": "南港展覽館",
       "aliases": [
         "Taipei Nangang Exhibition Center",
-        "南港展覽館"
+        "南港展覽館",
+        "南港展覧館"
       ],
       "sizeBytes": 10336,
       "durationSec": 1.112,
@@ -11878,7 +12190,8 @@
       "aliases": [
         "Taipei Surround Island",
         "台北-環島",
-        "臺北-環島"
+        "臺北-環島",
+        "台北（台湾一周）"
       ],
       "sizeBytes": 9473,
       "durationSec": 1.024,
@@ -11891,7 +12204,8 @@
       "writtenText": "台北海洋大學",
       "aliases": [
         "Taipei University of Marine Technology",
-        "台北海洋大學"
+        "台北海洋大學",
+        "台北海洋大学"
       ],
       "sizeBytes": 10746,
       "durationSec": 1.203,
@@ -11930,7 +12244,8 @@
       "writtenText": "台電大樓",
       "aliases": [
         "Taipower Building",
-        "台電大樓"
+        "台電大樓",
+        "台湾電力ビル"
       ],
       "sizeBytes": 11119,
       "durationSec": 1.246,
@@ -11943,7 +12258,8 @@
       "writtenText": "泰山貴和站",
       "aliases": [
         "Taishan Guihe Station",
-        "泰山貴和站"
+        "泰山貴和站",
+        "泰山貴和駅"
       ],
       "sizeBytes": 13092,
       "durationSec": 1.536,
@@ -11956,7 +12272,8 @@
       "writtenText": "泰山站",
       "aliases": [
         "Taishan Station",
-        "泰山站"
+        "泰山站",
+        "泰山駅"
       ],
       "sizeBytes": 8037,
       "durationSec": 0.857,
@@ -11996,7 +12313,8 @@
       "writtenText": "淡江大學",
       "aliases": [
         "Tamkang University",
-        "淡江大學"
+        "淡江大學",
+        "淡江大学"
       ],
       "sizeBytes": 8284,
       "durationSec": 0.857,
@@ -12087,7 +12405,8 @@
       "writtenText": "高鐵桃園站",
       "aliases": [
         "Taoyuan HSR Station",
-        "高鐵桃園站"
+        "高鐵桃園站",
+        "高鉄桃園駅"
       ],
       "sizeBytes": 10715,
       "durationSec": 1.237,
@@ -12100,7 +12419,8 @@
       "writtenText": "桃園體育園區站",
       "aliases": [
         "Taoyuan Sports Park Station",
-        "桃園體育園區站"
+        "桃園體育園區站",
+        "桃園体育園区駅"
       ],
       "sizeBytes": 12170,
       "durationSec": 1.377,
@@ -12113,7 +12433,8 @@
       "writtenText": "科技大樓",
       "aliases": [
         "Technology Building",
-        "科技大樓"
+        "科技大樓",
+        "テクノロジービル"
       ],
       "sizeBytes": 10331,
       "durationSec": 1.167,
@@ -12139,7 +12460,8 @@
       "writtenText": "銅鑼",
       "aliases": [
         "Tongluo",
-        "銅鑼"
+        "銅鑼",
+        "銅羅"
       ],
       "sizeBytes": 5486,
       "durationSec": 0.513,
@@ -12152,7 +12474,8 @@
       "writtenText": "通霄",
       "aliases": [
         "Tongxiao",
-        "通霄"
+        "通霄",
+        "通宵"
       ],
       "sizeBytes": 6671,
       "durationSec": 0.689,
@@ -12205,7 +12528,8 @@
       "aliases": [
         "TRA Museum of Fine Arts",
         "台鐵美術館",
-        "臺鐵美術館"
+        "臺鐵美術館",
+        "台鉄美術館"
       ],
       "sizeBytes": 9638,
       "durationSec": 0.998,
@@ -12244,7 +12568,8 @@
       "writtenText": "萬芳社區",
       "aliases": [
         "Wanfang Community",
-        "萬芳社區"
+        "萬芳社區",
+        "万芳コミュニティ"
       ],
       "sizeBytes": 9779,
       "durationSec": 1.087,
@@ -12257,7 +12582,8 @@
       "writtenText": "萬芳醫院",
       "aliases": [
         "Wanfang Hospital",
-        "萬芳醫院"
+        "萬芳醫院",
+        "万芳病院"
       ],
       "sizeBytes": 9090,
       "durationSec": 1.005,
@@ -12296,7 +12622,8 @@
       "writtenText": "萬隆",
       "aliases": [
         "Wanlong",
-        "萬隆"
+        "萬隆",
+        "万隆"
       ],
       "sizeBytes": 4474,
       "durationSec": 0.408,
@@ -12309,7 +12636,8 @@
       "writtenText": "萬榮",
       "aliases": [
         "Wanrong",
-        "萬榮"
+        "萬榮",
+        "萬栄"
       ],
       "sizeBytes": 5150,
       "durationSec": 0.489,
@@ -12322,7 +12650,8 @@
       "writtenText": "灣仔內(大順鼎山)",
       "aliases": [
         "Wanzihnei(Dashun Dingshan)",
-        "灣仔內(大順鼎山)"
+        "灣仔內(大順鼎山)",
+        "湾仔內(大順鼎山)"
       ],
       "sizeBytes": 12326,
       "durationSec": 1.431,
@@ -12335,7 +12664,8 @@
       "writtenText": "衛武營",
       "aliases": [
         "Weiwuying",
-        "衛武營"
+        "衛武營",
+        "衛武営"
       ],
       "sizeBytes": 6806,
       "durationSec": 0.702,
@@ -12348,7 +12678,8 @@
       "writtenText": "文德",
       "aliases": [
         "Wende",
-        "文德"
+        "文德",
+        "文徳"
       ],
       "sizeBytes": 5939,
       "durationSec": 0.602,
@@ -12361,7 +12692,8 @@
       "writtenText": "文華高中",
       "aliases": [
         "Wenhua Senior High School",
-        "文華高中"
+        "文華高中",
+        "文華高校"
       ],
       "sizeBytes": 9166,
       "durationSec": 0.982,
@@ -12374,7 +12706,8 @@
       "writtenText": "文武聖殿站",
       "aliases": [
         "Wenwu Temple",
-        "文武聖殿站"
+        "文武聖殿站",
+        "文武聖殿"
       ],
       "sizeBytes": 10957,
       "durationSec": 1.181,
@@ -12387,7 +12720,8 @@
       "writtenText": "文心崇德",
       "aliases": [
         "Wenxin Chongde",
-        "文心崇德"
+        "文心崇德",
+        "文心崇徳"
       ],
       "sizeBytes": 8818,
       "durationSec": 0.947,
@@ -12413,7 +12747,8 @@
       "writtenText": "文心櫻花",
       "aliases": [
         "Wenxin Yinghua",
-        "文心櫻花"
+        "文心櫻花",
+        "文心桜花"
       ],
       "sizeBytes": 9986,
       "durationSec": 1.141,
@@ -12439,7 +12774,8 @@
       "writtenText": "世運",
       "aliases": [
         "World Game",
-        "世運"
+        "世運",
+        "ワールドゲームズ"
       ],
       "sizeBytes": 6824,
       "durationSec": 0.722,
@@ -12452,7 +12788,8 @@
       "writtenText": "五權國小站",
       "aliases": [
         "Wucyuan Elementary School",
-        "五權國小站"
+        "五權國小站",
+        "五権小学校"
       ],
       "sizeBytes": 11422,
       "durationSec": 1.309,
@@ -12491,7 +12828,8 @@
       "writtenText": "五權",
       "aliases": [
         "Wuquan",
-        "五權"
+        "五權",
+        "五権"
       ],
       "sizeBytes": 5588,
       "durationSec": 0.532,
@@ -12673,7 +13011,9 @@
       "aliases": [
         "Xincheng, Taroko",
         "新城",
-        "新城 (太魯閣)"
+        "新城 (太魯閣)",
+        "Xincheng (Taroko)",
+        "新城（太魯閣）"
       ],
       "sizeBytes": 14172,
       "durationSec": 1.614,
@@ -12705,7 +13045,8 @@
       "writtenText": "新店區公所",
       "aliases": [
         "Xindian District Office",
-        "新店區公所"
+        "新店區公所",
+        "新店区役所"
       ],
       "sizeBytes": 10118,
       "durationSec": 1.157,
@@ -12718,7 +13059,8 @@
       "writtenText": "新豐",
       "aliases": [
         "Xinfeng",
-        "新豐"
+        "新豐",
+        "新豊"
       ],
       "sizeBytes": 5202,
       "durationSec": 0.471,
@@ -12757,7 +13099,8 @@
       "writtenText": "興南站",
       "aliases": [
         "Xingnan Station",
-        "興南站"
+        "興南站",
+        "興南駅"
       ],
       "sizeBytes": 6475,
       "durationSec": 0.676,
@@ -12796,7 +13139,8 @@
       "writtenText": "新和國小",
       "aliases": [
         "Xinhe Elementary School",
-        "新和國小"
+        "新和國小",
+        "新和小学校(新和国小)"
       ],
       "sizeBytes": 8781,
       "durationSec": 0.978,
@@ -12900,7 +13244,8 @@
       "writtenText": "新營",
       "aliases": [
         "Xinying",
-        "新營"
+        "新營",
+        "新営"
       ],
       "sizeBytes": 6356,
       "durationSec": 0.65,
@@ -12913,7 +13258,8 @@
       "writtenText": "新莊",
       "aliases": [
         "Xinzhuang",
-        "新莊"
+        "新莊",
+        "新荘"
       ],
       "sizeBytes": 6151,
       "durationSec": 0.61,
@@ -12926,7 +13272,8 @@
       "writtenText": "新莊副都心站",
       "aliases": [
         "Xinzhuang Fuduxin Station",
-        "新莊副都心站"
+        "新莊副都心站",
+        "新荘副都心駅"
       ],
       "sizeBytes": 15794,
       "durationSec": 1.718,
@@ -12939,7 +13286,8 @@
       "writtenText": "新左營",
       "aliases": [
         "Xinzuoying",
-        "新左營"
+        "新左營",
+        "新左営"
       ],
       "sizeBytes": 10102,
       "durationSec": 1.139,
@@ -12991,7 +13339,8 @@
       "writtenText": "鹽埕埔",
       "aliases": [
         "Yanchengpu",
-        "鹽埕埔"
+        "鹽埕埔",
+        "塩埕埔"
       ],
       "sizeBytes": 6393,
       "durationSec": 0.656,
@@ -13043,7 +13392,8 @@
       "writtenText": "鶯歌車站",
       "aliases": [
         "Yingge Station",
-        "鶯歌車站"
+        "鶯歌車站",
+        "鶯歌駅"
       ],
       "sizeBytes": 10111,
       "durationSec": 1.124,
@@ -13056,7 +13406,8 @@
       "writtenText": "鶯桃福德",
       "aliases": [
         "Yingtao Fude",
-        "鶯桃福德"
+        "鶯桃福德",
+        "鶯桃福徳"
       ],
       "sizeBytes": 9868,
       "durationSec": 1.067,
@@ -13134,7 +13485,8 @@
       "writtenText": "永樂",
       "aliases": [
         "Yongle",
-        "永樂"
+        "永樂",
+        "永楽"
       ],
       "sizeBytes": 6184,
       "durationSec": 0.61,
@@ -13251,7 +13603,8 @@
       "writtenText": "樟腦寮",
       "aliases": [
         "Zhangnaoliao",
-        "樟腦寮"
+        "樟腦寮",
+        "樟脳寮"
       ],
       "sizeBytes": 8464,
       "durationSec": 0.915,
@@ -13329,7 +13682,8 @@
       "writtenText": "志學",
       "aliases": [
         "Zhixue",
-        "志學"
+        "志學",
+        "志学"
       ],
       "sizeBytes": 6959,
       "durationSec": 0.734,
@@ -13396,7 +13750,8 @@
       "writtenText": "中山國小",
       "aliases": [
         "Zhongshan Elementary School",
-        "中山國小"
+        "中山國小",
+        "中山小学校"
       ],
       "sizeBytes": 8782,
       "durationSec": 0.966,
@@ -13409,7 +13764,8 @@
       "writtenText": "中山國中",
       "aliases": [
         "Zhongshan Junior High School",
-        "中山國中"
+        "中山國中",
+        "中山中学校"
       ],
       "sizeBytes": 9097,
       "durationSec": 1.027,
@@ -13604,7 +13960,8 @@
       "writtenText": "竹圍",
       "aliases": [
         "Zhuwei",
-        "竹圍"
+        "竹圍",
+        "竹囲"
       ],
       "sizeBytes": 4852,
       "durationSec": 0.466,
@@ -13630,7 +13987,8 @@
       "writtenText": "左營",
       "aliases": [
         "Zuoying",
-        "左營"
+        "左營",
+        "左営"
       ],
       "sizeBytes": 6796,
       "durationSec": 0.696,
@@ -13651,7 +14009,9 @@
       "aliases": [
         "Zuoying",
         "左營",
-        "左營(舊城)"
+        "左營(舊城)",
+        "Zuoying (Jiucheng)",
+        "左営(旧城)"
       ],
       "sizeBytes": 8485,
       "durationSec": 0.928,

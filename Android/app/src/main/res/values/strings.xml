@@ -994,12 +994,12 @@
     <string name="unlock_result_none">There\'s no purchase to restore for this Google Account.</string>
     <string name="unlock_result_offline_restore">Can\'t reach Google Play. Regions already open on this device stay open.</string>
     <string name="unlock_lost_refunded">Unlock All Maps was refunded. Your saved games still open, play and save. New games in other regions need it again.</string>
-    <string name="unlock_lost_family">Family Sharing for Unlock All Maps has ended. Your saved games still open, play and save. New games in other regions need a purchase.</string>
+    <string name="unlock_lost_family">Unlock All Maps is no longer shared with this Google Account. Your saved games still open, play and save. New games in other regions need a purchase.</string>
     <string name="unlock_lost_not_owned">No purchase of Unlock All Maps was found for this Google Account. Your saved games still open, play and save.</string>
     <string name="unlock_lost_ok">OK</string>
     <string name="unlock_settings_heading">Purchases</string>
     <string name="unlock_status_owned">Unlock All Maps is purchased and every region is open. Thank you!</string>
-    <string name="unlock_status_family">Unlock All Maps is shared with you through Family Sharing, and every region is open.</string>
+    <string name="unlock_status_family">Unlock All Maps is shared with this Google Account, and every region is open.</string>
     <string name="unlock_status_locked_fmt">Free region: %1$s. Other regions need Unlock All Maps.</string>
     <string name="unlock_status_unselected">You haven\'t chosen a free region yet. Other regions need Unlock All Maps.</string>
     <string name="unlock_status_refunded">Because Unlock All Maps was refunded, there\'s no free region to choose right now. Rovaniemi stays free, and your saved games still open, play and save.</string>

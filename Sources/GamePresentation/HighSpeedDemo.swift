@@ -1238,7 +1238,7 @@ public enum HighSpeedDemo {
             try world.setLineDepots(line, to: depots.filter { $0.lines?.contains(kind) != false }.map(\.station))
             for set in timetableLine.overnight {
                 number += 1
-                let train = try world.purchaseTrain(named: language.text("\(kindSpec.set.english) \(number)", "\(kindSpec.set.chinese) \(number)")).id
+                let train = try world.purchaseTrain(named: "\(language.base == .english ? kindSpec.set.english : kindSpec.set.chinese) \(number)").id
                 try world.setTrainType(train, to: kindSpec.type)
                 try world.setTrainCars(train, to: kindSpec.cars)
                 try world.setTrainPerformance(train, to: kindSpec.performance)

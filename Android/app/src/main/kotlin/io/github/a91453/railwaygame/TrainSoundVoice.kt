@@ -1,5 +1,7 @@
 package io.github.a91453.railwaygame
 
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.Condition
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -27,16 +29,52 @@ interface TrainSoundSink : AutoCloseable {
 }
 
 /**
+ * Decision 2615: how often, and after how long, a voice opens its way out again
+ * when it breaks: each wait twice the one before, and [MOST] times at most until
+ * it has played for a second again. One thread's own.
+ */
+internal class AudioRebuild(private val firstWaitMillis: Long = FIRST_WAIT_MILLIS) {
+    private var failures = 0
+    private var playedSeconds = 0.0
+
+    /** How long to wait before opening it again; `null` when it has been tried enough. */
+    fun waitAfterFailure(): Long? {
+        playedSeconds = 0.0
+        failures += 1
+        return if (failures > MOST) null else firstWaitMillis shl (failures - 1)
+    }
+
+    fun played(seconds: Double) {
+        playedSeconds += seconds
+        if (playedSeconds >= 1) failures = 0
+    }
+
+    companion object {
+        const val MOST = 3
+        const val FIRST_WAIT_MILLIS = 500L
+    }
+}
+
+/** Waits up to [millis], or until [goesOn] is no longer so; its lock is held. */
+internal inline fun Condition.awaitWhile(millis: Long, goesOn: () -> Boolean) {
+    var left = TimeUnit.MILLISECONDS.toNanos(millis)
+    while (left > 0 && goesOn()) left = awaitNanos(left)
+}
+
+/**
  * Decision 1972: [SpeedAcousticSynth] played on a thread of its own, which lives
  * only while there is something to hear: it ends when silenced, a second after
- * the sound has faded out, or when it cannot be played ([failed] is then told,
- * and only the next silence lets it try again). Plain Kotlin: [open] gives the
+ * the sound has faded out, or when it cannot be played. A way out that breaks
+ * (the audio service restarts, the output goes away) is opened again, up to
+ * [AudioRebuild.MOST] times in a row (decision 2615); after that [failed] is
+ * told, and the next silence lets it try again. Plain Kotlin: [open] gives the
  * device's own way out, a test's in the tests.
  */
 class TrainSoundVoice(
     private val open: () -> TrainSoundSink,
     private val failed: (Exception) -> Unit = {},
     private val nanoTime: () -> Long = System::nanoTime,
+    private val firstWaitMillis: Long = AudioRebuild.FIRST_WAIT_MILLIS,
 ) : TrainSoundOutput {
     /** One thread's life; what it is asked for is read and written under [lock]. */
     private class Turn(var mix: SpeedAcousticMix, var askedAt: Long) {
@@ -47,6 +85,7 @@ class TrainSoundVoice(
     }
 
     private val lock = ReentrantLock()
+    private val ended = lock.newCondition()
     // Both under [lock].
     private var turn: Turn? = null
     private var broken = false
@@ -71,29 +110,46 @@ class TrainSoundVoice(
     override fun strikeGap() = lock.withLock { turn?.gap = true }
 
     override fun silence() = lock.withLock {
-        turn?.isOver = true
-        turn = null
-        broken = false
+        stop(isBroken = false)
     }
 
     override fun release() = lock.withLock {
+        stop(isBroken = true)
+    }
+
+    private fun stop(isBroken: Boolean) {
         turn?.isOver = true
         turn = null
-        broken = true
+        broken = isBroken
+        ended.signalAll()
     }
 
     private fun run(mine: Turn) {
+        val rebuild = AudioRebuild(firstWaitMillis)
         try {
-            open().use { stream(mine, it) }
-        } catch (error: Exception) {
-            val isMine = lock.withLock { (turn === mine).also { if (it) broken = true } }
-            if (isMine) failed(error)
+            while (true) {
+                try {
+                    open().use { stream(mine, it, rebuild) }
+                    return
+                } catch (error: Exception) {
+                    val wait = rebuild.waitAfterFailure()
+                    val isMine = lock.withLock {
+                        if (wait != null) ended.awaitWhile(wait) { !mine.isOver }
+                        (turn === mine).also { if (it && wait == null) broken = true }
+                    }
+                    if (!isMine) return
+                    if (wait == null) {
+                        failed(error)
+                        return
+                    }
+                }
+            }
         } finally {
             lock.withLock { if (turn === mine) turn = null }
         }
     }
 
-    private fun stream(mine: Turn, sink: TrainSoundSink) {
+    private fun stream(mine: Turn, sink: TrainSoundSink, rebuild: AudioRebuild) {
         val synth = SpeedAcousticSynth(sink.sampleRate)
         val heard = FloatArray(sink.sampleRate / CHUNKS_PER_SECOND)
         val samples = ShortArray(heard.size)
@@ -120,6 +176,7 @@ class TrainSoundVoice(
             synth.render(heard)
             for (index in samples.indices) samples[index] = (heard[index] * Short.MAX_VALUE).toInt().toShort()
             sink.write(samples)
+            rebuild.played(1.0 / CHUNKS_PER_SECOND)
         }
     }
 

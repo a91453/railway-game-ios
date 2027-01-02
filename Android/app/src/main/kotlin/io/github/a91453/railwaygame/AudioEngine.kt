@@ -5,7 +5,10 @@
 
 package io.github.a91453.railwaygame
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
@@ -61,15 +64,24 @@ data class MusicState(
     val focus: MusicFocus = MusicFocus.NONE,
 ) {
     /** At no volume the game asks for nothing, so it never stops another app's sound for silence. */
-    val wantsToPlay: Boolean get() = inFront && settings.on && settings.volume > 0f
+    val wantsToPlay: Boolean get() = inFront && isHeard(settings)
+
+    /** What to ask the system for the sound for, with [effects] set; `null` with nothing to play. */
+    fun focusUse(vararg effects: MusicSettings): FocusUse? = when {
+        wantsToPlay -> FocusUse.MUSIC
+        inFront && effects.any(::isHeard) -> FocusUse.EFFECTS
+        else -> null
+    }
+
+    private fun isHeard(sounds: MusicSettings): Boolean = sounds.on && sounds.volume > 0f
 
     val plays: Boolean get() = wantsToPlay && (focus == MusicFocus.HELD || focus == MusicFocus.DUCKED)
 
     /**
      * Decision 1972: how loudly the trains' sounds play with [sounds] set: 0 away
      * from the game, switched off, or while a call or another app has the sound.
-     * They never ask for the sound themselves: with the game's music off, the
-     * player's own goes on under them.
+     * With the game's music off they ask for the sound as [FocusUse.EFFECTS]
+     * (decision 2615), so that a call silences them too.
      */
     fun trainGain(sounds: MusicSettings): Float = soundGain(sounds, TRAIN_GAIN)
 
@@ -118,9 +130,17 @@ data class MusicState(
     }
 }
 
+/** What the game asks the system for the sound for (decision 2615). */
+enum class FocusUse {
+    /** The game's own music: another app's stops for it. */
+    MUSIC,
+    /** Only the trains, the effects or the announcements: another app's music goes on under them, more quietly. */
+    EFFECTS,
+}
+
 /** Asks the system for the sound, and gives it back. */
 interface MusicFocusSource {
-    fun request(): MusicFocus
+    fun request(use: FocusUse): MusicFocus
     fun abandon()
 }
 
@@ -159,11 +179,15 @@ class AudioEngine(
     private val saveSfxSettings: (MusicSettings) -> Unit = {},
     private val sfxOutput: SfxOutput? = null,
     private val sfxRouter: SfxCueRouter = SfxCueRouter(),
+    noisySource: ((() -> Unit) -> AutoCloseable)? = null,
     focusSource: ((Int) -> Unit) -> MusicFocusSource,
 ) {
     private val focus = focusSource { change -> update(state.focusChanged(change)) }
     private var state = MusicState(initial)
+    /** What [focus] was last asked for. */
+    private var askedFor: FocusUse? = null
     private var released = false
+    private val noisy = noisySource?.invoke(::becameNoisy)
     private val _settings = MutableStateFlow(initial)
     val settings: StateFlow<MusicSettings> = _settings.asStateFlow()
 
@@ -444,12 +468,24 @@ class AudioEngine(
         cancelDuckRamp()
         update(state.copy(inFront = false))
         released = true
+        noisy?.close()
         cabPlayer?.release()
         output.release()
         trainOutput?.release()
         fireworkOutput?.release()
         sfxOutput?.release()
         sfxRouter.reset()
+    }
+
+    /**
+     * Decision 2615: the headphones came off, and the sound would go on out of the
+     * speaker: everything stops until the player comes back to the game or
+     * switches a sound on, as when another app has taken the sound.
+     */
+    private fun becameNoisy() {
+        if (released || state.focus == MusicFocus.NONE) return
+        focus.abandon()
+        update(state.copy(focus = MusicFocus.LOST))
     }
 
     private fun change(settings: MusicSettings) {
@@ -462,14 +498,15 @@ class AudioEngine(
     private fun update(next: MusicState) {
         if (released) return
         val wasInFront = state.inFront
-        state = when {
-            next.wantsToPlay && next.focus == MusicFocus.NONE -> next.copy(focus = focus.request())
-            !next.wantsToPlay && next.focus != MusicFocus.NONE -> {
-                focus.abandon()
-                next.copy(focus = MusicFocus.NONE)
-            }
-            else -> next
+        val use = next.focusUse(_trainSounds.value, _sfxSettings.value)
+        val holds = next.focus != MusicFocus.NONE
+        state = if (holds == (use != null) && (use == askedFor || use == null)) {
+            next
+        } else {
+            if (holds) focus.abandon()
+            next.copy(focus = use?.let(focus::request) ?: MusicFocus.NONE)
         }
+        askedFor = use
         latestMusicBaseGain = state.gain
         if (wasInFront && !state.inFront) {
             cancelDuckRamp()
@@ -489,13 +526,14 @@ class AudioEngine(
         if (released || sounds == _trainSounds.value) return
         _trainSounds.value = sounds
         saveTrainSounds(sounds)
-        playSounds()
+        update(state)
     }
 
     private fun changeSfxSettings(settings: MusicSettings) {
         if (released || settings == _sfxSettings.value) return
         _sfxSettings.value = settings
         saveSfxSettings(settings)
+        update(state)
         syncCabAnnouncerAudibility(allowPauseOnly = !state.inFront)
         if (!settings.on || settings.volume <= 0f) {
             stopActiveSfx()
@@ -586,6 +624,7 @@ class AudioEngine(
                     context = app,
                     failed = { cue, error -> Log.w("AudioEngine", "Could not load SFX ${cue.fileName}", error) },
                 ),
+                noisySource = { became -> HeadphonesOff(app, became) },
                 focusSource = { changed -> SystemMusicFocus(app, changed) },
             )
             engineRef = engine
@@ -673,22 +712,46 @@ private fun gameAttributes(content: Int): AudioAttributes = AudioAttributes.Buil
 
 private class SystemMusicFocus(context: Context, changed: (Int) -> Unit) : MusicFocusSource {
     private val manager = context.getSystemService(AudioManager::class.java)
-    private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-        .setAudioAttributes(musicAttributes)
+    private val handler = Handler(Looper.getMainLooper())
+    private val listener = AudioManager.OnAudioFocusChangeListener { changed(it) }
+    private val music = request(AudioManager.AUDIOFOCUS_GAIN, AudioAttributes.CONTENT_TYPE_MUSIC)
+    private val effects = request(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK, AudioAttributes.CONTENT_TYPE_SONIFICATION)
+    private var asked: AudioFocusRequest? = null
+
+    private fun request(gain: Int, content: Int): AudioFocusRequest = AudioFocusRequest.Builder(gain)
+        .setAudioAttributes(gameAttributes(content))
         // During a call the system gives the sound once the call is over.
         .setAcceptsDelayedFocusGain(true)
-        .setOnAudioFocusChangeListener({ changed(it) }, Handler(Looper.getMainLooper()))
+        .setOnAudioFocusChangeListener(listener, handler)
         .build()
 
-    override fun request(): MusicFocus = when (runCatching { manager?.requestAudioFocus(request) }.getOrNull()) {
-        AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> MusicFocus.HELD
-        AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> MusicFocus.WAITING
-        else -> MusicFocus.LOST
+    override fun request(use: FocusUse): MusicFocus {
+        val next = if (use == FocusUse.MUSIC) music else effects
+        asked = next
+        return when (runCatching { manager?.requestAudioFocus(next) }.getOrNull()) {
+            AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> MusicFocus.HELD
+            AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> MusicFocus.WAITING
+            else -> MusicFocus.LOST
+        }
     }
 
     override fun abandon() {
-        manager?.abandonAudioFocusRequest(request)
+        asked?.let { manager?.abandonAudioFocusRequest(it) }
+        asked = null
     }
+}
+
+/** Tells [became] on the main thread, until closed, when the sound is about to go from the headphones to the speaker. */
+private class HeadphonesOff(private val context: Context, private val became: () -> Unit) : BroadcastReceiver(), AutoCloseable {
+    init {
+        context.registerReceiver(this, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) became()
+    }
+
+    override fun close() = context.unregisterReceiver(this)
 }
 
 /**
@@ -751,13 +814,56 @@ class LoopingWav(private val open: () -> InputStream) : AutoCloseable {
     }
 }
 
+/** Where the music goes: two channels, 16 bits. Only the music's own thread touches it. */
+internal interface MusicSink : AutoCloseable {
+    fun play()
+    fun pause()
+    fun setVolume(level: Float)
+
+    /** Takes what there is room for of [size] bytes of [bytes] from [from], without waiting; less than 0 is an error. */
+    fun write(bytes: ByteArray, from: Int, size: Int): Int
+}
+
+/** The device's own way out for [LoopingMusicTrack], which holds [bufferBytes]. */
+private class MusicTrackSink(sampleRate: Int, bufferBytes: Int) : MusicSink {
+    private val track = AudioTrack.Builder()
+        .setAudioAttributes(musicAttributes)
+        .setAudioFormat(
+            AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(sampleRate)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                .build(),
+        )
+        .setBufferSizeInBytes(bufferBytes)
+        .setTransferMode(AudioTrack.MODE_STREAM)
+        .build()
+
+    override fun play() = track.play()
+    override fun pause() = track.pause()
+    override fun setVolume(level: Float) {
+        track.setVolume(level)
+    }
+
+    override fun write(bytes: ByteArray, from: Int, size: Int): Int =
+        track.write(bytes, from, size, AudioTrack.WRITE_NON_BLOCKING)
+
+    override fun close() = track.release()
+}
+
 /**
  * Plays [LoopingWav] on a thread of its own, the only one that touches the
- * [AudioTrack], so neither the game's screen nor its closing waits for the
- * audio system. With no music file or no way to play it the game is silent,
- * and the next [play] tries again.
+ * [MusicSink], so neither the game's screen nor its closing waits for the
+ * audio system. A sink that breaks is opened again as [AudioRebuild] says
+ * (decision 2615), and the music goes on from where it was. With no music file
+ * or no way to play it the game is silent, and the next [play] tries again.
  */
-private class LoopingMusicTrack(private val open: () -> InputStream) : MusicOutput {
+internal class LoopingMusicTrack(
+    private val firstWaitMillis: Long = AudioRebuild.FIRST_WAIT_MILLIS,
+    private val failed: (Exception) -> Unit = { Log.w("AudioEngine", "The music stopped", it) },
+    private val openSink: (sampleRate: Int, bufferBytes: Int) -> MusicSink = ::MusicTrackSink,
+    private val open: () -> InputStream,
+) : MusicOutput {
     private val lock = ReentrantLock()
     private val told = lock.newCondition()
     // All four under [lock].
@@ -784,18 +890,34 @@ private class LoopingMusicTrack(private val open: () -> InputStream) : MusicOutp
 
     private fun run() {
         try {
-            LoopingWav(open).use(::stream)
+            LoopingWav(open).use(::playOn)
         } catch (error: Exception) {
-            Log.w(TAG, "The music stopped", error)
+            failed(error)
         } finally {
             lock.withLock { thread = null }
         }
     }
 
-    private fun stream(music: LoopingWav) {
+    /** Opens the sink again each time it breaks, until [AudioRebuild] says it has been tried enough. */
+    private fun playOn(music: LoopingWav) {
+        val rebuild = AudioRebuild(firstWaitMillis)
+        while (true) {
+            try {
+                return stream(music, rebuild)
+            } catch (error: Exception) {
+                val wait = rebuild.waitAfterFailure() ?: throw error
+                val isOver = lock.withLock {
+                    told.awaitWhile(wait) { !released }
+                    released
+                }
+                if (isOver) return
+            }
+        }
+    }
+
+    private fun stream(music: LoopingWav, rebuild: AudioRebuild) {
         val bytesPerSecond = music.sampleRate * LoopingWav.FRAME_BYTES
-        val track = track(music.sampleRate, bytesPerSecond)
-        try {
+        openSink(music.sampleRate, bytesPerSecond).use { track ->
             val buffer = ByteArray(bytesPerSecond / 4)
             var from = buffer.size
             var sounding = false
@@ -816,34 +938,19 @@ private class LoopingMusicTrack(private val open: () -> InputStream) : MusicOutp
                     music.read(buffer)
                     from = 0
                 }
-                val wrote = track.write(buffer, from, buffer.size - from, AudioTrack.WRITE_NON_BLOCKING)
+                val wrote = track.write(buffer, from, buffer.size - from)
                 if (wrote < 0) throw IOException("AudioTrack.write answered $wrote")
                 from += wrote
+                rebuild.played(wrote.toDouble() / bytesPerSecond)
                 // Full: a second is waiting to be heard. A pause or a new volume wakes it sooner.
                 if (from < buffer.size) lock.withLock {
                     if (playing && !released && gain == level) told.await(REFILL_MILLIS, TimeUnit.MILLISECONDS)
                 }
             }
-        } finally {
-            track.release()
         }
     }
 
-    private fun track(sampleRate: Int, bufferBytes: Int): AudioTrack = AudioTrack.Builder()
-        .setAudioAttributes(musicAttributes)
-        .setAudioFormat(
-            AudioFormat.Builder()
-                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                .setSampleRate(sampleRate)
-                .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
-                .build(),
-        )
-        .setBufferSizeInBytes(bufferBytes)
-        .setTransferMode(AudioTrack.MODE_STREAM)
-        .build()
-
     private companion object {
-        const val TAG = "AudioEngine"
         const val REFILL_MILLIS = 200L
     }
 }
@@ -883,14 +990,15 @@ interface FireworkBoomOutput {
  * Decision 2027: [NewYearFireworkBoomSynth] played on a thread of its own, as
  * [TrainSoundVoice] plays the trains: it begins with the first boom, waits for
  * its sound to come, and ends a second after the last has died away, when
- * silenced, or when it cannot be played ([failed] is then told, and only the
- * next silence lets it try again). [open] gives the device's own way out, which
+ * silenced, or when it cannot be played even after [AudioRebuild] has opened it
+ * again ([failed] is then told, and the next silence lets it try again). [open] gives the device's own way out, which
  * takes left and right in turn; a test's in the tests.
  */
 internal class FireworkBoomVoice(
     private val open: () -> TrainSoundSink,
     private val failed: (Exception) -> Unit = {},
     private val clockSeconds: () -> Double = FireworkBoom::clockSeconds,
+    private val firstWaitMillis: Long = AudioRebuild.FIRST_WAIT_MILLIS,
 ) : FireworkBoomOutput {
     /** One thread's life. */
     private class Turn {
@@ -898,6 +1006,7 @@ internal class FireworkBoomVoice(
     }
 
     private val lock = ReentrantLock()
+    private val ended = lock.newCondition()
     // All under [lock].
     private var turn: Turn? = null
     private var broken = false
@@ -928,20 +1037,35 @@ internal class FireworkBoomVoice(
         turn?.isOver = true
         turn = null
         broken = isBroken
+        ended.signalAll()
     }
 
     private fun run(mine: Turn) {
+        val rebuild = AudioRebuild(firstWaitMillis)
         try {
-            open().use { stream(mine, it) }
-        } catch (error: Exception) {
-            val isMine = lock.withLock { (turn === mine).also { if (it) stop(isBroken = true) } }
-            if (isMine) failed(error)
+            while (true) {
+                try {
+                    open().use { stream(mine, it, rebuild) }
+                    return
+                } catch (error: Exception) {
+                    val wait = rebuild.waitAfterFailure()
+                    val isMine = lock.withLock {
+                        if (wait != null) ended.awaitWhile(wait) { !mine.isOver }
+                        (turn === mine).also { if (it && wait == null) stop(isBroken = true) }
+                    }
+                    if (!isMine) return
+                    if (wait == null) {
+                        failed(error)
+                        return
+                    }
+                }
+            }
         } finally {
             lock.withLock { if (turn === mine) turn = null }
         }
     }
 
-    private fun stream(mine: Turn, sink: TrainSoundSink) {
+    private fun stream(mine: Turn, sink: TrainSoundSink, rebuild: AudioRebuild) {
         val synth = NewYearFireworkBoomSynth(sink.sampleRate)
         val heard = FloatArray(2 * (sink.sampleRate / TrainSoundVoice.CHUNKS_PER_SECOND))
         val samples = ShortArray(heard.size)
@@ -968,6 +1092,7 @@ internal class FireworkBoomVoice(
                 samples[index] = (clamped * Short.MAX_VALUE).toInt().toShort()
             }
             sink.write(samples)
+            rebuild.played(1.0 / TrainSoundVoice.CHUNKS_PER_SECOND)
         }
     }
 

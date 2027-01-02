@@ -255,6 +255,21 @@ class StoreSubmissionGuardTest {
         for (name in PROPER_NAMES) assertTrue("$name is no text any more", name in english)
     }
 
+    /**
+     * Decision 2615: the app on Google Play speaks of Google Play's own
+     * services. Another platform's purchase sharing, account or cloud does not
+     * exist here, and naming one sends the player looking for it.
+     */
+    private fun otherPlatformProblems(where: String, text: String): List<String> =
+        OTHER_PLATFORM.findAll(text).map { "$where names another platform's ${it.value}: $text" }.toList()
+
+    @Test
+    fun noText_namesAnotherPlatformsServices() {
+        for (folder in LANGUAGES) {
+            assertEquals(emptyList<String>(), strings(folder).flatMap { (name, text) -> otherPlatformProblems("$folder/$name", text) })
+        }
+    }
+
     // endregion
 
     /** A guard that finds nothing wrong with anything would be no guard. */
@@ -310,6 +325,13 @@ class StoreSubmissionGuardTest {
         assertEquals("no ©", 1, openStreetMapProblems("bad", "OpenStreetMap · PLATEAU").size)
         assertTrue(iscProblems("ISC License\nCopyright (c) 2016, Mapbox").isNotEmpty())
 
+        for (named in listOf("through Family Sharing", "透過家人共享", "ファミリー共有で", "saved in iCloud", "your Apple Account", "your Apple\u00A0ID", "on the App Store", "a TestFlight build", "iPhone", "iPad", "iOS 27")) {
+            assertEquals(named, 1, otherPlatformProblems("bad", named).size)
+        }
+        for (fair in listOf("shared with this Google Account", "這個 Google 帳號", "a pineapple cake shop", "the studios")) {
+            assertEquals(emptyList<String>(), otherPlatformProblems("good", fair))
+        }
+
         val breaches = listOf(
             Triple("values", "Map 地圖", "Map 地圖"), Triple("values", "TODO: write this", "TODO: write this"), Triple("values", "", ""),
             Triple("values-zh-rTW", "駅の設定", "Station settings"), Triple("values-zh-rTW", "Station settings", "Station settings"),
@@ -347,6 +369,10 @@ class StoreSubmissionGuardTest {
         val BUILDING = Regex("building|3D|white model|landmark|建物|建築|白模|模型|地標|モデル|ランドマーク", RegexOption.IGNORE_CASE)
 
         val LANGUAGES = listOf("values", "values-zh-rTW", "values-ja")
+
+        val OTHER_PLATFORM = Regex(
+            "Family Sharing|家人共享|家庭共享|ファミリー共有|iCloud|Apple[ \\u00A0](?:Account|ID)|App Store|TestFlight|\\biPhone|\\biPad|\\biOS\\b",
+        )
 
         /** The names of software, the same in every language. */
         val PROPER_NAMES = setOf("credit_openmaptiles_title", "credit_maplibre_title", "credit_filament_title")
