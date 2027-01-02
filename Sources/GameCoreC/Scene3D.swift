@@ -667,11 +667,15 @@ public enum Scene3DBuilder {
     /// stations under `stationLandmarks` keep what those leave them.
     /// Decision 2349: its curves lean as `cant` says, worked out from
     /// `world` without one. Decision 2461: its tunnels open as `tunnels` says,
-    /// likewise.
+    /// likewise. Decision 2606: counted from `origin`, or from
+    /// ``sceneOrigin(of:)`` without one: a world behind a handle keeps the
+    /// origin it was opened with, which its trains, stations and tunnels are
+    /// counted from too, when its first station is built.
     public static func build(world: GameWorld, centerX: Float, centerZ: Float, radiusMetres: Float,
+                             origin given: (x: Double, y: Double)? = nil,
                              stationLandmarks: [StationLandmarkSite] = [], cant: Map3DTrackCantField? = nil,
                              tunnels: Scene3DTunnelNetwork? = nil) -> Scene3DMesh {
-        let origin = sceneOrigin(of: world)
+        let origin = given ?? sceneOrigin(of: world)
         let radius = max(500.0, min(12_000.0, radiusMetres))
         var mesh = Scene3DMesh()
         mesh.vertices.reserveCapacity(90_000)
@@ -1986,7 +1990,7 @@ public func worldSceneMesh(
     } else {
         // Decision 2349: kept, so the trains stand as these rails do.
         box.drawnTrackCant = Map3DTrackCantField(world: box.world)
-        mesh = Scene3DBuilder.build(world: box.world, centerX: centerX, centerZ: centerZ, radiusMetres: radiusMetres,
+        mesh = Scene3DBuilder.build(world: box.world, centerX: centerX, centerZ: centerZ, radiusMetres: radiusMetres, origin: box.sceneOrigin,
                                     stationLandmarks: box.stationLandmarks, cant: box.drawnTrackCant, tunnels: box.tunnels)
         box.cachedScene3D = mesh
         box.cachedScene3DKey = key

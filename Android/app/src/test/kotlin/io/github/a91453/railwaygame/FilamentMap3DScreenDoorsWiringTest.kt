@@ -153,6 +153,29 @@ class FilamentMap3DScreenDoorsWiringTest {
         assertEquals(listOf(Doors.FULL, Doors.FULL), doors("hkmtr:SIL", "金鐘", "利東", section = "tunnel"))
     }
 
+    /** Decision 2606: a new game's scene is counted from where it opened, and its first line may be bought far from there. */
+    @Test fun theDoorsStandWhereTheStationsDo_whereverTheSceneBegan() {
+        val save = save("trtc:BR", listOf("動物園", "麟光"))
+        val opened = ScreenDoorPlan.of(save, emptyList())
+        assertEquals("a world opened with its stations", opened, ScreenDoorPlan.of(save, emptyList(), floatArrayOf(0f, 18f, 0f, 1_000f, 18f, 0f)))
+        // The first station stands 9,500 m east and 4,250.5 m north of the scene's origin.
+        val bought = ScreenDoorPlan.of(save, emptyList(), floatArrayOf(9_500f, 18f, -4_250.5f, 10_500f, 18f, -4_250.5f))
+        assertEquals(4, bought.platforms.size)
+        for ((then, now) in opened.platforms.zip(bought.platforms)) {
+            assertEquals(then.stationX + 9_500f, now.stationX, 0.01f)
+            assertEquals(then.stationZ - 4_250.5f, now.stationZ, 0.01f)
+            assertEquals(then.doors, now.doors)
+        }
+        val far = Land().apply {
+            for (at in 0 until 2) box(9_500f + at * 1_000f, -4_250.5f, pavingY)
+            for (z in listOf(5f, -5f)) track(-4_250.5f + z, railY, from = 9_020, to = 11_060)
+        }
+        assertEquals("nowhere near its platforms", 0, far.sites(opened).size)
+        val sites = far.sites(bought)
+        assertEquals(island(2).sites(opened).size, sites.size)
+        assertTrue(sites.isNotEmpty())
+    }
+
     @Test fun theLineThatLaidTheTrackGoesFirst_thenTheFirstCallingThere() {
         // The Loop Line (8) calls at the two stations of another line (7), which laid Osaka's two tracks.
         val shared = save("jrwest:A", listOf("大阪", "京橋"), bought = ""","track":[101,102]""").decodeToString()
@@ -513,6 +536,7 @@ class FilamentMap3DScreenDoorsWiringTest {
         assertTrue("not at every tick", run.indexOf(read) < run.indexOf("while (!closed) {"))
         val swap = body(session, "    private fun swapActiveWorld(")
         assertTrue("the last world's are gone before this one's land", swap.indexOf("screenDoors.value = ScreenDoorPlan.EMPTY") in 0 until swap.indexOf("rebuildWorldGeometry(ctx)"))
+        assertTrue("GameCoreNative.stationsScenePos(world),\n" in body(session, "    private fun readScreenDoors("))
         assertTrue("elapsed, screenDoors, stationRails(world), tunnels)" in body(session, "    private fun buildScene3D("))
     }
 }

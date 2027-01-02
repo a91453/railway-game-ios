@@ -60,10 +60,14 @@ internal data class ScreenDoorPlan(val platforms: List<ScreenDoorPlatform>) {
          * The plan of the world [save] holds. A line is known by the purchase it
          * was bought with; one built from [catalog] has none, and is known by its
          * name and code. A save that cannot be read has no doors.
+         * [stationPlaces], `GameCoreNative.stationsScenePos`, says where the
+         * open world's first station stands in its scene (decision 2606): at
+         * the origin when the world was opened with it, and kilometres away
+         * from it when it has been built since.
          */
-        fun of(save: ByteArray?, catalog: List<CatalogLineName>): ScreenDoorPlan {
+        fun of(save: ByteArray?, catalog: List<CatalogLineName>, stationPlaces: FloatArray? = null): ScreenDoorPlan {
             val world = (save?.let(SAVED::read) as? JsonValue.Object)?.obj("world") ?: return EMPTY
-            return Reader(world, catalog).plan()
+            return Reader(world, catalog, stationPlaces).plan()
         }
 
         /** What of a save is read. The rest, most of it, is passed over. */
@@ -96,7 +100,7 @@ internal data class ScreenDoorPlan(val platforms: List<ScreenDoorPlatform>) {
         )
     }
 
-    private class Reader(private val world: JsonValue.Object, catalog: List<CatalogLineName>) {
+    private class Reader(private val world: JsonValue.Object, catalog: List<CatalogLineName>, stationPlaces: FloatArray?) {
         private class Line(val real: String, val stops: List<Long>, val trains: List<Long>, val isRing: Boolean, val keepsRight: Boolean)
         private class Station(val name: String, val x: Long, val y: Long, val hasPlatforms: Boolean)
         private class Node(val x: Double, val y: Double, val z: Double)
@@ -206,10 +210,11 @@ internal data class ScreenDoorPlan(val platforms: List<ScreenDoorPlatform>) {
             )
         }
 
-        /** The scene's origin is the world's first station (`Scene3DBuilder.sceneOrigin`). */
-        private val origin = stations.values.firstOrNull()
-        private fun sceneX(x: Double): Float = ((x - (origin?.x ?: 0L)) / UNITS_PER_METRE).toFloat()
-        private fun sceneZ(y: Double): Float = ((y - (origin?.y ?: 0L)) / UNITS_PER_METRE).toFloat()
+        /** The scene's origin (`WorldBox.sceneOrigin`), told from where the world's first station stands in it. */
+        private val originX = (stations.values.firstOrNull()?.x ?: 0L) - (stationPlaces?.getOrNull(0) ?: 0f).toDouble() * UNITS_PER_METRE
+        private val originY = (stations.values.firstOrNull()?.y ?: 0L) - (stationPlaces?.getOrNull(2) ?: 0f).toDouble() * UNITS_PER_METRE
+        private fun sceneX(x: Double): Float = ((x - originX) / UNITS_PER_METRE).toFloat()
+        private fun sceneZ(y: Double): Float = ((y - originY) / UNITS_PER_METRE).toFloat()
 
         private fun lay(platform: JsonValue.Object, edges: Map<Long?, JsonValue.Object>, nodes: Map<Long?, Node>): Laid? {
             val station = platform.long("station")?.takeIf { stations[it]?.hasPlatforms == true } ?: return null
