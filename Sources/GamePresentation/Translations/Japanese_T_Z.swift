@@ -415,6 +415,7 @@ The 3D map draws this station's own building.	3Dマップにはこの駅専用�
 The 3D map gains Hong Kong's Blue House, Heritage Museum and Cross Bay Link, Japan's Kasugataisha Shrine, Kimiidera Temple and Miyazaki Shrine, and Rovaniemi's city library.	3D地図に、香港の藍屋（ブルーハウス）・香港文化博物館・将軍澳跨湾大橋、日本の春日大社・紀三井寺・宮崎神宮、そしてロヴァニエミ市立図書館が加わりました。
 The 3D map gains Nara's Yakushiji Temple and Toshodaiji Temple, Kaohsiung's Sanfong Temple and Hong Kong's Kom Tong Hall, and a finer Lappia Hall in Rovaniemi.	3D地図に、奈良の薬師寺と唐招提寺、高雄の三鳳宮、香港の甘棠第（コム・トン・ホール）が加わり、ロヴァニエミのラッピア・ホールもより細かい模型になりました。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
+The 3D map opens much faster on real-world maps, such as the high-speed rail demo, and uses less memory.	実在の地図（高速鉄道のデモなど）で3Dマップが開くまでの時間が大幅に短くなり、メモリの使用量も減りました。
 The 3D map stutters less and uses less memory.	3D マップのカクつきが減り、メモリーの使用量も少なくなりました。
 The 3D map uses less memory, lowers its resolution slightly before dropping frames, and draws distant Taichung more lightly.	3Dマップのメモリ使用量が減り、余裕がないときはコマ落ちの前に解像度を少し下げ、遠くの台中も軽く描くようになりました。
 The 3D map uses less working memory while it opens and rebuilds, so the game is less likely to close unexpectedly.	3D地図を開くときや作り直すときのメモリ使用量を減らし、ゲームが予期せず終了しにくくなりました。

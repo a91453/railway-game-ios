@@ -15,14 +15,18 @@ extension Map3DScene {
     /// island): with `focus`, the point the 2D map looked at (kept within
     /// the map), the middle, and what is built and the focus with
     /// ``margin`` round them, at most ``reach`` each way from it.
-    static func frame(world: GameWorld, focus: (x: Double, y: Double)?) -> (region: WorldRegion, originX: Double, originY: Double) {
+    /// Decision 2608: or at most `reach` metres each way, from the origin
+    /// itself (a whole world unit), so that a reach of whole chunks ends on
+    /// their edges.
+    static func frame(world: GameWorld, focus: (x: Double, y: Double)?, reach asked: Double? = nil) -> (region: WorldRegion, originX: Double, originY: Double) {
         let metre = Double(WorldCoordinate.unitsPerMetre)
         let mapRegion = WorldRegion(bounds: world.bounds)
         let built = WorldRegion.built(in: world)
         let focus = focus.map { (x: min(max($0.x, mapRegion.minX), mapRegion.maxX), y: min(max($0.y, mapRegion.minY), mapRegion.maxY)) }
-        let middle = focus ?? built.map { (x: ($0.minX + $0.maxX) / 2, y: ($0.minY + $0.maxY) / 2) }
+        var middle = focus ?? built.map { (x: ($0.minX + $0.maxX) / 2, y: ($0.minY + $0.maxY) / 2) }
             ?? (x: (mapRegion.minX + mapRegion.maxX) / 2, y: (mapRegion.minY + mapRegion.maxY) / 2)
-        let reach = Self.reach * metre, margin = Self.margin * metre
+        if asked != nil { middle = (x: middle.x.rounded(), y: middle.y.rounded()) }
+        let reach = (asked ?? Self.reach) * metre, margin = Self.margin * metre
         var shown = built ?? WorldRegion(minX: middle.x, minY: middle.y, maxX: middle.x, maxY: middle.y)
         if focus != nil {
             shown = WorldRegion(minX: min(shown.minX, middle.x), minY: min(shown.minY, middle.y),
@@ -39,8 +43,30 @@ extension Map3DScene {
     /// The part of `world` a scene built round `focus` covers
     /// (``frame(world:focus:)``), for a cache of scenes to tell whether it
     /// holds another focus (``holds(_:in:world:)``).
-    public static func region(world: GameWorld, focus: (x: Double, y: Double)?) -> WorldRegion {
-        frame(world: world, focus: focus).region
+    public static func region(world: GameWorld, focus: (x: Double, y: Double)?, reach: Double? = nil) -> WorldRegion {
+        frame(world: world, focus: focus, reach: reach).region
+    }
+
+    /// Decision 2608: how far each way the first scene of `world` is built on
+    /// a device of `tier`, for the initializers' `reach`: where the camera
+    /// builds ahead (``Map3DStreaming/streams(_:)``), only near, and the
+    /// window builds the rest after it opens; elsewhere `nil`, the whole
+    /// ``reach``.
+    public static func initialReach(of world: GameWorld, tier: DeviceMemoryTier) -> Double? {
+        Map3DStreaming.streams(world) ? streamingInitialReach(for: tier) : nil
+    }
+
+    /// Decision 2608: how a whole scene of `frame` that ends at a `reach` is
+    /// built: the chunks it keeps, those its region reaches into (at the map's
+    /// edge, or ``margin`` round what is built, also one cut short), without
+    /// what stands over their edge, which the window builds whole; and the
+    /// region it is built over, ``initialApron`` wider on the map.
+    static func wholeScene(of frame: (region: WorldRegion, originX: Double, originY: Double), in world: GameWorld) -> (chunks: Set<ChunkKey>, built: WorldRegion) {
+        let map = WorldRegion(bounds: world.bounds), own = frame.region, apron = initialApron * Double(WorldCoordinate.unitsPerMetre)
+        let keys = Map3DSceneRebuild.keys(of: own, in: Map3DStreaming(originX: frame.originX, originY: frame.originY, map: map))
+        return (Set(keys.map { ChunkKey(column: $0.column, row: $0.row) }),
+                WorldRegion(minX: max(map.minX, own.minX - apron), minY: max(map.minY, own.minY - apron),
+                            maxX: min(map.maxX, own.maxX + apron), maxY: min(map.maxY, own.maxY + apron)))
     }
 
     /// Whether a scene covering `region` holds `focus` (kept within the
@@ -102,13 +128,15 @@ extension Map3DScene {
     /// they stand.
     /// Decision 389: on a real-world map, `footprints`' buildings, and the
     /// city's own only where there are none.
+    /// Decision 2608: at most `reach` metres each way instead
+    /// (``initialReach(of:tier:)``).
     public init(world: GameWorld, snapshot: RailwaySnapshot? = nil, skyline: CitySkyline? = nil, focus: (x: Double, y: Double)? = nil,
-                baseMap: BaseMapTiles? = nil, cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil, heights: HeightGrid? = nil,
+                reach: Double? = nil, baseMap: BaseMapTiles? = nil, cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil, heights: HeightGrid? = nil,
                 landCover: LandCoverGrid? = nil,
                 lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil, temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil,
                 water: WaterGrid? = nil, facades: Bool = true, vintageEdges: Set<TrackEdgeID> = []) {
         // Decision 1597: never cancelled, so it never throws.
-        try! self.init(world: world, snapshot: snapshot, skyline: skyline, focus: focus, baseMap: baseMap, cityTiles: cityTiles,
+        try! self.init(world: world, snapshot: snapshot, skyline: skyline, focus: focus, reach: reach, baseMap: baseMap, cityTiles: cityTiles,
                        footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
                        temples: temples, noBuild: noBuild, water: water, facades: facades, vintageEdges: vintageEdges,
                        isCancelled: { false })
@@ -120,7 +148,7 @@ extension Map3DScene {
     /// replaced while it runs stops there rather than build the whole
     /// scene for nothing.
     public init(world: GameWorld, snapshot: RailwaySnapshot? = nil, skyline: CitySkyline? = nil, focus: (x: Double, y: Double)? = nil,
-                baseMap: BaseMapTiles? = nil, cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil, heights: HeightGrid? = nil,
+                reach: Double? = nil, baseMap: BaseMapTiles? = nil, cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil, heights: HeightGrid? = nil,
                 landCover: LandCoverGrid? = nil,
                 lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil, temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil,
                 water: WaterGrid? = nil, facades: Bool = true, vintageEdges: Set<TrackEdgeID> = [],
@@ -128,12 +156,16 @@ extension Map3DScene {
         // Decision 368: on a map the camera builds ahead on (decision 358),
         // the city in full only round the middle, which the window builds
         // in full as the camera comes near.
-        try self.init(world: world, snapshot: snapshot, skyline: skyline, frame: Self.frame(world: world, focus: focus), baseMap: baseMap,
+        let frame = Self.frame(world: world, focus: focus, reach: reach)
+        // Decision 2608: to a `reach`, only its own chunks.
+        let whole = reach != nil && Map3DStreaming.streams(world) ? Self.wholeScene(of: frame, in: world) : nil
+        try self.init(world: world, snapshot: snapshot, skyline: skyline, frame: (whole?.built ?? frame.region, frame.originX, frame.originY), baseMap: baseMap,
                       cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
                       temples: temples, noBuild: noBuild, water: water,
                       detail: Map3DStreaming.streams(world) ? Map3DPoint(0, 0, 0) : nil, facades: facades,
-                      studies: Self.studyRegion(world: world, scene: Self.frame(world: world, focus: focus).region),
-                      vintageEdges: vintageEdges, isCancelled: isCancelled)
+                      studies: Self.studyRegion(world: world, scene: frame.region),
+                      vintageEdges: vintageEdges,
+                      keepingChunks: whole?.chunks, wholeRegion: whole == nil ? nil : frame.region, isCancelled: isCancelled)
     }
 
     /// Review L14-7: where a station study (decision 625) of a scene of
@@ -217,7 +249,7 @@ extension Map3DScene {
 
 /// Decision 1597 (REVIEW-L55 P2-4): a scene's build given up on between
 /// its layers, its caller having said it is no longer wanted
-/// (``Map3DScene/init(world:snapshot:skyline:focus:baseMap:cityTiles:footprints:heights:landCover:lineBands:railways:temples:noBuild:water:facades:vintageEdges:isCancelled:)``).
+/// (``Map3DScene/init(world:snapshot:skyline:focus:reach:baseMap:cityTiles:footprints:heights:landCover:lineBands:railways:temples:noBuild:water:facades:vintageEdges:isCancelled:)``).
 public struct Map3DSceneCancelled: Error, Equatable, Sendable {
     public init() {}
 }

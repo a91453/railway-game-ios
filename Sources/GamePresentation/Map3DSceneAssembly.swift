@@ -79,13 +79,16 @@ extension Map3DScene {
     /// Decision 1597 (REVIEW-L55 P2-4, decision 1451's H2c): the scene as
     /// above, given up on between its layers once `isCancelled` says so
     /// (``Map3DSceneCancelled``), so a first build replaced while it runs
-    /// stops rather than build the whole scene for nothing.
+    /// stops rather than build the whole scene for nothing. Decision 2608:
+    /// with `wholeRegion`, no part of another scene but the scene of that
+    /// region, built over `frame`'s wider one and keeping only its own
+    /// chunks (`keepingChunks`).
     init(world: GameWorld, snapshot: RailwaySnapshot?, skyline: CitySkyline?, frame: (region: WorldRegion, originX: Double, originY: Double),
          baseMap: BaseMapTiles?, cityTiles: [CityTileArea], footprints footprintTiles: FootprintTiles? = nil, heights: HeightGrid?,
          landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands?, railways: RealRailways?, temples: RealTemples?, noBuild: RealNoBuildLand? = nil,
          water: WaterGrid? = nil, trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
          studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
-         keepingChunks: Set<ChunkKey>? = nil,
+         keepingChunks: Set<ChunkKey>? = nil, wholeRegion: WorldRegion? = nil,
          fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil,
          updatingRoadLife: ((inout Builder, Bool) -> Void)? = nil,
          isCancelled: () -> Bool) throws(Map3DSceneCancelled) {
@@ -93,14 +96,15 @@ extension Map3DScene {
             if isCancelled() { throw Map3DSceneCancelled() }
         }
         try checkCancelled()
-        (region, originX, originY) = frame
+        (originX, originY) = (frame.originX, frame.originY)
+        region = wholeRegion ?? frame.region
         self.footprintTiles = footprintTiles
         // Where the world lies on the Earth, worked out once for every
         // layer below (MAP3D-ASSEMBLY-TIDY); `nil` on a map not of the
         // real world.
         let worldFrame = RealWorldFrame(world: world)
 
-        var builder = Builder(originX: originX, originY: originY, region: region, world: world, heights: heights)
+        var builder = Builder(originX: originX, originY: originY, region: frame.region, world: world, heights: heights)
         signSheet = builder.look.buildings.signs
         builder.detail = detail
         builder.detailAhead = detailAhead
@@ -149,7 +153,7 @@ extension Map3DScene {
         // shores.
         var real: Map3DBaseMap?
         if let baseMap, let frame = worldFrame {
-            real = Map3DBaseMap(tiles: baseMap, frame: frame, region: region, originX: originX, originY: originY,
+            real = Map3DBaseMap(tiles: baseMap, frame: frame, region: builder.region, originX: originX, originY: originY,
                                 names: builder.look.streets.hasStreetNameSigns)
             // BRIDGE-LANDMARK-DECK: a landmark bridge's road on its own
             // deck, not the map's bridge too.
@@ -197,12 +201,17 @@ extension Map3DScene {
         real = real?.sinkingLakes(in: builder.state.terraces.ponds)
         builder.time("track cover")
         try checkCancelled()
+        // Decision 2608: the buildings read once, for the roads' cuttings here
+        // and to be laid below, which leaves out those off the region itself.
+        var readFootprints: Map3DFootprints?
         if let real {
             if let worldFrame, let tiles = footprintTiles {
                 let expand = Map3DRoadBed.reach * Double(WorldCoordinate.unitsPerMetre)
                 let fpRegion = WorldRegion(minX: builder.region.minX - expand, minY: builder.region.minY - expand,
                                            maxX: builder.region.maxX + expand, maxY: builder.region.maxY + expand)
-                builder.prepareRoadCutBuildings(Map3DFootprints(tiles: tiles, frame: worldFrame, region: fpRegion).buildings)
+                let read = Map3DFootprints(tiles: tiles, frame: worldFrame, region: fpRegion)
+                builder.prepareRoadCutBuildings(read.buildings)
+                readFootprints = read
             }
             builder.state.roadBed = builder.roadBed(of: real)
             builder.suppressEmbeddedTrenchesOnRoads()
@@ -220,7 +229,8 @@ extension Map3DScene {
         // Decision 2489: capture road street-life segments on whole streaming
         // scenes (never on per-block builds) so incremental rebuilds can
         // re-evaluate only the roads touching rebuilt chunks.
-        builder.state.streets.recordsRoadSources = keepingChunks == nil && Map3DStreaming.streams(world)
+        // Decision 2608: a whole scene that keeps only its own chunks too.
+        builder.state.streets.recordsRoadSources = (keepingChunks == nil || wholeRegion != nil) && Map3DStreaming.streams(world)
         let taken = real.map { builder.addBaseMap($0) } ?? Builder.TakenGround()
         builder.finishStreetLifeBatch(isOwnRoads: false)
         updatingRoadLife?(&builder, false)
@@ -234,8 +244,10 @@ extension Map3DScene {
         }
         // Decision 2360: what the roads' cuttings leave open beside buildings
         // and at their ends.
-        if real != nil { builder.addRoadCutFaces() }
+        // Decision 2608: timed on its own.
         builder.mark("own roads")
+        if real != nil { builder.addRoadCutFaces() }
+        builder.mark("road cut faces")
         // Decision 699: the airports' runways, taxiways and aprons, over
         // the base map's ground and roads.
         var runways = Set<ChunkKey>()
@@ -261,7 +273,11 @@ extension Map3DScene {
         // `suppressesPlatforms != .none` evaluate clearance against real lines
         // before deciding whether to suppress generic platforms.
         builder.addPlatforms(snapshot, frame: worldFrame)
-        platformGuides = Dictionary(grouping: builder.state.platforms.guides, by: \.station)
+        // (Decision 2608: those past a whole scene's own chunks come with the
+        // chunks built there, decision 1325.)
+        platformGuides = Dictionary(grouping: builder.state.platforms.guides.filter { guide in
+            wholeRegion == nil || keepingChunks?.contains(builder.key(of: guide.middle)) ?? true
+        }, by: \.station)
         builder.mark("the player's track and platforms")
         try checkCancelled()
         // Decision 941 (later): the real map's roads crossing the track on
@@ -419,7 +435,7 @@ extension Map3DScene {
         // on real OSM footprints so the city skyline stays populated without
         // waiting for heavy `baseMap` or near polygon extrusions.
         if farBuildingsOnly, let worldFrame, let tiles = footprintTiles {
-            footprints = Map3DFootprints(tiles: tiles, frame: worldFrame, region: builder.region)
+            footprints = readFootprints ?? Map3DFootprints(tiles: tiles, frame: worldFrame, region: builder.region)
             builder.state.lowRise.lowRise = Map3DLowRise(tiles: tiles, frame: worldFrame)
         }
         // Decision 2388: where a station's commerce brings the real
@@ -463,7 +479,7 @@ extension Map3DScene {
                 // landmark, real building or temple; no city
                 // lot on them.
                 if let frame, let tiles = footprintTiles {
-                    footprints = Map3DFootprints(tiles: tiles, frame: frame, region: builder.region)
+                    footprints = readFootprints ?? Map3DFootprints(tiles: tiles, frame: frame, region: builder.region)
                     // Decision 707: the game's own houses no taller than these.
                     builder.state.lowRise.lowRise = Map3DLowRise(tiles: tiles, frame: frame)
                 }

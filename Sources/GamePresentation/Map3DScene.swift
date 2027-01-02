@@ -192,6 +192,25 @@ public struct Map3DScene: Sendable {
     /// what is built, in metres: a whole island's map would not fit a
     /// phone's memory as one scene (decision 89).
     public static let reach: Double = 6_000
+    /// Decision 2608: how far each way the first scene is built on a map the
+    /// camera builds ahead on (``Map3DStreaming/streams(_:)``), in metres:
+    /// five chunks each side, past ``detailRadius``; the window builds on
+    /// from there once it shows. Whole chunks, so none is cut at its edge.
+    public static let streamingInitialReach: Double = 2_560
+    /// Decision 2608: and on a device of little memory: four.
+    public static let tightStreamingInitialReach: Double = 2_048
+    /// Decision 2608: how far round that the first scene is built and not
+    /// kept, in metres: without it the strips of road over its edge were cut
+    /// off there, some 20 m short of where the chunk built next takes them
+    /// up; with it, its outer chunks are those the window would build (with
+    /// 64 m, all but a few triangles of them).
+    static let initialApron: Double = 128
+
+    /// Decision 2608: the one of the two for a device of `tier`.
+    public static func streamingInitialReach(for tier: DeviceMemoryTier) -> Double {
+        tier == .tight ? tightStreamingInitialReach : streamingInitialReach
+    }
+
     /// What is shown round what is built, in metres.
     public static let margin: Double = 1_500
     /// Decision 368: how far from where the camera looks a real-world
