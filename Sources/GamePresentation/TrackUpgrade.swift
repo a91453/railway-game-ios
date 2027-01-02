@@ -81,14 +81,15 @@ extension GameSession {
     ///
     /// `base`: the world to look in, this session's by default (decision
     /// 572 looks in a draft with crossovers already planned in it).
-    func trackBeside(_ id: TrackEdgeID, near point: PlanPoint?, in base: GameWorld? = nil) -> (place: NetworkEdgePoint, beside: NetworkEdgePoint)? {
+    /// `among`: the edges to look through, every one by default.
+    func trackBeside(_ id: TrackEdgeID, near point: PlanPoint?, in base: GameWorld? = nil, among edges: [TrackEdge]? = nil) -> (place: NetworkEdgePoint, beside: NetworkEdgePoint)? {
         let world = base ?? self.world
         guard let geometry = world.trackGeometry(of: id) else { return nil }
         let place = point.flatMap { world.nearestPoint(onEdge: id, to: $0) } ?? NetworkEdgePoint(edge: id, distance: geometry.length / 2)
         let location = geometry.location(at: min(max(0, place.distance), geometry.length))
         for side in PlatformTrackSide.allCases {
             let probe = DoubleTrack.beside(location.position, way: location.direction, side: side, distance: DoubleTrack.besideProbe)
-            guard let found = world.trackEdgePoint(near: probe.plan, within: DoubleTrack.besideReach), found.edge != id,
+            guard let found = world.trackEdgePoint(near: probe.plan, within: DoubleTrack.besideReach, among: edges ?? world.network.edges), found.edge != id,
                   let other = world.trackGeometry(of: found.edge) else { continue }
             let way = other.location(at: min(max(0, found.distance), other.length)).direction
             let a = location.direction, b = way
@@ -327,10 +328,12 @@ extension GameSession {
         var built = plan.built
         var command = plan.command
         var stationCrossovers: [PlayerCommand.TrackStretch] = []
+        var crossoverEnds = 0
         for station in stations.sorted() {
             let found = missingStationCrossovers(of: station, in: built)
             built = found.built
             stationCrossovers += found.stretches
+            crossoverEnds += found.ends
         }
         if !stationCrossovers.isEmpty, case .buildDoubleTrackChain(let main, let parallel, let platforms, let crossovers) = command {
             command = .buildDoubleTrackChain(main: main, parallel: parallel, platforms: platforms, crossovers: crossovers + stationCrossovers)
@@ -362,11 +365,11 @@ extension GameSession {
                 )
         }
         if !stationCrossovers.isEmpty {
-            note += stationCrossovers.count == 1
+            note += crossoverEnds == 1
                 ? language.text(" A crossover goes in beside a station, so trains can pass there.", "車站旁加 1 組渡線，列車可以在站內交會。")
                 : language.text(
-                    " \(stationCrossovers.count) crossovers go in beside its stations, so trains can pass there.",
-                    "車站旁加 \(stationCrossovers.count) 組渡線，列車可以在站內交會。"
+                    " \(crossoverEnds) crossovers go in beside its stations, so trains can pass there.",
+                    "車站旁加 \(crossoverEnds) 組渡線，列車可以在站內交會。"
                 )
         }
         return TrackUpgradeMemo(key: key, preview: TrackUpgradePreview(

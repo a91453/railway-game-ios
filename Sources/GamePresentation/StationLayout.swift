@@ -302,14 +302,6 @@ extension GameSession {
         _ layout: StationLayout, platform addition: PlayerCommand.PlatformAddition,
         crossovers crossoverEnds: StationTemplateCrossovers = .both
     ) -> Result<StationLayoutPlan, StationLayoutProblem> {
-        let islandCrossoverPairs: [(onBeside: WorldCoordinate, onTrack: WorldCoordinate)] = switch layout {
-        case .doubleIsland, .doubleTwoIslands:
-            addition.levelling == nil
-                ? islandLayoutCrossoverPairs(for: (addition.edge, addition.start, addition.end), ends: crossoverEnds, in: world)
-                : []
-        case .singleSide, .singleIsland, .doubleSide:
-            []
-        }
         var probe = world.pricingCopy()
         let outcome: PlayerCommand.Outcome
         do throws(GameError) {
@@ -350,6 +342,7 @@ extension GameSession {
             return .failure(last)
         }
         let main = TrackPlatform(station: station, edge: stretch.edge, start: stretch.start, end: stretch.end)
+        let standing = middle(of: stretch, in: probe)
         switch layout {
         case .singleSide, .doubleSide:
             break
@@ -395,8 +388,25 @@ extension GameSession {
             }
             removed = taken
         }
-        let laidCrossovers = islandCrossoverPairs.isEmpty ? [] : planIslandLayoutCrossovers(from: islandCrossoverPairs, in: &probe)
-        return .success(StationLayoutPlan(layout: layout, platform: addition, tracks: tracks, removed: removed, crossovers: laidCrossovers))
+        // Decision 1206: the crossovers of an island on double track, past
+        // the turnouts just laid.
+        var crossovers: [PlayerCommand.TrackStretch] = []
+        if layout == .doubleIsland || layout == .doubleTwoIslands, addition.levelling == nil,
+           // A loop's turnouts may have split its edge.
+           let platform = nearestPlatform(of: station, to: standing, except: nil, in: probe) {
+            crossovers = layIslandCrossovers(past: platform, ends: crossoverEnds, in: &probe)
+        }
+        return .success(StationLayoutPlan(layout: layout, platform: addition, tracks: tracks, removed: removed, crossovers: crossovers))
+    }
+
+    /// The crossovers past the `ends` of an island station on double track
+    /// (decision 1206), beyond the turnouts of the track that swings out
+    /// round it, built in `world`. `platform` is the one whose track stays.
+    func layIslandCrossovers(past platform: TrackPlatform, ends: StationTemplateCrossovers, in world: inout GameWorld) -> [PlayerCommand.TrackStretch] {
+        layStationCrossovers(
+            of: (platform.edge, platform.start, platform.end), station: platform.station,
+            from: PlatformTrackLayout.island.reach + DoubleTrack.crossoverMargin, ends: ends, in: &world
+        ).map(\.stretch)
     }
 
     /// The middle of `stretch` in `world`.
@@ -406,7 +416,7 @@ extension GameSession {
 
     /// `station`'s platform in `world` whose middle is nearest `point`,
     /// but `except`.
-    private func nearestPlatform(of station: StationID, to point: PlanPoint, except: TrackPlatform, in world: GameWorld) -> TrackPlatform? {
+    private func nearestPlatform(of station: StationID, to point: PlanPoint, except: TrackPlatform?, in world: GameWorld) -> TrackPlatform? {
         world.trackPlatforms(of: station)
             .filter { $0 != except }
             .min { Self.squaredDistance(middle(of: ($0.edge, $0.start, $0.end), in: world), point)

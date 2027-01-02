@@ -148,7 +148,10 @@ extension PlayerCommand {
         /// A line, and the real line's target headways where it is one.
         /// Decision 2452: and the colour it opens in, `nil` for its ID's own,
         /// as a command recorded before has.
-        case createLine(name: String, stops: [StationID], targets: TargetHeadways?, color: LineColor? = nil)
+        /// Decision 2574: `keepsRight` is `true` on a map whose trains keep
+        /// right (``GameWorld/runsOnTheRight``); a command recorded before
+        /// has none, and runs as it did.
+        case createLine(name: String, stops: [StationID], targets: TargetHeadways?, color: LineColor? = nil, keepsRight: Bool? = nil)
         /// Decision 2452: `color` is the one the original is drawn in where
         /// the player gave it none, so that the copy, whose ID is another, is
         /// that colour too; `nil` for the original's, as a command recorded
@@ -510,10 +513,11 @@ extension GameSession {
         case .removePlayerMelody(let id): try world.removePlayerMelody(id)
         case .setStationPlayerMelody(let id, let melody): try world.setStationPlayerMelody(id, to: melody)
 
-        case .createLine(let name, let stops, let targets, let color):
+        case .createLine(let name, let stops, let targets, let color, let keepsRight):
             let line = try world.createLine(named: name, stops: stops)
             if let targets { try world.setLineTargetHeadways(line.id, to: targets, pattern: nil) }
             if let color { try world.setLineColor(line.id, to: color) }
+            if keepsRight == true { try world.setLineKeepsRight(line.id, to: true) }
             outcome.line = line
         case .duplicateLine(let id, let name, let color):
             let copy = try world.duplicateLine(id, named: name)

@@ -13,7 +13,9 @@ internal object AutoServiceEngine {
         data class Hours(val open: Int, val close: Int) : Window
     }
     data class NewLine(val name: String, val stops: List<Int>, val targets: Levels<Long?>? = null,
-                       val color: Int? = null, val window: Window? = null, val isFreight: Boolean? = null)
+                       val color: Int? = null, val window: Window? = null, val isFreight: Boolean? = null,
+                       /** Decision 2574: true on a map whose trains keep right, null elsewhere. */
+                       val keepsRight: Boolean? = null)
     data class Loop(val edge: Int, val start: Long, val end: Long, val geometry: PlayerCommandEngine.Record)
     data class AutoService(val newLine: NewLine?, val line: Int?, val loops: List<Loop>, val trains: Int,
                            val cars: Int, val language: Language, val service: Levels<Int>? = null) {
@@ -199,6 +201,9 @@ internal object AutoServiceEngine {
         fun setColor(id: Int, color: Int)
         fun setWindow(id: Int, window: Window)
         fun setFreight(id: Int)
+        /** Whether trains on this map keep right (`GameWorld.runsOnTheRight`, decision 2574). */
+        val runsOnTheRight: Boolean get() = false
+        fun setKeepsRight(id: Int)
         fun offers(station: Int): List<Offer>
         fun setStops(id: Int, stops: List<Int>)
         fun planLoop(edge: Int, distance: Long, left: Boolean): Loop?
@@ -236,6 +241,7 @@ internal object AutoServiceEngine {
             new.color?.let { world.setColor(line, it) }
             new.window?.let { world.setWindow(line, it) }
             if (new.isFreight == true) world.setFreight(line)
+            if (new.keepsRight == true) world.setKeepsRight(line)
             line
         } ?: plan.line?.takeIf { world.snapshot.line(it) != null } ?: throw Failure("unknownLine(${plan.line ?: 0})")
         val lifted = mutableListOf<Triple<Int, Int, Int?>>()
@@ -378,7 +384,9 @@ internal object AutoServiceEngine {
 
         fun autoServicePlan(name: String, stops: List<Int>, targets: Levels<Long?>?, trains: Int = 1): AutoService? {
             val scratch = world.fork()
+            val keepsRight = if (world.runsOnTheRight) true else null
             val id = attempt { scratch.createLine(name, stops) } ?: return null
+            if (keepsRight == true) attempt { scratch.setKeepsRight(id) }
             if (scratch.snapshot.line(id)?.journey == null) return null
             var edited = stops
             for (station in scratch.snapshot.stations) {
@@ -388,7 +396,7 @@ internal object AutoServiceEngine {
                 if (attempt { scratch.setStops(id, longer) } != null) edited = longer
             }
             val loops = passingLoopsNeeded(id, trains, trains + 1, if (trains > 1) 0 else shortestLoopLeg, trains, scratch)
-            return AutoService(NewLine(name, edited, targets), null, loops, trains, scratch.snapshot.autoServiceCars(id), language)
+            return AutoService(NewLine(name, edited, targets, keepsRight = keepsRight), null, loops, trains, scratch.snapshot.autoServiceCars(id), language)
         }
 
         fun autoServicePlan(id: Int): AutoService? {

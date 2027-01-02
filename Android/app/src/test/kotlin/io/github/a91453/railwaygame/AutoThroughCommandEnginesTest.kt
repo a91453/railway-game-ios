@@ -17,7 +17,7 @@ class AutoThroughCommandEnginesTest {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { it.resolve("Sources/GamePresentation").isDirectory }
         fun check(name: String, hash: String) =
             assertEquals(name, hash, sha(root.resolve("Sources/GamePresentation/$name.swift").readBytes()))
-        check("AutoService", "0a70045cc7cd80594690cccef5e0675ee4d02169fb154bd9bc9e25ee71579576")
+        check("AutoService", "ff84339586c013a49390f756f3b494f0e5d9016dd6c739006eee514b93f53c66")
         check("ShinkansenThroughRuns", "2ed3b497e0c21e87c387a17cbb5d77efbcf971485968d2681884ff892ca50ccd")
         check("PlayerCommand", "633e90840af7daa0e959f1e89c08e473235a2812e03efc345eed06610b6bb164")
     }
@@ -210,6 +210,20 @@ class AutoThroughCommandEnginesTest {
     }
 
     /** Value-copy fake with a train occupying the loop. A failed build mutates its trial balance. */
+    /** Decision 2574: a new line on a map whose trains keep right says so; a command from before has nothing. */
+    @Test fun aNewLineKeepsRightWhereTrainsDo() {
+        for (keepsRight in listOf(true, null)) {
+            val plan = A.AutoService(A.NewLine("L", listOf(1, 2), keepsRight = keepsRight), null, emptyList(), 0, 1, S.Language.english)
+            val json = C.autoService(plan).encode()
+            assertEquals(json, keepsRight == true, "\"keepsRight\":true" in json)
+            val read = C.decodeAutoService(C.decode(json).record.obj("autoService")!!)
+            assertEquals(keepsRight, read.newLine?.keepsRight)
+            val world = Trial(A.Snapshot(emptyList(), emptyList(), emptyList(), emptyMap(), emptyMap(), emptyMap(), 1))
+            A.apply(read, world)
+            assertEquals(if (keepsRight == true) 1 else null, world.keepingRight)
+        }
+    }
+
     private class Trial(
         override var snapshot: A.Snapshot,
         override var balance: Long = 100,
@@ -232,6 +246,9 @@ class AutoThroughCommandEnginesTest {
         override fun setColor(id: Int, color: Int) = error("Unexpected color")
         override fun setWindow(id: Int, window: A.Window) = error("Unexpected window")
         override fun setFreight(id: Int) = error("Unexpected freight")
+        override var runsOnTheRight = false
+        var keepingRight: Int? = null
+        override fun setKeepsRight(id: Int) { keepingRight = id }
         override fun offers(station: Int) = listOf(A.Offer(1, 1))
         override fun setStops(id: Int, stops: List<Int>) {
             snapshot = snapshot.copy(lines = listOf(snapshot.lines.single().copy(stops = stops)))

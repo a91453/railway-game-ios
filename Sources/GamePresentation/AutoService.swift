@@ -31,10 +31,14 @@ public struct AutoService: Hashable, Sendable, Codable {
         /// (decision 155), before its trains go on it; `nil` for one of
         /// passengers, as a command recorded before has.
         public let isFreight: Bool?
+        /// Decision 2574: `true` on a map whose trains keep right
+        /// (``GameWorld/runsOnTheRight``); `nil` elsewhere, as a command
+        /// recorded before has.
+        public let keepsRight: Bool?
 
         init(
             name: String, stops: [StationID], targets: TargetHeadways?, color: LineColor? = nil, window: ServiceWindow? = nil,
-            isFreight: Bool? = nil
+            isFreight: Bool? = nil, keepsRight: Bool? = nil
         ) {
             self.name = name
             self.stops = stops
@@ -42,6 +46,7 @@ public struct AutoService: Hashable, Sendable, Codable {
             self.color = color
             self.window = window
             self.isFreight = isFreight
+            self.keepsRight = keepsRight
         }
     }
 
@@ -82,7 +87,7 @@ public struct AutoService: Hashable, Sendable, Codable {
         return AutoService(
             newLine: NewLine(
                 name: newLine.name, stops: newLine.stops, targets: newLine.targets, color: color, window: newLine.window,
-                isFreight: newLine.isFreight
+                isFreight: newLine.isFreight, keepsRight: newLine.keepsRight
             ),
             line: line, loops: loops, trains: trains, cars: cars, language: self.language, service: service
         )
@@ -510,7 +515,10 @@ extension GameSession {
     /// on legs of any length.
     func autoServicePlan(creating name: String, stops: [StationID], targets: TargetHeadways?, trains: Int = 1) -> AutoService? {
         var scratch = world
-        guard let line = try? scratch.createLine(named: name, stops: stops), scratch.lineJourney(line.id) != nil else { return nil }
+        let keepsRight = world.runsOnTheRight ? true : nil
+        guard let line = try? scratch.createLine(named: name, stops: stops) else { return nil }
+        if keepsRight == true { try? scratch.setLineKeepsRight(line.id, to: true) }
+        guard scratch.lineJourney(line.id) != nil else { return nil }
         var stops = stops
         for station in scratch.stations where Self.isPassingPlace(station, in: scratch) && !stops.contains(station.id) {
             guard let stop = scratch.passingLoopOffer(for: station.id).stops.first(where: { $0.line == line.id }) else { continue }
@@ -518,7 +526,7 @@ extension GameSession {
             if (try? scratch.setLineStops(line.id, to: longer)) != nil { stops = longer }
         }
         return AutoService(
-            newLine: AutoService.NewLine(name: name, stops: stops, targets: targets), line: nil,
+            newLine: AutoService.NewLine(name: name, stops: stops, targets: targets, keepsRight: keepsRight), line: nil,
             loops: passingLoopsNeeded(
                 for: line.id, trains: trains, readyFor: trains + 1, shortestLeg: trains > 1 ? 0 : AutoService.shortestLoopLeg, limit: trains, in: scratch
             ),
@@ -998,6 +1006,7 @@ extension GameSession {
             if let window = new.window { try world.setLineServiceWindow(line.id, to: window) }
             // A line takes freight only while no train is on it.
             if new.isFreight == true { try world.setLineFreight(line.id, to: true) }
+            if new.keepsRight == true { try world.setLineKeepsRight(line.id, to: true) }
             id = line.id
         } else {
             guard let line = plan.line, world.line(id: line) != nil else { throw .unknownLine(plan.line ?? LineID(rawValue: 0)) }
