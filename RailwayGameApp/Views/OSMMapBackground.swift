@@ -3,6 +3,7 @@ import GameCore
 import GamePresentation
 import MapLibre
 import SwiftUI
+import UIKit
 
 /// OpenStreetMap's map under a real-world game's railway (ARCHITECTURE
 /// decisions 97 and 151, ROADMAP E3): vector tiles drawn by MapLibre Native,
@@ -295,6 +296,26 @@ final class FollowingMapLibreView: MLNMapView {
         let observer = StyleObserver { [weak self] in self?.styleDidLoad() }
         self.observer = observer
         delegate = observer
+        // Decision 2601 (`IOS-M2`): shed MapLibre's ambient cache under memory
+        // pressure while the 2D base map stays mounted under the 3D cover.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleMemoryWarning),
+            name: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(
+            self,
+            name: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil
+        )
+    }
+
+    @objc private func handleMemoryWarning() {
+        MLNOfflineStorage.shared.clearAmbientCache(completionHandler: { _ in })
     }
 
     @objc private func openDataSources() {

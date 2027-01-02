@@ -455,7 +455,7 @@ struct Map3DPreviewScreen: View {
                   stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: effectiveShowsUnderground,
                   showsClayOverview: showsClayOverview,
                   showsCabInterior: showsCabInterior,
-                  isCoveredBySheet: isCoveredBySheet, isHidden: map3DScreen.showsStationCutaway, isGamePaused: world.clock.isPaused,
+                  isCoveredBySheet: isCoveredBySheet, isHidden: isHiddenByFullScreenCover, isGamePaused: world.clock.isPaused,
                   framingShift: framingShift,
                   buildingWireframe: activeBuilding.card?.wireframe,
                   buildingWireframeRevision: activeBuilding.revision,
@@ -1829,26 +1829,33 @@ struct Map3DPreviewScreen: View {
     /// `image` with `credit` in small type in its lower right corner, on a
     /// dark band so it reads on any sky or ground; as it is when there is
     /// none. Decision 434: the train showcase's photos too.
+    /// Decision 2601 (`IOS-M6`): render into an 8-bit standard-range canvas
+    /// (`preferredRange = .standard`) inside an `autoreleasepool` so P3
+    /// wide-colour displays do not allocate a 64-bit RGBA16F backing store
+    /// (2× memory) for an 8-bit sRGB Metal capture.
     static func credited(_ image: UIImage, _ credit: String) -> UIImage {
         guard !credit.isEmpty else { return image }
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = image.scale
-        format.opaque = true
-        return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
-            image.draw(at: .zero)
-            let size = max(9, image.size.width / 48)
-            let text = NSAttributedString(string: credit, attributes: [
-                .font: UIFont.systemFont(ofSize: size, weight: .medium),
-                .foregroundColor: UIColor.white,
-            ])
-            let bounds = text.boundingRect(with: CGSize(width: image.size.width - size * 2, height: .greatestFiniteMagnitude),
-                                           options: [.usesLineFragmentOrigin], context: nil)
-            let pad = size * 0.5
-            let band = CGRect(x: image.size.width - bounds.width - pad * 3, y: image.size.height - bounds.height - pad * 3,
-                              width: bounds.width + pad * 2, height: bounds.height + pad * 2)
-            UIColor.black.withAlphaComponent(0.55).setFill()
-            UIBezierPath(roundedRect: band, cornerRadius: pad).fill()
-            text.draw(with: band.insetBy(dx: pad, dy: pad), options: [.usesLineFragmentOrigin], context: nil)
+        return autoreleasepool {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = image.scale
+            format.opaque = true
+            format.preferredRange = .standard
+            return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+                image.draw(at: .zero)
+                let size = max(9, image.size.width / 48)
+                let text = NSAttributedString(string: credit, attributes: [
+                    .font: UIFont.systemFont(ofSize: size, weight: .medium),
+                    .foregroundColor: UIColor.white,
+                ])
+                let bounds = text.boundingRect(with: CGSize(width: image.size.width - size * 2, height: .greatestFiniteMagnitude),
+                                               options: [.usesLineFragmentOrigin], context: nil)
+                let pad = size * 0.5
+                let band = CGRect(x: image.size.width - bounds.width - pad * 3, y: image.size.height - bounds.height - pad * 3,
+                                  width: bounds.width + pad * 2, height: bounds.height + pad * 2)
+                UIColor.black.withAlphaComponent(0.55).setFill()
+                UIBezierPath(roundedRect: band, cornerRadius: pad).fill()
+                text.draw(with: band.insetBy(dx: pad, dy: pad), options: [.usesLineFragmentOrigin], context: nil)
+            }
         }
     }
 
@@ -2591,6 +2598,13 @@ struct Map3DPreviewScreen: View {
 
     private var showsMenuCover: Bool {
         map3DScreen.showsTrainGarage || map3DScreen.cityPreview != nil
+    }
+
+    /// Decision 2601 (`IOS-M4`): any full-screen cover over the 3D map
+    /// (station cutaway, train garage, 3D city preview) pauses the underlying
+    /// `Map3DMetalView` so a second 3D engine or WebGL view never runs beside it.
+    private var isHiddenByFullScreenCover: Bool {
+        map3DScreen.showsStationCutaway || showsMenuCover || isMenuCoverPresented
     }
 
     private var isCoveredBySheet: Bool {
@@ -3902,13 +3916,13 @@ private struct Map3DManagement: ViewModifier {
                 if showsWorldFigures { Map3DPanelFreshness(session: session) }
             }
             .fullScreenCover(isPresented: $screen.showsTrainGarage, onDismiss: {
-                isCoverPresented = false
+                isCoverPresented = screen.showsTrainGarage || screen.cityPreview != nil
             }) {
                 TrainShowcaseScreen(close: { screen.showsTrainGarage = false })
                     .onAppear { isCoverPresented = true }
             }
             .fullScreenCover(item: $screen.cityPreview, onDismiss: {
-                isCoverPresented = false
+                isCoverPresented = screen.showsTrainGarage || screen.cityPreview != nil
             }) { area in
                 CityView3D(area: area, close: { screen.cityPreview = nil })
                     .onAppear { isCoverPresented = true }
