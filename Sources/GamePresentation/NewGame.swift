@@ -524,8 +524,10 @@ public enum NewGameRules: String, CaseIterable, Codable, Sendable {
     /// The rules `world` plays by: simple when the rules simple turns off
     /// that only a realistic game has are all off (the tutorial's, the
     /// challenges' and saves from before them too), realistic otherwise.
+    /// Decision 2565: block sections do not tell, as buying a long line of
+    /// the Taiwan Railway turns them on in a simple game too.
     public init(of world: GameWorld) {
-        let realistic = world.blockSections || world.curveSpeedLimits || world.realisticOperation
+        let realistic = world.curveSpeedLimits || world.realisticOperation
             || world.doorCrowding || world.rollingStockEconomics
         self = realistic ? .realistic : .simple
     }

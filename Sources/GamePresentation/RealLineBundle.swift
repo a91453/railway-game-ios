@@ -345,7 +345,9 @@ extension RealBranchLine {
         // stations: a whole day under simple rules left 44 of its 202
         // runs not sent, under realistic none. Decision 1029: the Sanyo
         // Shinkansen too (``onSaleInBlockSectionsOnly``).
-        guard !onSaleInBlockSectionsOnly.contains(id) || world.blockSections else { return nil }
+        // Decision 2565: nor in a simple game a line bought turned them on
+        // in, whose trains cost nothing like a realistic game's.
+        guard !onSaleInBlockSectionsOnly.contains(id) || (world.blockSections && NewGameRules(of: world) == .realistic) else { return nil }
         // KS-OLD-SAVE-SOUTH (decision 1082's later note): Kumamoto to
         // Shin-Minamata only where the map does not hold the whole Kyushu
         // Shinkansen.
