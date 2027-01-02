@@ -1113,7 +1113,7 @@ printf '%s\n' GameCoreTests.GoldenScenarioTests/t1 GameCoreTests.GoldenScenarioT
   GamePresentationTests.A/t GamePresentationTests.B/t GamePresentationTests.C/t >"$work/fixture-parts.txt"
 parts="$(for k in 1 2 3; do SELECTED_TESTS='GamePresentationTests.* GoldenScenarioTests ReservationShortcutTests' SELECTED_PART="$k/3" \
   SWIFT_TEST_LIST_FILE="$work/fixture-parts.txt" "$script" select selected | tr '\n' ' '; echo; done)"
-if [[ "$parts" == $'GamePresentationTests.HighSpeedDemoTests/t \nGameCoreTests.GoldenScenarioTests/t1 GameCoreTests.GoldenScenarioTests/t2 \nGameCoreTests.ReservationShortcutTests/t GamePresentationTests.A/t GamePresentationTests.B/t GamePresentationTests.C/t ' ]]; then
+if [[ "$parts" == $'GameCoreTests.GoldenScenarioTests/t1 GameCoreTests.GoldenScenarioTests/t2 \nGamePresentationTests.HighSpeedDemoTests/t \nGameCoreTests.ReservationShortcutTests/t GamePresentationTests.A/t GamePresentationTests.B/t GamePresentationTests.C/t ' ]]; then
   echo "ok   pass  selected parts weigh the GameCore classes a fixture adds"
 else
   echo "FAIL selected parts with GameCore classes: $parts"
@@ -1134,7 +1134,7 @@ else
   failures=$((failures + 1))
 fi
 # Decision 1803 (CIOPT-41): CLASS_WEIGHT_PREFIXES gives an unweighted
-# RealDepot* class a default weight of 200 (ahead of HighSpeedDemoTests 169),
+# RealDepot* class a default weight of 200 (ahead of HighSpeedDemoTests 91),
 # while an explicit CLASS_WEIGHTS entry (RealDepotPhase2hAlignmentTests 44)
 # keeps its own weight rather than taking the prefix default.
 printf 'M.Z/t\nM.AirportLineWholeIslandTests/t\nM.HighSpeedDemoTests/t\nM.RealDepotPhase2hAlignmentTests/t\nM.RealDepotFooAlignmentTests/t\n' >"$work/prefix-weights.txt"
@@ -1147,8 +1147,8 @@ else
 fi
 # Decision 2355 (CIOPT-50) & 2465 (CIOPT-53): so does a Map3DDecision*
 # landmark class (130), under an explicit weight
-# (Map3DDecision2324LandmarksTests, 272) and over a mid-weight class
-# (Map3DBeitunMainStationTests, 94) and the default.
+# (Map3DDecision2324LandmarksTests, 131) and over a mid-weight class
+# (Map3DBeitunMainStationTests, 105) and the default.
 printf 'M.Map3DDecision2324LandmarksTests/t\nM.Map3DDecisionFooTests/t\nM.Map3DBeitunMainStationTests/t\nM.Z/t\n' >"$work/landmark-weights.txt"
 landmark_parts="$(for k in 1 2 3; do SELECTED_TESTS='M.*' SELECTED_PART="$k/3" SWIFT_TEST_LIST_FILE="$work/landmark-weights.txt" "$script" select selected | tr '\n' ' '; echo; done)"
 if [[ "$landmark_parts" == $'M.Map3DDecision2324LandmarksTests/t \nM.Map3DDecisionFooTests/t \nM.Map3DBeitunMainStationTests/t M.Z/t ' ]]; then
