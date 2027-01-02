@@ -46,6 +46,8 @@ import kotlin.concurrent.thread
  * after the first frame, or when the player leaves the screen); a save the
  * app died reading is passed by at the next start.
  *
+ * Decision 2564: a phone plays on its side and a tablet any way up ([ScreenOrientationPolicy]).
+ *
  * Decision 1868: the background music ([AudioEngine]) plays between
  * [onResume] and [onPause] and ends in [onDestroy].
  */
@@ -54,6 +56,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var audio: AudioEngine
     private lateinit var billing: PlayBillingCoordinator
     private val runtimeGuard = RuntimeMemoryThermalController()
+    private var allowPortraitForTest = false
 
     /** Decision 2291: where Play put the overseas maps, asked for once a game on one of them looks for its real lines. */
     private val mapPacks = lazy { PlayAssetDeliveryFactory.create(applicationContext) }
@@ -61,6 +64,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyEdgeToEdgeCutoutWindow()
+        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        // Decision 2564: `--ez portrait true`, ignored in release builds.
+        allowPortraitForTest = ScreenOrientationPolicy.allowsPortraitForTest(
+            isDebuggable = isDebuggable,
+            portraitRequested = intent?.getBooleanExtra("portrait", false) == true,
+        )
+        applyPreferredScreenOrientation(resources.configuration)
 
         val prefsStore = AppPreferencesStore(applicationContext)
         audio = AudioEngine.create(applicationContext, prefsStore) {
@@ -171,7 +181,6 @@ class MainActivity : ComponentActivity() {
         // `--ez demo true` opens the bundled game instead of continuing a save.
         val continueSavedGame = intent?.getBooleanExtra("demo", false) != true
         // Decision 1811: Debug-only intent switch (`--ez iapPaywall true`), ignored in release builds.
-        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val storeConfiguration = if (isDebuggable && intent?.getBooleanExtra("iapPaywall", false) == true) {
             PlayStoreConfiguration.current.copy(isPaywallEnabled = true)
         } else {
@@ -273,6 +282,25 @@ class MainActivity : ComponentActivity() {
         // Re-assert cutout coverage across foldable cover<->inner & DeX window transitions
         // without recreating the Activity, preserving GameSession & Filament 3D camera state.
         applyEdgeToEdgeCutoutWindow()
+        applyPreferredScreenOrientation(newConfig)
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        applyPreferredScreenOrientation(newConfig, isInMultiWindowMode)
+    }
+
+    /** Decision 2564: asked again as a foldable opens or a window is split; the same answer is not set twice. */
+    private fun applyPreferredScreenOrientation(
+        config: Configuration,
+        inMultiWindow: Boolean = isInMultiWindowMode,
+    ) {
+        val wanted = ScreenOrientationPolicy.resolveRequestedOrientation(
+            smallestScreenWidthDp = config.smallestScreenWidthDp,
+            isInMultiWindowMode = inMultiWindow,
+            allowPortraitForTest = allowPortraitForTest,
+        )
+        if (requestedOrientation != wanted) requestedOrientation = wanted
     }
 
     private fun applyEdgeToEdgeCutoutWindow() {

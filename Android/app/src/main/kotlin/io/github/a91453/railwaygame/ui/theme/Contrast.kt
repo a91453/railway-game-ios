@@ -27,14 +27,18 @@ fun contrastRatio(a: Color, b: Color): Double {
 fun inkOn(fill: Color): Color =
     if (contrastRatio(Color.White, fill) >= TEXT_MIN_CONTRAST) Color.White else Color.Black
 
+/** Decision 2564: what the glass looks like over the lightest and the darkest map, at its top and its bottom. */
+fun AlongGlassFill.overAnyMap(): List<Color> =
+    listOf(top, bottom).flatMap { fill -> listOf(Color.White, Color.Black).map { map -> fill.compositeOver(map) } }
+
 /**
  * [ink] for a tag filled with [tint] at [alpha] on any of the panels'
  * surfaces: itself where it reads on all of them, else a step at a time
  * toward white (dark theme) or black (light) until it does.
  */
 fun AlongColors.tagInk(tint: Color, alpha: Float, ink: Color = tint): Color {
-    val grounds = listOf(surfaceCard, surfaceInset, surfaceChip)
-        .map { tint.copy(alpha = alpha).compositeOver(it.copy(alpha = 1f)) }
+    val grounds = (listOf(surfaceCard, surfaceInset, surfaceChip).map { it.copy(alpha = 1f) } + glassCard.overAnyMap())
+        .map { tint.copy(alpha = alpha).compositeOver(it) }
     val end = if (isDark) Color.White else Color.Black
     return (0..10).map { lerp(ink, end, it / 10f) }
         .firstOrNull { shade -> grounds.all { contrastRatio(shade, it) >= TEXT_MIN_CONTRAST } }

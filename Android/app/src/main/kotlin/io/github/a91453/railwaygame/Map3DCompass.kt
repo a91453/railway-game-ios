@@ -179,3 +179,21 @@ fun resolveMap3DCompassPlacement(
         ?: return hidden
     return Map3DCompassPlacement(visible = true, startMargin = place, topMargin = top)
 }
+
+/**
+ * Decision 2564: the start edge's column that an alert under the 3D map's credit stays beside. In a
+ * low window the compass stands past the small map, so the column is that much wider there.
+ */
+fun mapTopStartColumn(
+    layoutMode: HudLayoutMode,
+    maxWidth: Dp,
+    maxHeight: Dp,
+    fontScale: Float = 1f,
+    foldPosture: FoldPostureInfo = FoldPostureInfo(),
+    isRtl: Boolean = false,
+): Dp {
+    val usual = MAP_TOP_START_COLUMN_DP.dp
+    val compass = resolveMap3DCompassPlacement(layoutMode, HudPanel.NONE, maxWidth, maxHeight, fontScale, foldPosture, isRtl)
+    val past = compass.startMargin + MAP_3D_COMPASS_TOUCH_DP + COMPASS_GAP_DP
+    return if (compass.visible && past <= maxWidth / 3) maxOf(usual, past) else usual
+}

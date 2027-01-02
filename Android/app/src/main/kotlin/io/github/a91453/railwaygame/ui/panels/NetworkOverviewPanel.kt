@@ -160,8 +160,8 @@ import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongHudIconTile
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedTabs
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
-import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.drawCameraCone
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
@@ -402,7 +402,7 @@ internal fun NetworkOverviewPanelLeaf(
             onFullChange = props.onFullChange,
             onClose = onClose,
         )
-        AlongUnderlineTabs(
+        AlongSegmentedTabs(
             tabs = listOf(
                 stringResource(R.string.network_overview_tab_map),
                 stringResource(R.string.tool_lines),

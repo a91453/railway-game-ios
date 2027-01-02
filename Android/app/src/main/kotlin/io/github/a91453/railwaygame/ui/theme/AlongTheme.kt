@@ -14,6 +14,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 
+/** Decision 2564: the fill of a surface floating over the map, from its top to its bottom. */
+@Immutable
+data class AlongGlassFill(val top: Color, val bottom: Color) {
+    constructor(flat: Color) : this(flat, flat)
+}
+
 /**
  * Color tokens bridging a deep slate cockpit hierarchy (#0A121A-#182B3E)
  * with AlongTheLine's signature railway identity (navy #262C57, teal #0D766A/#45D3C0,
@@ -29,6 +35,11 @@ import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
  * Decision 1955: amber and gold are fills. Text in them takes [AlongColors.accentAmberText] or
  * [AlongColors.accentGoldText], and teal on a teal tint takes [AlongColors.accentTealOnTint]; the
  * dark theme's are the fills themselves, the light theme's are deep enough to read on paper.
+ *
+ * Decision 2564: what floats over the map is filled with [AlongColors.glassHud] or
+ * [AlongColors.glassCard], lighter at its top, and the map shows through a little. The map is not
+ * blurred: a SurfaceView cannot be. Their alphas are as low as text of every token allows over a
+ * white and over a black map. [AlongColors.surfaceHud] and [AlongColors.surfaceCard] stay iOS's.
  */
 @Immutable
 data class AlongColors(
@@ -36,6 +47,12 @@ data class AlongColors(
     val canvasBackdrop: Color,
     val surfaceHud: Color,
     val surfaceCard: Color,
+    val glassHud: AlongGlassFill,
+    val glassCard: AlongGlassFill,
+    /** The light along a glass surface's upper edge. */
+    val glassHighlight: Color,
+    /** Under a small line of [textSecondary] or [textPrimary] written on the map itself. */
+    val mapCaption: Color,
     val surfaceInset: Color,
     val surfaceChip: Color,
     val borderSubtle: Color,
@@ -68,6 +85,10 @@ val SlateCockpitDarkColors = AlongColors(
     canvasBackdrop = Color(0xFF0A121A),
     surfaceHud = Color(0xF5111F2C),
     surfaceCard = Color(0xFC111F2C),
+    glassHud = AlongGlassFill(top = Color(0xF4182938), bottom = Color(0xE8111F2C)),
+    glassCard = AlongGlassFill(top = Color(0xF5182938), bottom = Color(0xF0111F2C)),
+    glassHighlight = Color(0x38FFFFFF),
+    mapCaption = Color(0xBF111F2C),
     surfaceInset = Color(0xFF182B3E),
     surfaceChip = Color(0xFF22384E),
     borderSubtle = Color(0x99465565),
@@ -100,6 +121,10 @@ val DaylightTransitLightColors = AlongColors(
     canvasBackdrop = Color(0xFFEEF1F6),
     surfaceHud = Color(0xFAFAFBFD),
     surfaceCard = Color(0xFFFAFBFD),
+    glassHud = AlongGlassFill(top = Color(0xF2FFFFFF), bottom = Color(0xEEFAFBFD)),
+    glassCard = AlongGlassFill(top = Color(0xF8FFFFFF), bottom = Color(0xF5FAFBFD)),
+    glassHighlight = Color(0xFFFFFFFF),
+    mapCaption = Color(0xD1FAFBFD),
     surfaceInset = Color(0xFFF2F5FA),
     surfaceChip = Color(0xFFE6EBF3),
     borderSubtle = Color(0xFFD5DCE6),
@@ -204,6 +229,8 @@ data class AlongDimens(
     val cornerChip: Dp = 8.dp,
     val touchTargetMin: Dp = MIN_TOUCH_TARGET_DP,
     val hudEdgePadding: Dp = 12.dp,
+    /** The edge of a glass surface. */
+    val hairline: Dp = 0.75.dp,
 )
 
 private val LocalAlongColors = staticCompositionLocalOf { SlateCockpitDarkColors }

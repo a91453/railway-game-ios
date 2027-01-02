@@ -38,9 +38,9 @@ import io.github.a91453.railwaygame.ui.components.AlongHudPill
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
 import io.github.a91453.railwaygame.ui.components.AlongMetricTile
 import io.github.a91453.railwaygame.ui.components.AlongSafeHudBox
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedTabs
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.AlongTrainConsistDiagram
-import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.SimulatedDeviceCutoutOverlay
 import io.github.a91453.railwaygame.ui.components.StatusTone
@@ -336,7 +336,7 @@ fun DispatchConsistControlScreen(
                         AlongHudIconTile(glyph = AlongGlyph.Close, contentDescription = "關閉", circular = true, elevated = false, tileSize = 32.dp)
                     }
 
-                    AlongUnderlineTabs(
+                    AlongSegmentedTabs(
                         tabs = listOf("新購派車", "現役調度 (14)", "機廠整備"),
                         selectedIndex = 0,
                         accentColor = c.accentTeal,

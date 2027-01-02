@@ -3,14 +3,12 @@ package io.github.a91453.railwaygame.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -39,6 +37,7 @@ import io.github.a91453.railwaygame.MAP_3D_COMPASS_SIZE_DP
 import io.github.a91453.railwaygame.Map3DCompassPolicy
 import io.github.a91453.railwaygame.Map3DCompassState
 import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.ui.theme.AlongGlassFill
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -100,12 +99,20 @@ private fun Map3DCompassButton(compass: State<Map3DCompassState>, onResetNorth: 
             .testTag("map3d-compass")
             .semantics { contentDescription = description },
     ) {
-        Surface(
-            modifier = Modifier.size(MAP_3D_COMPASS_SIZE_DP),
-            shape = CircleShape,
-            color = if (hovered) c.accentTeal.copy(alpha = if (c.isDark) 0.14f else 0.08f).compositeOver(c.surfaceHud) else c.surfaceHud,
-            border = if (hovered) BorderStroke(1.5.dp, c.accentTeal.copy(alpha = 0.72f)) else BorderStroke(1.dp, c.borderSubtle),
-            shadowElevation = 4.dp,
+        Box(
+            modifier = Modifier
+                .size(MAP_3D_COMPASS_SIZE_DP)
+                .alongGlass(
+                    shape = CircleShape,
+                    fill = if (hovered) {
+                        AlongGlassFill(c.accentTeal.copy(alpha = if (c.isDark) 0.14f else 0.08f).compositeOver(c.surfaceHud.copy(alpha = 1f)))
+                    } else {
+                        c.glassHud
+                    },
+                    elevation = 4.dp,
+                    borderColor = if (hovered) c.accentTeal.copy(alpha = 0.72f) else c.borderSubtle,
+                    borderWidth = if (hovered) 1.5.dp else AlongTheme.dimens.hairline,
+                ),
         ) {
             CompassNeedle(needle.asState())
         }

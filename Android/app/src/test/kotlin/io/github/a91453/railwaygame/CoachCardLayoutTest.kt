@@ -31,6 +31,11 @@ class CoachCardLayoutTest {
     @Test
     fun withATrainFollowed_theCardIsBesideItsCardSideways_andOverItElsewhere() {
         assertAtLeast("beside the train's card", 12.dp + FOLLOW_CARD_MAX_WIDTH_DP, place(800, 360, following = true).start)
+        // Decision 2564: and beside the small map's button, which stands next to that card.
+        for (w in listOf(740, 800, 891)) {
+            val button = resolveMiniMap3DPlacement(HudLayoutMode.PHONE_LANDSCAPE_RAIL, HudPanel.NONE, false, true, w.dp, 360.dp)
+            assertAtLeast("beside the small map's button at $w", button.horizontalMargin + 48.dp, place(w, 360, following = true).start)
+        }
         for (font in listOf(1f, 1.5f, 2f)) {
             val portrait = place(412, 915, font, following = true)
             assertAtLeast("phone at $font", place(412, 915, font).bottom + followCardReserve(font), portrait.bottom)

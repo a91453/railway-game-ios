@@ -208,7 +208,7 @@ internal fun WorldRulesSummaryCard(
                     InteractiveSwitchRow(
                         title = model.economyDepthTitle,
                         subtitle = null,
-                        pillText = model.economyDepthStatusText,
+                        stateText = model.economyDepthStatusText,
                         isOn = model.economyDepthEnabled,
                         onToggle = onToggleEconomyDepth,
                     )

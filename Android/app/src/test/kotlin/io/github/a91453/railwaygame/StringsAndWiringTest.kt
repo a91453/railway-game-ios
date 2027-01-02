@@ -620,6 +620,7 @@ class StringsAndWiringTest {
             val row = text.indexOf(start).let { text.substring(it, minOf(text.length, it + 2500)) }
             assertTrue("$start toggles", row.contains(".toggleable("))
             assertTrue("$start is a switch", row.contains(end))
+            assertTrue("$start says its state", row.contains("stateDescription = stateText"))
             assertFalse("$start still clicks", row.contains(".clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)"))
         }
 
@@ -1738,7 +1739,7 @@ class StringsAndWiringTest {
             assertTrue("ja/$name is still English", ja.getValue(name) != en.getValue(name))
         }
 
-        // AlongComponents: AlongTouchTargetBox & AlongActionButton pass role; AlongUnderlineTabs uses Role.Tab.
+        // AlongComponents: AlongTouchTargetBox & AlongActionButton pass role; AlongSegmentedTabs uses Role.Tab.
         val components = source("ui/components/AlongComponents.kt")
         val touchBox = components.substring(
             components.indexOf("fun AlongTouchTargetBox("),
@@ -1751,18 +1752,23 @@ class StringsAndWiringTest {
 
         val actionButton = components.substring(
             components.indexOf("fun AlongActionButton("),
-            components.indexOf("fun AlongUnderlineTabs("),
+            components.indexOf("fun AlongSegmentedTabs("),
         )
         assertTrue(actionButton.contains("role = Role.Button,"))
 
-        val underlineTabs = components.substring(
-            components.indexOf("fun AlongUnderlineTabs("),
+        val segmentedTabs = components.substring(
+            components.indexOf("fun AlongSegmentedTabs("),
             components.indexOf("fun AlongTrainConsistDiagram("),
         )
-        assertTrue(underlineTabs.contains(".selectableGroup()"))
-        assertTrue(underlineTabs.contains(".selectable("))
-        assertTrue(underlineTabs.contains("role = Role.Tab,"))
-        assertFalse(underlineTabs.contains(".clickable { onSelect(index) }"))
+        assertTrue(segmentedTabs.contains("AlongSegmentedControl("))
+        assertTrue(segmentedTabs.contains("role = Role.Tab,"))
+        // Decision 2564: the tabs and the settings' choices are one control.
+        val segmented = source("ui/components/AlongSegmentedControl.kt")
+        assertTrue(segmented.contains(".selectableGroup()"))
+        assertTrue(segmented.contains(".selectable("))
+        assertTrue(segmented.contains("role: Role = Role.RadioButton,"))
+        assertTrue(segmented.contains("role = role,"))
+        assertFalse(segmented.contains(".clickable"))
 
         // GameScreen: DockButton, SpeedChipsRow, CameraViewModesPill, TrainFollowMiniCardLeaf, CameraPanelContent,
         // TrainListRow, and HUD / LeaderPins traversal grouping.

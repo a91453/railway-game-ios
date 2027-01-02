@@ -42,8 +42,8 @@ import io.github.a91453.railwaygame.ui.components.AlongLineBadge
 import io.github.a91453.railwaygame.ui.components.AlongMeterBar
 import io.github.a91453.railwaygame.ui.components.AlongMetricTile
 import io.github.a91453.railwaygame.ui.components.AlongSafeHudBox
+import io.github.a91453.railwaygame.ui.components.AlongSegmentedTabs
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
-import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.TaiwanMap2DBackdrop
@@ -171,7 +171,7 @@ private fun LineDetailContent(compact: Boolean) {
             }
         }
 
-        AlongUnderlineTabs(
+        AlongSegmentedTabs(
             tabs = listOf("停靠站點", "班距調度", "運行圖", "收支分析"),
             selectedIndex = 0,
             accentColor = c.accentTeal,
@@ -341,7 +341,7 @@ private fun StationDetailContent(compact: Boolean) {
             AlongHudIconTile(glyph = AlongGlyph.Close, contentDescription = "關閉", circular = true, elevated = false, tileSize = 32.dp)
         }
 
-        AlongUnderlineTabs(
+        AlongSegmentedTabs(
             tabs = listOf("即時到離站", "旅運需求", "月台擴建", "接駁巴士"),
             selectedIndex = 0,
             accentColor = c.accentTeal,

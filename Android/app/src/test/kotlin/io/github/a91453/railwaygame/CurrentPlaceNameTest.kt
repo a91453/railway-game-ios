@@ -121,6 +121,6 @@ class CurrentPlaceNameTest {
         for (word in listOf("follow", "speedKmh", "isHighSpeed")) assertFalse(word, lookup.substringBefore("points.conflate()").contains(word, ignoreCase = true))
         assertEquals(2, Regex("""rememberCurrentPlaceName\(""").findAll(screen).count())
         assertTrue(screen.contains("currentPlace = currentPlace,"))
-        assertTrue(screen.contains("CurrentPlace2DHudSlot(currentPlace)"))
+        assertTrue(screen.contains("CurrentPlace2DHudSlot(currentPlace, hudSecondRowWidth)"))
     }
 }
