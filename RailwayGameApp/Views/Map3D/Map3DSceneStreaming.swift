@@ -883,10 +883,13 @@ final class Map3DSceneCache {
         if !chainsPrevious, !buildingDone {
             building?.cancel()
         }
+        // Decision 2608: where the camera builds ahead, the first scene only
+        // near, the same for the region told here as for the scene built.
+        let reach = Map3DScene.initialReach(of: world, tier: memoryTier)
         let nextRegion: WorldRegion = switch partOf {
         case .ready(let baseScene, _): baseScene.scene.region
-        case .task: self.region ?? Map3DScene.region(world: world, focus: centre)
-        case nil: Map3DScene.region(world: world, focus: centre)
+        case .task: self.region ?? Map3DScene.region(world: world, focus: centre, reach: reach)
+        case nil: Map3DScene.region(world: world, focus: centre, reach: reach)
         }
         // Decision 1597 (REVIEW-L55 P3-2): whether this build builds the
         // whole scene, which it says itself when it was to follow another.
@@ -1025,7 +1028,7 @@ final class Map3DSceneCache {
             // build looks at its cancel between the scene's layers too, so
             // one replaced while it runs stops there rather than build the
             // whole scene beside the one replacing it.
-            guard var scene = source.scene(focus: centre, isCancelled: { Task.isCancelled }), !Task.isCancelled else {
+            guard var scene = source.scene(focus: centre, reach: reach, isCancelled: { Task.isCancelled }), !Task.isCancelled else {
                 return cancelledFallback
             }
             // Decision 1863: its meshes in one place, that the view empties
@@ -1233,8 +1236,9 @@ final class Map3DChunkSource: Sendable {
 
     /// Decision 1597 (REVIEW-L55 P2-4): `nil` when `isCancelled` said so
     /// between the scene's layers (``Map3DSceneCancelled``).
-    func scene(focus: (x: Double, y: Double)?, isCancelled: () -> Bool = { false }) -> Map3DScene? {
-        try? Map3DScene(world: world, snapshot: snapshot, skyline: skyline, focus: focus, baseMap: baseMap, cityTiles: cityTiles,
+    /// Decision 2608: to `reach` metres (``Map3DScene/initialReach(of:tier:)``).
+    func scene(focus: (x: Double, y: Double)?, reach: Double? = nil, isCancelled: () -> Bool = { false }) -> Map3DScene? {
+        try? Map3DScene(world: world, snapshot: snapshot, skyline: skyline, focus: focus, reach: reach, baseMap: baseMap, cityTiles: cityTiles,
                         footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples,
                         noBuild: noBuild, water: water, facades: facades, vintageEdges: vintageEdges, isCancelled: isCancelled)
     }
@@ -1248,7 +1252,7 @@ final class Map3DChunkSource: Sendable {
     }
 
     /// Decision 517 續 (PR 3b): `old` with its chunks at `keys` built
-    /// again from this, as ``scene(focus:isCancelled:)`` builds the whole (the city in
+    /// again from this, as ``scene(focus:reach:isCancelled:)`` builds the whole (the city in
     /// full round the middle on a map that builds ahead, decision 368).
     func scene(rebuilding keys: Set<Map3DStreaming.Key>, of old: Map3DScene) -> Map3DScene {
         Map3DScene(rebuilding: keys, of: old, world: world, snapshot: snapshot, skyline: skyline, baseMap: baseMap, cityTiles: cityTiles,
@@ -1394,8 +1398,10 @@ final class Map3DChunkStreamer {
     private func buildWhole(_ built: Map3DBuiltScene) {
         guard let maker = view?.chunkMaker else { return }
         let generation = generation, source = built.source, focus = built.focus
+        // Decision 2608: as the scene before it was built.
+        let reach = Map3DScene.initialReach(of: source.world, tier: FrameTimeRecorder.memoryTier)
         wholeBuild = Task.detached(priority: .userInitiated) { [weak self] in
-            guard var scene = source.scene(focus: focus, isCancelled: { Task.isCancelled }), !Task.isCancelled else { return }
+            guard var scene = source.scene(focus: focus, reach: reach, isCancelled: { Task.isCancelled }), !Task.isCancelled else { return }
             // Decision 2311: each chunk's vertices let go as its buffers
             // are made, as a streamed block's are (decision 1408): only a
             // device of little memory builds here, and the whole scene

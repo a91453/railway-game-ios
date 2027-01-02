@@ -1,0 +1,2 @@
+en: The 3D map opens much faster on real-world maps, such as the high-speed rail demo, and uses less memory.
+zh: 實景地圖（例如高鐵示範）第一次開 3D 快了很多，也更省記憶體。

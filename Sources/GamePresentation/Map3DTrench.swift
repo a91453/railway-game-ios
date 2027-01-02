@@ -303,6 +303,19 @@ struct Map3DTrenches: Sendable {
         return found.sorted()
     }
 
+    /// Decision 2608: whether ``pieces(minX:minZ:maxX:maxZ:)`` would find any,
+    /// without listing them.
+    func hasPiece(minX: Double, minZ: Double, maxX: Double, maxZ: Double) -> Bool {
+        guard !cells.isEmpty else { return false }
+        let low = Map3DTrackCover.key(x: Float(minX), z: Float(minZ)), high = Map3DTrackCover.key(x: Float(maxX), z: Float(maxZ))
+        for row in low.row...high.row {
+            for column in low.column...high.column {
+                if let found = cells[Map3DScene.ChunkKey(column: column, row: row)], !found.isEmpty { return true }
+            }
+        }
+        return false
+    }
+
     /// The piece holding level point `p`, if one does (preferring the lowest
     /// floor where adjacent trench pieces overlap).
     func piece(at p: Map3DBaseMap.Point) -> Int? {
@@ -314,7 +327,11 @@ struct Map3DTrenches: Sendable {
     /// Whether convex `ring` (counter-clockwise, x east and z south) holds
     /// `p`.
     static func holds(_ ring: [Map3DBaseMap.Point], _ p: Map3DBaseMap.Point) -> Bool {
-        for (a, b) in zip(ring, ring.dropFirst() + ring.prefix(1)) where inside(a, b)(p) < -1e-9 { return false }
+        guard var a = ring.last else { return true }
+        for b in ring {
+            if (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x) < -1e-9 { return false }
+            a = b
+        }
         return true
     }
 

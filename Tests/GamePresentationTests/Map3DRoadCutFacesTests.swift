@@ -192,6 +192,99 @@ final class Map3DRoadCutFacesTests: XCTestCase {
         return (builder, map)
     }
 
+    /// The hills south-west of Nangang Station, `half` metres each way, by where
+    /// the high-speed demo opens, as ``midLevels(half:)``.
+    private func nangang(half: Double) throws -> Map3DScene.Builder {
+        // (Its real ground, in place of a new game's level one.)
+        let latitude = 25.0270, longitude = 121.5800
+        var world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: latitude, longitudeDegrees: longitude)), land: [], water: [])
+        try world.mapGround()
+        let frame = try XCTUnwrap(RealWorldFrame(world: world)), metre = Map3DScene.Builder.metre, resources = Map3DRealTrainsTests.resources
+        func file(_ name: String) throws -> Data { try Data(contentsOf: resources.appendingPathComponent(name), options: .alwaysMapped) }
+        let place = frame.worldPosition(latitude: latitude, longitude: longitude), at = (x: place.x.rounded(), y: place.y.rounded())
+        func box(_ reach: Double) -> WorldRegion {
+            WorldRegion(minX: at.x - reach * metre, minY: at.y - reach * metre, maxX: at.x + reach * metre, maxY: at.y + reach * metre)
+        }
+        let map = Map3DBaseMap(tiles: try BaseMapTiles(data: file("BaseMap/taiwan.pmtiles")), frame: frame, region: box(half), originX: at.x, originY: at.y)
+        var builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: box(half), world: world, heights: try HeightGrid(data: file("RealWorld/taiwan_heights.dat")))
+        builder.trackCover = Map3DTrackCover(world.railwaySnapshot(), builder: &builder)
+        builder.state.roadGrade = builder.gradeMotorways(of: map)
+        let tiles = try FootprintTiles(data: file("BaseMap/taiwan_buildings.pmtiles"), cities: [])
+        builder.prepareRoadCutBuildings(Map3DFootprints(tiles: tiles, frame: frame, region: box(half + 250)).buildings)
+        builder.state.roadBed = builder.roadBed(of: map)
+        return builder
+    }
+
+    /// Decision 2608: laid faster, the faces are the same: every vertex and
+    /// index, and every part left out from afar, in the same order, bit for
+    /// bit, in `builder` and in its north-west quarter on its own.
+    private func assertSameFaces(_ laid: Map3DScene.Builder, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        var whole = laid
+        (whole.meshes, whole.nearMeshes, whole.baseParts) = ([:], [:], [:])
+        // (What was laid on the whole's ground, in a builder of the quarter.)
+        var quarter = Map3DScene.Builder(originX: whole.originX, originY: whole.originY, region: WorldRegion(
+            minX: whole.region.minX, minY: whole.region.minY, maxX: whole.originX, maxY: whole.originY), world: whole.world, heights: nil)
+        quarter.state = whole.state
+        quarter.trackCover = whole.trackCover
+        quarter.corners = whole.corners
+        for (part, empty) in [("whole", whole), ("a quarter", quarter)] {
+            var now = empty, before = empty
+            let clock = ContinuousClock()
+            let slow = clock.measure { before.addReferenceRoadCutFaces() }, fast = clock.measure { now.addRoadCutFaces() }
+            print("[2608] \(name), \(part): \(slow) before, \(fast) now, \(before.meshes.values.map(\.triangleCount).reduce(0, +)) triangles")
+            XCTAssertFalse(before.meshes.isEmpty, "\(name), \(part): faces to compare", file: file, line: line)
+            XCTAssertEqual(Set(now.meshes.keys), Set(before.meshes.keys), file: file, line: line)
+            for (key, mesh) in before.meshes {
+                guard let same = now.meshes[key] else { continue }
+                XCTAssertEqual(same.indices, mesh.indices, "\(name), \(part), \(key)", file: file, line: line)
+                XCTAssertTrue(same.vertices.withUnsafeBytes { one in mesh.vertices.withUnsafeBytes { one.elementsEqual($0) } }, "\(name), \(part), \(key)", file: file, line: line)
+                func parts(_ builder: Map3DScene.Builder) -> [[Int]] { (builder.baseParts[key] ?? []).map { [$0.first, $0.count, Int($0.rank)] } }
+                XCTAssertEqual(parts(now), parts(before), "\(name), \(part), \(key)", file: file, line: line)
+            }
+        }
+    }
+
+    func testTheFacesAreThoseOfTheSlowerWayBitForBit() throws {
+        assertSameFaces(try midLevels(half: 500).builder, "the Mid-Levels")
+    }
+
+    func testTaipeisFacesAreThoseOfTheSlowerWayBitForBit() throws {
+        assertSameFaces(try nangang(half: 500), "Nangang")
+    }
+
+    /// Decision 2608: what the faster way asks says what the slower did: where
+    /// a way crosses buildings, whether a ring holds a point (on its edges
+    /// too), and whether any piece is near.
+    func testTheFasterQuestionsHaveTheSameAnswers() throws {
+        let builder = try nangang(half: 250), bed = builder.state.roadBed, buildings = bed.buildingGuard, cuts = bed.cuts
+        var crossed = 0, held = 0, found = (some: 0, none: 0), onBed = 0
+        for column in stride(from: -240.0, to: 240, by: 7.3) {
+            for row in stride(from: -240.0, to: 240, by: 7.3) {
+                let a = Point(x: column, z: row)
+                for b in [Point(x: column + 31, z: row + 3), Point(x: column, z: row - 23), Point(x: column - 0.4, z: row + 0.3)] {
+                    let crossings = buildings.crossings(from: a, to: b)
+                    XCTAssertEqual(crossings, buildings.referenceCrossings(from: a, to: b))
+                    crossed += crossings.count
+                }
+                XCTAssertEqual(bed.isOnGroundBed(a), bed.level(at: a, along: nil, onDeck: false, beyond: 0) != nil)
+                if bed.isOnGroundBed(a) { onBed += 1 }
+                let pieces = cuts.pieces(minX: a.x - 1, minZ: a.z - 1, maxX: a.x + 1, maxZ: a.z + 1)
+                XCTAssertEqual(cuts.hasPiece(minX: a.x - 1, minZ: a.z - 1, maxX: a.x + 1, maxZ: a.z + 1), !pieces.isEmpty)
+                if pieces.isEmpty { found.none += 1 } else { found.some += 1 }
+                for piece in pieces {
+                    let ring = cuts.pieces[piece].ring
+                    for p in [a, ring[0], Point(x: (ring[0].x + ring[1].x) / 2, z: (ring[0].z + ring[1].z) / 2)] {
+                        XCTAssertEqual(Map3DTrenches.holds(ring, p), Map3DTrenches.referenceHolds(ring, p))
+                        if Map3DTrenches.holds(ring, p) { held += 1 }
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(crossed > 0 && held > 0 && found.some > 0 && found.none > 0 && onBed > 0, "\(crossed) \(held) \(found) \(onBed)")
+        XCTAssertTrue(Map3DTrenches.holds([], .init(x: 0, z: 0)))
+        XCTAssertFalse(Map3DTrenches().hasPiece(minX: 0, minZ: 0, maxX: 1, maxZ: 1))
+    }
+
     /// Hong Kong's Mid-Levels, 1 km square, from the roads' own middle lines.
     ///
     /// Its middle 500 m: every 2 m to each side, where the ground rises over

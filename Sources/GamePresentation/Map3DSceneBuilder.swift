@@ -584,7 +584,7 @@ extension Map3DScene {
         /// base-map `.grass` (lawns/riverbanks/islands) or a `.meadow`-only
         /// land-cover ground corner rather than farmland, so `Map3DFieldSeason`
         /// leaves non-farmland greens untouched.
-        private func isNonFarmlandGrass(_ vertex: Map3DVertex) -> Bool {
+        func isNonFarmlandGrass(_ vertex: Map3DVertex) -> Bool {
             if vertex.surface == .grass {
                 let lift = vertex.y - cachedDrawnGround(x: vertex.x, z: vertex.z)
                 return abs(lift - Self.lift(of: .grass)) < 0.01 || abs(lift - Self.islandLift) < 0.002
@@ -600,6 +600,30 @@ extension Map3DScene {
                     ChunkKey(column: cornerCol, row: cornerRow),
                 ]
                 return !neighbours.contains { state.land.landCover[$0] == .cropland }
+            }
+            return false
+        }
+
+        /// Decision 2608: whether ``Map3DFieldSeason``'s pass, leaving out what
+        /// ``isNonFarmlandGrass(_:)`` says, may recolour anything of `mesh`.
+        /// With the land cover read and no cropland by any of its vertices,
+        /// that leaves every plain one as it is, so only the base map's own
+        /// fields are looked for.
+        func mayHaveFields(_ mesh: Map3DMesh) -> Bool {
+            guard let first = mesh.vertices.first else { return false }
+            guard !state.land.landCover.isEmpty else { return true }
+            var low = (x: first.x, z: first.z), high = low
+            for vertex in mesh.vertices {
+                low = (min(low.x, vertex.x), min(low.z, vertex.z))
+                high = (max(high.x, vertex.x), max(high.z, vertex.z))
+                if vertex.surface == .grass, vertex.ny > 0.25, Map3DFieldSeason.fieldMixes[vertex.color | 0xFF00_0000] != nil,
+                   !isNonFarmlandGrass(vertex) { return true }
+            }
+            let cell = Double(Land.cellLength)
+            func corner(_ at: Float, _ origin: Double) -> Int { Int(((origin + Double(at) * Self.metre) / cell).rounded()) }
+            for row in (corner(low.z, originY) - 1)...corner(high.z, originY) {
+                for column in (corner(low.x, originX) - 1)...corner(high.x, originX)
+                    where state.land.landCover[ChunkKey(column: column, row: row)] == .cropland { return true }
             }
             return false
         }
@@ -680,16 +704,18 @@ extension Map3DScene {
                     // Decision 2582 (H3): 12-month seasonal farmland recolouring
                     // on Taiwan, Kyushu & Yamaguchi, and Kansai (Hong Kong,
                     // Rovaniemi, and non-anchored maps stay untouched).
-                    Map3DFieldSeason.restyle(
-                        &mesh,
-                        region: fieldRegion,
-                        halfMonth: fieldHalfMonth,
-                        originX: originX,
-                        originY: originY,
-                        frame: realWorldFrame,
-                        fallbackTaiwanSubZone: fallbackTaiwanZone,
-                        shouldSkip: { vertex, _, _ in self.isNonFarmlandGrass(vertex) }
-                    )
+                    if mayHaveFields(mesh) {
+                        Map3DFieldSeason.restyle(
+                            &mesh,
+                            region: fieldRegion,
+                            halfMonth: fieldHalfMonth,
+                            originX: originX,
+                            originY: originY,
+                            frame: realWorldFrame,
+                            fallbackTaiwanSubZone: fallbackTaiwanZone,
+                            shouldSkip: { vertex, _, _ in self.isNonFarmlandGrass(vertex) }
+                        )
+                    }
                     Map3DFieldSeason.restyle(
                         &far,
                         region: fieldRegion,
@@ -699,16 +725,18 @@ extension Map3DScene {
                         frame: realWorldFrame,
                         fallbackTaiwanSubZone: fallbackTaiwanZone
                     )
-                    Map3DFieldSeason.restyle(
-                        &farGround,
-                        region: fieldRegion,
-                        halfMonth: fieldHalfMonth,
-                        originX: originX,
-                        originY: originY,
-                        frame: realWorldFrame,
-                        fallbackTaiwanSubZone: fallbackTaiwanZone,
-                        shouldSkip: { vertex, _, _ in self.isNonFarmlandGrass(vertex) }
-                    )
+                    if mayHaveFields(farGround) {
+                        Map3DFieldSeason.restyle(
+                            &farGround,
+                            region: fieldRegion,
+                            halfMonth: fieldHalfMonth,
+                            originX: originX,
+                            originY: originY,
+                            frame: realWorldFrame,
+                            fallbackTaiwanSubZone: fallbackTaiwanZone,
+                            shouldSkip: { vertex, _, _ in self.isNonFarmlandGrass(vertex) }
+                        )
+                    }
                 }
                 let stationNearStart = mesh.indices.count
                 if let own = ownColourNear.removeValue(forKey: key) { mesh.appendOnce(own) }

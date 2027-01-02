@@ -37,6 +37,10 @@ enum Map3DRoadCutFaces {
     /// in under it, metres.
     static let portal: Double = 0.2
 
+    /// Decision 2608: how far round a side what leaves its wall out is looked up, metres: the wall
+    /// is asked about ``Map3DRoadBed/step`` on, 0.6 m out and 0.25 m round that.
+    static let round: Double = 3
+
     /// Whether a road's own wall stands along a side: yes, no, or perhaps, near where it stops.
     enum Wall { case stands, mayStand, none }
 }
@@ -62,9 +66,30 @@ extension Map3DScene.Builder {
                 let way = (x: dx / length, z: dz / length), out = (x: dz / length, z: -dx / length)
                 let isSide = abs(way.x * Double(along.x) + way.z * Double(along.z)) > 0.7
                 func at(_ share: Double) -> Map3DBaseMap.Point { .init(x: a.x + dx * share, z: a.z + dz * share) }
+                // The ground is flat between the lines of its grid, and so is the bed: nothing
+                // over it at either end of a stretch, nothing between. Decision 2608: looked at
+                // first, as most sides have none.
+                let lines = splits(from: a, to: b)
+                let isOver = lines.map { share in
+                    let p = at(share), x = Float(p.x), z = Float(p.z)
+                    return drawnGround(x: x, z: z) - floor.height(x: x, z: z) - Self.sidewalkLift > Map3DRoadBed.cutWall
+                }
+                guard isOver.contains(true) else { continue }
                 // The other pieces the side may lie on, looked up once.
                 let beside = cuts.pieces(minX: min(a.x, b.x) - Faces.beyond, minZ: min(a.z, b.z) - Faces.beyond,
                                          maxX: max(a.x, b.x) + Faces.beyond, maxZ: max(a.z, b.z) + Faces.beyond).filter { $0 != index }
+                // Decision 2608: and the buildings near enough to leave its wall out.
+                let buildings = state.roadBed.buildingGuard
+                let near = buildings.near(minX: min(a.x, b.x) - Faces.round, minZ: min(a.z, b.z) - Faces.round,
+                                          maxX: max(a.x, b.x) + Faces.round, maxZ: max(a.z, b.z) + Faces.round)
+                /// ``Map3DRoadBed/BuildingGuard/contains(_:margin:)``, asked only in the box of one of them.
+                func isBuilt(_ p: Map3DBaseMap.Point) -> Bool {
+                    let margin = 0.25
+                    return near.contains { number in
+                        let e = buildings.entries[number]
+                        return p.x >= e.minX - margin && p.x <= e.maxX + margin && p.z >= e.minZ - margin && p.z <= e.maxZ + margin
+                    } && buildings.contains(p, margin: margin)
+                }
                 /// How high what goes on past the side stands there, and whether it is the ground.
                 func height(at p: Map3DBaseMap.Point) -> (height: Float, isGround: Bool)? {
                     let bed = floor.height(x: Float(p.x), z: Float(p.z)) + Self.sidewalkLift
@@ -73,7 +98,12 @@ extension Map3DScene.Builder {
                     let past = Map3DBaseMap.Point(x: p.x + out.x * Faces.beyond, z: p.z + out.z * Faces.beyond)
                     guard trackCover.trenches.isEmpty || trackCover.trenches.piece(at: past) == nil,
                           state.roadGrade.cuts.isEmpty || state.roadGrade.cuts.piece(at: past) == nil else { return nil }
-                    guard let other = beside.filter({ Map3DTrenches.holds(cuts.pieces[$0].ring, past) }).min(by: { cuts.pieces[$0].floor < cuts.pieces[$1].floor }) else { return (ground + Faces.crest, true) }
+                    // The lowest of them there, the first of equals.
+                    var lowest: Int?
+                    for number in beside where lowest.map({ cuts.pieces[number].floor < cuts.pieces[$0].floor }) ?? true {
+                        if Map3DTrenches.holds(cuts.pieces[number].ring, past) { lowest = number }
+                    }
+                    guard let other = lowest else { return (ground + Faces.crest, true) }
                     let higher = cuts.floors[other].height(x: Float(past.x), z: Float(past.z))
                     return higher + Self.sidewalkLift - bed > Map3DRoadBed.wall ? (higher, false) : nil
                 }
@@ -84,23 +114,25 @@ extension Map3DScene.Builder {
                     let piece = state.roadBed.pieces[road.piece]
                     guard Map3DRoadBridges.nearest(p, piece.points[road.index - 1], piece.points[road.index]).distance >= piece.half - Faces.onEdge
                     else { return .none }
-                    let buildings = state.roadBed.buildingGuard, back = Double(Map3DRoadBed.wallThickness) / 2
+                    let back = Double(Map3DRoadBed.wallThickness) / 2
                     func by(_ along: Double, _ across: Double) -> Map3DBaseMap.Point {
                         .init(x: p.x + way.x * along + out.x * across, z: p.z + way.z * along + out.z * across)
                     }
                     /// Whether the wall is left out by what is `along` metres on.
                     func isOpen(_ along: Double) -> Bool {
-                        state.roadBed.level(at: by(along, 0.6), along: nil, onDeck: false, beyond: 0) != nil
-                            || buildings.contains(by(along, 0), margin: 0.25) || buildings.contains(by(along, 0.6), margin: 0.25)
+                        state.roadBed.isOnGroundBed(by(along, 0.6)) || isBuilt(by(along, 0)) || isBuilt(by(along, 0.6))
                     }
                     // (Decision 2378: along a road far over this one its wall stands, perhaps on this side.)
-                    if let other = state.roadBed.level(at: by(0, 0.6), along: nil, onDeck: false, beyond: 0),
-                       other - road.level > Map3DRoadBed.parallelSyncLimit { return .mayStand }
-                    if isOpen(0) { return .none }
+                    if let other = state.roadBed.level(at: by(0, 0.6), along: nil, onDeck: false, beyond: 0) {
+                        // (Another road's bed there leaves the wall out.)
+                        return other - road.level > Map3DRoadBed.parallelSyncLimit ? .mayStand : .none
+                    }
+                    if isBuilt(by(0, 0)) || isBuilt(by(0, 0.6)) { return .none }
                     // It is looked at every two metres and left out by lengths of up to two.
                     let reach = Map3DRoadBed.step
                     func soil(_ along: Double) -> Map3DPoint { Map3DPoint(Float(by(along, back).x), 0, Float(by(along, back).z)) }
-                    return isOpen(-reach) || isOpen(reach) || buildings.blocksWall(from: soil(-reach), to: soil(reach), halfWidth: Float(back))
+                    return isOpen(-reach) || isOpen(reach)
+                        || !near.isEmpty && buildings.blocksWall(from: soil(-reach), to: soil(reach), halfWidth: Float(back))
                         ? .mayStand : .stands
                 }
                 /// The face from `from` to `to` of the way along the side.
@@ -129,14 +161,9 @@ extension Map3DScene.Builder {
                         $0.addQuad(top, farTop, farTop + back, top + back, color: Map3DPalette.cityRoof, paint: look.paint)
                     }
                 }
-                // The ground is flat between the lines of its grid: one face a stretch.
-                let lines = splits(from: a, to: b)
-                for (from, to) in zip(lines, lines.dropFirst()) {
-                    // (So is the bed: nothing over it at either end, nothing between.)
-                    guard [from, to].contains(where: { share in
-                        let p = at(share), x = Float(p.x), z = Float(p.z)
-                        return drawnGround(x: x, z: z) - floor.height(x: x, z: z) - Self.sidewalkLift > Map3DRoadBed.cutWall
-                    }) else { continue }
+                // One face a stretch.
+                for stretch in 1..<max(1, lines.count) where isOver[stretch - 1] || isOver[stretch] {
+                    let from = lines[stretch - 1], to = lines[stretch]
                     let count = max(1, Int(((to - from) * length / Faces.step).rounded(.up)))
                     var begun: (share: Double, isGround: Bool, behind: Float)?
                     for number in 0..<count {
@@ -168,7 +195,9 @@ extension Map3DScene.Builder {
         /// Where one stands, in centimetres (a road may lie in two tiles of the base map).
         struct Place: Hashable { let x: Int, z: Int }
         let buildings = state.roadBed.buildingGuard, cuts = state.roadBed.cuts
-        guard !buildings.isEmpty else { return }
+        guard !buildings.isEmpty, !cuts.cells.isEmpty else { return }
+        // Decision 2608: how far past a stretch's ends its face may stand, and a little.
+        let past = Faces.portal + 0.01
         var closed = Set<Place>()
         for piece in state.roadBed.pieces where !piece.onBridge && piece.kind != .motorway && !piece.along.isEmpty {
             for index in 1..<piece.points.count {
@@ -178,6 +207,9 @@ extension Map3DScene.Builder {
                       originX + (max(a.x, b.x) + pad) * Self.metre >= region.minX, originX + (min(a.x, b.x) - pad) * Self.metre <= region.maxX,
                       originY + (max(a.z, b.z) + pad) * Self.metre >= region.minY, originY + (min(a.z, b.z) - pad) * Self.metre <= region.maxY
                 else { continue }
+                // Decision 2608: only by a cutting, which most roads have none of.
+                guard cuts.hasPiece(minX: min(a.x, b.x) - past, minZ: min(a.z, b.z) - past,
+                                    maxX: max(a.x, b.x) + past, maxZ: max(a.z, b.z) + past) else { continue }
                 for travelled in buildings.crossings(from: a, to: b).map({ $0 * length }) {
                     for sign in [1.0, -1.0] {
                         // Into the building.
@@ -222,17 +254,57 @@ extension Map3DRoadBed.BuildingGuard {
     /// Decision 2378: where the way from `a` to `b` crosses a building's outline, as shares of it.
     func crossings(from a: Map3DBaseMap.Point, to b: Map3DBaseMap.Point) -> [Double] {
         let low = Map3DRoadBed.key(min(a.x, b.x), min(a.z, b.z)), high = Map3DRoadBed.key(max(a.x, b.x), max(a.z, b.z))
+        // Decision 2608: a building whose box is clear of the way's is not crossed (a metre's room,
+        // far more than the rounding of two lines all but side by side).
+        let minX = min(a.x, b.x) - 1, maxX = max(a.x, b.x) + 1, minZ = min(a.z, b.z) - 1, maxZ = max(a.z, b.z) + 1
         var seen = Set<Int>(), found: [Double] = []
         for row in low.row...high.row {
             for column in low.column...high.column {
-                for index in cells[Map3DScene.ChunkKey(column: column, row: row)] ?? [] where seen.insert(index).inserted {
-                    let ring = entries[index].ring
-                    for (c, d) in zip(ring, ring.dropFirst() + ring.prefix(1)) {
+                for index in cells[Map3DScene.ChunkKey(column: column, row: row)] ?? [] {
+                    let entry = entries[index]
+                    guard entry.maxX >= minX, entry.minX <= maxX, entry.maxZ >= minZ, entry.minZ <= maxZ,
+                          seen.insert(index).inserted, var c = entry.ring.last else { continue }
+                    for d in entry.ring {
                         if let share = Map3DRoadBridges.crossing(a, b, c, d) { found.append(share) }
+                        c = d
                     }
                 }
             }
         }
         return found.sorted()
+    }
+
+    /// Decision 2608: the buildings whose boxes meet the box from (`minX`, `minZ`) to (`maxX`,
+    /// `maxZ`).
+    func near(minX: Double, minZ: Double, maxX: Double, maxZ: Double) -> [Int] {
+        guard !entries.isEmpty else { return [] }
+        let low = Map3DRoadBed.key(minX, minZ), high = Map3DRoadBed.key(maxX, maxZ)
+        var found: [Int] = []
+        for row in low.row...high.row {
+            for column in low.column...high.column {
+                for index in cells[Map3DScene.ChunkKey(column: column, row: row)] ?? [] {
+                    let entry = entries[index]
+                    guard entry.maxX >= minX, entry.minX <= maxX, entry.maxZ >= minZ, entry.minZ <= maxZ, !found.contains(index) else { continue }
+                    found.append(index)
+                }
+            }
+        }
+        return found
+    }
+}
+
+extension Map3DRoadBed {
+    /// Decision 2608: whether ``level(at:along:onDeck:beyond:)`` has any road's bed on the ground at
+    /// `p`, whichever is nearest.
+    func isOnGroundBed(_ p: Point) -> Bool {
+        for (number, index) in cells[Self.key(p.x, p.z)] ?? [] {
+            let piece = pieces[number]
+            guard !piece.onBridge else { continue }
+            let a = piece.points[index - 1], b = piece.points[index]
+            let dx = b.x - a.x, dz = b.z - a.z
+            guard (dx * dx + dz * dz).squareRoot() > 0.01 else { continue }
+            if Map3DRoadBridges.nearest(p, a, b).distance <= piece.half { return true }
+        }
+        return false
     }
 }
