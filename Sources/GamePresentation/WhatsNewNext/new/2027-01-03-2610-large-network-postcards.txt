@@ -1,0 +1,2 @@
+en: Network postcards of large railways are easy to read: stations between the big ones have small dots, major interchanges are named first in bold, and no name covers another.
+zh: 路線很多的路網明信片更好讀：一般車站改用小圓點，大型轉乘站優先用粗體標出站名，站名也不再互相蓋住。

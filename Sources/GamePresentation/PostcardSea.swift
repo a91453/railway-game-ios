@@ -22,8 +22,9 @@ public struct PostcardSea: Hashable, Sendable {
     public let runs: [Run]
 
     /// The sea of a map `size` large drawn by `projection` (north up) over
-    /// a world laid on the Earth by `frame`. Beyond the grid (which reaches
-    /// some 11 km off Taiwan's coast) is sea.
+    /// a world laid on the Earth by `frame`. Beyond the grid is what its
+    /// edge is there (decision 2610): off an island that is sea, and where
+    /// the grid ends inland it is land.
     public init(water: WaterGrid, frame: RealWorldFrame, projection: some MapProjection, size: ScreenSize, cell: Double = 0.5) {
         self.cell = cell
         let columns = max(0, Int((size.width / cell).rounded(.up)))
@@ -31,25 +32,56 @@ public struct PostcardSea: Hashable, Sendable {
         // North up, and Web Mercator: a row's latitude is its y's alone, a
         // column's longitude its x's alone.
         let origin = projection.worldPosition(at: ScreenPoint(x: 0, y: 0))
-        let gridRows: [Int?] = (0..<rows).map { row in
+        let rowPlaces: [Double] = (0..<rows).map { row in
             let y = projection.worldPosition(at: ScreenPoint(x: 0, y: (Double(row) + 0.5) * cell)).y
-            return water.row(latitude: frame.coordinate(worldX: origin.x, worldY: y).latitude)
+            let latitude = frame.coordinate(worldX: origin.x, worldY: y).latitude
+            return (water.north - latitude) / water.cellDegrees
         }
-        let gridColumns: [Int?] = (0..<columns).map { column in
+        let columnPlaces: [Double] = (0..<columns).map { column in
             let x = projection.worldPosition(at: ScreenPoint(x: (Double(column) + 0.5) * cell, y: 0)).x
-            return water.column(longitude: frame.coordinate(worldX: x, worldY: origin.y).longitude)
+            let longitude = frame.coordinate(worldX: x, worldY: origin.y).longitude
+            return (longitude - water.west) / water.cellDegrees
         }
+        let gridRows = rowPlaces.map { Self.cell(at: $0, of: water.rows) }, gridColumns = columnPlaces.map { Self.cell(at: $0, of: water.columns) }
         var wet = [Bool](repeating: false, count: rows * columns)
         for row in 0..<rows {
             for column in 0..<columns {
-                guard let r = gridRows[row], let c = gridColumns[column] else {
-                    wet[row * columns + column] = true
-                    continue
-                }
-                wet[row * columns + column] = water.isWater(row: r, column: c)
+                wet[row * columns + column] = water.isWater(row: gridRows[row], column: gridColumns[column])
             }
         }
+        // A river, an inlet or a spit at the grid's edge does not run on
+        // beyond it.
+        let least = Int((Self.leastBeyond / cell).rounded(.up))
+        for row in 0..<rows where !(0..<Double(water.rows)).contains(rowPlaces[row]) { Self.level(under: least, &wet, from: row * columns, step: 1, count: columns) }
+        for column in 0..<columns where !(0..<Double(water.columns)).contains(columnPlaces[column]) { Self.level(under: least, &wet, from: column, step: columns, count: rows) }
         runs = Self.runs(of: Self.sea(wet, rows: rows, columns: columns), rows: rows, columns: columns)
+    }
+
+    /// How wide water or land at the grid's edge is for it to run on
+    /// beyond, in points: the sea, not a river.
+    static let leastBeyond = 6.0
+
+    /// Dries the runs of fewer than `least` wet cells among `count`, `step`
+    /// apart from `start`, then floods such runs of dry ones, but for one
+    /// that reaches either end.
+    static func level(under least: Int, _ wet: inout [Bool], from start: Int, step: Int, count: Int) {
+        for value in [true, false] {
+            var first = 0
+            while first < count {
+                var end = first
+                while end < count, wet[start + end * step] == value { end += 1 }
+                if end > first, end - first < least, first > 0, end < count {
+                    for index in first..<end { wet[start + index * step] = !value }
+                }
+                first = max(end, first + 1)
+            }
+        }
+    }
+
+    /// The cell `place` along `count` of them, or the nearest there is.
+    static func cell(at place: Double, of count: Int) -> Int {
+        guard place.isFinite else { return 0 }
+        return Int(min(max(place.rounded(.down), 0), Double(count - 1)))
     }
 
     /// The wet cells joined (side by side) to a wet cell on the edge.

@@ -38,10 +38,11 @@ internal class PostcardGround private constructor(val land: Color, val water: Co
  * writes a station's name in the middle of a frame of the card, in an ink.
  */
 internal fun DrawScope.drawPostcardGeography(
-    poster: PostcardGeographicPoster, frame: ScreenFrame, unit: Float, dark: Boolean, name: (String, ScreenFrame, Color) -> Unit,
+    poster: PostcardGeographicPoster, frame: ScreenFrame, unit: Float, dark: Boolean, name: (PostcardNetwork.Label, ScreenFrame, Color) -> Unit,
 ) {
     val network = poster.network ?: return
     val ground = PostcardGround.of(dark)
+    val density = network.density
     withTransform({
         scale(unit, unit, pivot = Offset.Zero)
         translate(frame.x.toFloat(), frame.y.toFloat())
@@ -62,11 +63,18 @@ internal fun DrawScope.drawPostcardGeography(
             for (piece in network.track) drawPath(piece.path(), ground.track, style = round(PostcardNetwork.TRACK_WIDTH))
             val strokes = network.strokes.map { it.points.path() to Color(0xFF000000.toInt() or it.rgb) }
             // What is under every line under all of them, so none is cut by the one beside it.
-            for ((path, _) in strokes) drawPath(path, ground.marker, style = round(network.lineWidth + PostcardNetwork.CASING))
+            for ((path, _) in strokes) drawPath(path, ground.marker, style = round(network.lineWidth + density.casing))
             for ((path, color) in strokes) drawPath(path, color, style = round(network.lineWidth))
-            for (dot in network.dots) {
-                val radius = PostcardNetwork.DOT_RADIUS
-                for ((color, half) in listOf(ground.ink to radius + PostcardNetwork.DOT_EDGE, ground.marker to radius)) {
+            for (label in network.labels) {
+                val leader = label.leader ?: continue
+                drawLine(ground.ink, leader.first().offset(), leader.last().offset(), strokeWidth = 0.8f)
+            }
+            // Decision 2610: the ends and interchanges over all the others.
+            for (dot in network.dots.sortedBy { it.isHub }) {
+                val radius = if (dot.isHub) density.hubDotRadius else density.plainDotRadius
+                val edge = if (dot.isHub) density.hubDotEdge else density.plainDotEdge
+                val ink = if (dot.isHub) ground.ink else ground.ink.copy(alpha = density.plainDotEdgeOpacity.toFloat())
+                for ((color, half) in listOf(ink to radius + edge, ground.marker to radius)) {
                     if (dot.from == dot.to) {
                         drawCircle(color, half.toFloat(), dot.from.offset())
                     } else {
@@ -74,22 +82,21 @@ internal fun DrawScope.drawPostcardGeography(
                     }
                 }
             }
-            for (label in network.labels) {
-                val leader = label.leader ?: continue
-                drawLine(ground.ink, leader.first().offset(), leader.last().offset(), strokeWidth = 0.8f)
-            }
         }
     }
     // Each name with its plate, in the order they were placed.
     for (label in network.labels) {
         val place = label.frame.copy(x = frame.x + label.frame.x, y = frame.y + label.frame.y)
-        drawRoundRect(
-            color = ground.land.copy(alpha = 0.8f),
-            topLeft = Offset((place.x * unit).toFloat(), (place.y * unit).toFloat()),
-            size = Size((place.width * unit).toFloat(), (place.height * unit).toFloat()),
-            cornerRadius = CornerRadius(3 * unit),
-        )
-        name(label.name, place, ground.ink)
+        val topLeft = Offset((place.x * unit).toFloat(), (place.y * unit).toFloat())
+        val size = Size((place.width * unit).toFloat(), (place.height * unit).toFloat())
+        val corner = CornerRadius((if (label.isHub) PostcardNetwork.HUB_PLATE_CORNER else PostcardNetwork.PLATE_CORNER).toFloat() * unit)
+        val opacity = if (label.isHub) PostcardNetwork.HUB_PLATE_OPACITY else PostcardNetwork.PLATE_OPACITY
+        drawRoundRect(ground.land.copy(alpha = opacity.toFloat()), topLeft, size, corner)
+        if (label.isHub) {
+            val edge = Stroke(PostcardNetwork.HUB_PLATE_EDGE.toFloat() * unit)
+            drawRoundRect(ground.ink.copy(alpha = PostcardNetwork.HUB_PLATE_EDGE_OPACITY.toFloat()), topLeft, size, corner, edge)
+        }
+        name(label, place, ground.ink)
     }
 }
 

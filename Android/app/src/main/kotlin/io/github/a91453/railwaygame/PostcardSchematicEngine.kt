@@ -43,10 +43,8 @@ data class PostcardSchematicResult(
     val dots: List<Dot>,
     val badges: List<Badge>,
     val labels: List<Label>,
-    /** The names' type size on this map. */
-    val labelSize: Double,
-    /** The least distance this map keeps between two stations. */
-    val minimumSpacing: Double,
+    /** The measures this map is drawn with. */
+    val density: PostcardSchematicEngine.Density,
     /** The card this network asks for: tall when its lines are more than a tenth taller than they are wide. */
     val aspectShape: Shape,
     /** The box round everything drawn. */
@@ -58,6 +56,12 @@ data class PostcardSchematicResult(
      */
     val violations: Int,
 ) {
+    /** The names' type size on this map. */
+    val labelSize: Double get() = density.labelSize
+
+    /** The least distance this map keeps between two stations. */
+    val minimumSpacing: Double get() = density.minimumSpacing
+
     enum class Shape { TALL, WIDE }
 
     /** One line's stroke. Every step from a point to the next is level, upright or at 45°. */
@@ -73,7 +77,14 @@ data class PostcardSchematicResult(
     )
 
     /** A station's mark: a dot, or, where several lines call, a white capsule from [from] to [to] across them. */
-    data class Dot(val station: Long, val from: ScreenPoint, val to: ScreenPoint, val lineCount: Int) {
+    data class Dot(
+        val station: Long,
+        val from: ScreenPoint,
+        val to: ScreenPoint,
+        val lineCount: Int,
+        /** Whether it is drawn large, over the others: an interchange, and on a map of more than 40 stations a line's end too. */
+        val isHub: Boolean,
+    ) {
         val isInterchange: Boolean get() = lineCount > 1
         val center: ScreenPoint get() = ScreenPoint((from.x + to.x) / 2, (from.y + to.y) / 2)
     }
@@ -98,11 +109,14 @@ data class PostcardSchematicResult(
         val angle: Int,
         /** The short leader from the dot to the plate, for a name that had no room beside its station. */
         val leader: List<ScreenPoint>?,
+        /** Whether it is written bold: an end or an interchange, on a map of more than 40 stations. */
+        val isHub: Boolean,
     )
 }
 
 object PostcardSchematicEngine {
-    // iOS `PostcardNetwork`'s measures, in points.
+    // iOS `PostcardNetwork`'s measures, in points, on a map of up to 40
+    // stations; a larger one's are finer ([Density]).
     const val SHARED_LINE_WIDTH = 2.6
     const val LINE_SPACING = 3.4
     const val SINGLE_LINE_WIDTH = 4.0
@@ -123,23 +137,61 @@ object PostcardSchematicEngine {
 
     enum class Names { ALL, ALTERNATE, KEY_ONLY }
 
-    /** The type size, the least distance between stations and which names are tried, by how many stations there are. */
+    /** The measures, which names are tried and what goes first, by how many stations there are (decision 2610). */
     data class Density(
         val labelSize: Double,
         val minimumSpacing: Double,
         val names: Names,
         /** Whether a name may be turned by 45°. */
         val slants: Boolean,
+        /** Whether the interchanges of the most lines are named first, not the ends, and stand out from the other stations with the ends. */
+        val ranksHubs: Boolean,
+        val sharedLineWidth: Double,
+        val lineSpacing: Double,
+        val singleLineWidth: Double,
+        val hubDotRadius: Double,
+        val hubDotEdge: Double,
+        /** A plain station's mark, within its line on a crowded map, so that a row of them does not hide it. */
+        val plainDotRadius: Double,
+        val plainDotEdge: Double,
+        val badgeSize: Double,
+        /** The longest leader. */
+        val leaderLimit: Double,
+        /** Whether a leader may run over a line, for a name with no other place. */
+        val leadsOverLines: Boolean,
     ) {
         companion object {
             fun of(stations: Int): Density = when {
-                stations <= 40 -> Density(8.5, 9.0, Names.ALL, false)
-                stations <= 80 -> Density(7.5, 7.0, Names.ALL, true)
-                stations <= 150 -> Density(6.5, 5.5, Names.ALTERNATE, true)
-                else -> Density(6.0, 4.5, Names.KEY_ONLY, true)
+                stations <= 40 -> Density(
+                    labelSize = 8.5, minimumSpacing = 9.0, names = Names.ALL, slants = false, ranksHubs = false,
+                    sharedLineWidth = 2.6, lineSpacing = 3.4, singleLineWidth = 4.0,
+                    hubDotRadius = 2.6, hubDotEdge = 1.1, plainDotRadius = 2.0, plainDotEdge = 0.9,
+                    badgeSize = 7.0, leaderLimit = 12.0, leadsOverLines = false,
+                )
+                stations <= 80 -> Density(
+                    labelSize = 7.5, minimumSpacing = 7.0, names = Names.ALL, slants = true, ranksHubs = true,
+                    sharedLineWidth = 2.5, lineSpacing = 3.2, singleLineWidth = 3.8,
+                    hubDotRadius = 2.5, hubDotEdge = 1.0, plainDotRadius = 1.65, plainDotEdge = 0.75,
+                    badgeSize = 6.8, leaderLimit = 14.0, leadsOverLines = false,
+                )
+                stations <= 150 -> Density(
+                    labelSize = 7.0, minimumSpacing = 5.5, names = Names.ALTERNATE, slants = true, ranksHubs = true,
+                    sharedLineWidth = 2.3, lineSpacing = 2.9, singleLineWidth = 3.4,
+                    hubDotRadius = 2.3, hubDotEdge = 0.95, plainDotRadius = 1.25, plainDotEdge = 0.55,
+                    badgeSize = 6.4, leaderLimit = 16.0, leadsOverLines = false,
+                )
+                else -> Density(
+                    labelSize = 6.8, minimumSpacing = 4.5, names = Names.KEY_ONLY, slants = true, ranksHubs = true,
+                    sharedLineWidth = 2.15, lineSpacing = 2.65, singleLineWidth = 3.0,
+                    hubDotRadius = 2.2, hubDotEdge = 0.9, plainDotRadius = 0.95, plainDotEdge = 0.4,
+                    badgeSize = 6.0, leaderLimit = 18.0, leadsOverLines = true,
+                )
             }
         }
     }
+
+    /** With more lines than this, one from a large interchange to a quiet end has its badge at that end alone. */
+    internal const val CROWDED_LINES = 8
 
     /** The width and height of the plate [name] needs: a CJK character an em wide, others about 0.6 em. */
     internal fun plateSize(name: String, size: Double): Pair<Double, Double> {
@@ -153,8 +205,11 @@ object PostcardSchematicEngine {
         return Pair(em * size + 2 * PLATE_PADDING_X, size + 2 * PLATE_PADDING_Y)
     }
 
+    /** How long a leader may be on the largest maps, points, for a name with no nearer place. */
+    internal const val FAR_LEADER_LIMIT = 40.0
+
     /** Corner radius of a stroke among [lines] lines side by side. */
-    internal fun cornerRadius(lines: Int): Double = 4.0 + (max(lines, 1) - 1).toDouble() * 1.7
+    internal fun cornerRadius(lines: Int, spacing: Double = LINE_SPACING): Double = 4.0 + (max(lines, 1) - 1).toDouble() * spacing / 2
 
     /** iOS `LineBadge.wantsDarkMark(on:)`: whether a white mark on [rgb] would be under 3:1. */
     internal fun wantsDarkMark(rgb: Int): Boolean {
@@ -170,7 +225,7 @@ object PostcardSchematicEngine {
         val network = SchematicNetwork(input)
         val density = Density.of(network.stations.size)
         fun lay(fineness: Int, exits: Boolean, widened: List<SchematicRouter.Gap>): SchematicDrawing {
-            val router = SchematicRouter(network, fineness, exits, widened, density.minimumSpacing)
+            val router = SchematicRouter(network, fineness, exits, widened, density)
             return SchematicDrawing(network, router, density, width, height)
         }
         // The grids tried, in a fixed order: the first that keeps every rule
@@ -218,8 +273,7 @@ object PostcardSchematicEngine {
             dots = drawing.dots,
             badges = drawing.badges,
             labels = drawing.labels,
-            labelSize = density.labelSize,
-            minimumSpacing = density.minimumSpacing,
+            density = density,
             aspectShape = if (drawing.gridHeight > drawing.gridWidth * 1.1) PostcardSchematicResult.Shape.TALL else PostcardSchematicResult.Shape.WIDE,
             bounds = drawing.bounds,
             violations = drawing.violations,
@@ -555,7 +609,7 @@ internal class SchematicRouter(
     val fineness: Int,
     assignsExits: Boolean,
     widened: List<Gap>,
-    private val spacing: Double,
+    private val density: PostcardSchematicEngine.Density,
 ) {
     class Leg(val direction: Int, val length: Int)
 
@@ -985,8 +1039,8 @@ internal class SchematicRouter(
         var x = column[network.segments[segment].first]
         var y = row[network.segments[segment].first]
         // Lines side by side are wider than one.
-        val extra = (network.segments[segment].lines.size - 1).toDouble() * PostcardSchematicEngine.LINE_SPACING / 2
-        val reach = fineness + floor(extra * fineness.toDouble() / spacing).toInt()
+        val extra = (network.segments[segment].lines.size - 1).toDouble() * density.lineSpacing / 2
+        val reach = fineness + floor(extra * fineness.toDouble() / density.minimumSpacing).toInt()
         val legs = paths[segment].legs
         for ((index, leg) in legs.withIndex()) {
             val dx = Octilinear.dx[leg.direction]
@@ -1126,6 +1180,16 @@ internal class SchematicDrawing(
     /** Each segment's bends, its ends included, and its legs' directions. */
     private var bends: List<List<ScreenPoint>> = emptyList()
     private val directions = mutableListOf<List<Int>>()
+
+    /**
+     * Each length of leader tried and whether it is one over a line: the short
+     * ones first, those over lines after the others.
+     */
+    private val leaders = (4..density.leaderLimit.toInt() step 2).map { Pair(false, it.toDouble()) }.let { short ->
+        if (!density.leadsOverLines) return@let short
+        val far = density.leaderLimit.toInt() + 2..PostcardSchematicEngine.FAR_LEADER_LIMIT.toInt() step 2
+        short + short.map { (_, length) -> Pair(true, length) } + far.flatMap { listOf(Pair(false, it.toDouble()), Pair(true, it.toDouble())) }
+    }
 
     private val strokeZones = mutableListOf<SchematicZone>()
     private val dotZones = mutableListOf<SchematicZone>()
@@ -1318,8 +1382,8 @@ internal class SchematicDrawing(
         }
         for (other in bends.indices) {
             if (other == segment) continue
-            val clear = PostcardSchematicEngine.DOT_RADIUS + PostcardSchematicEngine.DOT_EDGE + PostcardSchematicEngine.SHARED_LINE_WIDTH / 2 +
-                (network.segments[other].lines.size - 1).toDouble() * PostcardSchematicEngine.LINE_SPACING / 2
+            val clear = density.hubDotRadius + density.hubDotEdge + density.sharedLineWidth / 2 +
+                (network.segments[other].lines.size - 1).toDouble() * density.lineSpacing / 2
             for (leg in 0 until bends[other].size - 1) {
                 if (distanceToLeg(place, bends[other][leg], bends[other][leg + 1]) < clear) {
                     trouble += 1
@@ -1383,7 +1447,7 @@ internal class SchematicDrawing(
     private fun drawStrokes() {
         val isReversed = reversedSegments()
         val shared = network.segments.any { it.lines.size > 1 }
-        val lineWidth = if (shared) PostcardSchematicEngine.SHARED_LINE_WIDTH else PostcardSchematicEngine.SINGLE_LINE_WIDTH
+        val lineWidth = if (shared) density.sharedLineWidth else density.singleLineWidth
         for ((index, line) in network.lines.withIndex()) {
             val drawn = HashSet<Int>()
             var legs = mutableListOf<StrokeLeg>()
@@ -1401,7 +1465,7 @@ internal class SchematicDrawing(
                 }
                 val lines = network.segments[run.segment].lines
                 val rank = max(lines.indexOf(index), 0).toDouble() - (lines.size - 1).toDouble() / 2
-                val offset = rank * PostcardSchematicEngine.LINE_SPACING * (if (isReversed[run.segment] == run.isForward) -1 else 1)
+                val offset = rank * density.lineSpacing * (if (isReversed[run.segment] == run.isForward) -1 else 1)
                 val points = bends[run.segment]
                 val legWays = directions[run.segment]
                 for (position in legWays.indices) {
@@ -1465,7 +1529,7 @@ internal class SchematicDrawing(
             } else {
                 val before = distance(points[index], points[(index + count - 1) % count])
                 val after = distance(points[index], points[(index + 1) % count])
-                min(PostcardSchematicEngine.cornerRadius(counts[index]), min(before, after) / 2)
+                min(PostcardSchematicEngine.cornerRadius(counts[index], density.lineSpacing), min(before, after) / 2)
             }
         }
         return PostcardSchematicResult.Stroke(line.id, line.rgb, width, points, radii, isClosed)
@@ -1509,7 +1573,7 @@ internal class SchematicDrawing(
                 bundle = lines
             }
             // Lines that only cross make a short capsule, not a plain dot.
-            reaches[index] = (max(bundle, min(lines, 2)) - 1).toDouble() * PostcardSchematicEngine.LINE_SPACING / 2
+            reaches[index] = (max(bundle, min(lines, 2)) - 1).toDouble() * density.lineSpacing / 2
             if (reaches[index] < 0) reaches[index] = 0.0
             val place = places[index]
             val reach = reaches[index]
@@ -1517,9 +1581,10 @@ internal class SchematicDrawing(
             val acrossY = -Octilinear.unitX[ways[index]] * reach
             val dot = PostcardSchematicResult.Dot(
                 station.id, ScreenPoint(place.x + acrossX, place.y + acrossY), ScreenPoint(place.x - acrossX, place.y - acrossY), lines,
+                isHub = lines > 1 || density.ranksHubs && network.isTerminus[index],
             )
             dots.add(dot)
-            dotZones.add(SchematicZone.stroke(dot.from, dot.to, PostcardSchematicEngine.DOT_RADIUS + PostcardSchematicEngine.DOT_EDGE / 2))
+            dotZones.add(SchematicZone.stroke(dot.from, dot.to, density.hubDotRadius + density.hubDotEdge / 2))
         }
     }
 
@@ -1528,7 +1593,7 @@ internal class SchematicDrawing(
         val across = abs(
             Octilinear.unitX[direction] * Octilinear.unitY[ways[station]] - Octilinear.unitY[direction] * Octilinear.unitX[ways[station]],
         )
-        return across * reaches[station] + PostcardSchematicEngine.DOT_RADIUS + PostcardSchematicEngine.DOT_EDGE / 2
+        return across * reaches[station] + density.hubDotRadius + density.hubDotEdge / 2
     }
 
     private fun isInside(zone: SchematicZone): Boolean {
@@ -1537,30 +1602,74 @@ internal class SchematicDrawing(
     }
 
     /**
-     * Names the ends, then the interchanges, and puts a badge at each end of
-     * every line that is no ring. A name moves others out of its way where
-     * they have somewhere else to go; a badge, which has fewer places, moves
+     * The ends and interchanges in the order they are named in: the ends first
+     * on a small map, where all have room; on a large one the interchanges of
+     * the most lines, then of the most ways out.
+     */
+    private fun hubs(): List<Int> {
+        val hubs = network.stations.indices.filter { network.isTerminus[it] } +
+            network.stations.indices.filter { !network.isTerminus[it] && network.callCounts[it] > 1 }
+        if (!density.ranksHubs) return hubs
+        return hubs.sortedWith(
+            compareByDescending<Int> { network.callCounts[it] }.thenByDescending { network.segmentsAt[it].size }
+                .thenByDescending { network.isTerminus[it] }.thenBy { it },
+        )
+    }
+
+    /** Whether line end [a] has fewer lines than [b], or as many and lies further from the middle of the map. */
+    private fun isQuieter(a: Int, b: Int): Boolean {
+        if (network.callCounts[a] != network.callCounts[b]) return network.callCounts[a] < network.callCounts[b]
+        val middle = ScreenPoint(mapWidth / 2, mapHeight / 2)
+        return distance(places[a], middle) > distance(places[b], middle) + 1e-6
+    }
+
+    /**
+     * Names the ends and interchanges, and puts a badge at each end of every
+     * line that is no ring. A name moves others out of its way where they
+     * have somewhere else to go; a badge, which has fewer places, moves
      * names when it has no other.
      */
     private fun placeHubNamesAndBadges() {
-        val hubs = network.stations.indices.filter { network.isTerminus[it] } +
-            network.stations.indices.filter { !network.isTerminus[it] && network.callCounts[it] > 1 }
         var named = mutableListOf<NamedPlace>()
         val waiting = mutableListOf<NamedPlace>()
-        for (station in hubs) {
+        for (station in hubs()) {
             if (network.stations[station].name.isEmpty()) continue
             val name = NamedPlace(station, namePlaces(station, isAbove = true, mayLead = true), 0)
-            val seated = seat(name, named, 1)
+            // On a large map the quiet ends' names wait for the badges, which
+            // belong right at the ends; not one the lines leave no place but
+            // at the end of a longer leader.
+            val waits = density.ranksHubs && network.callCounts[station] < 2 && name.places.any { !it.isFar }
+            val seated = if (waits) null else seat(name, named, 1)
             if (seated == null) waiting.add(name) else named = seated
         }
+        // Among many lines a large interchange keeps its room for its name: a
+        // line has its badge right by its quieter end, the further out of two
+        // alike, and one at the other only where there is room; with no room by
+        // the quieter, one by the other does, before one far off.
+        val isCrowded = network.lines.size > PostcardSchematicEngine.CROWDED_LINES
+        val second = mutableListOf<Triple<Int, Int, Int>>()
         for ((index, line) in network.lines.withIndex()) {
             if (line.isRing || network.runs[index].isEmpty()) continue
             val first = network.runs[index].first()
             val last = network.runs[index].last()
             val start = line.stops.first()
             val end = line.stops.last()
-            drawBadge(line.input, start, (leaving(first.segment, first.isForward) + 4) % 8, named, waiting)
-            if (end != start) drawBadge(line.input, end, (leaving(last.segment, !last.isForward) + 4) % 8, named, waiting)
+            var ends = listOf(start to leaving(first.segment, first.isForward))
+            if (end != start) ends = ends + (end to leaving(last.segment, !last.isForward))
+            if (isCrowded && ends.size == 2) {
+                if (isQuieter(end, start)) ends = ends.reversed()
+                val (quiet, other) = ends
+                val isOpen = network.callCounts[other.first] < 3
+                if (drawBadge(line.input, quiet.first, (quiet.second + 4) % 8, named, waiting, keepsNames = true, isNear = true)) {
+                    if (isOpen) second.add(Triple(index, other.first, other.second))
+                    continue
+                }
+                if (isOpen && drawBadge(line.input, other.first, (other.second + 4) % 8, named, waiting, keepsNames = true, isNear = true)) continue
+                ends = listOf(quiet)
+            }
+            for ((station, way) in ends) {
+                if (!drawBadge(line.input, station, (way + 4) % 8, named, waiting, keepsNames = isCrowded, isNear = false)) violations += 1
+            }
         }
         // The names moved, and those with no place before, once more, all
         // clear of the badges now.
@@ -1568,6 +1677,9 @@ internal class SchematicDrawing(
         for (name in waiting) {
             val seated = seat(clearOfPlates(name), named, 1)
             if (seated == null) unnamed.add(name.station) else named = seated
+        }
+        for ((line, station, way) in second) {
+            drawBadge(network.lines[line].input, station, (way + 4) % 8, named, mutableListOf(), keepsNames = true, isNear = true)
         }
         for (name in named) add(name.station, name.place)
     }
@@ -1586,7 +1698,10 @@ internal class SchematicDrawing(
 
     /**
      * Draws a line's badge past its end, or in the nearest free place round
-     * it; failing that, where the fewest names must move.
+     * it; failing that, where the fewest names must move: none of an
+     * interchange of three lines or more, or at the end of a long leader, where
+     * it [keepsNames], and none at all where it [isNear], which looks no further
+     * than right by the end. Whether there was any place for it.
      */
     private fun drawBadge(
         line: PostcardSchematicInput.Line,
@@ -1594,8 +1709,10 @@ internal class SchematicDrawing(
         outward: Int,
         named: MutableList<NamedPlace>,
         waiting: MutableList<NamedPlace>,
-    ) {
-        val (textWidth, height) = PostcardSchematicEngine.plateSize(line.code, PostcardSchematicEngine.BADGE_SIZE)
+        keepsNames: Boolean,
+        isNear: Boolean,
+    ): Boolean {
+        val (textWidth, height) = PostcardSchematicEngine.plateSize(line.code, density.badgeSize)
         val width = max(textWidth, height)
         var found: SchematicZone? = null
         var fewest = Int.MAX_VALUE
@@ -1605,17 +1722,19 @@ internal class SchematicDrawing(
         fun consider(center: ScreenPoint): Boolean {
             val zone = SchematicZone.plate(center.x, center.y, width, height, false)
             if (!isInside(zone) || taken.any { it.overlaps(zone) }) return false
-            val met = named.count { it.place.meets(zone) }
+            val inWay = named.filter { it.place.meets(zone) }
+            if (inWay.any { isNear || keepsNames && (network.callCounts[it.station] >= 3 || it.place.isFar) }) return false
+            val met = inWay.size
             if (met < fewest) {
                 found = zone
                 fewest = met
             }
             return met == 0
         }
-        for ((gap, turn) in BADGE_WAYS) {
+        for ((gap, turn) in if (isNear) NEAR_BADGE_WAYS else BADGE_WAYS) {
             if (consider(beside(station, (outward + turn) % 8, 1 + gap, width, height))) break
         }
-        if (found == null) {
+        if (found == null && !isNear) {
             // Many lines end here: between their strokes, further out.
             search@ for (ring in 1..10) {
                 for (y in -ring..ring) {
@@ -1626,11 +1745,7 @@ internal class SchematicDrawing(
                 }
             }
         }
-        val zone = found
-        if (zone == null) {
-            violations += 1
-            return
-        }
+        val zone = found ?: return false
         waiting.addAll(named.filter { it.place.meets(zone) })
         named.removeAll { it.place.meets(zone) }
         plateZones.add(zone)
@@ -1640,6 +1755,7 @@ internal class SchematicDrawing(
                 ScreenFrame(zone.minX, zone.minY, width, height),
             ),
         )
+        return true
     }
 
     /**
@@ -1683,6 +1799,7 @@ internal class SchematicDrawing(
         val height: Double,
         val isSlanted: Boolean,
         val leader: List<ScreenPoint>? = null,
+        val isFar: Boolean = false,
     ) {
         val zone = SchematicZone.plate(center.x, center.y, width, height, isSlanted)
         val leaderZone = leader?.let { SchematicZone.stroke(it[0], it[1], 0.5) }
@@ -1732,6 +1849,7 @@ internal class SchematicDrawing(
                 network.stations[station].id, network.stations[station].name,
                 ScreenFrame(place.center.x - place.width / 2, place.center.y - place.height / 2, place.width, place.height),
                 if (place.isSlanted) 45 else 0, place.leader,
+                isHub = density.ranksHubs && (network.isTerminus[station] || network.callCounts[station] > 1),
             ),
         )
     }
@@ -1745,7 +1863,7 @@ internal class SchematicDrawing(
         val (width, height) = PostcardSchematicEngine.plateSize(network.stations[station].name, density.labelSize)
         val at = places[station]
         // Only what is near enough to be in the way.
-        val far = reaches[station] + PostcardSchematicEngine.DOT_RADIUS + 2 * PostcardSchematicEngine.LEADER_LIMIT + width
+        val far = reaches[station] + density.hubDotRadius + 2 * leaders.last().second + width
         val around = SchematicZone.stroke(at, at, far)
         val lines = strokeZones.filter { it.overlaps(around) }
         val plates = plateZones.filter { it.overlaps(around) }
@@ -1789,13 +1907,13 @@ internal class SchematicDrawing(
             }
         }
         if (!mayLead) return found
-        for (length in LEADERS) {
+        for ((overLines, length) in leaders) {
             for (direction in LEADER_WAYS) {
                 val edge = reachOf(station, direction)
                 val start = ScreenPoint(at.x + Octilinear.unitX[direction] * edge, at.y + Octilinear.unitY[direction] * edge)
                 val tip = ScreenPoint(start.x + Octilinear.unitX[direction] * length, start.y + Octilinear.unitY[direction] * length)
                 val line = SchematicZone.stroke(start, tip, 0.5)
-                if (!isInside(line) || lines.any { it.overlaps(line) } || plates.any { it.overlaps(line) }) continue
+                if (!isInside(line) || lines.any { it.overlaps(line) } != overLines || plates.any { it.overlaps(line) }) continue
                 if (marks.any { it != station && dotZones[it].overlaps(line) }) continue
                 // The plate takes the leader's tip at a corner or on a side.
                 for (hold in listOf(direction, (direction + 1) % 8, (direction + 7) % 8)) {
@@ -1805,13 +1923,13 @@ internal class SchematicDrawing(
                             tip.x + Octilinear.dx[hold].toDouble() * width / 2 + (if (isUpright) slide * width else 0.0),
                             tip.y + Octilinear.dy[hold].toDouble() * height / 2 + (if (isUpright) 0.0 else slide * height),
                         )
-                        val place = NamePlace(center, width, height, false, listOf(start, tip))
+                        val place = NamePlace(center, width, height, false, listOf(start, tip), isFar = length > density.leaderLimit)
                         if (isFree(place.zone)) found.add(place)
                     }
                 }
                 if (density.slants && (direction == 1 || direction == 5)) {
                     val center = ScreenPoint(tip.x + Octilinear.unitX[direction] * width / 2, tip.y + Octilinear.unitY[direction] * width / 2)
-                    val place = NamePlace(center, width, height, true, listOf(start, tip))
+                    val place = NamePlace(center, width, height, true, listOf(start, tip), isFar = length > density.leaderLimit)
                     if (isFree(place.zone)) found.add(place)
                 }
             }
@@ -1838,12 +1956,14 @@ internal class SchematicDrawing(
         private val SLIDES = listOf(0.0, 0.25, -0.25, 0.45, -0.45)
         private val NO_SLIDE = listOf(0.0)
         private val NAME_GAPS = listOf(0.6, 2.4, 4.2)
-        private val LEADERS = listOf(4.0, 6.0, 8.0, 10.0, PostcardSchematicEngine.LEADER_LIMIT)
         private val LEADER_WAYS = listOf(1, 7, 3, 5, 0, 4, 2, 6)
 
         /** A badge's gaps and turns: straight on up to 5 points off, then round about ever further. */
         private val BADGE_WAYS = listOf(0.0, 2.0, 4.0).map { Pair(it, 0) } +
             (0..6).flatMap { ring -> listOf(0, 1, 7, 2, 6, 3, 5, 4).map { Pair(2 * ring.toDouble(), it) } }
+
+        /** Those right by the end. */
+        private val NEAR_BADGE_WAYS = BADGE_WAYS.take(3 + 2 * 8)
 
         fun distance(a: ScreenPoint, b: ScreenPoint): Double = sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
 

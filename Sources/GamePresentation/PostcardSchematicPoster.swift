@@ -42,13 +42,17 @@ public struct PostcardSchematicPoster: Hashable, Sendable {
     /// The ground it is drawn on: warm paper, and the dark map's own ground.
     public static let lightPaperRGB = 0xFAF2E0
     public static let darkPaperRGB = 0x262C57
-    /// A plain station's mark, smaller than an interchange's
-    /// (``PostcardSchematic/dotRadius``).
+    /// A plain station's mark on a map of up to 40 stations, smaller than an
+    /// interchange's; ``PostcardSchematic/Density`` has every map's.
     public static let plainDotRadius = 2.0
     public static let plainDotEdge = 0.9
     /// How far the edge round a line faint on the paper reaches past it:
     /// two of them side by side still leave no line under another's.
     public static let faintEdge = 0.4
+    /// What is under a name: the paper, this opaque, this far inside the
+    /// name's own frame, so no leader or dot beside it runs into its letters.
+    public static let haloOpacity = 0.85
+    public static let haloInset = 1.0
 
     public init(world: GameWorld) {
         self.init(input: PostcardSchematicInput(world: world), hasLegend: world.lines.count > 1)

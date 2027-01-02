@@ -59,6 +59,7 @@ import io.github.a91453.railwaygame.ui.theme.contrastRatio
 import java.text.BreakIterator
 import java.util.Locale
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 // Decision 2030: the network postcard, after iOS decision 215
@@ -480,8 +481,9 @@ private class PosterPen(private val scope: DrawScope, private val measurer: Text
             poster == null -> Unit
             poster.isEmpty -> note(model.emptyNote ?: model.emptyMapNote, parts.map)
             poster is PostcardSchematicPoster -> map(poster.drawing, parts.map)
-            poster is PostcardGeographicPoster -> scope.drawPostcardGeography(poster, parts.map, unit, dark = paper == PostcardPaper.Dark) { name, frame, ink ->
-                text(name, frame, PostcardNetwork.LABEL_SIZE, ink, FontWeight.SemiBold, side = 0.5f, least = 0f)
+            poster is PostcardGeographicPoster -> scope.drawPostcardGeography(poster, parts.map, unit, dark = paper == PostcardPaper.Dark) { label, frame, ink ->
+                val size = poster.network?.density?.labelSize ?: PostcardNetwork.LABEL_SIZE
+                text(label.name, frame, size, ink, if (label.isHub) FontWeight.Bold else FontWeight.SemiBold, side = 0.5f, least = 0f)
             }
         }
         box(parts.map, layout.MAP_CORNER_RADIUS, paper.edge, edge = 1.7)
@@ -518,8 +520,14 @@ private class PosterPen(private val scope: DrawScope, private val measurer: Text
         val left = frame.x + 4
         val right = frame.x + frame.width - 4
         when (entry) {
-            is NetworkPostcardModel.LegendEntry.More ->
-                text(entry.text, ScreenFrame(left, frame.y, right - left, frame.height), 9.5, paper.ink, FontWeight.SemiBold)
+            is NetworkPostcardModel.LegendEntry.More -> {
+                // Decision 2610: a chip, as the figures stand on.
+                val width = min(PostcardSchematicEngine.plateSize(entry.text, 9.0).first + 6, right - left)
+                val chip = ScreenFrame(left, frame.y + (frame.height - 14) / 2, width, 14.0)
+                box(chip, 7.0, paper.inset)
+                box(chip, 7.0, paper.edge, edge = 0.5)
+                text(entry.text, ScreenFrame(left + 2, chip.y, width - 4, chip.height), 9.0, paper.ink, FontWeight.Bold, side = 0.5f, least = 0f)
+            }
             is NetworkPostcardModel.LegendEntry.Line -> {
                 var start = left
                 if (entry.badge.code.isNotEmpty()) {
@@ -573,9 +581,10 @@ private class PosterPen(private val scope: DrawScope, private val measurer: Text
                     val leader = label.leader ?: continue
                     drawLine(paper.ink, leader.first().offset(), leader.last().offset(), strokeWidth = 0.8f)
                 }
-                for (dot in drawing.dots) {
-                    val radius = if (dot.isInterchange) PostcardSchematicEngine.DOT_RADIUS else PostcardSchematicPoster.PLAIN_DOT_RADIUS
-                    val edge = if (dot.isInterchange) PostcardSchematicEngine.DOT_EDGE else PostcardSchematicPoster.PLAIN_DOT_EDGE
+                // Decision 2610: the interchanges and ends over all the others.
+                for (dot in drawing.dots.sortedBy { it.isHub }) {
+                    val radius = if (dot.isHub) drawing.density.hubDotRadius else drawing.density.plainDotRadius
+                    val edge = if (dot.isHub) drawing.density.hubDotEdge else drawing.density.plainDotEdge
                     // The edge half inside and half outside the radius: the room the names were kept out of.
                     for ((color, width) in listOf(paper.ink to 2 * radius + edge, paper.marker to 2 * radius - edge)) {
                         if (dot.from == dot.to) {
@@ -587,9 +596,27 @@ private class PosterPen(private val scope: DrawScope, private val measurer: Text
                 }
             }
         }
-        for (badge in drawing.badges) lineBadge(badge.code, badge.frame.within(frame), PostcardSchematicEngine.BADGE_SIZE, badge.rgb)
+        for (badge in drawing.badges) lineBadge(badge.code, badge.frame.within(frame), drawing.density.badgeSize, badge.rgb)
         for (label in drawing.labels) {
-            text(label.name, label.frame.within(frame), drawing.labelSize, paper.ink, FontWeight.SemiBold, side = 0.5f, least = 0f, clockwise = label.clockwiseDegrees)
+            halo(label, frame)
+            val weight = if (label.isHub) FontWeight.Bold else FontWeight.SemiBold
+            text(label.name, label.frame.within(frame), drawing.labelSize, paper.ink, weight, side = 0.5f, least = 0f, clockwise = label.clockwiseDegrees)
+        }
+    }
+
+    /** The paper under a name, so no leader or dot beside it runs into its letters. */
+    private fun halo(label: PostcardSchematicResult.Label, frame: ScreenFrame) {
+        val inset = PostcardSchematicPoster.HALO_INSET
+        val place = label.frame.within(frame)
+        val plate = ScreenFrame(place.x + inset, place.y + inset, place.width - 2 * inset, place.height - 2 * inset)
+        val middle = Offset(((place.x + place.width / 2) * unit).toFloat(), ((place.y + place.height / 2) * unit).toFloat())
+        scope.withTransform({ rotate(label.clockwiseDegrees, middle) }) {
+            drawRoundRect(
+                color = paper.paper.copy(alpha = PostcardSchematicPoster.HALO_OPACITY.toFloat()),
+                topLeft = Offset((plate.x * unit).toFloat(), (plate.y * unit).toFloat()),
+                size = Size((plate.width * unit).toFloat(), (plate.height * unit).toFloat()),
+                cornerRadius = CornerRadius(3 * unit),
+            )
         }
     }
 

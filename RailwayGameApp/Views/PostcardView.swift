@@ -128,7 +128,13 @@ struct PostcardCard: View {
                 LineCodeBadge(code: line.code, color: Palette.lineColor(line.id, custom: line.color, among: world.lines), size: .small)
                 Text(verbatim: line.name)
             case .more(let count):
+                // Decision 2610: a chip, as the figures stand on.
                 Text(verbatim: "+\(count)")
+                    .font(.system(size: PostcardLayout.legendSize - 0.5, weight: .bold))
+                    .padding(.horizontal, 6)
+                    .frame(height: 14)
+                    .background(Theme.chip, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.textPrimary.opacity(0.25), lineWidth: 0.5))
             }
         }
         .font(.system(size: PostcardLayout.legendSize, weight: .semibold))
@@ -177,29 +183,36 @@ struct PostcardCard: View {
         for edge in network.track {
             context.stroke(path(edge), with: .color(Palette.track), style: round(PostcardNetwork.trackWidth))
         }
+        let density = network.density
         for stroke in network.strokes {
-            context.stroke(path(stroke.points), with: .color(Palette.markerFill), style: round(network.lineWidth + PostcardNetwork.casing))
+            context.stroke(path(stroke.points), with: .color(Palette.markerFill), style: round(network.lineWidth + density.casing))
         }
         for stroke in network.strokes {
             context.stroke(path(stroke.points), with: .color(Palette.lineColor(stroke.line, custom: stroke.color, among: world.lines)), style: round(network.lineWidth))
-        }
-        for dot in network.dots {
-            let capsule = path([dot.from, dot.to])
-            let radius = PostcardNetwork.dotRadius
-            context.stroke(capsule, with: .color(Palette.ink), style: round(2 * (radius + PostcardNetwork.dotEdge)))
-            context.stroke(capsule, with: .color(Palette.markerFill), style: round(2 * radius))
         }
         for label in network.labels {
             if let leader = label.leader {
                 context.stroke(path(leader), with: .color(Palette.ink), lineWidth: 0.8)
             }
         }
+        // Decision 2610: the ends and interchanges over all the others.
+        for dot in network.dots.filter({ !$0.isHub }) + network.dots.filter(\.isHub) {
+            let capsule = path([dot.from, dot.to])
+            let radius = dot.isHub ? density.hubDotRadius : density.plainDotRadius
+            let edge = dot.isHub ? density.hubDotEdge : density.plainDotEdge
+            context.stroke(capsule, with: .color(Palette.ink.opacity(dot.isHub ? 1 : density.plainDotEdgeOpacity)), style: round(2 * (radius + edge)))
+            context.stroke(capsule, with: .color(Palette.markerFill), style: round(2 * radius))
+        }
         for label in network.labels {
             let rect = CGRect(x: label.frame.x, y: label.frame.y, width: label.frame.width, height: label.frame.height)
             // Decision 205's name plate: the land at 80 %, corners of 3.
-            context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(Palette.land.opacity(0.8)))
+            let plate = Path(roundedRect: rect, cornerRadius: label.isHub ? PostcardNetwork.hubPlateCorner : PostcardNetwork.plateCorner)
+            context.fill(plate, with: .color(Palette.land.opacity(label.isHub ? PostcardNetwork.hubPlateOpacity : PostcardNetwork.plateOpacity)))
+            if label.isHub {
+                context.stroke(plate, with: .color(Palette.ink.opacity(PostcardNetwork.hubPlateEdgeOpacity)), lineWidth: PostcardNetwork.hubPlateEdge)
+            }
             context.draw(
-                Text(verbatim: label.name).font(.system(size: PostcardNetwork.labelSize, weight: .semibold)).foregroundStyle(Palette.ink),
+                Text(verbatim: label.name).font(.system(size: density.labelSize, weight: label.isHub ? .bold : .semibold)).foregroundStyle(Palette.ink),
                 at: CGPoint(x: rect.midX, y: rect.midY)
             )
         }
@@ -260,11 +273,13 @@ struct PostcardCard: View {
                 context.stroke(line, with: .color(Palette.ink), lineWidth: 0.8)
             }
         }
-        for dot in drawing.dots {
+        // Decision 2610: the interchanges and ends over all the others.
+        let density = drawing.density
+        for dot in drawing.dots.filter({ !$0.isHub }) + drawing.dots.filter(\.isHub) {
             var capsule = Path()
             capsule.addLines([point(dot.from), point(dot.to)])
-            let radius = dot.isInterchange ? PostcardSchematic.dotRadius : PostcardSchematicPoster.plainDotRadius
-            let edge = dot.isInterchange ? PostcardSchematic.dotEdge : PostcardSchematicPoster.plainDotEdge
+            let radius = dot.isHub ? density.hubDotRadius : density.plainDotRadius
+            let edge = dot.isHub ? density.hubDotEdge : density.plainDotEdge
             // The edge half inside and half outside the radius: the room the
             // names were kept out of.
             context.stroke(capsule, with: .color(Palette.ink), style: round(2 * radius + edge))
@@ -279,26 +294,32 @@ struct PostcardCard: View {
             }
             let ink = LineBadge.wantsDarkMark(on: rgb) ? Palette.rgb(0x262C57) : Color.white
             draw(
-                Text(verbatim: badge.code).font(.system(size: PostcardSchematic.badgeSize, weight: .heavy, design: .rounded)).foregroundStyle(ink),
+                Text(verbatim: badge.code).font(.system(size: density.badgeSize, weight: .heavy, design: .rounded)).foregroundStyle(ink),
                 in: badge.frame, clockwise: 0, context
             )
         }
         for label in drawing.labels {
             draw(
-                Text(verbatim: label.name).font(.system(size: drawing.labelSize, weight: .semibold)).foregroundStyle(Palette.ink),
-                in: label.frame, clockwise: label.clockwiseDegrees, context
+                Text(verbatim: label.name).font(.system(size: density.labelSize, weight: label.isHub ? .bold : .semibold)).foregroundStyle(Palette.ink),
+                in: label.frame, clockwise: label.clockwiseDegrees, on: Palette.postcardPaper.opacity(PostcardSchematicPoster.haloOpacity), context
             )
         }
     }
 
     /// `text` in the middle of `frame`, turned about it, and made smaller
-    /// where its letters are wider than the frame was reckoned for.
-    private static func draw(_ text: Text, in frame: PostcardLayout.Frame, clockwise degrees: Double, _ context: GraphicsContext) {
+    /// where its letters are wider than the frame was reckoned for; on a
+    /// plate of `halo`, if any.
+    private static func draw(_ text: Text, in frame: PostcardLayout.Frame, clockwise degrees: Double, on halo: Color? = nil, _ context: GraphicsContext) {
         var context = context
         let resolved = context.resolve(text)
         let width = resolved.measure(in: CGSize(width: 10_000, height: 10_000)).width
         context.translateBy(x: frame.x + frame.width / 2, y: frame.y + frame.height / 2)
         context.rotate(by: .degrees(degrees))
+        if let halo {
+            let inset = PostcardSchematicPoster.haloInset
+            let plate = CGRect(x: -frame.width / 2, y: -frame.height / 2, width: frame.width, height: frame.height).insetBy(dx: inset, dy: inset)
+            context.fill(Path(roundedRect: plate, cornerRadius: 3), with: .color(halo))
+        }
         if width > frame.width { context.scaleBy(x: frame.width / width, y: frame.width / width) }
         context.draw(resolved, at: .zero)
     }

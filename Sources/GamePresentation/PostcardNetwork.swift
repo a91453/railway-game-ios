@@ -19,6 +19,11 @@ import GameCore
 //   when the stations crowd (the owner, 2026-10-14: Taipei left of Nangang,
 //   Banqiao under the line); pushed further out with a thin leader only
 //   when nothing nearer is free.
+//
+// Decision 2610: over 40 stations the strokes and dots are finer
+// (``Density``), the ends and interchanges stand out from the stations
+// between them, and only names with room of their own are written, the
+// interchanges first: none over another, none cut by the map's edge.
 
 /// The postcard's map of the lines, in points of a map `size` large.
 public struct PostcardNetwork: Sendable {
@@ -34,6 +39,11 @@ public struct PostcardNetwork: Sendable {
     public struct Dot: Hashable, Sendable {
         public let from: ScreenPoint
         public let to: ScreenPoint
+        /// How many lines call there.
+        public let callCount: Int
+        /// Whether it is drawn large, over the others: an end or an
+        /// interchange; on a ``Density/compact`` map every station.
+        public let isHub: Bool
     }
 
     /// A station's name on its plate, and the leader back to its dot when
@@ -42,6 +52,49 @@ public struct PostcardNetwork: Sendable {
         public let name: String
         public let frame: PostcardLayout.Frame
         public let leader: [ScreenPoint]?
+        /// Whether it is written bold on an edged plate: an end or an
+        /// interchange, on a map that is not ``Density/compact``.
+        public let isHub: Bool
+    }
+
+    /// The strokes', dots' and names' measures, by how many stations there
+    /// are.
+    public struct Density: Hashable, Sendable {
+        public let sharedLineWidth: Double
+        public let lineSpacing: Double
+        /// A network of single lines draws them wider.
+        public let singleLineWidth: Double
+        /// The casing under every stroke is this much wider.
+        public let casing: Double
+        public let hubDotRadius: Double
+        public let hubDotEdge: Double
+        public let plainDotRadius: Double
+        public let plainDotEdge: Double
+        /// A plain dot's edge is this much ink: faint where there are many.
+        public let plainDotEdgeOpacity: Double
+        public let labelSize: Double
+        /// Up to 40 stations: every one is named and has the same dot.
+        public let isCompact: Bool
+        /// The room a name that is no end's or interchange's keeps from the
+        /// names before it, so that a large map has few of them, spread out.
+        public let plainLabelRoom: Double
+
+        public init(stations: Int) {
+            switch stations {
+            case ...40:
+                (sharedLineWidth, lineSpacing, singleLineWidth, casing) = (2.6, 3.4, 4.0, 3.0)
+                (hubDotRadius, hubDotEdge, plainDotRadius, plainDotEdge) = (2.6, 1.1, 2.6, 1.1)
+                (labelSize, isCompact, plainLabelRoom, plainDotEdgeOpacity) = (8.5, true, 2.0, 1.0)
+            case ...100:
+                (sharedLineWidth, lineSpacing, singleLineWidth, casing) = (2.2, 2.8, 3.2, 2.2)
+                (hubDotRadius, hubDotEdge, plainDotRadius, plainDotEdge) = (2.2, 0.95, 1.5, 0.65)
+                (labelSize, isCompact, plainLabelRoom, plainDotEdgeOpacity) = (7.5, false, 1.5, 0.8)
+            default:
+                (sharedLineWidth, lineSpacing, singleLineWidth, casing) = (1.9, 2.3, 2.6, 1.7)
+                (hubDotRadius, hubDotEdge, plainDotRadius, plainDotEdge) = (2.1, 0.9, 1.1, 0.45)
+                (labelSize, isCompact, plainLabelRoom, plainDotEdgeOpacity) = (7.2, false, 10.0, 0.6)
+            }
+        }
     }
 
     /// Every edge of track, thin, under the lines.
@@ -51,6 +104,9 @@ public struct PostcardNetwork: Sendable {
     public let labels: [Label]
     /// The strokes' width: thinner when lines share track.
     public let lineWidth: Double
+    public let density: Density
+
+    // A map of up to 40 stations' measures (``Density``).
 
     /// The width of a stroke when lines run side by side, and the distance
     /// between their middles.
@@ -66,6 +122,14 @@ public struct PostcardNetwork: Sendable {
     public static let dotEdge = 1.1
     /// The names' type size, and the room round them on their plates.
     public static let labelSize = 8.5
+    /// A plate's corners and how much of the land it is; a hub's plate
+    /// (``Label/isHub``) hides more and has a hair of an edge in ink.
+    public static let plateCorner = 3.0
+    public static let plateOpacity = 0.8
+    public static let hubPlateCorner = 3.5
+    public static let hubPlateOpacity = 0.88
+    public static let hubPlateEdge = 0.5
+    public static let hubPlateEdgeOpacity = 0.18
     static let platePadding = (x: 3.0, y: 2.5)
     /// How close to the map's edge a plate may come.
     static let edgeInset = 4.0
@@ -95,11 +159,16 @@ public struct PostcardNetwork: Sendable {
             return (line.id, chain)
         })
 
+        // A depot (decision 209) is no stop of a line: no dot, no name.
+        let stations = world.stations.filter { !$0.isDepot }
+        let density = Density(stations: stations.count)
+        self.density = density
+
         let byEdge = Dictionary(grouping: lines.stretches, by: \.edge)
         let shared = byEdge.values.contains { stretches in
             stretches.contains { a in stretches.contains { b in a.line != b.line && a.start < b.end && b.start < a.end } }
         }
-        lineWidth = shared ? Self.sharedLineWidth : Self.singleLineWidth
+        lineWidth = shared ? density.sharedLineWidth : density.singleLineWidth
         var strokes: [Stroke] = []
         for stretch in lines.stretches {
             guard let shape = geometry(stretch.edge) else { continue }
@@ -115,7 +184,7 @@ public struct PostcardNetwork: Sendable {
             let over = (byEdge[stretch.edge] ?? []).filter { $0.start <= middle && middle <= $0.end }.map(\.line)
             let order = Array(Set(over)).sorted()
             let rank = Double(order.firstIndex(of: stretch.line) ?? 0)
-            let offset = (rank - Double(order.count - 1) / 2) * Self.lineSpacing
+            let offset = (rank - Double(order.count - 1) / 2) * density.lineSpacing
             strokes.append(Stroke(line: stretch.line, color: stretch.color, points: Self.offset(points, by: offset)))
         }
         self.strokes = strokes
@@ -125,10 +194,10 @@ public struct PostcardNetwork: Sendable {
         for line in world.lines {
             for stop in Set(line.stops) { stopping[stop, default: []].append(line.id) }
         }
+        let ends = Set(world.lines.filter { !$0.isRing }.flatMap { [$0.stops.first, $0.stops.last].compactMap { $0 } })
         var dots: [Dot] = []
-        var places: [(name: String, at: ScreenPoint, tangent: ScreenPoint, reach: Double)] = []
-        // A depot (decision 209) is no stop of a line: no dot, no name.
-        for station in world.stations where !station.isDepot {
+        var places: [Place] = []
+        for station in stations {
             let at = projection.screenPoint(of: station.location)
             let ids = Set(stopping[station.id] ?? [])
             let nearest = ids.compactMap { id -> (ScreenPoint, ScreenPoint)? in
@@ -139,29 +208,54 @@ public struct PostcardNetwork: Sendable {
             let normal = ScreenPoint(x: -tangent.y, y: tangent.x)
             let across = nearest.map { ($0.0.x - at.x) * normal.x + ($0.0.y - at.y) * normal.y }
             let low = across.min() ?? 0, high = across.max() ?? 0
+            let isHub = density.isCompact || ids.count > 1 || ends.contains(station.id)
             dots.append(Dot(
                 from: ScreenPoint(x: at.x + normal.x * low, y: at.y + normal.y * low),
-                to: ScreenPoint(x: at.x + normal.x * high, y: at.y + normal.y * high)
+                to: ScreenPoint(x: at.x + normal.x * high, y: at.y + normal.y * high), callCount: ids.count, isHub: isHub
             ))
             let middle = ScreenPoint(x: at.x + normal.x * (low + high) / 2, y: at.y + normal.y * (low + high) / 2)
-            places.append((station.name, middle, tangent, (high - low) / 2 + Self.dotRadius + Self.dotEdge))
+            let mark = isHub ? density.hubDotRadius + density.hubDotEdge : density.plainDotRadius + density.plainDotEdge
+            places.append(Place(
+                id: station.id.rawValue, name: station.name, at: middle, tangent: tangent, reach: (high - low) / 2 + mark, calls: ids.count, isHub: isHub
+            ))
         }
         self.dots = dots
-        labels = Self.place(places, avoiding: strokes.map(\.points), track: track, lineWidth: lineWidth, size: size)
+        if density.isCompact {
+            labels = Self.place(places, avoiding: strokes.map(\.points), track: track, lineWidth: lineWidth, size: size)
+        } else {
+            let lines = world.lines.sorted { $0.id < $1.id }.map { (stops: $0.stops.map(\.rawValue), isRing: $0.isRing) }
+            labels = Self.placeClear(
+                Self.ranked(places, lines: lines), avoiding: strokes.map(\.points), track: track, lineWidth: lineWidth, density: density, size: size
+            )
+        }
     }
 
     // MARK: - Names
 
-    /// The plate a name needs at ``labelSize``: a CJK character an em
-    /// wide, others about 0.6 em.
-    static func plateSize(_ name: String) -> (width: Double, height: Double) {
-        let em = name.unicodeScalars.reduce(0.0) { $0 + ($1.value >= 0x2E80 ? 1 : 0.6) }
-        return (em * labelSize + 2 * platePadding.x, labelSize + 2 * platePadding.y)
+    /// A station to name: the middle of its dot, the way the track runs
+    /// there and how far the dot reaches across it.
+    struct Place {
+        let id: Int
+        let name: String
+        let at: ScreenPoint
+        let tangent: ScreenPoint
+        let reach: Double
+        /// How many lines call there.
+        let calls: Int
+        /// Whether it is an end or an interchange.
+        let isHub: Bool
     }
 
+    /// The plate a name needs at `size`: a CJK character an em wide, others
+    /// about 0.6 em.
+    static func plateSize(_ name: String, at size: Double = labelSize) -> (width: Double, height: Double) {
+        let em = name.unicodeScalars.reduce(0.0) { $0 + ($1.value >= 0x2E80 ? 1 : 0.6) }
+        return (em * size + 2 * platePadding.x, size + 2 * platePadding.y)
+    }
+
+    /// Every one of `places` named, as well as there is room for.
     static func place(
-        _ places: [(name: String, at: ScreenPoint, tangent: ScreenPoint, reach: Double)],
-        avoiding lines: [[ScreenPoint]], track: [[ScreenPoint]], lineWidth: Double, size: ScreenSize
+        _ places: [Place], avoiding lines: [[ScreenPoint]], track: [[ScreenPoint]], lineWidth: Double, size: ScreenSize
     ) -> [Label] {
         let obstacles = lines.map { (points: $0, pad: lineWidth / 2 + 1.5, box: Box(enclosing: $0)) }
             + track.map { (points: $0, pad: trackWidth / 2 + 1.5, box: Box(enclosing: $0)) }
@@ -181,9 +275,8 @@ public struct PostcardNetwork: Sendable {
                         let x = place.at.x + side * n.x * reach + t.x * shift
                         let y = place.at.y + side * n.y * reach + t.y * shift
                         // A plate a little over the map's edge is slid back in.
-                        let midX = min(max(x, bounds.minX + width / 2), bounds.maxX - width / 2)
-                        let midY = min(max(y, bounds.minY + height / 2), bounds.maxY - height / 2)
-                        candidates.append((Box(midX: midX, midY: midY, width: width, height: height), 0.6 * Double(ring) + 0.1 * Double(slideIndex), ring > 0))
+                        let box = Box(midX: x, midY: y, width: width, height: height).slid(into: bounds)
+                        candidates.append((box, 0.6 * Double(ring) + 0.1 * Double(slideIndex), ring > 0))
                     }
                 }
             }
@@ -191,7 +284,8 @@ public struct PostcardNetwork: Sendable {
             for neighbour in placed.suffix(2) where abs(neighbour.midX - place.at.x) < 60 && abs(neighbour.midY - place.at.y) < 40 {
                 for left in [true, false] {
                     let x = left ? neighbour.minX - 3 - width : neighbour.maxX + 3
-                    candidates.append((Box(minX: x, minY: neighbour.minY, maxX: x + width, maxY: neighbour.minY + height), 0.3, false))
+                    let box = Box(minX: x, minY: neighbour.minY, maxX: x + width, maxY: neighbour.minY + height)
+                    candidates.append((box.slid(into: bounds), 0.3, false))
                 }
             }
             func penalty(_ box: Box) -> Double {
@@ -211,16 +305,144 @@ public struct PostcardNetwork: Sendable {
             }
             placed.append(best.box)
             let leader = best.leader
-                ? [place.at, ScreenPoint(x: min(max(place.at.x, best.box.minX), best.box.maxX), y: min(max(place.at.y, best.box.minY), best.box.maxY))]
+                ? [place.at, best.box.nearest(to: place.at)]
                 : nil
             labels.append(Label(
                 name: place.name,
                 frame: PostcardLayout.Frame(x: best.box.minX, y: best.box.minY, width: width, height: height),
-                leader: leader
+                leader: leader, isHub: false
             ))
         }
         return labels
     }
+
+    /// The order names are tried in on a large map: the interchanges, those
+    /// of the most lines first, then of the most neighbours, then those
+    /// furthest from another end or interchange; the ends; then the rest by
+    /// halves of each line, its middle, its quarters and so on, so that they
+    /// are spread along it.
+    static func ranked(_ places: [Place], lines: [(stops: [Int], isRing: Bool)]) -> [Place] {
+        var neighbours: [Int: Set<Int>] = [:], halvings: [Int: Int] = [:]
+        for (stops, isRing) in lines {
+            for (a, b) in zip(stops, stops.dropFirst() + (isRing ? stops.prefix(1) : [])) where a != b {
+                neighbours[a, default: []].insert(b)
+                neighbours[b, default: []].insert(a)
+            }
+            for (stop, halving) in zip(stops, Self.halvings(of: stops.count)) { halvings[stop] = min(halvings[stop] ?? .max, halving) }
+        }
+        let hubs = places.filter(\.isHub)
+        let rank = places.map { place -> (calls: Int, degree: Int, halving: Int, apart: Double) in
+            guard place.isHub else { return (0, 0, halvings[place.id] ?? .max, 0) }
+            let apart = hubs.reduce(Double.infinity) { least, hub in
+                let dx = hub.at.x - place.at.x, dy = hub.at.y - place.at.y
+                return hub.id == place.id ? least : min(least, dx * dx + dy * dy)
+            }
+            return (max(place.calls, 1), neighbours[place.id]?.count ?? 0, 0, apart)
+        }
+        return places.indices.sorted { a, b in
+            if rank[a].calls != rank[b].calls { return rank[a].calls > rank[b].calls }
+            if rank[a].degree != rank[b].degree { return rank[a].degree > rank[b].degree }
+            if rank[a].halving != rank[b].halving { return rank[a].halving < rank[b].halving }
+            if rank[a].apart != rank[b].apart { return rank[a].apart > rank[b].apart }
+            return places[a].id < places[b].id
+        }.map { places[$0] }
+    }
+
+    /// Which halving of a row of `count` reaches each place in it: 0 for
+    /// the middle, 1 for the middles of the halves and so on.
+    static func halvings(of count: Int) -> [Int] {
+        var found = [Int](repeating: 0, count: count)
+        var spans = [(first: 0, end: count, depth: 0)]
+        while let (first, end, depth) = spans.popLast() {
+            guard first < end else { continue }
+            let middle = (first + end) / 2
+            found[middle] = depth
+            spans.append((first, middle, depth + 1))
+            spans.append((middle + 1, end, depth + 1))
+        }
+        return found
+    }
+
+    /// The names of `places`, in their order, that have room of their own:
+    /// one that would stand over another, over an end or interchange or off
+    /// the map is left out, as is a second of the same name. A plain
+    /// station's also keeps off every line and dot.
+    static func placeClear(
+        _ places: [Place], avoiding lines: [[ScreenPoint]], track: [[ScreenPoint]], lineWidth: Double, density: Density, size: ScreenSize
+    ) -> [Label] {
+        let obstacles = lines.map { (points: $0, pad: lineWidth / 2 + 1, box: Box(enclosing: $0)) }
+            + track.map { (points: $0, pad: trackWidth / 2 + 1, box: Box(enclosing: $0)) }
+        let bounds = Box(minX: edgeInset, minY: edgeInset, maxX: size.width - edgeInset, maxY: size.height - edgeInset)
+        let hubs = places.filter(\.isHub)
+        var placed: [Box] = [], leaders: [[ScreenPoint]] = []
+        var labels: [Label] = [], names = Set<String>()
+        for place in places where !place.name.isEmpty && !names.contains(place.name) {
+            let (width, height) = plateSize(place.name, at: density.labelSize)
+            guard width <= bounds.maxX - bounds.minX, height <= bounds.maxY - bounds.minY else { continue }
+            var candidates: [(box: Box, cost: Double, leader: Bool)] = []
+            // Right, left, over and under it, then on the slants; a hub's
+            // further out too, at the end of a leader.
+            for ring in 0..<(place.isHub ? 10 : 3) {
+                let away = place.reach + 1 + Double(ring) * (place.isHub ? 6 : 1.5)
+                for (index, way) in (ring == 0 ? Self.ways.prefix(8) : Self.ways[...]).enumerated() {
+                    let box = Box(
+                        midX: place.at.x + way.x * away + way.holdX * width / 2, midY: place.at.y + way.y * away + way.holdY * height / 2,
+                        width: width, height: height
+                    )
+                    candidates.append((box.slid(into: bounds), 1.5 * Double(ring) + 0.1 * Double(index), place.isHub && ring > 0))
+                }
+            }
+            // Beside the names of the two before it, on their row.
+            for neighbour in placed.suffix(2) where abs(neighbour.midX - place.at.x) < 60 && abs(neighbour.midY - place.at.y) < 40 {
+                for x in [neighbour.minX - 3 - width, neighbour.maxX + 3] {
+                    let box = Box(minX: x, minY: neighbour.minY, maxX: x + width, maxY: neighbour.minY + height).slid(into: bounds)
+                    candidates.append((box, 1, box.distance(to: place.at) > place.reach + 4))
+                }
+            }
+            // The ends and interchanges a leader keeps off: not those whose
+            // dots are one with its own.
+            let others = hubs.filter { hypot($0.at.x - place.at.x, $0.at.y - place.at.y) > 2 * density.hubDotRadius }
+            let room = place.isHub ? 1.5 : density.plainLabelRoom
+            var best: (box: Box, leader: [ScreenPoint]?)?, bestCost = Double.infinity
+            for (box, base, hasLeader) in candidates where base < bestCost {
+                let leader = hasLeader ? [place.at, box.nearest(to: place.at)] : nil
+                guard bounds.expanded(by: 1e-9).contains(box), !placed.contains(where: { $0.expanded(by: room).intersects(box) }),
+                      !leaders.contains(where: { box.expanded(by: 0.5).distance(to: $0) == 0 }),
+                      box.distance(to: place.at) >= place.reach,
+                      !hubs.contains(where: { $0.id != place.id && box.distance(to: $0.at) < $0.reach })
+                else { continue }
+                // A leader runs over no name, no other leader, no end or interchange.
+                if let leader {
+                    if placed.contains(where: { $0.expanded(by: 0.5).distance(to: leader) == 0 }) { continue }
+                    if leaders.contains(where: { cross($0[0], $0[1], leader[0], leader[1]) }) { continue }
+                    if others.contains(where: { distance(from: $0.at, toSegment: leader[0], leader[1]) < density.hubDotRadius }) { continue }
+                }
+                let own = box.distance(to: place.at)
+                let isOverLine = obstacles.contains { box.expanded(by: $0.pad).intersects($0.box) && box.distance(to: $0.points) < $0.pad }
+                let isNearerAnother = (place.isHub ? hubs : places).contains { $0.id != place.id && box.distance(to: $0.at) < own - 0.5 }
+                if !place.isHub && (isOverLine || isNearerAnother) { continue }
+                let cost = base + (isOverLine ? 6 : 0) + (isNearerAnother && !hasLeader ? 9 : 0)
+                if cost < bestCost { (best, bestCost) = ((box, leader), cost) }
+            }
+            guard let best else { continue }
+            names.insert(place.name)
+            placed.append(best.box)
+            if let leader = best.leader { leaders.append(leader) }
+            labels.append(Label(
+                name: place.name, frame: PostcardLayout.Frame(x: best.box.minX, y: best.box.minY, width: width, height: height),
+                leader: best.leader, isHub: place.isHub
+            ))
+        }
+        return labels
+    }
+
+    /// The ways a name can stand from its dot, the best first, and which part
+    /// of its plate is held out towards it: a side or a corner.
+    private static let ways: [(x: Double, y: Double, holdX: Double, holdY: Double)] = [
+        (1, 0, 1, 0), (-1, 0, -1, 0), (0, -1, 0, -1), (0, 1, 0, 1), (0.7, -0.7, 1, -1), (0.7, 0.7, 1, 1), (-0.7, -0.7, -1, -1), (-0.7, 0.7, -1, 1),
+        (0.9, -0.4, 1, -0.5), (0.9, 0.4, 1, 0.5), (-0.9, -0.4, -1, -0.5), (-0.9, 0.4, -1, 0.5),
+        (0.4, -0.9, 0.5, -1), (0.4, 0.9, 0.5, 1), (-0.4, -0.9, -0.5, -1), (-0.4, 0.9, -0.5, 1),
+    ]
 
     // MARK: - Geometry
 
@@ -251,6 +473,20 @@ public struct PostcardNetwork: Sendable {
 
         func expanded(by margin: Double) -> Box {
             Box(minX: minX - margin, minY: minY - margin, maxX: maxX + margin, maxY: maxY + margin)
+        }
+
+        /// The box moved no further than it takes to be inside `bounds`.
+        func slid(into bounds: Box) -> Box {
+            let width = maxX - minX, height = maxY - minY
+            return Box(
+                midX: min(max(midX, bounds.minX + width / 2), bounds.maxX - width / 2),
+                midY: min(max(midY, bounds.minY + height / 2), bounds.maxY - height / 2), width: width, height: height
+            )
+        }
+
+        /// The point of the box nearest `point`.
+        func nearest(to point: ScreenPoint) -> ScreenPoint {
+            ScreenPoint(x: min(max(point.x, minX), maxX), y: min(max(point.y, minY), maxY))
         }
 
         func intersects(_ other: Box) -> Bool {

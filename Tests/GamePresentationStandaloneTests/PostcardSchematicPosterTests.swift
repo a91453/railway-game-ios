@@ -116,7 +116,7 @@ final class PostcardSchematicPosterTests: XCTestCase {
 
     func testASlantedNameClimbsToTheRight() {
         let frame = PostcardLayout.Frame(x: 0, y: 0, width: 40, height: 10)
-        let slanted = PostcardSchematic.Label(station: 1, name: "S", frame: frame, angle: 45, leader: nil)
+        let slanted = PostcardSchematic.Label(station: 1, name: "S", frame: frame, angle: 45, leader: nil, isHub: false)
         let end = turned(20, 0, slanted.clockwiseDegrees)
         XCTAssertGreaterThan(end.x, 0)
         XCTAssertLessThan(end.y, 0, "its end is higher than its middle")
@@ -127,7 +127,7 @@ final class PostcardSchematicPosterTests: XCTestCase {
             XCTAssertTrue(corner.x + corner.y >= zone.minSum - 1e-9 && corner.x + corner.y <= zone.maxSum + 1e-9)
             XCTAssertTrue(corner.x - corner.y >= zone.minDifference - 1e-9 && corner.x - corner.y <= zone.maxDifference + 1e-9)
         }
-        XCTAssertEqual(PostcardSchematic.Label(station: 1, name: "S", frame: frame, angle: 0, leader: nil).clockwiseDegrees, 0)
+        XCTAssertEqual(PostcardSchematic.Label(station: 1, name: "S", frame: frame, angle: 0, leader: nil, isHub: false).clockwiseDegrees, 0)
     }
 
     func testARightAngleIsRoundedByItsRadius() {

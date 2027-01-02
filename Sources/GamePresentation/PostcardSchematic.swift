@@ -110,6 +110,9 @@ public struct PostcardSchematic: Hashable, Sendable {
         public let from: ScreenPoint
         public let to: ScreenPoint
         public let lineCount: Int
+        /// Whether it is drawn large, over the others: an interchange, and
+        /// on a map of more than 40 stations a line's end too.
+        public let isHub: Bool
 
         public var isInterchange: Bool { lineCount > 1 }
         public var center: ScreenPoint { ScreenPoint(x: (from.x + to.x) / 2, y: (from.y + to.y) / 2) }
@@ -137,16 +140,21 @@ public struct PostcardSchematic: Hashable, Sendable {
         /// The short leader from the dot to the plate, for a name that had
         /// no room beside its station.
         public let leader: [ScreenPoint]?
+        /// Whether it is written bold: an end or an interchange, on a map
+        /// of more than 40 stations.
+        public let isHub: Bool
     }
 
     public let strokes: [Stroke]
     public let dots: [Dot]
     public let badges: [Badge]
     public let labels: [Label]
+    /// The measures this map is drawn with.
+    public let density: Density
     /// The names' type size on this map.
-    public let labelSize: Double
+    public var labelSize: Double { density.labelSize }
     /// The least distance this map keeps between two stations.
-    public let minimumSpacing: Double
+    public var minimumSpacing: Double { density.minimumSpacing }
     /// The card this network asks for: ``NetworkPostcard/Shape/tall`` when
     /// its lines are more than a tenth taller than they are wide.
     public let aspectShape: NetworkPostcard.Shape
@@ -157,7 +165,8 @@ public struct PostcardSchematic: Hashable, Sendable {
     /// a badge with no room).
     public let violations: Int
 
-    // The strokes' and dots' measures are the postcard's own.
+    // The strokes' and dots' measures are the postcard's own, on a map of up
+    // to 40 stations; a larger one's are finer (``Density``).
     public static let sharedLineWidth = PostcardNetwork.sharedLineWidth
     public static let lineSpacing = PostcardNetwork.lineSpacing
     public static let singleLineWidth = PostcardNetwork.singleLineWidth
@@ -169,8 +178,8 @@ public struct PostcardSchematic: Hashable, Sendable {
     /// The longest leader.
     public static let leaderLimit = 12.0
 
-    /// The type size, the least distance between stations and which names
-    /// are tried, by how many stations there are.
+    /// The measures, which names are tried and what goes first, by how many
+    /// stations there are (decision 2610: all of them, not the type alone).
     public struct Density: Hashable, Sendable {
         public enum Names: Hashable, Sendable {
             case all, alternate, keyOnly
@@ -181,16 +190,54 @@ public struct PostcardSchematic: Hashable, Sendable {
         public let names: Names
         /// Whether a name may be turned by 45°.
         public let slants: Bool
+        public let sharedLineWidth: Double
+        public let lineSpacing: Double
+        public let singleLineWidth: Double
+        public let hubDotRadius: Double
+        public let hubDotEdge: Double
+        /// A plain station's mark, within its line on a crowded map, so that
+        /// a row of them does not hide it.
+        public let plainDotRadius: Double
+        public let plainDotEdge: Double
+        public let badgeSize: Double
+        /// The longest leader.
+        public let leaderLimit: Double
+        /// Whether the interchanges of the most lines are named first, not
+        /// the ends, and stand out from the other stations with the ends.
+        public let ranksHubs: Bool
+        /// Whether a leader may run over a line, for a name with no other
+        /// place.
+        public let leadsOverLines: Bool
 
         public init(stations: Int) {
             switch stations {
-            case ...40: (labelSize, minimumSpacing, names, slants) = (PostcardNetwork.labelSize, 9.0, .all, false)
-            case ...80: (labelSize, minimumSpacing, names, slants) = (7.5, 7.0, .all, true)
-            case ...150: (labelSize, minimumSpacing, names, slants) = (6.5, 5.5, .alternate, true)
-            default: (labelSize, minimumSpacing, names, slants) = (6.0, 4.5, .keyOnly, true)
+            case ...40:
+                (labelSize, minimumSpacing, names, slants, ranksHubs) = (8.5, 9.0, .all, false, false)
+                (sharedLineWidth, lineSpacing, singleLineWidth) = (2.6, 3.4, 4.0)
+                (hubDotRadius, hubDotEdge, plainDotRadius, plainDotEdge) = (2.6, 1.1, 2.0, 0.9)
+                (badgeSize, leaderLimit, leadsOverLines) = (7.0, 12.0, false)
+            case ...80:
+                (labelSize, minimumSpacing, names, slants, ranksHubs) = (7.5, 7.0, .all, true, true)
+                (sharedLineWidth, lineSpacing, singleLineWidth) = (2.5, 3.2, 3.8)
+                (hubDotRadius, hubDotEdge, plainDotRadius, plainDotEdge) = (2.5, 1.0, 1.65, 0.75)
+                (badgeSize, leaderLimit, leadsOverLines) = (6.8, 14.0, false)
+            case ...150:
+                (labelSize, minimumSpacing, names, slants, ranksHubs) = (7.0, 5.5, .alternate, true, true)
+                (sharedLineWidth, lineSpacing, singleLineWidth) = (2.3, 2.9, 3.4)
+                (hubDotRadius, hubDotEdge, plainDotRadius, plainDotEdge) = (2.3, 0.95, 1.25, 0.55)
+                (badgeSize, leaderLimit, leadsOverLines) = (6.4, 16.0, false)
+            default:
+                (labelSize, minimumSpacing, names, slants, ranksHubs) = (6.8, 4.5, .keyOnly, true, true)
+                (sharedLineWidth, lineSpacing, singleLineWidth) = (2.15, 2.65, 3.0)
+                (hubDotRadius, hubDotEdge, plainDotRadius, plainDotEdge) = (2.2, 0.9, 0.95, 0.4)
+                (badgeSize, leaderLimit, leadsOverLines) = (6.0, 18.0, true)
             }
         }
     }
+
+    /// With more lines than this, one from a large interchange to a quiet end
+    /// has its badge at that end alone.
+    static let crowdedLines = 8
 
     /// The most grids tried for the names left out.
     static let tryLimit = 40
@@ -202,9 +249,13 @@ public struct PostcardSchematic: Hashable, Sendable {
         return (em * size + 2 * PostcardNetwork.platePadding.x, size + 2 * PostcardNetwork.platePadding.y)
     }
 
+    /// How long a leader may be on the largest maps, in points, for a name
+    /// with no nearer place.
+    static let farLeaderLimit = 40.0
+
     /// Corner radius of a stroke among `lines` lines side by side.
-    static func cornerRadius(lines: Int) -> Double {
-        4.0 + Double(max(lines, 1) - 1) * 1.7
+    static func cornerRadius(lines: Int, spacing: Double = lineSpacing) -> Double {
+        4.0 + Double(max(lines, 1) - 1) * spacing / 2
     }
 
     public init(world: GameWorld, size: ScreenSize) {
@@ -215,7 +266,7 @@ public struct PostcardSchematic: Hashable, Sendable {
         let network = SchematicNetwork(input)
         let density = Density(stations: network.stations.count)
         func layout(_ fineness: Int, _ exits: Bool, _ widened: [SchematicRouter.Gap]) -> SchematicDrawing {
-            let router = SchematicRouter(network, fineness: fineness, assignsExits: exits, widened: widened, spacing: density.minimumSpacing)
+            let router = SchematicRouter(network, fineness: fineness, assignsExits: exits, widened: widened, density: density)
             return SchematicDrawing(network, router, density: density, size: size)
         }
         // The grids tried, in a fixed order: the first that keeps every rule
@@ -255,8 +306,7 @@ public struct PostcardSchematic: Hashable, Sendable {
         dots = drawing.dots
         badges = drawing.badges
         labels = drawing.labels
-        labelSize = density.labelSize
-        minimumSpacing = density.minimumSpacing
+        self.density = density
         aspectShape = drawing.gridHeight > drawing.gridWidth * 1.1 ? .tall : .wide
         bounds = drawing.bounds
         violations = drawing.violations
@@ -593,7 +643,7 @@ struct SchematicRouter {
     /// The sum of the paths' costs.
     private(set) var cost = 0
 
-    private let spacing: Double
+    private let density: PostcardSchematic.Density
     private var width = 0
     private var height = 0
     /// The direction each segment should leave its first and its last
@@ -610,10 +660,10 @@ struct SchematicRouter {
     private var falling: [Int] = []
     private var rising: [Int] = []
 
-    init(_ network: SchematicNetwork, fineness: Int, assignsExits: Bool, widened: [Gap], spacing: Double) {
+    init(_ network: SchematicNetwork, fineness: Int, assignsExits: Bool, widened: [Gap], density: PostcardSchematic.Density) {
         self.network = network
         self.fineness = fineness
-        self.spacing = spacing
+        self.density = density
         ranks = [(row: Int, column: Int)](repeating: (0, 0), count: network.stations.count)
         column = [Int](repeating: 0, count: network.stations.count)
         row = [Int](repeating: 0, count: network.stations.count)
@@ -976,8 +1026,8 @@ struct SchematicRouter {
         let chain = network.segments[segment].stations
         var x = column[chain[0]], y = row[chain[0]]
         // Lines side by side are wider than one.
-        let extra = Double(network.segments[segment].lines.count - 1) * PostcardSchematic.lineSpacing / 2
-        let reach = fineness + Int((extra * Double(fineness) / spacing).rounded(.down))
+        let extra = Double(network.segments[segment].lines.count - 1) * density.lineSpacing / 2
+        let reach = fineness + Int((extra * Double(fineness) / density.minimumSpacing).rounded(.down))
         let legs = paths[segment].legs
         for (index, leg) in legs.enumerated() {
             let dx = Octilinear.dx[leg.direction], dy = Octilinear.dy[leg.direction]
@@ -1286,8 +1336,8 @@ struct SchematicDrawing {
             if dx * dx + dy * dy < (least + 1e-6) * (least + 1e-6) { trouble += 2 }
         }
         for other in bends.indices where other != segment {
-            let clear = PostcardSchematic.dotRadius + PostcardSchematic.dotEdge + PostcardSchematic.sharedLineWidth / 2
-                + Double(network.segments[other].lines.count - 1) * PostcardSchematic.lineSpacing / 2
+            let clear = density.hubDotRadius + density.hubDotEdge + density.sharedLineWidth / 2
+                + Double(network.segments[other].lines.count - 1) * density.lineSpacing / 2
             for leg in 0..<(bends[other].count - 1) where Self.distance(place, toLeg: bends[other][leg], bends[other][leg + 1]) < clear {
                 trouble += 1
                 break
@@ -1351,13 +1401,13 @@ struct SchematicDrawing {
     private mutating func drawStrokes() {
         let isReversed = reversedSegments()
         let shared = network.segments.contains { $0.lines.count > 1 }
-        let lineWidth = shared ? PostcardSchematic.sharedLineWidth : PostcardSchematic.singleLineWidth
+        let lineWidth = shared ? density.sharedLineWidth : density.singleLineWidth
         for (index, line) in network.lines.enumerated() {
             var drawn = Set<Int>()
             var legs: [StrokeLeg] = []
             var isWhole = true
             func finish(isClosed: Bool) {
-                if let stroke = Self.stroke(line.input, legs, width: lineWidth, isClosed: isClosed) { strokes.append(stroke) }
+                if let stroke = Self.stroke(line.input, legs, width: lineWidth, spacing: density.lineSpacing, isClosed: isClosed) { strokes.append(stroke) }
                 legs = []
             }
             for run in network.runs[index] {
@@ -1369,7 +1419,7 @@ struct SchematicDrawing {
                 }
                 let lines = network.segments[run.segment].lines
                 let rank = Double(lines.firstIndex(of: index) ?? 0) - Double(lines.count - 1) / 2
-                let offset = rank * PostcardSchematic.lineSpacing * (isReversed[run.segment] == run.isForward ? -1 : 1)
+                let offset = rank * density.lineSpacing * (isReversed[run.segment] == run.isForward ? -1 : 1)
                 let points = bends[run.segment], ways = directions[run.segment]
                 for position in ways.indices {
                     let leg = run.isForward ? position : ways.count - 1 - position
@@ -1409,7 +1459,7 @@ struct SchematicDrawing {
         return sides
     }
 
-    private static func stroke(_ line: PostcardSchematicInput.Line, _ legs: [StrokeLeg], width: Double, isClosed: Bool) -> PostcardSchematic.Stroke? {
+    private static func stroke(_ line: PostcardSchematicInput.Line, _ legs: [StrokeLeg], width: Double, spacing: Double, isClosed: Bool) -> PostcardSchematic.Stroke? {
         guard let first = legs.first, let last = legs.last else { return nil }
         var points: [ScreenPoint] = [], counts: [Int] = []
         if !isClosed {
@@ -1432,7 +1482,7 @@ struct SchematicDrawing {
         let radii = points.indices.map { index -> Double in
             if counts[index] == 0 { return 0 }
             let before = distance(points[index], points[(index + count - 1) % count]), after = distance(points[index], points[(index + 1) % count])
-            return min(PostcardSchematic.cornerRadius(lines: counts[index]), min(before, after) / 2)
+            return min(PostcardSchematic.cornerRadius(lines: counts[index], spacing: spacing), min(before, after) / 2)
         }
         return PostcardSchematic.Stroke(line: line.id, rgb: line.rgb, width: width, points: points, cornerRadii: radii, isClosed: isClosed)
     }
@@ -1470,23 +1520,24 @@ struct SchematicDrawing {
                 bundle = lines
             }
             // Lines that only cross make a short capsule, not a plain dot.
-            reaches[index] = Double(max(bundle, min(lines, 2)) - 1) * PostcardSchematic.lineSpacing / 2
+            reaches[index] = Double(max(bundle, min(lines, 2)) - 1) * density.lineSpacing / 2
             if reaches[index] < 0 { reaches[index] = 0 }
             let place = places[index], reach = reaches[index]
             let acrossX = Octilinear.unitY[ways[index]] * reach, acrossY = -Octilinear.unitX[ways[index]] * reach
             let dot = PostcardSchematic.Dot(
                 station: station.id, from: ScreenPoint(x: place.x + acrossX, y: place.y + acrossY),
-                to: ScreenPoint(x: place.x - acrossX, y: place.y - acrossY), lineCount: lines
+                to: ScreenPoint(x: place.x - acrossX, y: place.y - acrossY), lineCount: lines,
+                isHub: lines > 1 || density.ranksHubs && network.isTerminus[index]
             )
             dots.append(dot)
-            dotZones.append(SchematicZone(from: dot.from, to: dot.to, pad: PostcardSchematic.dotRadius + PostcardSchematic.dotEdge / 2))
+            dotZones.append(SchematicZone(from: dot.from, to: dot.to, pad: density.hubDotRadius + density.hubDotEdge / 2))
         }
     }
 
     /// How far a station's mark reaches from its middle in a direction.
     private func reach(of station: Int, _ direction: Int) -> Double {
         let across = abs(Octilinear.unitX[direction] * Octilinear.unitY[ways[station]] - Octilinear.unitY[direction] * Octilinear.unitX[ways[station]])
-        return across * reaches[station] + PostcardSchematic.dotRadius + PostcardSchematic.dotEdge / 2
+        return across * reaches[station] + density.hubDotRadius + density.hubDotEdge / 2
     }
 
     private func isInside(_ zone: SchematicZone) -> Bool {
@@ -1494,30 +1545,78 @@ struct SchematicDrawing {
         return zone.minX >= inset && zone.minY >= inset && zone.maxX <= size.width - inset && zone.maxY <= size.height - inset
     }
 
-    /// Names the ends, then the interchanges, and puts a badge at each end of
+    /// The ends and interchanges in the order they are named in: the ends
+    /// first on a small map, where all have room; on a large one the
+    /// interchanges of the most lines, then of the most ways out.
+    private func hubs() -> [Int] {
+        let ends = network.stations.indices.filter { network.isTerminus[$0] }
+        let hubs = ends + network.stations.indices.filter { !network.isTerminus[$0] && network.callCounts[$0] > 1 }
+        guard density.ranksHubs else { return hubs }
+        return hubs.sorted { a, b in
+            if network.callCounts[a] != network.callCounts[b] { return network.callCounts[a] > network.callCounts[b] }
+            if network.segmentsAt[a].count != network.segmentsAt[b].count { return network.segmentsAt[a].count > network.segmentsAt[b].count }
+            if network.isTerminus[a] != network.isTerminus[b] { return network.isTerminus[a] }
+            return a < b
+        }
+    }
+
+    /// Whether line end `a` has fewer lines than `b`, or as many and lies
+    /// further from the middle of the map.
+    private func isQuieter(_ a: Int, than b: Int) -> Bool {
+        if network.callCounts[a] != network.callCounts[b] { return network.callCounts[a] < network.callCounts[b] }
+        let middle = ScreenPoint(x: size.width / 2, y: size.height / 2)
+        return Self.distance(places[a], middle) > Self.distance(places[b], middle) + 1e-6
+    }
+
+    /// Names the ends and interchanges, and puts a badge at each end of
     /// every line that is no ring. A name moves others out of its way where
     /// they have somewhere else to go; a badge, which has fewer places, moves
     /// names when it has no other.
     private mutating func placeHubNamesAndBadges() {
-        let hubs = network.stations.indices.filter { network.isTerminus[$0] }
-            + network.stations.indices.filter { !network.isTerminus[$0] && network.callCounts[$0] > 1 }
         var named: [NamedPlace] = [], waiting: [NamedPlace] = []
-        for station in hubs where !network.stations[station].name.isEmpty {
+        for station in hubs() where !network.stations[station].name.isEmpty {
             let name = NamedPlace(station: station, places: namePlaces(station, isAbove: true, mayLead: true), choice: 0)
-            if !seat(name, among: &named, depth: 1) { waiting.append(name) }
+            // On a large map the quiet ends' names wait for the badges,
+            // which belong right at the ends; not one the lines leave no
+            // place but at the end of a longer leader.
+            let waits = density.ranksHubs && network.callCounts[station] < 2 && name.places.contains { !$0.isFar }
+            if waits || !seat(name, among: &named, depth: 1) { waiting.append(name) }
         }
+        // Among many lines a large interchange keeps its room for its name:
+        // a line has its badge right by its quieter end, the further out of
+        // two alike, and one at the other only where there is room; with no
+        // room by the quieter, one by the other does, before one far off.
+        let isCrowded = network.lines.count > PostcardSchematic.crowdedLines
+        var second: [(line: Int, station: Int, way: Int)] = []
         for (index, line) in network.lines.enumerated() where !line.isRing && !network.runs[index].isEmpty {
             let runs = network.runs[index]
             let first = runs[0], last = runs[runs.count - 1]
             let start = line.stops[0], end = line.stops[line.stops.count - 1]
             var ends = [(start, leaving(start, first.segment, isForward: first.isForward))]
             if end != start { ends.append((end, leaving(end, last.segment, isForward: !last.isForward))) }
-            for (station, way) in ends { drawBadge(line.input, at: station, outward: (way + 4) % 8, &named, &waiting) }
+            if isCrowded, ends.count == 2 {
+                if isQuieter(end, than: start) { ends.swapAt(0, 1) }
+                let quiet = ends[0], other = ends[1]
+                let isOpen = network.callCounts[other.0] < 3
+                if drawBadge(line.input, at: quiet.0, outward: (quiet.1 + 4) % 8, &named, &waiting, keepsNames: true, isNear: true) {
+                    if isOpen { second.append((index, other.0, other.1)) }
+                    continue
+                }
+                if isOpen && drawBadge(line.input, at: other.0, outward: (other.1 + 4) % 8, &named, &waiting, keepsNames: true, isNear: true) { continue }
+                ends.removeLast()
+            }
+            for (station, way) in ends {
+                if !drawBadge(line.input, at: station, outward: (way + 4) % 8, &named, &waiting, keepsNames: isCrowded, isNear: false) { violations += 1 }
+            }
         }
         // The names moved, and those with no place before, once more, all
         // clear of the badges now.
         named = named.map(clearOfPlates)
         for name in waiting where !seat(clearOfPlates(name), among: &named, depth: 1) { unnamed.append(name.station) }
+        var none: [NamedPlace] = []
+        for (line, station, way) in second {
+            _ = drawBadge(network.lines[line].input, at: station, outward: (way + 4) % 8, &named, &none, keepsNames: true, isNear: true)
+        }
         for name in named { add(name.station, name.place) }
     }
 
@@ -1532,16 +1631,20 @@ struct SchematicDrawing {
     }
 
     /// Draws a line's badge past its end, or in the nearest free place round
-    /// it; failing that, where the fewest names must move.
+    /// it; failing that, where the fewest names must move: none of an
+    /// interchange of three lines or more, or at the end of a long leader,
+    /// where it `keepsNames`, and none at all where it `isNear`, which looks
+    /// no further than right by the end. Whether there was any place for it.
     private mutating func drawBadge(
-        _ line: PostcardSchematicInput.Line, at station: Int, outward: Int, _ named: inout [NamedPlace], _ waiting: inout [NamedPlace]
-    ) {
-        let (textWidth, height) = PostcardSchematic.plateSize(line.code, at: PostcardSchematic.badgeSize)
+        _ line: PostcardSchematicInput.Line, at station: Int, outward: Int, _ named: inout [NamedPlace], _ waiting: inout [NamedPlace],
+        keepsNames: Bool, isNear: Bool
+    ) -> Bool {
+        let (textWidth, height) = PostcardSchematic.plateSize(line.code, at: density.badgeSize)
         let width = max(textWidth, height)
         var found: SchematicZone?, fewest = Int.max
         // Straight on up to 5 points off, then round about ever further.
         var ways = [0.0, 2, 4].map { (gap: $0, turn: 0) }
-        for ring in 0...6 {
+        for ring in 0...(isNear ? 1 : 6) {
             for turn in [0, 1, 7, 2, 6, 3, 5, 4] { ways.append((2 * Double(ring), turn)) }
         }
         let taken = plateZones + dotZones + strokeZones
@@ -1549,14 +1652,18 @@ struct SchematicDrawing {
         func consider(_ center: ScreenPoint) -> Bool {
             let zone = SchematicZone(x: center.x, y: center.y, width: width, height: height, isSlanted: false)
             if !isInside(zone) || taken.contains(where: { $0.overlaps(zone) }) { return false }
-            let met = named.filter { $0.place.meets(zone) }.count
+            var met = 0
+            for name in named where name.place.meets(zone) {
+                if isNear || keepsNames && (network.callCounts[name.station] >= 3 || name.place.isFar) { return false }
+                met += 1
+            }
             if met < fewest { (found, fewest) = (zone, met) }
             return met == 0
         }
         for way in ways {
             if consider(beside(station, (outward + way.turn) % 8, gap: 1 + way.gap, width: width, height: height)) { break }
         }
-        if found == nil {
+        if found == nil && !isNear {
             // Many lines end here: between their strokes, further out.
             search: for ring in 1...10 {
                 for y in -ring...ring {
@@ -1566,10 +1673,7 @@ struct SchematicDrawing {
                 }
             }
         }
-        guard let zone = found else {
-            violations += 1
-            return
-        }
+        guard let zone = found else { return false }
         waiting += named.filter { $0.place.meets(zone) }
         named.removeAll { $0.place.meets(zone) }
         plateZones.append(zone)
@@ -1578,6 +1682,7 @@ struct SchematicDrawing {
             wantsDarkText: LineBadge.wantsDarkMark(on: line.rgb),
             frame: PostcardLayout.Frame(x: zone.minX, y: zone.minY, width: width, height: height)
         ))
+        return true
     }
 
     private func leaving(_ key: Int, _ segment: Int, isForward: Bool) -> Int {
@@ -1618,15 +1723,17 @@ struct SchematicDrawing {
         let height: Double
         let isSlanted: Bool
         let leader: [ScreenPoint]?
+        let isFar: Bool
         let zone: SchematicZone
         let leaderZone: SchematicZone?
 
-        init(_ center: ScreenPoint, _ width: Double, _ height: Double, isSlanted: Bool, leader: [ScreenPoint]? = nil) {
+        init(_ center: ScreenPoint, _ width: Double, _ height: Double, isSlanted: Bool, leader: [ScreenPoint]? = nil, isFar: Bool = false) {
             self.center = center
             self.width = width
             self.height = height
             self.isSlanted = isSlanted
             self.leader = leader
+            self.isFar = isFar
             zone = SchematicZone(x: center.x, y: center.y, width: width, height: height, isSlanted: isSlanted)
             leaderZone = leader.map { SchematicZone(from: $0[0], to: $0[1], pad: 0.5) }
         }
@@ -1688,7 +1795,8 @@ struct SchematicDrawing {
         labels.append(PostcardSchematic.Label(
             station: network.stations[station].id, name: network.stations[station].name,
             frame: PostcardLayout.Frame(x: place.center.x - place.width / 2, y: place.center.y - place.height / 2, width: place.width, height: place.height),
-            angle: place.isSlanted ? 45 : 0, leader: place.leader
+            angle: place.isSlanted ? 45 : 0, leader: place.leader,
+            isHub: density.ranksHubs && (network.isTerminus[station] || network.callCounts[station] > 1)
         ))
     }
 
@@ -1696,9 +1804,10 @@ struct SchematicDrawing {
     /// over and under a level line by turns and to the sides of any other;
     /// then, for a name that may, at the end of a short leader.
     private func namePlaces(_ station: Int, isAbove: Bool, mayLead: Bool) -> [NamePlace] {
+        let leaderLimit = density.leadsOverLines ? PostcardSchematic.farLeaderLimit : density.leaderLimit
         let (width, height) = PostcardSchematic.plateSize(network.stations[station].name, at: density.labelSize)
         // Only what is near enough to be in the way.
-        let far = reaches[station] + PostcardSchematic.dotRadius + 2 * PostcardSchematic.leaderLimit + width
+        let far = reaches[station] + density.hubDotRadius + 2 * leaderLimit + width
         let around = SchematicZone(from: places[station], to: places[station], pad: far)
         let lines = strokeZones.filter { $0.overlaps(around) }, plates = plateZones.filter { $0.overlaps(around) }
         let marks = dotZones.indices.filter { dotZones[$0].overlaps(around) }
@@ -1743,7 +1852,13 @@ struct SchematicDrawing {
             }
         }
         if !mayLead { return found }
-        for length in [4, 6, 8, 10, PostcardSchematic.leaderLimit] {
+        // The short leaders first, those over lines after the others.
+        var leads = stride(from: 4, through: density.leaderLimit, by: 2).map { (overLines: false, length: $0) }
+        if density.leadsOverLines {
+            leads += leads.map { (true, $0.length) }
+            for length in stride(from: density.leaderLimit + 2, through: leaderLimit, by: 2) { leads += [(false, length), (true, length)] }
+        }
+        for (overLines, length) in leads {
             for direction in [1, 7, 3, 5, 0, 4, 2, 6] {
                 let edge = reach(of: station, direction)
                 let start = ScreenPoint(
@@ -1751,7 +1866,7 @@ struct SchematicDrawing {
                 )
                 let tip = ScreenPoint(x: start.x + Octilinear.unitX[direction] * length, y: start.y + Octilinear.unitY[direction] * length)
                 let line = SchematicZone(from: start, to: tip, pad: 0.5)
-                if !isInside(line) || lines.contains(where: { $0.overlaps(line) }) || plates.contains(where: { $0.overlaps(line) }) { continue }
+                if !isInside(line) || lines.contains(where: { $0.overlaps(line) }) != overLines || plates.contains(where: { $0.overlaps(line) }) { continue }
                 if marks.contains(where: { $0 != station && dotZones[$0].overlaps(line) }) { continue }
                 // The plate takes the leader's tip at a corner or on a side.
                 for hold in [direction, (direction + 1) % 8, (direction + 7) % 8] {
@@ -1761,13 +1876,13 @@ struct SchematicDrawing {
                             x: tip.x + Double(Octilinear.dx[hold]) * width / 2 + (isUpright ? slide * width : 0),
                             y: tip.y + Double(Octilinear.dy[hold]) * height / 2 + (isUpright ? 0 : slide * height)
                         )
-                        let place = NamePlace(center, width, height, isSlanted: false, leader: [start, tip])
+                        let place = NamePlace(center, width, height, isSlanted: false, leader: [start, tip], isFar: length > density.leaderLimit)
                         if isFree(place.zone) { found.append(place) }
                     }
                 }
                 if density.slants, direction == 1 || direction == 5 {
                     let center = ScreenPoint(x: tip.x + Octilinear.unitX[direction] * width / 2, y: tip.y + Octilinear.unitY[direction] * width / 2)
-                    let place = NamePlace(center, width, height, isSlanted: true, leader: [start, tip])
+                    let place = NamePlace(center, width, height, isSlanted: true, leader: [start, tip], isFar: length > density.leaderLimit)
                     if isFree(place.zone) { found.append(place) }
                 }
             }

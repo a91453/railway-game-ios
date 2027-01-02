@@ -589,6 +589,7 @@ Network example	路線網の例
 Network expansion	路線網の拡張
 Network overview	路線網マップ
 Network overview opens on all of Kansai or Kyushu with richer offline coasts and roads, and uses Japanese place names in Japanese.	大阪・福岡開始時の路線網一覧で全域とオフライン地図を拡充し、日本語表示時は日本の地名を日本語表記にしました。
+Network postcards of large railways are easy to read: stations between the big ones have small dots, major interchanges are named first in bold, and no name covers another.	大きな路線網のポストカードが見やすくなりました。途中の駅は小さな点で描き、主要な乗換駅の名前を太字で優先して表示し、駅名どうしが重なりません。
 Neutral	ニュートラル
 New	追加
 New 3D models for Taiwan's EMU800 and EMU900 commuter trains, the Puyuma and Taroko, and Finland's double-deck intercity, with doors that open at stations.	台鉄のEMU800・EMU900形通勤電車、普悠瑪号、太魯閣号、フィンランドの2階建てインターシティが新しい3Dモデルになり、駅でドアが開きます。
