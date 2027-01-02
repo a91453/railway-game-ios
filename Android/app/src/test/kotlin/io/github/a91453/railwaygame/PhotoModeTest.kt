@@ -21,6 +21,7 @@ class PhotoModeTest {
         val ownLens: Double = 45.0,
         var isFollowing: Boolean = false,
         var ground: (Float, Float) -> Float = { _, _ -> 0f },
+        var knowsGround: Boolean = true,
     ) : PhotoMapPort {
         var isGone = false
         var light = PhotoLightingOverride.FOLLOW_WORLD
@@ -29,11 +30,15 @@ class PhotoModeTest {
         val pitchDeg get() = camera.pitchDeg ?: ownPitchDeg
 
         override fun stand(): PhotoStand? = if (isGone) null else PhotoStand(
-            camera, pitchDeg, camera.lens?.let(PhotoMode::lensDegrees) ?: ownLens, Map3DFollowEngine.Viewport(1_080f, 2_340f), isFollowing, ground,
+            camera, pitchDeg, camera.lens?.let(PhotoMode::lensDegrees) ?: ownLens, Map3DFollowEngine.Viewport(1_080f, 2_340f), isFollowing, { _, _ -> knowsGround }, ground,
         )
 
         override fun show(camera: PhotoCamera3D) {
             this.camera = camera
+        }
+
+        override fun leaveTrain() {
+            isFollowing = false
         }
 
         override fun light(light: PhotoLightingOverride, exposure: PhotoExposureBias) {
@@ -54,6 +59,12 @@ class PhotoModeTest {
         val lens = map.camera.lens?.let(PhotoMode::lensDegrees) ?: map.ownLens
         return 1.0 / (map.camera.distance * tan(Math.toRadians(lens / 2)))
     }
+
+    private fun region(latitude: Double, longitude: Double, metres: Long = 1_000_000) = WorldRegionInfo(
+        null, false, true, metres * 64, metres * 64, Math.round(latitude * 1e7), Math.round(longitude * 1e7), 0, 0,
+    )
+
+    private fun scenic(region: WorldRegionInfo) = PhotoScenic.spots(region, SceneGeoFrame.of(region, emptyList()))
 
     private val spot = PostcardCatalogue.spots.first { it.recommendedEV != PhotoExposureBias.ZERO }
     private fun guidance(spot: PostcardSpot, step: Step = Step.Ready) = Guidance(spot, isCollected = false, step = step, isOnTrain = false)
@@ -445,5 +456,110 @@ class PhotoModeTest {
             assertEquals(7, words.toSet().size)
             assertTrue(words.all { (title, hint) -> title.isNotBlank() && hint.isNotBlank() })
         }
+    }
+
+    // Decision 2581: the scenic spots
+
+    @Test
+    fun eachMapHasItsOwnScenicSpots_whereTheyAreInItsScene() {
+        val counts = mapOf((23.7 to 121.0) to 6, (22.35 to 114.15) to 1, (32.8 to 130.8) to 2, (34.9 to 135.7) to 2, (66.5 to 26.4) to 1)
+        for ((anchor, count) in counts) {
+            val region = region(anchor.first, anchor.second)
+            val frame = SceneGeoFrame.of(region, emptyList())!!
+            val spots = scenic(region)
+            assertEquals("$anchor", count, spots.size)
+            for (spot in spots) {
+                assertEquals(spot.preset.longitude, frame.longitude(spot.x), 1e-6)
+                assertEquals(spot.preset.latitude, frame.latitude(spot.z), 1e-6)
+            }
+        }
+        assertEquals("only those on the map", listOf("tw-taipei-elevated"), scenic(region(25.0477, 121.5171, metres = 8_000)).map { it.preset.id })
+        assertTrue("no real place", scenic(region(0.0, 0.0)).isEmpty())
+        assertTrue(PhotoScenic.spots(null, null).isEmpty())
+    }
+
+    @Test
+    fun eachTapGoesToTheNextScenicSpot_andSaysWhatItShows() {
+        val spots = scenic(region(23.7, 121.0))
+        val mode = PhotoMode()
+        val map = FakeMap()
+        mode.open(map)
+        for (spot in spots + spots) {
+            mode.goToScenic(spots, AdvisorLanguage.TRADITIONAL_CHINESE)
+            assertEquals(spot.x, map.camera.targetX, 1e-6)
+            assertEquals(spot.z, map.camera.targetZ, 1e-6)
+            assertEquals(spot.preset.bearingDegrees, map.camera.yawDeg, 1e-6)
+            assertEquals(90.0 - spot.preset.pitchDegrees, map.camera.pitchDeg!!, 1e-6)
+            assertEquals("as large as through iOS's 35 degrees", spot.preset.distanceMeters * tan(Math.toRadians(17.5)) / tan(Math.toRadians(22.5)), map.camera.distance, 0.1)
+            val notice = mode.notice!!
+            assertEquals(PhotoNotice.Kind.SCENIC, notice.kind)
+            assertEquals(spot.preset.titleZH, notice.title)
+            assertEquals(spot.preset.descriptionZH, notice.text)
+            assertTrue("longer to read", notice.millis > PhotoMode.NOTICE_MILLIS)
+            assertEquals("the picture's light alone", spot.light, map.light)
+            assertEquals(spot.light, mode.look!!.light)
+        }
+        assertEquals(PhotoLightingOverride.DUSK, spots.first { it.preset.id == "tw-changhua-roundhouse" }.light)
+        // The mode gives back what it found.
+        mode.close()
+        assertEquals(1_200.0, map.camera.targetX, 0.0)
+        assertEquals(580.0, map.camera.distance, 0.0)
+        assertEquals(PhotoLightingOverride.FOLLOW_WORLD, map.light)
+    }
+
+    @Test
+    fun aLensChosenFramesTheScenicSpotTheSame_andOffAgainGivesTheSpotsOwn() {
+        val spots = scenic(region(23.7, 121.0))
+        val plain = FakeMap()
+        PhotoMode().run { open(plain); goToScenic(spots, AdvisorLanguage.ENGLISH) }
+        val mode = PhotoMode()
+        val map = FakeMap()
+        mode.open(map)
+        mode.choose(PhotoLensPreset.TELEPHOTO)
+        mode.goToScenic(spots, AdvisorLanguage.ENGLISH)
+        assertEquals(PhotoLensPreset.TELEPHOTO, map.camera.lens)
+        assertEquals(size(plain), size(map), size(plain) * 1e-3)
+        mode.choose(null as PhotoLensPreset?)
+        assertEquals(plain.camera, map.camera)
+    }
+
+    @Test
+    fun theScenicSpotsGroundIsTakenOnceItsLandHasCome_unlessTheCameraWasMovedOn() {
+        val spots = scenic(region(23.7, 121.0))
+        for (isMoved in listOf(false, true)) {
+            val mode = PhotoMode()
+            val map = FakeMap(ground = { _, _ -> 6f }, knowsGround = false)
+            mode.open(map)
+            mode.goToScenic(spots, AdvisorLanguage.JAPANESE)
+            assertEquals(6.0, map.camera.targetY, 0.0)
+            assertTrue(mode.isSettling)
+            mode.settle()
+            assertTrue("still to come", mode.isSettling)
+            if (isMoved) map.camera = map.camera.copy(targetX = map.camera.targetX + 400)
+            map.ground = { _, _ -> 300f }
+            map.knowsGround = true
+            val before = map.camera
+            mode.settle()
+            assertFalse(mode.isSettling)
+            assertEquals(if (isMoved) before else before.copy(targetY = 300.0), map.camera)
+        }
+        val mode = PhotoMode()
+        mode.open(FakeMap())
+        mode.goToScenic(spots, AdvisorLanguage.JAPANESE)
+        assertFalse("its land is here already", mode.isSettling)
+    }
+
+    @Test
+    fun aMapWithNoneSaysSo_andTheCameraStays() {
+        val mode = PhotoMode()
+        val map = FakeMap()
+        mode.goToScenic(scenic(region(23.7, 121.0)), AdvisorLanguage.ENGLISH)
+        assertNull("the mode is closed", mode.notice)
+        mode.open(map)
+        val before = map.camera
+        mode.goToScenic(emptyList(), AdvisorLanguage.ENGLISH)
+        assertEquals(PhotoNotice.Kind.NO_SCENIC, mode.notice!!.kind)
+        assertEquals(before, map.camera)
+        assertEquals(PhotoLightingOverride.FOLLOW_WORLD, map.light)
     }
 }

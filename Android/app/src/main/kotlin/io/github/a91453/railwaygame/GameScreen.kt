@@ -1694,6 +1694,8 @@ fun GameScreen(
                     sceneMesh = scene3d,
                     language = rememberPassportLanguage(),
                     creditLanguage = creditLanguage,
+                    isFollowing = isFollowingTrain,
+                    onLeaveTrain = stopFollow,
                     onClose = closePhotoMode,
                 )
 

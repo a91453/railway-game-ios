@@ -924,6 +924,9 @@
     <string name="photo_mode_close">離開拍照模式</string>
     <string name="photo_controls_show">顯示拍照按鈕</string>
     <string name="photo_hint">點一下地圖可以收起這些按鈕，再點一下叫回來。</string>
+    <string name="photo_scenic">精選</string>
+    <string name="photo_scenic_hint">飛到這張地圖的精選機位。再點一次換下一處。</string>
+    <string name="photo_scenic_none">這張地圖沒有精選機位。</string>
     <string name="photo_shutter">拍照</string>
     <string name="photo_reset">重設焦段、曝光與光線</string>
     <string name="photo_light_fmt">光線：%1$s</string>

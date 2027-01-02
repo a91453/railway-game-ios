@@ -760,6 +760,7 @@ No sailings today: typhoon	本日欠航：台風
 No saved melodies yet.	保存されたマイメロディはまだありません。
 No scheduled delivery yet · earliest yard full in about {0}.	配達ダイヤ未設定・沿線ヤードは最短約{0}で満杯。
 No scheduled freight delivery yet.	貨物配達の運行予定はまだありません。
+No scenic spot on this map.	この地図におすすめの撮影地はありません。
 No section carries riders yet.	乗客を運ぶ区間はまだありません。
 No section is available for a return trip.	折り返し運転ができる区間はありません。
 No shore near here: a pier stands on the land beside the water, marked pale blue.	近くに岸がありません：桟橋は水際の陸地（水色のマス）に置きます。

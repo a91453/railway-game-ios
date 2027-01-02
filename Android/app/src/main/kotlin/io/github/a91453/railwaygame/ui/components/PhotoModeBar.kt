@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -96,7 +97,7 @@ internal fun photoTipTakesTheRows(height: Dp, isTipOpen: Boolean): Boolean = isT
  * composition lines (decision 2333); none is ever in a picture, which is the map's own drawing. Nothing here moves by itself, so there is no motion to reduce.
  */
 @Composable
-internal fun PhotoModeBar(mode: PhotoMode, language: AdvisorLanguage, onClose: () -> Unit, onShutter: () -> Unit) {
+internal fun PhotoModeBar(mode: PhotoMode, language: AdvisorLanguage, onClose: () -> Unit, onScenic: () -> Unit, onShutter: () -> Unit) {
     val look = mode.look ?: return
     // Decision 2333: under the buttons and there without them.
     if (mode.grid != PhotoCompositionGrid.OFF) CompositionGrid(mode.grid)
@@ -120,8 +121,11 @@ internal fun PhotoModeBar(mode: PhotoMode, language: AdvisorLanguage, onClose: (
             val height = maxHeight
             Row(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Scenic(onScenic)
+                Spacer(Modifier.weight(1f))
                 val words = DisplayLanguage.fromAdvisorLanguage(language)
                 AlongHudIconTile(
                     glyph = AlongGlyph.PhotoGrid,
@@ -144,7 +148,9 @@ internal fun PhotoModeBar(mode: PhotoMode, language: AdvisorLanguage, onClose: (
                     modifier = Modifier.testTag("photoModeClose"),
                 )
             }
-            mode.notice?.let { Notice(it, Modifier.align(Alignment.TopCenter).padding(start = 16.dp, end = 16.dp, top = 64.dp)) }
+            // Decision 2581: what a scenic spot shows is read under the picture, over the buttons.
+            val caption = mode.notice?.takeIf { it.kind == PhotoNotice.Kind.SCENIC }
+            mode.notice?.takeIf { it != caption }?.let { Notice(it, Modifier.align(Alignment.TopCenter).padding(start = 16.dp, end = 16.dp, top = 64.dp)) }
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -154,6 +160,7 @@ internal fun PhotoModeBar(mode: PhotoMode, language: AdvisorLanguage, onClose: (
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                caption?.let { Notice(it, Modifier) }
                 val guidance = mode.guidance
                 if (guidance != null) {
                     if (mode.showsTip) {
@@ -200,6 +207,31 @@ private fun CompositionGrid(grid: PhotoCompositionGrid) {
         }
         for (stroke in PhotoCompositionGrid.STROKES) {
             drawPath(path, Color(stroke.rgb).copy(alpha = stroke.opacity.toFloat()), style = Stroke(stroke.width.dp.toPx()))
+        }
+    }
+}
+
+/** Decision 2581: to the next of the map's scenic spots. */
+@Composable
+private fun Scenic(onClick: () -> Unit) {
+    val c = AlongTheme.colors
+    AlongTouchTargetBox(
+        onClick = onClick,
+        onClickLabel = stringResource(R.string.photo_scenic_hint),
+        modifier = Modifier.testTag("photoModeScenic").semantics(mergeDescendants = true) {},
+    ) {
+        Row(
+            Modifier
+                .clip(TRACK)
+                .background(c.surfaceHud, TRACK)
+                .border(1.dp, c.borderSubtle, TRACK)
+                .heightIn(min = 44.dp)
+                .padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AlongGlyphIcon(glyph = AlongGlyph.Star, tint = c.accentTealOnTint, size = 18.dp)
+            Text(stringResource(R.string.photo_scenic), color = c.textPrimary, style = AlongTheme.typography.chipLabel, maxLines = 1)
         }
     }
 }
@@ -445,12 +477,15 @@ private fun Notice(notice: PhotoNotice, modifier: Modifier) {
                     glyph = when (notice.kind) {
                         PhotoNotice.Kind.HINT -> AlongGlyph.Eye
                         PhotoNotice.Kind.SAVED -> AlongGlyph.Check
-                        PhotoNotice.Kind.PASSPORT -> AlongGlyph.Star
-                        PhotoNotice.Kind.NOT_SAVED, PhotoNotice.Kind.PASSPORT_NOT_KEPT -> AlongGlyph.Close
+                        PhotoNotice.Kind.PASSPORT, PhotoNotice.Kind.SCENIC -> AlongGlyph.Star
+                        PhotoNotice.Kind.NOT_SAVED, PhotoNotice.Kind.PASSPORT_NOT_KEPT, PhotoNotice.Kind.NO_SCENIC -> AlongGlyph.Close
                     },
                     tint = if (isBad) c.statusOrange else if (isGood) c.statusGreen else c.textSecondary,
                 )
-                Text(photoNoticeText(notice), color = c.textPrimary, style = AlongTheme.typography.bodyCompact)
+                Column {
+                    notice.title?.let { Text(it, color = c.textPrimary, style = AlongTheme.typography.cardTitle) }
+                    Text(photoNoticeText(notice), color = c.textPrimary, style = AlongTheme.typography.bodyCompact)
+                }
             }
         }
     }
@@ -462,7 +497,8 @@ private fun photoNoticeText(notice: PhotoNotice): String {
         PhotoNotice.Kind.HINT -> stringResource(R.string.photo_hint)
         PhotoNotice.Kind.SAVED -> stringResource(R.string.photo_saved)
         PhotoNotice.Kind.NOT_SAVED -> stringResource(R.string.photo_not_saved)
-        PhotoNotice.Kind.PASSPORT, PhotoNotice.Kind.PASSPORT_NOT_KEPT -> null
+        PhotoNotice.Kind.NO_SCENIC -> stringResource(R.string.photo_scenic_none)
+        PhotoNotice.Kind.PASSPORT, PhotoNotice.Kind.PASSPORT_NOT_KEPT, PhotoNotice.Kind.SCENIC -> null
     }
     return listOfNotNull(own, notice.text).joinToString("\n")
 }

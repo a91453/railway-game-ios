@@ -82,6 +82,10 @@ final class Map3DPhotoModeState {
         let id: Int
         let symbol: String
         let text: String
+        /// Decision 2581: what more there is to read, under it.
+        var detail: String?
+        /// How long it stays: twice as long with more to read.
+        var seconds: Double { detail == nil ? 4 : 8 }
     }
 
     private var notices = 0
@@ -429,9 +433,9 @@ final class Map3DPhotoModeState {
         followView = view
     }
 
-    func say(_ text: String, symbol: String) {
+    func say(_ text: String, detail: String? = nil, symbol: String) {
         notices += 1
-        notice = Notice(id: notices, symbol: symbol, text: text)
+        notice = Notice(id: notices, symbol: symbol, text: text, detail: detail)
     }
 
     func sayNothing(after id: Int) {
@@ -674,7 +678,7 @@ struct Map3DPhotoBar: View {
                     Map3DPhotoNotice(notice: notice)
                         .transition(.pop(reduceMotion: reduceMotion))
                         .task(id: notice.id) {
-                            try? await Task.sleep(for: .seconds(4))
+                            try? await Task.sleep(for: .seconds(notice.seconds))
                             if !Task.isCancelled { state.sayNothing(after: notice.id) }
                         }
                 }
@@ -795,6 +799,7 @@ struct Map3DPhotoBar: View {
             spotButton(.train, language: language, named: named)
             spotButton(.station, language: language, named: named)
             spotButton(.skyline, language: language, named: named)
+            spotButton(.scenic, language: language, named: named)
             bookmarksButton(language: language, named: named)
             tracksideButtons(language: language, named: named)
         }
@@ -908,6 +913,7 @@ struct Map3DPhotoBar: View {
         case .train: "tram.fill"
         case .station: "building.columns.fill"
         case .skyline: "building.2.fill"
+        case .scenic: "star.fill"
         }
     }
 }
@@ -1289,12 +1295,20 @@ private struct Map3DPhotoNotice: View {
     let notice: Map3DPhotoModeState.Notice
 
     var body: some View {
-        Label {
-            Text(verbatim: notice.text)
-        } icon: {
-            Image(systemName: notice.symbol)
+        VStack(spacing: 2) {
+            Label {
+                Text(verbatim: notice.text)
+            } icon: {
+                Image(systemName: notice.symbol)
+            }
+            .font(.subheadline.bold())
+            // Decision 2581: what a scenic spot shows, under its name.
+            if let detail = notice.detail {
+                Text(verbatim: detail)
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .font(.subheadline.bold())
         .foregroundStyle(Theme.textPrimary)
         .multilineTextAlignment(.center)
         .padding(.horizontal, 14)
@@ -1302,6 +1316,7 @@ private struct Map3DPhotoNotice: View {
         // Decision 2322: a postcard's news takes two lines or more; one
         // line is as round as a capsule.
         .glassBackground(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("map3D.photoMode.notice")
     }
 }

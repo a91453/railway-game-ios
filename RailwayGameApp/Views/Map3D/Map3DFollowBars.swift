@@ -219,6 +219,26 @@ private struct Map3DLowCabButton: View {
     }
 }
 
+/// Decision 2581: what the follow bar says over itself, for a few seconds.
+private struct Map3DTunnelNotice: View {
+    let text: String
+
+    var body: some View {
+        Label {
+            Text(verbatim: text)
+        } icon: {
+            Image(systemName: "lightbulb.slash.fill")
+        }
+        .font(.subheadline.bold())
+        .foregroundStyle(Theme.textPrimary)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .glassBackground(in: Capsule())
+        .allowsHitTesting(false)
+        .accessibilityIdentifier("map3D.follow.tunnelNotice")
+    }
+}
+
 /// Decision 333: at the foot of the 3D map while the camera follows a
 /// train (``GameSession/followedTrain``): the train's line badge and name,
 /// the places to follow it from (Mini Tokyo 3D's back and top back; the
@@ -250,8 +270,41 @@ struct Map3DFollowBar: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// Decision 1944: the bar's width, for ``Map3DFollowBarLayout``.
     @State private var barWidth: CGFloat = 0
+    /// Decision 2581: says it once as the Blue Train goes into a tunnel by
+    /// day; the count of times said, `nil` while it says nothing.
+    @State private var tunnelWatch = Map3DBlueTrainTunnel.Watch()
+    @State private var tunnelNotice: Int?
+    @State private var tunnelNotices = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let dimmed = session.isBlueTrainDimmed(train)
+        VStack(spacing: 6) {
+            if let tunnelNotice {
+                Map3DTunnelNotice(text: Map3DBlueTrainTunnel.notice(in: session.language))
+                    .transition(.pop(reduceMotion: reduceMotion))
+                    .task(id: tunnelNotice) {
+                        try? await Task.sleep(for: .seconds(4))
+                        if !Task.isCancelled { self.tunnelNotice = nil }
+                    }
+            }
+            bar
+        }
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: tunnelNotice)
+        .onChange(of: TunnelReading(train: train.id, isDimmed: dimmed), initial: true) { _, reading in
+            guard tunnelWatch.update(train: reading.train, isDimmed: reading.isDimmed) else { return }
+            tunnelNotices += 1
+            tunnelNotice = tunnelNotices
+            AccessibilityNotification.Announcement(Map3DBlueTrainTunnel.notice(in: session.language)).post()
+        }
+    }
+
+    private struct TunnelReading: Equatable {
+        let train: TrainID
+        let isDimmed: Bool
+    }
+
+    private var bar: some View {
         Group {
             if Map3DFollowBarLayout.buttonsTakeOwnRow(compactWidth: horizontalSizeClass == .compact,
                                                       compactHeight: verticalSizeClass == .compact, barWidth: Double(barWidth)) {

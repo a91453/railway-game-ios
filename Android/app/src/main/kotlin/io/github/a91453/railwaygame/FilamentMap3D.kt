@@ -1329,7 +1329,18 @@ private class FilamentTaipeiController(
             viewport = Map3DFollowEngine.Viewport(viewportWidth.toFloat(), viewportHeight.toFloat()),
             isFollowing = isFollowingTrain(),
             ground = heights::height,
+            knowsGround = { x, z -> ground?.heightAt(x.toDouble(), z.toDouble())?.isFinite() == true },
         )
+    }
+
+    // Decision 2581: the next preset only ends the follow, and leaves the camera where the photo mode put it.
+    private var leftTrainInPlace = false
+
+    override fun leaveTrain() {
+        if (destroyed) return
+        currentPreset = CameraPreset3D.TAIPEI
+        trackedTrainId = null
+        leftTrainInPlace = true
     }
 
     override fun show(camera: PhotoCamera3D) {
@@ -3216,9 +3227,11 @@ private class FilamentTaipeiController(
     fun applyPreset(preset: CameraPreset3D, shot: CameraShot3D?, requestedTrainId: Long? = null) {
         stopNorthTurn()
         currentPreset = preset
+        val staysInPlace = leftTrainInPlace
+        leftTrainInPlace = false
         if (preset != CameraPreset3D.LIVE_TRAIN) {
             trackedTrainId = null
-            if (shot == null) return
+            if (shot == null || staysInPlace) return
             targetX = shot.targetX
             targetY = shot.targetY
             targetZ = shot.targetZ

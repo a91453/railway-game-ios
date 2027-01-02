@@ -140,7 +140,7 @@ class PhotoModeWiringTest {
     fun everyWordIsSaidInThreeLanguages() {
         val tables = folders.map(::strings)
         val names = tables[0].keys.filter { it.startsWith("photo_") }.toSet()
-        assertEquals(19, names.size)
+        assertEquals(22, names.size)
         for ((table, folder) in tables.zip(folders)) {
             assertEquals(folder, names, table.keys.filter { it.startsWith("photo_") }.toSet())
             for (name in names) {
@@ -208,6 +208,19 @@ class PhotoModeWiringTest {
         assertTrue(screen.contains("onDispose { photoMode.mapGone() }"))
         assertTrue(screen.contains("photoMode.worldChanged()"))
         assertTrue(screen.contains("PhotoModeEntryHudSlot("))
+    }
+
+    /** Decision 2581: a scenic spot takes the camera from the train followed, and the follow's end does not take it on. */
+    @Test
+    fun aScenicSpotEndsTheFollowFirst_andTheCameraStaysThere() {
+        val host = source("PhotoModeHost.kt").substringAfter("onScenic = {").substringBefore("onShutter = {")
+        assertTrue(host.indexOf("leaveTrain()") in 1 until host.indexOf("onLeaveTrain()"))
+        assertTrue(host.indexOf("onLeaveTrain()") < host.indexOf("mode.goToScenic(spots, language)"))
+        val map = source("FilamentMap3D.kt")
+        assertTrue(map.contains("if (shot == null || staysInPlace) return"))
+        assertTrue(source("GameScreen.kt").contains("onLeaveTrain = stopFollow,"))
+        val bar = source("ui/components/PhotoModeBar.kt")
+        assertTrue("read under the picture, over the buttons", bar.indexOf("caption?.let { Notice(it, Modifier) }") in 1 until bar.indexOf("val guidance = mode.guidance"))
     }
 
     @Test

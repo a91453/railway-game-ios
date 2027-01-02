@@ -1164,6 +1164,7 @@ Tsuruga → Minami-Imajo AC/DC dead section	敦賀 → 南今庄 交直デッド
 Tsutenkaku Tower	通天閣
 Tunnel	トンネル
 Tunnel {0} m	トンネル {0} m
+Tunnel lights dimmed	トンネル消灯中
 Tunnels	トンネル
 Turn Left	左に曲がる
 Turn On Roads and Buses	道路とバスをオンにする

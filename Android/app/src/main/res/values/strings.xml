@@ -953,6 +953,9 @@
     <string name="photo_mode_close">Leave photo mode</string>
     <string name="photo_controls_show">Show the photo buttons</string>
     <string name="photo_hint">Tap the map to hide these buttons, and again to bring them back.</string>
+    <string name="photo_scenic">Scenic</string>
+    <string name="photo_scenic_hint">Goes to one of this map\'s scenic spots. Tap again for the next one.</string>
+    <string name="photo_scenic_none">No scenic spot on this map.</string>
     <string name="photo_shutter">Take a photo</string>
     <string name="photo_reset">Reset lens, exposure and light</string>
     <string name="photo_light_fmt">Light: %1$s</string>
