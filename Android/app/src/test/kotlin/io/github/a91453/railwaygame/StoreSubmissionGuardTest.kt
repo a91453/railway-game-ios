@@ -50,6 +50,7 @@ class StoreSubmissionGuardTest {
         return removed + listOfNotNull(
             "allowBackup is not false".takeIf { application.getAttributeNS(ANDROID, "allowBackup") != "false" },
             "no dataExtractionRules".takeIf { application.getAttributeNS(ANDROID, "dataExtractionRules") != "@xml/data_extraction_rules" },
+            "usesCleartextTraffic is not false".takeIf { application.getAttributeNS(ANDROID, "usesCleartextTraffic") != "false" },
             "the app is debuggable".takeIf { application.getAttributeNS(ANDROID, "debuggable") == "true" },
         )
     }
@@ -262,7 +263,7 @@ class StoreSubmissionGuardTest {
         fun manifest(permissions: String, application: String) =
             """<manifest xmlns:android="$ANDROID" xmlns:tools="$TOOLS">$permissions<application $application/></manifest>"""
         val removed = REMOVED_PERMISSIONS.joinToString("") { """<uses-permission android:name="$it" tools:node="remove"/>""" }
-        val kept = """android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules""""
+        val kept = """android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules" android:usesCleartextTraffic="false""""
         assertEquals(emptyList<String>(), manifestProblems(manifest(removed, kept)))
         for (name in REMOVED_PERMISSIONS) {
             val entry = """<uses-permission android:name="$name" tools:node="remove"/>"""
@@ -270,8 +271,9 @@ class StoreSubmissionGuardTest {
             assertEquals(name, 1, manifestProblems(manifest(removed.replace(entry, """<uses-permission android:name="$name"/>"""), kept)).size)
             assertEquals(name, 1, manifestProblems(manifest("""$removed<uses-permission-sdk-23 android:name="$name"/>""", kept)).size)
         }
-        assertEquals(1, manifestProblems(manifest(removed, kept.replace("false", "true"))).size)
-        assertEquals("a backup is Android's default", 2, manifestProblems(manifest(removed, "")).size)
+        assertEquals(1, manifestProblems(manifest(removed, kept.replace("""allowBackup="false"""", """allowBackup="true""""))).size)
+        assertEquals(1, manifestProblems(manifest(removed, kept.replace("""usesCleartextTraffic="false"""", """usesCleartextTraffic="true""""))).size)
+        assertEquals("a backup and cleartext traffic must be locked explicitly", 3, manifestProblems(manifest(removed, "")).size)
         assertEquals(1, manifestProblems(manifest(removed, """$kept android:debuggable="true"""")).size)
 
         val build = "targetSdk = 37\nuseLegacyPackaging = false"

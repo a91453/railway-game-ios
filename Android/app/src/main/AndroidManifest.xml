@@ -12,9 +12,14 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 
+    <!-- Decision 2605: require a touchscreen on Google Play so non-touch desktop,
+         TV, and PC emulator platforms are filtered out before install while
+         Android phones, tablets, and foldables remain eligible. Android's
+         manifest merger always keeps required="true" over any library's false,
+         and verify<Variant>MergedManifestFeatures enforces it on every build. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
-        android:required="false" />
+        android:required="true" />
     <!-- Decision 2563: MapLibre's manifest names Wi-Fi as well. tools:replace, for
          the merger otherwise takes required="true" from any library that says so,
          and Google Play would hide the game from devices without Wi-Fi. -->
@@ -43,7 +48,8 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|uiMode|keyboard|keyboardHidden|navigation|locale|layoutDirection|fontScale"

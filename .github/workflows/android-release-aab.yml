@@ -1,6 +1,7 @@
 name: Android release bundle
-# Decision 1739: the Google Play release bundle (AAB), by hand only. GameCore's
-# C interface built for arm64 and x86_64 as in android-probe.yml's jnilibs job,
+# Decision 1739 & 2605: the Google Play release bundle (AAB), by hand only.
+# GameCore's C interface is built for arm64-v8a (decision 2605: release AABs
+# ship arm64-v8a only; debug APKs keep x86_64 for Linux CI emulators),
 # its libraries kept unstripped as well (SYMBOLS_DIR); then the JVM tests, the
 # release merged manifest's permission guard (decision 1737) and bundleRelease
 # with the version given here. Signed only when the repository's four
@@ -8,15 +9,15 @@ name: Android release bundle
 # (decision 1704). AGP reads no symbols from a library already stripped, so
 # the bundle is built from the unstripped libraries with NDK r30 named
 # (-PandroidNdkVersion): AGP strips them for the bundle and writes their symbol
-# tables into it. The bundle must carry GameCore's for both ABIs
-# (check-apk-16kb.py --require-debug-symbols), and the unstripped libraries
-# are zipped as Play Console takes native debug symbols by hand. Decision
-# 1758: the base module's compressed size is held under Play's limits
-# (check-aab-size.py). Decision 1981: the six downloadable regional 3D M3DA
-# packs (five until decision 1983 added northern Taiwan's) and their landmark
-# anchor JSONs are generated in parallel in the pinned Swift Linux container
-# (never committed to git), verified, summarized in the job summary, and
-# uploaded as an artifact ready for Play Asset Delivery. Decision 2551: with
+# tables into it. The bundle must carry GameCore's arm64-v8a symbols and no
+# x86_64 libraries (check-apk-16kb.py --require-debug-symbols), and the
+# unstripped libraries are zipped as Play Console takes native debug symbols by
+# hand. Decision 1758: the base module's compressed size is held under Play's
+# limits (check-aab-size.py). Decision 1981: the six downloadable regional 3D
+# M3DA packs (five until decision 1983 added northern Taiwan's) and their
+# landmark anchor JSONs are generated in parallel in the pinned Swift Linux
+# container (never committed to git), verified, summarized in the job summary,
+# and uploaded as an artifact ready for Play Asset Delivery. Decision 2551: with
 # parts_only on, only the two neutral jobs run (no secret, no brand, no
 # bundle); tools/release/android-aab-local.sh makes the signed bundle from
 # their artifacts on the owner's Mac, for this repository's are public.
@@ -58,7 +59,7 @@ env:
   NDK_VERSION: 30.0.16248370
 jobs:
   jnilibs:
-    name: GameCore's C interface with its symbols (arm64, x86_64)
+    name: GameCore's C interface with its symbols (arm64-v8a)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     # Decision 1665: pinned GHCR mirror aligned with SWIFT_VERSION Android SDK.
@@ -83,7 +84,7 @@ jobs:
             echo "ANDROID_NDK_HOME=$RUNNER_TEMP/$NDK"
           } >> "$GITHUB_ENV"
       - name: Build, keep unstripped, strip and check the libraries
-        run: SYMBOLS_DIR=native-debug-symbols tools/android-probe/build-jnilibs.sh arm64-v8a x86_64
+        run: SYMBOLS_DIR=native-debug-symbols tools/android-probe/build-jnilibs.sh arm64-v8a
       - uses: actions/upload-artifact@v7
         with:
           name: android-release-jnilibs
@@ -177,10 +178,8 @@ jobs:
           path: regional-scene3d-packs
       - name: Give AGP the unstripped libraries and NDK r30
         run: |
-          # The stripped and the unstripped sets hold the same libraries.
-          for abi in arm64-v8a x86_64; do
-            diff <(ls Android/app/src/main/jniLibs/$abi) <(ls native-debug-symbols/$abi)
-          done
+          # The stripped and the unstripped sets hold the same libraries (decision 2605: arm64-v8a only).
+          diff <(ls Android/app/src/main/jniLibs/arm64-v8a) <(ls native-debug-symbols/arm64-v8a)
           rm -rf Android/app/src/main/jniLibs
           cp -R native-debug-symbols Android/app/src/main/jniLibs
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
@@ -303,8 +302,8 @@ jobs:
       - name: Check the bundle
         run: |
           aab=Android/app/build/outputs/bundle/release/app-release.aab
-          # Decision 1704: 16 KB pages, every library on both ABIs; decision
-          # 1739: BundleConfig.pb and GameCore's symbols in BUNDLE-METADATA.
+          # Decision 1704 & 2605: 16 KB pages, arm64-v8a only (no x86_64); decision
+          # 1739: BundleConfig.pb and GameCore's arm64-v8a symbols in BUNDLE-METADATA.
           python3 -I tools/android-probe/check-apk-16kb.py --selftest
           python3 -I tools/android-probe/check-apk-16kb.py --require-debug-symbols Android/app/build/outputs/bundle/release/app-release.aab
           # Decision 1758: the base module's compressed size against Play's
@@ -322,10 +321,9 @@ jobs:
           out="$RUNNER_TEMP/release-out"
           mkdir -p "$out"
           cp Android/app/build/outputs/bundle/release/app-release.aab "$out/app-release.aab"
-          # arm64-v8a/ and x86_64/ at the zip's root, as Play Console takes them.
+          # arm64-v8a/ at the zip's root, as Play Console takes it (decision 2605).
           test -f native-debug-symbols/arm64-v8a/libGameCoreC.so
-          test -f native-debug-symbols/x86_64/libGameCoreC.so
-          (cd native-debug-symbols && zip -qr "$out/native-debug-symbols-unstripped.zip" arm64-v8a x86_64)
+          (cd native-debug-symbols && zip -qr "$out/native-debug-symbols-unstripped.zip" arm64-v8a)
           unzip -l "$out/native-debug-symbols-unstripped.zip"
       - name: Remove the release key
         if: always()

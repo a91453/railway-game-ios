@@ -98,7 +98,7 @@ class PlayComplianceGuardTest {
         assertTrue(gradle.contains("""val verifyManifestPermissionGuard = tasks.register("verifyManifestPermissionGuard")"""))
         assertTrue(gradle.contains("dependsOn(verifyManifestPermissionGuard)"))
         val release = gradle.substringAfter("getByName(\"release\") {").substringBefore("\n        }\n")
-        assertTrue(Regex("""ndk\s*\{\s*debugSymbolLevel\s*=\s*"SYMBOL_TABLE"\s*}""").containsMatchIn(release))
+        assertTrue(Regex("""ndk\s*\{[^}]*debugSymbolLevel\s*=\s*"SYMBOL_TABLE"[^}]*}""").containsMatchIn(release))
         // Decision 2232 & 2556: official Play Asset Delivery and Play Billing are allowlisted, each once;
         // Play Services Ads and anything that reads an advertising id remain strictly forbidden.
         val dependencies = Regex("""implementation\("([^"$]+)"\)""").findAll(gradle).map { it.groupValues[1] }.toList()
