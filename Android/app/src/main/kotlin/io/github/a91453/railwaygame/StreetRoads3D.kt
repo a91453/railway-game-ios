@@ -205,8 +205,11 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
         fun of(
             land: Solid, ground: TerrainHeights3D?, laid: List<RoadLand3D.Avenue>? = null, others: () -> List<Solid> = { emptyList() },
         ): StreetRoads3D {
-            val roads = laid?.map { Road(it.ax, it.heights.first(), it.az, it.bx, it.heights.last(), it.bz, it.half, it) }
-                ?.filter { it.length >= LEAST_STRETCH && it.inner > 0 } ?: read(land)
+            val roads = laid?.mapNotNull {
+                val first = it.heights.firstOrNull() ?: return@mapNotNull null
+                val last = it.heights.lastOrNull() ?: return@mapNotNull null
+                Road(it.ax, first, it.az, it.bx, last, it.bz, it.half, it)
+            }?.filter { it.length >= LEAST_STRETCH && it.inner > 0 } ?: read(land)
             if (roads.isEmpty()) return StreetRoads3D(roads)
             for (road in roads) if (ground != null) blockUnderGround(road, ground, isCut = laid != null)
             for (solid in listOf(land) + others()) blockUnder(roads, solid)

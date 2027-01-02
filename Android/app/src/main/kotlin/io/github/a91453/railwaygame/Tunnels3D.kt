@@ -93,8 +93,12 @@ internal class Tunnels3D(
     }
 
     /** Whether another run begins or ends at [end] of [run]. */
-    private fun goesOn(run: Run, end: Point): Boolean =
-        runs.any { it !== run && ((it.points.first() - end).length < ON_TRACK || (it.points.last() - end).length < ON_TRACK) }
+    private fun goesOn(run: Run, end: Point): Boolean = runs.any { other ->
+        if (other === run || other.points.isEmpty()) return@any false
+        val start = other.points.firstOrNull() ?: return@any false
+        val finish = other.points.lastOrNull() ?: return@any false
+        (start - end).length < ON_TRACK || (finish - end).length < ON_TRACK
+    }
 
     /** How far across from [point] the nearest other tunnel track runs along [across] and against it (`tunnelsBeside`). */
     private fun beside(point: Point, across: Point, among: List<Piece>): Pair<Float?, Float?> {
@@ -283,7 +287,7 @@ internal class Tunnels3D(
         private fun level(p: Point): Float = Map3DFollowEngine.sqrtf(p.x * p.x + p.z * p.z)
 
         private fun openingsOf(runs: List<Run>): List<Point> = runs.flatMap { run ->
-            listOfNotNull(run.points.first().takeIf { run.opensAtStart }, run.points.last().takeIf { run.opensAtEnd })
+            listOfNotNull(run.points.firstOrNull()?.takeIf { run.opensAtStart }, run.points.lastOrNull()?.takeIf { run.opensAtEnd })
         }
 
         /** Decision 2461: `rg_world_tunnel_openings`' [numbers], three an opening; `null` for ones that do not add up. */

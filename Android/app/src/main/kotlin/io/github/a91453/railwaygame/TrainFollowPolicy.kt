@@ -10,8 +10,12 @@ import kotlin.math.roundToLong
  */
 
 /** The number of the train in row [index] of [trains3d]. */
-internal fun trainIdAt(trains3d: FloatArray, index: Int): Long =
-    trains3d[index * GameCoreNative.TRAIN_3D_STRIDE].roundToLong()
+internal fun trainIdAt(trains3d: FloatArray, index: Int): Long {
+    val offset = index * GameCoreNative.TRAIN_3D_STRIDE
+    if (offset < 0 || offset >= trains3d.size) return Long.MIN_VALUE
+    val raw = trains3d[offset]
+    return if (raw.isFinite()) raw.roundToLong() else Long.MIN_VALUE
+}
 
 /**
  * The row of train [trainId] among the first [count] of [trains3d], or -1
