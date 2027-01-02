@@ -66,7 +66,7 @@ final class ThsrSaleTests: XCTestCase {
         XCTAssertEqual(NewGameRules(of: session.world), .simple)
         XCTAssertFalse(session.buyableRealLines.contains { $0.id == Self.id })
         session.perform { (world: inout GameWorld) throws(GameError) -> String in
-            NewGameRules.realistic.apply(to: &world)
+            world.setRealisticOperation(true)
             return ""
         }
         XCTAssertTrue(session.buyableRealLines.contains { $0.id == Self.id })

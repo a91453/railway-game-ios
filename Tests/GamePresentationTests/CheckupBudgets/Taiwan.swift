@@ -92,7 +92,9 @@ extension TimetableCheckupBudgets {
         // before read off train 3, now off train 4 from the depot) and the
         // 10:56 (sent 11:10 with the 11:08, before both read off train 6,
         // now off trains 8 and 9 from the depot).
-        "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 16, peakGapMinutes: 29),
+        // Decision 2565: tightened from 39 / 43 / 16 / +29: buying it turns
+        // block sections on in a simple game.
+        "tra:宜蘭線 simple": .init(notSent: 0, late: 11, lateOutOfDepot: 3, peakGapMinutes: 2),
         // Decision 1646: tightened from 0 / 14 / 6 / +7 after decision 1626
         // (advancing behind standing trains on double track); measured on
         // nightlies 49932453291–50390229847 and `main` `fd1ad6eb1`: 173 runs,
@@ -111,7 +113,9 @@ extension TimetableCheckupBudgets {
         //   蘇澳新 departures 408 (08:40), 410 (09:27) and 272 (09:40) 29
         //   min late and 4146 (10:23) 25; worst gap 蘇澳新 09:10, 54.0 min
         //   against 46.6.
-        "tra:北迴線 simple": .init(notSent: 38, late: 22, lateOutOfDepot: 8, peakGapMinutes: 44),
+        // Decision 2565: tightened from 38 / 22 / 8 / +44: buying it turns
+        // block sections on in a simple game.
+        "tra:北迴線 simple": .init(notSent: 1, late: 8, lateOutOfDepot: 3, peakGapMinutes: 0),
         // Decision 1643: replaying the unmodified base 56c422f61 and
         // the whole Taiwan branch check both gave 3 / 16 / 6 / +8.
         // On the base, the unsent runs were 18, 45 and 94.
@@ -136,7 +140,9 @@ extension TimetableCheckupBudgets {
         //   the timetable's, left for a later fix of the dispatching
         //   (the long single-track stretches' cut-off and 玉里's dawn
         //   pull-outs first); lower this budget with it.
-        "tra:臺東線 simple": .init(notSent: 10, late: 13, lateOutOfDepot: 2, peakGapMinutes: 29),
+        // Decision 2565: tightened from 10 / 13 / 2 / +29: buying it turns
+        // block sections on in a simple game.
+        "tra:臺東線 simple": .init(notSent: 1, late: 8, lateOutOfDepot: 2, peakGapMinutes: 0),
         "tra:臺東線 realistic": .init(notSent: 3, late: 5, lateOutOfDepot: 2, peakGapMinutes: 0),
         // Decision 1601: the South-Link Line (40 runs of the day the
         // checkup looks at; 枋寮 sidings past the line's west end, 臺東's
@@ -154,7 +160,9 @@ extension TimetableCheckupBudgets {
         //   depot), 3 of 8 late out of a depot, worst gap 臺東 18:33, 63.0
         //   min against 41.0. The runs not sent were not traced one by
         //   one; lower these with the single line's dispatching.
-        "tra:南迴線 simple": .init(notSent: 10, late: 8, lateOutOfDepot: 3, peakGapMinutes: 58),
+        // Decision 2565: tightened from 10 / 8 / 3 / +58: buying it turns
+        // block sections on in a simple game.
+        "tra:南迴線 simple": .init(notSent: 2, late: 4, lateOutOfDepot: 3, peakGapMinutes: 17),
         // Decision 1674 (crossing at a loop, and idle trains leaving a full
         // end of the line empty, realistic rules only): 5 / 6 / 3 / +22
         // before. Not sent: the 10:14, 17:00 and 19:30 out of Taitung for
