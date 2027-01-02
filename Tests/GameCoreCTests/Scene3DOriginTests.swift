@@ -47,7 +47,7 @@ final class Scene3DOriginTests: XCTestCase {
     /// from then on, and not its trains': the whole railway was drawn
     /// kilometres from where they ran, until the game was opened again.
     func testTheFirstLineIsDrawnWhereItsTrainsAndStationsAre() throws {
-        for (region, line) in [("hongkong", "hkmtr:SIL"), ("kansai", "jrwest:O"), ("taiwan", "ntdlrt:V")] {
+        for (region, line) in [("hongkong", "hkmtr:TCL"), ("kansai", "jrwest:O"), ("taiwan", "ntdlrt:V")] {
             let handle = try game(region, line)
             defer { worldFree(handle) }
             let box = try XCTUnwrap(WorldBox.from(handle))
