@@ -63,7 +63,7 @@ final class StationIslandRebuildTests: XCTestCase {
         session.rebuildStationAsIsland(id)
         XCTAssertEqual(session.message?.kind, .success, session.message?.text ?? "")
         let world = session.world
-        XCTAssertEqual(tracksThroughTheMiddle(of: world), [-704, 0])
+        XCTAssertEqual(tracksThroughTheMiddle(of: world), [-320, 384], "the south track swings out, 11 m from the north one")
         XCTAssertEqual(world.trackPlatforms(of: id).count, 2)
         XCTAssertEqual(Money(before.amount - world.economy.balance.amount), cost)
         // The crossovers again, moved out beyond the swung track: its old
@@ -126,11 +126,11 @@ final class StationIslandRebuildTests: XCTestCase {
         XCTAssertEqual(session.message?.kind, .success, session.message?.text ?? "")
         let line = try XCTUnwrap(session.world.lines.first)
         session.selectLine(line.id)
-        // The north track's platform at Middle, chosen for the leg there.
-        let north = try XCTUnwrap(session.world.trackPlatforms(of: middle).first { platform in
-            session.world.trackGeometry(of: platform.edge).map { $0.location(at: (platform.start + platform.end) / 2).position.y < 10_240 } ?? false
+        // The south track's platform at Middle, chosen for the leg there.
+        let south = try XCTUnwrap(session.world.trackPlatforms(of: middle).first { platform in
+            session.world.trackGeometry(of: platform.edge).map { $0.location(at: (platform.start + platform.end) / 2).position.y > 10_200 } ?? false
         })
-        session.setSelectedLineRoute(from: 0, to: 1, preference: LineRoutePreference(from: 0, to: 1, platform: north))
+        session.setSelectedLineRoute(from: 0, to: 1, preference: LineRoutePreference(from: 0, to: 1, platform: south))
         XCTAssertEqual(session.message?.kind, .success, session.message?.text ?? "")
 
         session.rebuildStationAsIsland(middle)
@@ -139,7 +139,7 @@ final class StationIslandRebuildTests: XCTestCase {
         let chosen = try XCTUnwrap(world.line(id: line.id)?.routePreferences.first { $0.from == 0 && $0.to == 1 }?.platform)
         XCTAssertTrue(world.trackPlatforms(of: middle).contains(chosen))
         let y = try XCTUnwrap(world.trackGeometry(of: chosen.edge)).location(at: (chosen.start + chosen.end) / 2).position.y
-        XCTAssertEqual(y - 10_240, -704, accuracy: 2)
+        XCTAssertEqual(y - 10_240, 384, accuracy: 2)
         XCTAssertNotNil(world.lineJourney(line.id), "the line still finds its way")
     }
 

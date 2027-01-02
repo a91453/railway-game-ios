@@ -552,7 +552,7 @@ class NewYearFireworkWiringTest {
     fun theFrame_asksWithAllThatHidesThem_fromTheEyeItIsSeenBy() {
         val show = body("private fun showFireworks(")
         for (given in listOf(
-            "festiveDecorationsEnabled = festiveDecorations,", "reduceMotion = !ValueAnimator.areAnimatorsEnabled(),",
+            "festiveDecorationsEnabled = festiveDecorations,", "reduceMotion = AndroidMotionPolicy.isReduced,",
             "clayOverview = clayMode != 0f,", "mayDraw = mayFlySleigh(),", "clockSec = FireworkBoom.clockSeconds(),",
             "tier = rideQuality.tier,",
         )) assertTrue(given, show.contains(given))

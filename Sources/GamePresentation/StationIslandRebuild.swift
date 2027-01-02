@@ -230,8 +230,8 @@ extension GameSession {
         -> Result<(rebuild: StationIslandRebuild, platform: TrackPlatform), StationLayoutProblem>
     {
         let island = PlatformTrackLayout.island
-        let chains = stationCrossoverChains(between: kept, and: moved, in: world)
-        let unjoined = chains.flatMap(\.edges)
+        let chains = stationCrossoverChains(from: kept, in: world)
+        let unjoined = Set(chains.flatMap(\.edges)).sorted()
         do throws(GameError) {
             for edge in unjoined {
                 _ = try apply(.removeTrack(edge), to: &world)
@@ -269,14 +269,8 @@ extension GameSession {
         // The crossovers again, each beyond the new turnout on its side:
         // one that no longer fits is left out (the panel's crossover
         // button, decision 572, offers it).
-        var crossovers: [PlayerCommand.TrackStretch] = []
-        for chain in chains {
-            guard let crossover = relaidCrossover(kept: kept, forward: chain.forward, nearOnKept: chain.nearOnKept, in: world) else { continue }
-            var draft = world
-            guard (try? crossover.build(in: &draft, heights: heights)) != nil else { continue }
-            world = draft
-            crossovers.append(crossover)
-        }
+        let ends = StationTemplateCrossovers(start: chains.contains { !$0.forward }, end: chains.contains(where: \.forward))
+        let crossovers = layIslandCrossovers(past: kept, ends: ends, in: &world)
         let rebuild = StationIslandRebuild(station: id, unjoined: unjoined, moved: moved, track: plan, removed: taken, crossovers: crossovers)
         return .success((rebuild, platform))
     }
@@ -291,91 +285,16 @@ extension GameSession {
         }
     }
 
-    /// The crossovers between the tracks of `a` and `b` (decision 571): from
-    /// the first turnout past each end of `a`'s track, within a station's
-    /// throat, to the first past the same end of `b`'s. `forward`: past
-    /// the end of `a` along its edge; `nearOnKept`: the turnout nearer the
-    /// station is on `a`'s track.
-    func stationCrossoverChains(between a: TrackPlatform, and b: TrackPlatform, in world: GameWorld)
-        -> [(edges: [TrackEdgeID], forward: Bool, nearOnKept: Bool)]
-    {
-        let fromB = [false, true].compactMap { firstTurnout(from: b, forward: $0, in: world) }
-        var chains: [(edges: [TrackEdgeID], forward: Bool, nearOnKept: Bool)] = []
-        for forward in [false, true] {
-            guard let turnout = firstTurnout(from: a, forward: forward, in: world),
-                  let exits = world.network.node(turnout.node)?.end(of: turnout.came)?.exits else { continue }
-            for exit in exits {
-                guard let walked = plainChain(from: turnout.node, along: exit, in: world),
-                      let other = fromB.first(where: { $0.node == walked.end }) else { continue }
-                chains.append((walked.edges, forward, turnout.travelled <= other.travelled))
-                break
-            }
+    /// The crossovers between the tracks of `kept` and the platform beside
+    /// it within a station's throat (decision 571), past the `forward` end
+    /// of `kept` along its edge.
+    func stationCrossoverChains(from kept: TrackPlatform, in world: GameWorld) -> [(edges: [TrackEdgeID], forward: Bool)] {
+        [false, true].flatMap { forward -> [(edges: [TrackEdgeID], forward: Bool)] in
+            guard let tracks = stationEndTracks(
+                of: (kept.edge, kept.start, kept.end), forward: forward, station: kept.station, in: world
+            ) else { return [] }
+            return tracks.own.filter { $0.middle <= DoubleTrack.stationThroat }.map { ($0.edges, forward) }
         }
-        return chains
-    }
-
-    /// The first node where track branches along the track from the
-    /// `forward` end of `platform` (its `end`, else its `start`), within
-    /// ``DoubleTrack/stationThroat``: the node, the edge it was reached by
-    /// and how far it is.
-    private func firstTurnout(from platform: TrackPlatform, forward: Bool, in world: GameWorld)
-        -> (node: TrackNodeID, came: TrackEdgeID, travelled: Int64)?
-    {
-        guard let edge = world.network.edge(platform.edge) else { return nil }
-        var travelled = forward ? edge.length - platform.end : platform.start
-        var node = forward ? edge.to : edge.from
-        var came = platform.edge
-        for _ in 0..<64 {
-            guard travelled <= DoubleTrack.stationThroat, let ends = world.network.node(node)?.ends else { return nil }
-            if ends.count >= 3 { return (node, came, travelled) }
-            guard ends.count == 2, let next = ends.first(where: { $0.edge != came }), let nextEdge = world.network.edge(next.edge) else { return nil }
-            travelled += nextEdge.length
-            node = nextEdge.from == node ? nextEdge.to : nextEdge.from
-            came = next.edge
-        }
-        return nil
-    }
-
-    /// The edges from `start` along `first` through plain joints to the
-    /// next node where track branches, and that node.
-    private func plainChain(from start: TrackNodeID, along first: TrackEdgeID, in world: GameWorld) -> (edges: [TrackEdgeID], end: TrackNodeID)? {
-        var edges: [TrackEdgeID] = [], node = start, edgeID = first
-        for _ in 0..<16 {
-            guard let edge = world.network.edge(edgeID) else { return nil }
-            edges.append(edgeID)
-            node = edge.from == node ? edge.to : edge.from
-            guard let ends = world.network.node(node)?.ends else { return nil }
-            if ends.count != 2 { return ends.count >= 3 ? (edges, node) : nil }
-            guard let next = ends.first(where: { $0.edge != edgeID }) else { return nil }
-            edgeID = next.edge
-        }
-        return nil
-    }
-
-    /// A crossover between `kept`'s track and the track beside it past the
-    /// `forward` end of `kept`, beyond the new track's turnout there: its
-    /// near turnout an island's reach and two margins out, on `kept`'s
-    /// track where `nearOnKept`, else on the other; its far one a
-    /// crossover's reach further, on the other track.
-    private func relaidCrossover(kept: TrackPlatform, forward: Bool, nearOnKept: Bool, in world: GameWorld) -> PlayerCommand.TrackStretch? {
-        let near = PlatformTrackLayout.island.reach + 2 * DoubleTrack.crossoverMargin
-        let far = near + DoubleTrack.crossoverReach
-        func onKept(_ reach: Int64) -> WorldCoordinate? {
-            platformTrackTurnout(from: kept.edge, at: forward ? kept.end : kept.start, forward: forward, reach: reach, in: world)?.position
-        }
-        func beside(_ point: WorldCoordinate) -> WorldCoordinate? {
-            guard let edge = world.trackEdgePoint(near: point.plan, within: 16),
-                  let found = trackBeside(edge.edge, near: point.plan, in: world)?.beside,
-                  let geometry = world.trackGeometry(of: found.edge) else { return nil }
-            return geometry.location(at: min(max(0, found.distance), geometry.length)).position
-        }
-        guard let keptNear = onKept(near), let keptFar = onKept(far) else { return nil }
-        if nearOnKept {
-            guard let other = beside(keptFar) else { return nil }
-            return crossoverStretch(from: other, to: keptNear, in: world)
-        }
-        guard let other = beside(keptNear) else { return nil }
-        return crossoverStretch(from: keptFar, to: other, in: world)
     }
 
     // MARK: - Building

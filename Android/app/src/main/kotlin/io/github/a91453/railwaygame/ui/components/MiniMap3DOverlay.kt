@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.AndroidMotionPolicy
 import io.github.a91453.railwaygame.CameraOrbitalState
 import io.github.a91453.railwaygame.LonLatToScene
 import io.github.a91453.railwaygame.MINI_MAP_3D_BUTTON_SIZE_DP
@@ -236,7 +237,7 @@ fun MiniMap3DOverlay(
                                                 animate(
                                                     0f,
                                                     1f,
-                                                    animationSpec = tween(MINI_MAP_FLY_MILLIS, easing = FastOutSlowInEasing),
+                                                    animationSpec = AndroidMotionPolicy.spec(AndroidMotionPolicy.isReduced, tween(MINI_MAP_FLY_MILLIS, easing = FastOutSlowInEasing)),
                                                 ) { t, _ ->
                                                     latestFocus(
                                                         (from.targetX + (to.x - from.targetX) * t).toFloat(),

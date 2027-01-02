@@ -1,6 +1,5 @@
 package io.github.a91453.railwaygame.ui.panels
 
-import android.animation.ValueAnimator
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,6 +47,7 @@ import io.github.a91453.railwaygame.GoalsPanelTab
 import io.github.a91453.railwaygame.InsolvencyBannerState
 import io.github.a91453.railwaygame.InsolvencyGuard
 import io.github.a91453.railwaygame.LineSummary
+import io.github.a91453.railwaygame.LocalReduceMotion
 import io.github.a91453.railwaygame.MiniMapLineStops
 import io.github.a91453.railwaygame.NextStep
 import io.github.a91453.railwaygame.NextStepProgress
@@ -234,7 +234,7 @@ private fun OverviewGoalsTab(
         if (props.festival.isOn) {
             OpeningEventCard(
                 records = props.festival.records,
-                rest = FireworksRest.of(props.festiveDecorations, ValueAnimator.areAnimatorsEnabled(), props.lowPower3D, props.clayOverview),
+                rest = FireworksRest.of(props.festiveDecorations, !LocalReduceMotion.current, props.lowPower3D, props.clayOverview),
                 onLaunchFireworks = props.onLaunchFireworks,
             )
         }

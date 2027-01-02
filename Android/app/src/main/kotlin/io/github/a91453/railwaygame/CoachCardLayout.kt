@@ -16,6 +16,8 @@ data class CoachCardPlacement(
     val maxHeight: Dp,
     /** The button under the text and not beside it, where beside it the text would have too little room. */
     val stacksButton: Boolean,
+    /** Decision 2575: false where nothing readable fits; the card comes back once there is room, and is not taken as read. */
+    val visible: Boolean = true,
 )
 
 /** Under this much room, in dp of 1× text, the button goes under the text. */
@@ -84,6 +86,7 @@ fun resolveCoachCardPlacement(
         bottom = bottom,
         maxWidth = widest,
         maxHeight = (maxHeight - top - bottom - 8.dp).coerceAtLeast(COACH_MIN_HEIGHT_DP),
+        visible = maxWidth - start - end >= COACH_MIN_WIDTH_DP,
         stacksButton = width / plannedFontScale(fontScale) < COACH_SIDE_BY_SIDE_MIN_DP,
     )
 }

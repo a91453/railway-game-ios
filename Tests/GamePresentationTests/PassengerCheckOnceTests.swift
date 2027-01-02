@@ -164,7 +164,7 @@ final class PassengerCheckOnceTests: XCTestCase {
         XCTAssertNil(mixed.assignedLine(of: extra))
         XCTAssertNotNil(mixed.train(id: extra)?.position)
         let station = try XCTUnwrap(mixed.stations.first { !$0.isDepot })
-        let (_, built) = session.missingStationCrossovers(of: station.id, in: mixed)
+        let built = session.missingStationCrossovers(of: station.id, in: mixed).built
         XCTAssertTrue(built.lines.allSatisfy { $0.assignedTrains.isEmpty } || built.trains.allSatisfy { $0.position == nil })
         for train in mixed.trains where train.position != nil {
             XCTAssertNil(built.assignedLine(of: train.id), "every placed train must be unassigned in draft")

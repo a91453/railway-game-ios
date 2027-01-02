@@ -119,6 +119,10 @@ public struct BlueprintLine: Hashable, Codable, Sendable, Identifiable {
     public var name: String
     public var stops: [BlueprintStop]
     public var color: LineColor?
+    /// Decision 2574: `true` once built on a map whose trains keep right
+    /// (``BlueprintPlan/keepingRight()``); `nil` elsewhere, as a plan
+    /// written before has.
+    var keepsRight: Bool?
 }
 
 /// What removing an item leaves without something it refers to, or without
@@ -172,6 +176,14 @@ public struct BlueprintPlan: Equatable, Sendable {
     public private(set) var segments: [BlueprintTrackSegment] = []
     public private(set) var junctions: [BlueprintJunction] = []
     public private(set) var lines: [BlueprintLine] = []
+
+    /// This plan with its lines keeping right (decision 2574), as a line
+    /// opened on such a map does.
+    func keepingRight() -> BlueprintPlan {
+        var plan = self
+        for index in plan.lines.indices { plan.lines[index].keepsRight = true }
+        return plan
+    }
 
     /// How many edits back undo goes.
     public static let undoLimit = 100
@@ -997,6 +1009,7 @@ struct BlueprintBuilder {
         let id = try refusing { () throws(GameError) in
             let id = try world.createLine(named: line.name, stops: stops).id
             if let color = line.color { try world.setLineColor(id, to: color) }
+            if line.keepsRight == true { try world.setLineKeepsRight(id, to: true) }
             return id
         }
         // GameCore opens a line no train could run on; a plan does not.

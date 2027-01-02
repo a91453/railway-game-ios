@@ -20,12 +20,13 @@ import kotlin.math.tan
 /**
  * Decision 1193 (ANDROID-UI-PHASE3-TABLET-FOLDABLE):
  * Responsive HUD layout regimes enforcing `ipad-layout-1120`:
- * - [NARROW_BOTTOM_SHEET]: `< 680.dp` width (portrait phones, Z Flip 8 portrait,
+ * - [NARROW_BOTTOM_SHEET]: any other `< 680.dp` width (portrait phones, Z Flip 8 portrait,
  *   cover screens, narrow split-screen / DeX windows) -> auto-degrades panels
  *   to snug `wrapContentHeight()` bottom drawers above the bottom dock.
- * - [PHONE_LANDSCAPE_RAIL]: `>= 680.dp` width with `< 480.dp` compact height
- *   (phone landscape / Z Flip 8 landscape) -> trailing vertical tool rail to
- *   preserve scarce vertical viewport height.
+ * - [PHONE_LANDSCAPE_RAIL]: wider than tall with `< 480.dp` compact height
+ *   (phone landscape / Z Flip 8 landscape), from `480.dp` wide (decision 2575;
+ *   `680.dp` before) -> trailing vertical tool rail to preserve scarce vertical
+ *   viewport height.
  * - [TABLET_FOLDABLE_DOCK]: `>= 680.dp` width and `>= 480.dp` height
  *   (Galaxy Tab S12+ / S12 Ultra, Z Fold 8 4:3, Z Fold 8 Ultra 10:9, wide DeX)
  *   -> bottom floating tool dock (never side-by-side with an open panel) and a
@@ -56,6 +57,12 @@ data class CameraFramingShift(
 
 val NARROW_WINDOW_BREAKPOINT_DP: Dp = 680.dp
 val COMPACT_HEIGHT_BREAKPOINT_DP: Dp = 480.dp
+
+/**
+ * Decision 2575: a low window at least this wide, and wider than tall, is a phone held sideways. In
+ * a narrower one (a split half) the rail and the narrowest panel would leave the map under 40 %.
+ */
+val MIN_LANDSCAPE_RAIL_WIDTH_DP: Dp = 480.dp
 val MAX_SIDE_PANEL_WIDTH_DP: Dp = 380.dp
 const val MAX_SIDE_PANEL_WIDTH_FRACTION: Float = 0.45f
 
@@ -84,6 +91,8 @@ fun minReadableSidePanelWidth(fontScale: Float): Dp = 240.dp * plannedFontScale(
  * drawer would be shorter still) and widen the card instead.
  */
 fun resolveHudLayoutMode(maxWidth: Dp, maxHeight: Dp, fontScale: Float = 1f): HudLayoutMode = when {
+    maxWidth >= MIN_LANDSCAPE_RAIL_WIDTH_DP && maxWidth > maxHeight && maxHeight < COMPACT_HEIGHT_BREAKPOINT_DP ->
+        HudLayoutMode.PHONE_LANDSCAPE_RAIL
     maxWidth < NARROW_WINDOW_BREAKPOINT_DP -> HudLayoutMode.NARROW_BOTTOM_SHEET
     maxHeight < COMPACT_HEIGHT_BREAKPOINT_DP -> HudLayoutMode.PHONE_LANDSCAPE_RAIL
     isLargeFontScale(fontScale) &&
@@ -122,8 +131,14 @@ fun computeSidePanelWidth(
  * Computes the compact-height phone-landscape side panel width so even combined
  * with the trailing vertical tool rail it never crowds the 3D scene beyond 45%
  * (50% at `fontScale >= 1.3f`, decision 1406, upper clamp 296 → 424 dp).
+ * Decision 2575: under 680 dp wide the card keeps the width it has there as far
+ * as the map keeps its own 45 % (200 dp beside large text), so its words still fit.
  */
 fun computePhoneLandscapePanelWidth(maxWidth: Dp, fontScale: Float = 1f): Dp {
+    if (maxWidth < NARROW_WINDOW_BREAKPOINT_DP) {
+        val budget = if (isLargeFontScale(fontScale)) minOf(284.dp, maxWidth - 276.dp) else minOf(250.dp, maxWidth * MAX_SIDE_PANEL_WIDTH_FRACTION)
+        return budget.coerceAtLeast(MIN_SIDE_PANEL_WIDTH_DP)
+    }
     if (!isLargeFontScale(fontScale)) {
         val budget = minOf(MAX_SIDE_PANEL_WIDTH_DP, maxWidth * MAX_SIDE_PANEL_WIDTH_FRACTION) - 56.dp
         return budget.coerceIn(MIN_SIDE_PANEL_WIDTH_DP, 296.dp)

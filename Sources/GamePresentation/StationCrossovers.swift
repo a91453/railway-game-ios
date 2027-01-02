@@ -12,14 +12,18 @@ import GameCore
 // single track. Here the station panel offers to lay them, priced first,
 // and "Make double track" lays them with the second track. Nothing changes
 // a player's track when a game is loaded: the panel offers, the player
-// taps. The crossovers are decision 571's (``stationCrossovers(of:in:lookingIn:)``),
-// laid where it would have laid them.
+// taps. The crossovers are the platform tool's, laid where it would have
+// laid them; decision 2574 also offers the other way where an end has a
+// crossover one way only, as every station built before it has.
 
 /// What the station panel offers to lay between a station's two tracks
-/// (decision 572): how many crossovers, their price, and why the cash in
+/// (decision 572): at how many of its ends, the price, and why the cash in
 /// hand does not pay it.
 public struct StationCrossoverOffer: Equatable, Sendable {
     public let count: Int
+    /// Decision 2574: whether the ends have crossovers one way already,
+    /// and these go the other way.
+    public let completes: Bool
     public let cost: Money
     public let problem: String?
 }
@@ -35,18 +39,22 @@ struct StationCrossoverOfferMemo {
 extension GameSession {
     /// The crossovers station `id` lacks between the two tracks of a
     /// double track (decision 572): for each platform with the same
-    /// station's platform on the track beside it, decision 571's crossovers
-    /// past its ends where no turnout stands within
-    /// ``DoubleTrack/stationCrossoverReach`` on that side. Planned and
-    /// built in turn on `world` (a pricing or preview copy), each seeing
-    /// the ones before, so the two platforms of a pair get one set between
-    /// them. Returns them in order, and `world` with them built; GameCore's
-    /// refusals (no room, a train in the way, want of cash) leave one out.
+    /// station's platform on the track beside it, those past its ends
+    /// ``layStationCrossovers(of:station:from:ends:in:)`` would lay.
+    /// Decision 2574: the other way too, at an end whose crossover goes one
+    /// way only. Built in turn on `world` (a pricing or preview copy), each
+    /// seeing the ones before, so the two platforms of a pair get one set
+    /// between them. Returns them in order, past how many ends of the
+    /// station they lie, whether each only completes what an end has, and
+    /// `world` with them built; GameCore's refusals (no room, a train in
+    /// the way) leave one out.
     ///
     /// The trains are taken off the track in the draft first: GameCore
     /// never cuts track a train stands on, and a line's trains run on these
     /// tracks all day. ``layLiftingTrains(_:in:)`` lays them with the trains.
-    func missingStationCrossovers(of id: StationID, in world: GameWorld) -> (stretches: [PlayerCommand.TrackStretch], built: GameWorld) {
+    func missingStationCrossovers(of id: StationID, in world: GameWorld)
+        -> (stretches: [PlayerCommand.TrackStretch], ends: Int, completes: Bool, built: GameWorld)
+    {
         var draft = world
         let placed = draft.trains.filter { $0.position != nil }
         let assigned = Set(draft.lines.flatMap(\.assignedTrains))
@@ -55,81 +63,21 @@ extension GameSession {
             if draft.train(id: train.id)?.execution != nil { _ = try? draft.stopTrainService(train.id) }
             _ = try? draft.unplaceTrain(train.id)
         }
-        var stretches: [PlayerCommand.TrackStretch] = []
-        // Each pass lays one platform's; those it lays split edges, so the
-        // platforms are read again. Each laid turnout stops the next pass
-        // laying one on that side, so it ends; the bound is a backstop.
-        var looked: Set<TrackPlatform> = []
-        for _ in 0..<(2 * draft.network.platforms(of: id).count + 1) {
-            // The platform whose track meets another station's own
-            // crossover near that station's platform goes first: its
-            // crossover's near turnout then lies on the same track as
-            // there (``nearTurnoutDistance(from:station:in:)``).
-            let all = draft.network.platforms(of: id)
-            let ordered = all.enumerated().sorted { a, b in
-                let first = nearTurnoutDistance(from: a.element, station: id, in: draft) ?? .max
-                let second = nearTurnoutDistance(from: b.element, station: id, in: draft) ?? .max
-                return first != second ? first < second : a.offset < b.offset
-            }.map(\.element)
-            let next = ordered.first { platform in
-                guard !looked.contains(platform), let geometry = draft.trackGeometry(of: platform.edge),
-                      let beside = trackBeside(platform.edge, near: geometry.location(at: (platform.start + platform.end) / 2).position.plan, in: draft)?.beside
-                else { return false }
-                return draft.network.platforms(on: beside.edge).contains { $0.station == id }
-            }
-            guard let platform = next else { break }
-            looked.insert(platform)
-            let found = stationCrossovers(of: (platform.edge, platform.start, platform.end), in: draft, lookingIn: draft)
-            for crossover in found {
-                var trial = draft
-                guard (try? crossover.build(in: &trial, heights: heights)) != nil else { continue }
-                draft = trial
-                stretches.append(crossover)
-            }
-            if !found.isEmpty { looked = [] }
+        var laid: [LaidStationCrossover] = []
+        var ends = 0
+        // A crossover cuts its edges, so the platforms are read again for
+        // each, by where their middles lie.
+        for point in draft.network.platforms(of: id).map({ middle(of: ($0.edge, $0.start, $0.end), in: draft) }) {
+            guard let platform = draft.network.platforms(of: id).min(by: {
+                Self.squaredDistance(middle(of: ($0.edge, $0.start, $0.end), in: draft), point)
+                    < Self.squaredDistance(middle(of: ($1.edge, $1.start, $1.end), in: draft), point)
+            }), let beside = trackBeside(platform.edge, near: point, in: draft)?.beside,
+            draft.network.platforms(on: beside.edge).contains(where: { $0.station == id }) else { continue }
+            let found = layStationCrossovers(of: (platform.edge, platform.start, platform.end), station: id, in: &draft)
+            laid += found
+            ends += Set(found.map(\.forward)).count
         }
-        return (stretches, draft)
-    }
-
-    /// How far from another station's platform the first turnout lies
-    /// that the track from `platform` (of station `station`) reaches
-    /// either way through plain joints, when that is within
-    /// ``DoubleTrack/stationThroat``; `nil` where none is.
-    ///
-    /// Decision 572: a station's single crossover (decision 571) has a
-    /// near turnout just past one track's platform and a far one on the
-    /// other. Measured on a 3 km double track with a terminus at each end
-    /// and three trains, simple rules with traffic control: with the near
-    /// turnouts on the same track at both ends the trains ran all day;
-    /// with them on different tracks all three stood deadlocked from the
-    /// first trip on (1,074 minutes). The platform tool tapping one track
-    /// at both stations lays them the first way; the panel finds it by
-    /// laying the crossover from the platform whose track meets the other
-    /// station's near turnout, the nearer of its two.
-    func nearTurnoutDistance(from platform: TrackPlatform, station: StationID, in world: GameWorld) -> Int64? {
-        guard let start = world.network.edge(platform.edge) else { return nil }
-        var best: Int64?
-        for forward in [false, true] {
-            var node = forward ? start.to : start.from
-            var came = platform.edge
-            for _ in 0..<world.network.edges.count {
-                guard let ends = world.network.node(node)?.ends else { break }
-                if ends.count >= 3 {
-                    for end in ends where end.edge != came {
-                        guard let edge = world.network.edge(end.edge) else { continue }
-                        for other in world.network.platforms(on: end.edge) where other.station != station {
-                            let distance = edge.from == node ? other.start : edge.length - other.end
-                            if distance <= DoubleTrack.stationThroat, distance < (best ?? .max) { best = distance }
-                        }
-                    }
-                    break
-                }
-                guard ends.count == 2, let next = ends.first(where: { $0.edge != came }), let edge = world.network.edge(next.edge) else { break }
-                node = edge.from == node ? edge.to : edge.from
-                came = next.edge
-            }
-        }
-        return best
+        return (laid.map(\.stretch), ends, !laid.isEmpty && laid.allSatisfy(\.completes), draft)
     }
 
     /// Lays `crossovers` in `world` in turn. A train standing on or holding
@@ -198,7 +146,7 @@ extension GameSession {
         guard let offer = draft.offer else { return nil }
         // L9-3: the cash in hand now, not when it was worked out: time and
         // fares change it without a command.
-        return StationCrossoverOffer(count: offer.count, cost: offer.cost, problem: shortfallText(offer.cost, doing: draft.command))
+        return StationCrossoverOffer(count: offer.count, completes: offer.completes, cost: offer.cost, problem: shortfallText(offer.cost, doing: draft.command))
     }
 
     func stationCrossoverDraft(for id: StationID) -> StationCrossoverOfferMemo {
@@ -211,7 +159,7 @@ extension GameSession {
                 let cost = Money(GameWorld.pricingBalance.amount - found.built.economy.balance.amount)
                 memo = StationCrossoverOfferMemo(
                     station: id, commandRevision: commandRevision,
-                    offer: StationCrossoverOffer(count: found.stretches.count, cost: cost, problem: nil),
+                    offer: StationCrossoverOffer(count: found.ends, completes: found.completes, cost: cost, problem: nil),
                     command: command
                 )
             }
@@ -223,7 +171,10 @@ extension GameSession {
     /// The station panel's button (decision 572): what it says it lays,
     /// and for how much.
     public func stationCrossoverButtonText(_ offer: StationCrossoverOffer) -> String {
-        offer.count == 1
+        if offer.completes {
+            return language.text("Add crossovers the other way (\(offer.cost.moneyText))", "補上另一方向的渡線（\(offer.cost.moneyText)）")
+        }
+        return offer.count == 1
             ? language.text("Add a crossover between the two tracks (\(offer.cost.moneyText))", "在兩條軌道之間加一組渡線（\(offer.cost.moneyText)）")
             : language.text(
                 "Add a crossover at each end between the two tracks (\(offer.cost.moneyText))",
@@ -232,8 +183,11 @@ extension GameSession {
     }
 
     /// What the station panel says under the button (decision 572).
-    public var stationCrossoverHelp: String {
-        language.text(
+    public func stationCrossoverHelp(_ offer: StationCrossoverOffer) -> String {
+        offer.completes ? language.text(
+            "The crossovers here go one way only. With both, trains go out on one track and come back on the other.",
+            "這裡的渡線只通一個方向。補上之後，列車去程和回程會分走兩側的軌道。"
+        ) : language.text(
             "Without a crossover, trains cannot change between the two tracks here, so the line runs fewer trains.",
             "沒有渡線時，列車在這站不能換到另一條軌道，路線能排的列車會變少。"
         )
@@ -242,10 +196,17 @@ extension GameSession {
     /// Lays the crossovers ``stationCrossoverOffer(for:)`` offers for
     /// station `id`, as one command that undo takes back.
     public func addStationCrossovers(_ id: StationID) {
-        guard let command = stationCrossoverDraft(for: id).command else { return }
+        let draft = stationCrossoverDraft(for: id)
+        guard let command = draft.command, let offer = draft.offer else { return }
         let done = perform(command) { outcome, before, world in
             let cost = Money(before.economy.balance.amount - world.economy.balance.amount)
-            return (outcome.number == 1
+            if offer.completes {
+                return language.text(
+                    "Added crossovers the other way for \(cost.moneyText). Trains can now go out and back on different tracks.",
+                    "已補上另一方向的渡線，花費 \(cost.moneyText)。列車去程和回程可以分走兩側的軌道了。"
+                ) + Self.liftedText(outcome, in: language)
+            }
+            return (offer.count == 1
                 ? language.text(
                     "Added a crossover between the two tracks for \(cost.moneyText). Trains can now pass each other at this station.",
                     "已在兩條軌道之間加一組渡線，花費 \(cost.moneyText)。列車可以在這站交會了。"

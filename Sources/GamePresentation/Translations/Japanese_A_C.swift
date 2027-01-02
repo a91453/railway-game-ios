@@ -262,6 +262,7 @@ Add a crossover between the two tracks ({0})	2線の間に渡り線を追加（{
 Add a platform to try next	次に使う番線を追加
 Add a stopping pattern	停車パターンを追加
 Add an express (stopping pattern)	急行を追加（停車パターン）
+Add crossovers the other way ({0})	反対方向の渡り線を追加（{0}）
 Add for {0}	増設（{0}）
 Add platform at {0}	{0}にホームを追加
 Add the loop to the lines?	待避線を路線に加えますか？
@@ -281,6 +282,7 @@ Added a crossover at each end between the two tracks for {0}. Trains can now pas
 Added a crossover between the two tracks for {0}. Trains can now pass each other at this station.	{0}で2線の間に渡り線を追加しました。この駅で列車が行き違えるようになりました。
 Added a passing loop for {0}: {1}'s trains and the others on that track pass each other there.	{0}で待避線を追加しました：{1}の列車と同じ線路の他の列車がそこで行き違います。
 Added a {0} platform to {1} on {2}.	{2}の{1}に{0}のホームを追加しました。
+Added crossovers the other way for {0}. Trains can now go out and back on different tracks.	{0}で反対方向の渡り線を追加しました。列車は行きと帰りで別々の線路を走れます。
 Added three Taiwanese landmark cable-stayed bridges—Gaoping River Bridge, New Taipei Bridge, and Dazhi Bridge—each with its own tower silhouette and stay cables.	台湾マップに高屏渓斜張橋・新北大橋・大直橋の3つの斜張橋を追加し、それぞれの主塔形状と斜張ケーブルを再現しました。
 Added two Hong Kong heritage landmarks: The Peninsula Hong Kong in Tsim Sha Tsui and the Court of Final Appeal Building in Central.	香港マップに歴史的ランドマーク2件（尖沙咀のザ・ペニンシュラ香港、中環の終審法院ビル）を追加しました。
 Added two Kowloon landmarks on the Hong Kong map: Hong Kong West Kowloon Station and the Hong Kong Coliseum in Hung Hom.	香港マップの九龍に高速鉄道香港西九龍駅と紅磡・香港体育館（コロシアム）の2つのランドマークを追加しました。

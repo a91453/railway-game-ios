@@ -392,7 +392,7 @@ internal fun TrainMap(
             val target = request.target
             if (!target.latitude.isFinite() || !target.longitude.isFinite()) return@collect
             val update = CameraUpdateFactory.newLatLng(LatLng(target.latitude.coerceIn(-85.0, 85.0), target.longitude))
-            if (request.animated) {
+            if (request.animated && !AndroidMotionPolicy.isReduced) {
                 mapLibre.easeCamera(update, MINI_MAP_2D_EASE_MILLIS)
             } else {
                 mapLibre.cancelTransitions()

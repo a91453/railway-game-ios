@@ -1724,7 +1724,7 @@ struct StationPanel: View {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: session.stationCrossoverButtonText(offer))
-                            Text(verbatim: offer.problem ?? session.stationCrossoverHelp)
+                            Text(verbatim: offer.problem ?? session.stationCrossoverHelp(offer))
                                 .font(.footnote)
                                 .foregroundStyle(Theme.textSecondary)
                         }

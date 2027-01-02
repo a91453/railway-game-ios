@@ -157,8 +157,9 @@ class AccessibleLayoutPolicyTest {
             for (w in listOf(320.dp, 340.dp, 360.dp, 393.dp, 600.dp)) {
                 assertEquals("$w @ $scale", HudLayoutMode.NARROW_BOTTOM_SHEET, resolveHudLayoutMode(w, 720.dp, scale))
             }
-            // Narrow split window that is also short (half-open foldable, landscape split)
-            assertEquals(HudLayoutMode.NARROW_BOTTOM_SHEET, resolveHudLayoutMode(600.dp, 360.dp, scale))
+            // A split half that is also short; from 480 dp wide it is a phone held sideways (decision 2575).
+            assertEquals(HudLayoutMode.NARROW_BOTTOM_SHEET, resolveHudLayoutMode(479.dp, 360.dp, scale))
+            assertEquals(HudLayoutMode.PHONE_LANDSCAPE_RAIL, resolveHudLayoutMode(600.dp, 360.dp, scale))
         }
     }
 

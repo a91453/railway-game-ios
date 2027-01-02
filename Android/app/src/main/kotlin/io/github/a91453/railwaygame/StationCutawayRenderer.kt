@@ -5,7 +5,6 @@
 
 package io.github.a91453.railwaygame
 
-import android.animation.ValueAnimator
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
@@ -239,7 +238,7 @@ internal class StationCutawayRenderer private constructor(
         val chain = swapChain ?: return
         if (!uiHelper.isReadyToRender) return
         // Android's "remove animations" (and a zero animator scale) is the device's reduced motion.
-        val reduceMotion = !ValueAnimator.areAnimatorsEnabled()
+        val reduceMotion = AndroidMotionPolicy.isReduced
         val moves = explodeShown != state.explode
         val runs = state.route != null && !reduceMotion
         // While the backend is on trial frames go on, so that the trial ends (decision 1814).

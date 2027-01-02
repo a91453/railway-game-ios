@@ -209,13 +209,21 @@ final class NetworkTimelapsePlayerTests: XCTestCase {
         let id = try XCTUnwrap(world.lines.first?.id, session.message?.text ?? "")
         for _ in 0..<GameTime.minutesPerDay where world.line(id: id)?.hasRun == false { try world.advance(ticks: 1) }
         XCTAssertEqual(world.line(id: id)?.hasRun, true)
-        // Its one train keeps to the other track, 5 m north.
+        // Out, its one train takes the other track, 5 m north, from the
+        // platform on this one over the station's crossover (decision
+        // 2574), so the second track laid later is the main between the
+        // stations' crossovers.
+        var second = 0
         world = later(world, day: 60)
         world = dated(dated(world, .station, day: 4), .track, day: 4)
         for edge in world.network.edges {
             guard case .edge(let number) = edge.id, let points = world.trackGeometry(of: edge.id)?.points else { continue }
-            if points.contains(where: { $0.y == y }) { world = dated(world, .track, owner: number, day: 33) }
+            if points.allSatisfy({ $0.y == y }), edge.length > 2_000 * Self.metre {
+                world = dated(world, .track, owner: number, day: 33)
+                second += 1
+            }
         }
+        XCTAssertEqual(second, 1)
         let history = TimelapseHistory(world: world)
         XCTAssertEqual(history.doubleTrackDay, 33)
         let player = try XCTUnwrap(NetworkTimelapsePlayerState(history))

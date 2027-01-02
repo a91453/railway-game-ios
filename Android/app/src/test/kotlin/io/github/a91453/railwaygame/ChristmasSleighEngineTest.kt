@@ -506,7 +506,7 @@ class ChristmasSleighEngineTest {
         // The clock is read in a coroutine that sleeps, only while the map shows; a frame without a sleigh stops at once.
         val effect = map.substring(map.indexOf("// Decision 1973: Santa's sleigh over Christmas."), map.indexOf("LaunchedEffect(controller, renderTier, runtimeGuard)"))
         assertTrue(effect.contains("repeatOnLifecycle(Lifecycle.State.STARTED)"))
-        assertTrue(effect.contains("ChristmasSleighEngine.moment(now, zone, !ValueAnimator.areAnimatorsEnabled())"))
+        assertTrue(effect.contains("ChristmasSleighEngine.moment(now, zone, AndroidMotionPolicy.isReduced)"))
         assertTrue(effect.contains("delay(ChristmasSleighEngine.millisUntilNextLook("))
         assertTrue(effect.indexOf("moment != null && controller.mayFlySleigh()") < effect.indexOf("assets.open(SantaSleighMesh.ASSET)"))
         val move = map.substring(map.indexOf("private fun moveSleigh("), map.indexOf("private fun setupSurface()"))

@@ -145,6 +145,9 @@ jobs:
       swift: ${{ steps.draft.outputs.swift || steps.detect.outputs.swift }}
       tier: ${{ steps.draft.outputs.tier || steps.detect.outputs.tier }}
       matrix: ${{ steps.draft.outputs.matrix || steps.detect.outputs.matrix }}
+      # What every `selected` job of the matrix runs, said once (decision 2577):
+      # a job's outputs may hold 1 MB, counted as UTF-16.
+      tests: ${{ steps.detect.outputs.tests }}
       docs: ${{ steps.draft.outputs.docs || steps.detect.outputs.docs }}
       # full, draft_fast or wip_skip; empty when not a pull request.
       draft-mode: ${{ steps.draft.outputs.mode }}
@@ -225,6 +228,9 @@ jobs:
           # Each file's tier and the tests chosen go to the log.
           decision="$(LISTED="$listed" LABELS="$labels" NOTES_BASE="$notes_base" .github/scripts/swift-shards.sh decide <<<"${files:-}")"
           echo "$decision" >> "$GITHUB_OUTPUT"
+          # For the draft step, which must not get it in an environment variable
+          # (decision 2577).
+          sed -n 's/^matrix=//p' <<<"$decision" >"$RUNNER_TEMP/shard-matrix.json"
           swift="$(sed -n 's/^swift=//p' <<<"$decision")"
           tier="$(sed -n 's/^tier=//p' <<<"$decision")"
           if [[ "$swift" == true ]]; then
@@ -252,7 +258,10 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
           SHARD_TIER: ${{ steps.detect.outputs.tier }}
-          SHARD_MATRIX_JSON: ${{ steps.detect.outputs.matrix }}
+          # A file, not the matrix itself: Linux starts no process with an
+          # environment variable over 128 KiB, and continue-on-error does not
+          # save a step whose shell never starts (decision 2577).
+          SHARD_MATRIX_FILE: ${{ runner.temp }}/shard-matrix.json
         run: |
           decision="$(python3 -I .github/scripts/draft-ci-guard.py --live)"
           echo "$decision" | tee -a "$GITHUB_OUTPUT"
@@ -505,8 +514,8 @@ jobs:
         timeout-minutes: 45
         run: .github/scripts/swift-shards.sh run "$SHARD"
         env:
-          SHARD: ${{ matrix.tests && 'selected' || matrix.shard }}
-          SELECTED_TESTS: ${{ matrix.tests }}
+          SHARD: ${{ matrix.part && 'selected' || matrix.shard }}
+          SELECTED_TESTS: ${{ needs.changes.outputs.tests }}
           SELECTED_PART: ${{ matrix.part }}
           # One test at a time. swift test --parallel runs each test in a
           # process of its own, so a class's shared fixture is built once per

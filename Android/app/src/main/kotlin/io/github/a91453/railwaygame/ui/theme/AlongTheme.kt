@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -12,6 +14,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.a91453.railwaygame.AndroidMotionPolicy
+import io.github.a91453.railwaygame.LocalReduceMotion
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 
 /** Decision 2564: the fill of a surface floating over the map, from its top to its bottom. */
@@ -261,10 +265,12 @@ fun AlongTheme(
     content: @Composable () -> Unit,
 ) {
     val colors = if (darkTheme) SlateCockpitDarkColors else DaylightTransitLightColors
+    val reduceMotion by AndroidMotionPolicy.reduceMotion.collectAsState()
     CompositionLocalProvider(
         LocalAlongColors provides colors,
         LocalAlongTypography provides AlongTypography(),
         LocalAlongDimens provides AlongDimens(),
+        LocalReduceMotion provides reduceMotion,
         content = content,
     )
 }

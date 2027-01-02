@@ -589,7 +589,7 @@ internal fun FilamentMap3D(
             while (true) {
                 val now = System.currentTimeMillis()
                 val zone = ZoneId.systemDefault()
-                val moment = ChristmasSleighEngine.moment(now, zone, !ValueAnimator.areAnimatorsEnabled())
+                val moment = ChristmasSleighEngine.moment(now, zone, AndroidMotionPolicy.isReduced)
                 if (moment != null && !controller.hasLand) {
                     // The map has only just opened: a pass goes round the place looked at, over its ground.
                     delay(2_000L)
@@ -2459,7 +2459,7 @@ private class FilamentTaipeiController(
             eye = Map3DTrainBoardLOD.Point(eye.x.toFloat(), eye.y.toFloat(), eye.z.toFloat()),
             hidesOwnEnds = Map3DTrainBoardLOD.hidesOwnEnds(if (railLevelEye != null) Map3DFollowEngine.View.CAB else null),
             seconds = seconds,
-            reduceMotion = !ValueAnimator.areAnimatorsEnabled(),
+            reduceMotion = AndroidMotionPolicy.isReduced,
             lights = lights,
         )
     }
@@ -3032,7 +3032,7 @@ private class FilamentTaipeiController(
         framePacer.noteTouch(System.nanoTime())
         if (currentPreset == CameraPreset3D.LIVE_TRAIN || railLevelEye != null) return
         stopNorthTurn()
-        if (!ValueAnimator.areAnimatorsEnabled()) {
+        if (AndroidMotionPolicy.isReduced) {
             yawDeg = 0.0
             return
         }
@@ -3449,7 +3449,7 @@ private class FilamentTaipeiController(
             elapsed = elapsed,
         )
         rideFrame = frame
-        val reduceMotion = !ValueAnimator.areAnimatorsEnabled()
+        val reduceMotion = AndroidMotionPolicy.isReduced
         motionReduced = reduceMotion
         val topSpeed = trainVariants.topSpeedOf(id, state)
         speedSense.advance(
@@ -3607,7 +3607,7 @@ private class FilamentTaipeiController(
         val thermal = guard?.thermalLevel ?: ThermalLevel.NONE
         val quality = if (lowPowerMode) Map3DQuality.SAVING else Map3DQuality.AUTOMATIC
         streetTraffic.step(
-            frame, elapsed, still = !ValueAnimator.areAnimatorsEnabled(), targetX.toFloat(), targetZ.toFloat(), distance.toFloat(),
+            frame, elapsed, still = AndroidMotionPolicy.isReduced, targetX.toFloat(), targetZ.toFloat(), distance.toFloat(),
             Map3DMotionBudget(
                 tier = quality.tier(streetTier),
                 step = StreetTraffic3D.loadStep(guard?.memoryDegraded == true, thermal, Map3DFrameRates.isSavingPower(powerSaveMode, thermal)),
@@ -3680,7 +3680,7 @@ private class FilamentTaipeiController(
         val track = sleighTrack ?: return
         val pose = sleighFlight.step(
             track, frameTimeNanos, sleighTenthsPerTick,
-            festiveDecorationsEnabled = festiveDecorations, reduceMotion = !ValueAnimator.areAnimatorsEnabled(),
+            festiveDecorationsEnabled = festiveDecorations, reduceMotion = AndroidMotionPolicy.isReduced,
         )
         if (pose == null) return endSleigh()
         pose.matrix(sleighMatrix)
@@ -3744,7 +3744,7 @@ private class FilamentTaipeiController(
         if (destroyed) return
         val batch = fireworks.step(
             festiveDecorationsEnabled = festiveDecorations,
-            reduceMotion = !ValueAnimator.areAnimatorsEnabled(),
+            reduceMotion = AndroidMotionPolicy.isReduced,
             clayOverview = clayMode != 0f,
             mayDraw = mayFlySleigh(),
             epochMillis = System.currentTimeMillis(),

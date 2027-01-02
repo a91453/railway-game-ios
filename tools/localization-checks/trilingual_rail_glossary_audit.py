@@ -739,7 +739,7 @@ def selftest():
     expect("half-width katakana is one unit", display_width("ｶﾀｶﾅ") == 4)
     expect("combining accent is zero", display_width("é") == 1)
     expect("kana voicing mark is zero", display_width("が") == 2)
-    expect("zero-width space is zero", display_width("a​b") == 2)
+    expect("zero-width space is zero", display_width("a\u200bb") == 2)
     expect("ideographic space is two", display_width("　") == 2)
     expect("supplementary ideograph is two", display_width("𠮷") == 2)
     expect("control is zero", display_width("a\nb") == 2)

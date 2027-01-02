@@ -138,11 +138,30 @@ public enum MapCornerRow {
         return blocked || start < 0 ? nil : end
     }
 
+    /// Between the row and the credits' band it stands above, and a credit
+    /// reaching out of that band under it.
+    public static let bandGap: Double = 2
+    public static let creditGap: Double = 4
+
+    /// How far above the map view's foot the row stands where it has no room
+    /// in the credits' band: just above the band (`screenBottom`), and clear
+    /// of every credit under its span. Decision 2575 (an iPhone SE on its
+    /// side, the largest standard text): the map's ⓘ button is taller than
+    /// the band, and the zoom buttons stood on it.
+    public static func footAboveBand(rowEnd: Double, rowWidth: Double, screenBottom: Double, mapHeight: Double,
+                                     credits: [ScreenFrame]) -> Double {
+        credits.filter { $0.width > 0 && $0.height > 0 && $0.x < rowEnd && $0.x + $0.width > rowEnd - rowWidth }
+            .map { mapHeight - $0.y + creditGap }
+            .reduce(screenBottom + bandGap, max)
+    }
+
     /// How much higher than the screen's `margin` a panel beside the map
     /// ends: nothing where the row is in the credits' band (or not under
-    /// the panel), otherwise the row's height and a gap.
-    public static func panelRaise(underPanel: Bool, inBand: Bool) -> Double {
-        underPanel && !inBand ? height + gap : 0
+    /// the panel), otherwise the row's height and a gap, and `lift`, how far
+    /// above the band a tall credit moved the row
+    /// (``footAboveBand(rowEnd:rowWidth:screenBottom:mapHeight:credits:)``).
+    public static func panelRaise(underPanel: Bool, inBand: Bool, lift: Double = 0) -> Double {
+        underPanel && !inBand ? height + gap + max(0, lift) : 0
     }
 }
 

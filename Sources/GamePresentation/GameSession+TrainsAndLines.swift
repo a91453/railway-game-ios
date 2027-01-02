@@ -555,7 +555,9 @@ extension GameSession {
             }
             return
         }
-        let made = perform(.createLine(name: name, stops: stops, targets: real?.targets, color: LineBadge.colorToOpenIn(nil, in: world))) { outcome, _, _ in
+        let made = perform(.createLine(
+            name: name, stops: stops, targets: real?.targets, color: LineBadge.colorToOpenIn(nil, in: world), keepsRight: world.runsOnTheRight ? true : nil
+        )) { outcome, _, _ in
             let name = outcome.line?.name ?? ""
             var detail = ""
             if let real {

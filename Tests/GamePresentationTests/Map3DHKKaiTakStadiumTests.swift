@@ -154,8 +154,10 @@ final class Map3DHKKaiTakStadiumTests: XCTestCase {
             // two circles round them, as over the legacy ones.
             // Decision 2550: and the Kwun Yum Temple in Hung Hom 1,975 m.
             // Decision 2571: and Maryknoll Convent School in Kowloon Tong 1,961 m.
+            // Decision 2578: and the Hau Wong Temple in Kowloon City 1.5 km.
             let clearance = Double(hypot(halfSelf.x, halfSelf.y) + hypot(other.size.x, other.size.y) / 2)
-            let closer = [Map3DHKWalledCityYamen.registration.id, Map3DHKHungHomKwunYumTemple.registration.id, Map3DHKMaryknollConventSchool.registration.id]
+            let closer = [Map3DHKWalledCityYamen.registration.id, Map3DHKHungHomKwunYumTemple.registration.id, Map3DHKMaryknollConventSchool.registration.id,
+                          Map3DHKHauWongTemple.registration.id]
             XCTAssertGreaterThan(dist, closer.contains(other.id) ? clearance : 2_000, "hk-kai-tak-stadium clear of \(other.id) (dist=\(dist) m)")
         }
 

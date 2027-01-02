@@ -168,7 +168,7 @@ final class OldStationCrossoverTests: XCTestCase {
             XCTAssertTrue(
                 preview.note?.contains(language.text("2 crossovers go in beside its stations", "車站旁加 2 組渡線")) ?? false, preview.note ?? ""
             )
-            XCTAssertEqual(preview.track.count, 5, "the second track, the run's two crossovers and the stations' two")
+            XCTAssertEqual(preview.track.count, 7, "the second track, the run's two crossovers and the stations' two each, one each way")
             let before = session.world.economy.balance
             session.buildTrackUpgrade()
             XCTAssertEqual(session.message?.kind, .success, session.message?.text ?? "")
@@ -243,7 +243,7 @@ final class OldStationCrossoverTests: XCTestCase {
                 return XCTFail("\(String(describing: session.commandLog.entries.last?.action))")
             }
             XCTAssertEqual(laidAt, station)
-            XCTAssertEqual(crossovers.count, 1)
+            XCTAssertEqual(crossovers.count, 2, "one each way (decision 2574)")
             XCTAssertEqual(try JSONDecoder().decode(PlayerCommand.self, from: JSONEncoder().encode(command)), command)
             XCTAssertGreaterThan(session.world.network.edges.count, edges)
             session.undo()

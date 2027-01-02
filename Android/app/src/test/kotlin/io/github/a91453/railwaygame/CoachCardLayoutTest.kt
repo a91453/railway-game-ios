@@ -61,11 +61,13 @@ class CoachCardLayoutTest {
 
     @Test
     fun inEveryWindow_thereIsRoomForTheCard_andItIsInsideTheWindow() {
-        for ((w, h) in listOf(320 to 568, 360 to 640, 412 to 915, 680 to 320, 740 to 360, 915 to 412, 700 to 480, 840 to 600, 1280 to 800)) {
+        for ((w, h) in listOf(320 to 568, 360 to 640, 412 to 915, 480 to 320, 568 to 320, 640 to 360, 680 to 320, 740 to 360, 915 to 412, 700 to 480, 840 to 600, 1280 to 800)) {
             for (font in listOf(1f, 1.3f, 1.5f, 2f)) for (following in listOf(false, true)) for (map2D in listOf(false, true)) {
                 val card = place(w, h, font, following, map2D)
                 val where = "$w x $h at $font, following $following"
-                assertAtLeast("$where: width", 240.dp, w.dp - card.start - card.end)
+                // Decision 2575: beside the followed train's card in a narrow window it waits.
+                if (card.visible) assertAtLeast("$where: width", 240.dp, w.dp - card.start - card.end)
+                assertEquals(where, !(following && w in 480..639), card.visible)
                 assertAtLeast("$where: height", 96.dp, card.maxHeight)
                 assertTrue("$where: off the top", card.bottom + card.maxHeight <= h.dp)
             }
