@@ -551,6 +551,7 @@ The company's money isn't only for laying track. Use the Buildings tool to open 
 The conifers in the 3D map’s mountain woods, the bushes by the stations and the line, the tanks in the factory yards and the cars on the streets: Kenney’s models, reshaped and in the game’s colours.	3D地図の山林の針葉樹、駅前と沿線の植え込み、工場敷地のタンク、街の自動車：Kenney のモデルを形を変えてゲームの配色にしたもの。
 The contracts in hand end, subsidies not yet paid are lost, and express yards send ordinary goods.	契約中のものは終了し、未入金の補助金はなくなり、宅配貨物のヤードは普通の貨物に戻ります。
 The crossover on {0}, section {1} needs at least two tracks.	{0}の第{1}区間に渡り線を設置するには複線以上が必要です。
+The crossovers here go one way only. With both, trains go out on one track and come back on the other.	ここの渡り線は一方向だけです。両方向そろうと、列車は行きと帰りで別々の線路を走ります。
 The data sources page no longer lists the author's own models.	データ出典のページに作者自身のモデルを載せなくなりました。
 The dataset	データセット
 The day's service levels must start at 00:00 and change at later times within the day.	1日の運行区分は00:00から始め、同じ日のより後の時刻で切り替えてください。

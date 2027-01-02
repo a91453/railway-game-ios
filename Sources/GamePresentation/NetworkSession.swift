@@ -585,29 +585,24 @@ extension GameSession {
     /// The crossovers ``addNetworkPlatform()`` would lay past the ends of
     /// the platform picked (decision 571), planned on `probe`, the world
     /// with its platforms built; kept for the pick and command, as the
-    /// preview asks every frame.
-    ///
-    /// Decision 572: from the platform beside instead (`beside`, when it
-    /// was not levelled) where its track meets another station's own
-    /// crossover nearer that station's platform than the tapped track
-    /// does (``nearTurnoutDistance(from:station:in:)``), so that the near
-    /// turnouts at both ends of a line lie on the same track: tapping one
-    /// track at one end and the other at the other left three trains of a
-    /// line deadlocked all day under simple rules.
+    /// preview asks every frame. Decision 2574: for the side the trains
+    /// keep to, whichever track was tapped.
     func networkStationCrossovers(
-        of stretch: (edge: TrackEdgeID, start: Int64, end: Int64), beside: PlayerCommand.BesidePlatform? = nil, on probe: GameWorld
+        of stretch: (edge: TrackEdgeID, start: Int64, end: Int64), on probe: GameWorld
     ) -> [PlayerCommand.TrackStretch] {
         let key = PlatformBesideMemo.Key(edge: stretch.edge, start: stretch.start, end: stretch.end, commandRevision: commandRevision)
         if let memo = stationCrossoverMemo, memo.key == key { return memo.crossovers }
-        var crossovers = stationCrossovers(of: stretch, in: probe, ends: stationTemplateCrossovers)
-        if let beside, beside.levelling == nil,
-           let tapped = probe.network.platforms(on: stretch.edge).first(where: { $0.start < stretch.end && stretch.start < $0.end }),
-           let other = probe.network.platforms(on: beside.edge).first(where: { $0.station == tapped.station && $0.start < beside.end && beside.start < $0.end }),
-           let near = nearTurnoutDistance(from: other, station: tapped.station, in: probe),
-           near < nearTurnoutDistance(from: tapped, station: tapped.station, in: probe) ?? .max {
-            let flipped = stationCrossovers(of: (other.edge, other.start, other.end), in: probe, lookingIn: probe, ends: stationTemplateCrossovers)
-            if flipped.count >= crossovers.count { crossovers = flipped }
+        // The platform as built: levelling lays its track anew (decision 190).
+        let point = middle(of: stretch, in: world)
+        var built = stretch
+        if probe.network.edge(stretch.edge) == nil {
+            guard let place = probe.trackEdgePoint(near: point, within: 16),
+                  let platform = probe.network.platforms(on: place.edge).first(where: { $0.start <= place.distance && place.distance <= $0.end })
+            else { return [] }
+            built = (platform.edge, platform.start, platform.end)
         }
+        let station = probe.network.platforms(on: built.edge).first { $0.start < built.end && built.start < $0.end }?.station
+        let crossovers = stationCrossovers(of: built, station: station, in: probe, ends: stationTemplateCrossovers)
         stationCrossoverMemo = (key, crossovers)
         return crossovers
     }
@@ -640,8 +635,10 @@ extension GameSession {
         return crossovers
     }
 
-    /// How many crossovers the platform picked would get (decision 571).
-    public var networkPlatformCrossoverCount: Int { networkPlatformCrossovers.count }
+    /// How many ends of the platform picked would get crossovers (decision 571).
+    public var networkPlatformCrossoverCount: Int {
+        networkPlatformStretch.map { stationCrossoverEnds(networkPlatformCrossovers, of: $0) } ?? 0
+    }
 
     /// The stretch of the track beside ``networkPlatformStretch`` that gets
     /// a platform with it (decision 285, ``besidePlatformStretch(of:)``).
@@ -787,7 +784,7 @@ extension GameSession {
             // the world with both platforms built (not for an island
             // layout, which lays its own track). Want of cash refuses them
             // all with the platforms, as the double track's.
-            if beside != nil, !networkStationLayout.isLaidByLayout { crossovers = networkStationCrossovers(of: stretch, beside: beside, on: probe) }
+            if beside != nil, !networkStationLayout.isLaidByLayout { crossovers = networkStationCrossovers(of: stretch, on: probe) }
         }
         let addition = PlayerCommand.PlatformAddition(
             edge: stretch.edge, start: stretch.start, end: stretch.end, station: station, levelling: levelling, beside: beside,
@@ -812,7 +809,7 @@ extension GameSession {
         var built: StationID?
         let alsoBeside = addition.beside == nil || layout.isLaidByLayout
             ? "" : besidePlatformText(otherGauge: addition.beside.map { !world.sharesRailGauge(addition.edge, $0.edge) } ?? false)
-                + stationCrossoverText(addition.crossovers.count, built: true)
+                + stationCrossoverText(stationCrossoverEnds(addition.crossovers, of: stretch), built: true)
         /// What the tool says it did.
         func text(_ station: Station, on stretch: (edge: TrackEdgeID, start: Int64, end: Int64), in world: GameWorld) -> String {
             let length = NetworkBuilding.lengthText(stretch.end - stretch.start, in: language)
@@ -836,7 +833,7 @@ extension GameSession {
             switch stationLayoutPlan(layout, platform: addition, crossovers: stationTemplateCrossovers) {
             case .success(let plan):
                 command = .buildStationLayout(plan)
-                layoutCrossoverCount = plan.crossovers.count
+                layoutCrossoverCount = stationCrossoverEnds(plan.crossovers, of: stretch)
             case .failure(let problem):
                 message = StatusMessage(kind: .failure, text: problem.text(in: language))
                 return

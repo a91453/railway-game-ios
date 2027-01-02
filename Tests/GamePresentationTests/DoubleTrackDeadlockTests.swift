@@ -230,7 +230,7 @@ final class DoubleTrackDeadlockTests: XCTestCase {
             XCTAssertEqual(session.networkPlatformCrossoverCount, 2)
             let preview = session.networkDraftText()
             XCTAssertTrue(preview.contains(language.text("a crossover at each end", "兩端各加一組渡線")), preview)
-            XCTAssertEqual(session.networkOverlay?.crossovers.count, 2)
+            XCTAssertEqual(session.networkOverlay?.crossovers.count, 4, "one each way at each end (decision 2574)")
             XCTAssertEqual(session.networkOverlay?.previewIsBuildable, true)
         }
     }
@@ -243,7 +243,7 @@ final class DoubleTrackDeadlockTests: XCTestCase {
         guard case .command(.addPlatform(let addition))? = session.commandLog.entries.last?.action else {
             return XCTFail("\(String(describing: session.commandLog.entries.last?.action))")
         }
-        XCTAssertEqual(addition.crossovers.count, 1)
+        XCTAssertEqual(addition.crossovers.count, 2, "one each way (decision 2574)")
         let command = PlayerCommand.addPlatform(addition)
         XCTAssertEqual(try JSONDecoder().decode(PlayerCommand.self, from: JSONEncoder().encode(command)), command)
 

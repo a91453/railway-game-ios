@@ -979,7 +979,7 @@ extension GameSession {
     /// nothing, with why.
     @discardableResult
     public func buildBlueprint(_ plan: BlueprintPlan) -> Bool {
-        let built = perform(.buildBlueprint(BlueprintExecutionOrder(plan))) { _, before, world in
+        let built = perform(.buildBlueprint(BlueprintExecutionOrder(world.runsOnTheRight ? plan.keepingRight() : plan))) { _, before, world in
             let cost = Money(before.economy.balance.amount - world.economy.balance.amount).wholeText
             let said = language.text("Built the whole blueprint for \(cost).", "已依藍圖全部蓋好，花費 \(cost)。")
             guard !plan.lines.isEmpty else { return said }

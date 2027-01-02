@@ -1,0 +1,2 @@
+en: Stations on double track now get crossovers both ways, so trains go out on one track and come back on the other. At older stations, tap “Add crossovers the other way.”
+zh: 複線車站的渡線兩個方向都通了，列車去程和回程分走兩側的軌道。舊車站點「補上另一方向的渡線」就能補齊。

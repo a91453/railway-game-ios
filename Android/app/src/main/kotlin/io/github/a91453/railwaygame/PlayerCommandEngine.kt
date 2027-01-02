@@ -218,7 +218,8 @@ internal object PlayerCommandEngine {
                 }
             }
             AutoServiceEngine.NewLine(n.label("name"), n.vector("stops").map { Math.toIntExact(it) }, targets,
-                n.int("color"), window, n.value("isFreight")?.let { requireNotNull(n.bool("isFreight")) })
+                n.int("color"), window, n.value("isFreight")?.let { requireNotNull(n.bool("isFreight")) },
+                n.value("keepsRight")?.let { requireNotNull(n.bool("keepsRight")) })
         }
         val service = r.value("service")?.let {
             val s = r.child("service")
@@ -242,7 +243,7 @@ internal object PlayerCommandEngine {
                     null -> null
                     AutoServiceEngine.Window.AllDay -> "allDay"
                     is AutoServiceEngine.Window.Hours -> obj("open" to w.open.toLong(), "close" to w.close.toLong())
-                }, "isFreight" to n.isFreight)
+                }, "isFreight" to n.isFreight, "keepsRight" to n.keepsRight)
         }
         val record = obj("newLine" to new, "line" to plan.line?.toLong(),
             "loops" to plan.loops.map {

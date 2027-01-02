@@ -1182,6 +1182,8 @@ internal object NetworkSessionEngine {
         val besidePlatformStretch: (PlatformStretch) -> PlatformStretch? = { null },
         val besidePlatform: (PlatformStretch) -> BesidePlatform? = { null },
         val stationCrossovers: (PlatformStretch, GameWorldEngine.GameWorld) -> List<TrackStretch> = { _, _ -> emptyList() },
+        /** How many ends of a platform's stretch the crossovers lie past: one each way counts once (decision 2574). */
+        val stationCrossoverEnds: (List<TrackStretch>, PlatformStretch) -> Int = { crossovers, _ -> crossovers.size },
         val stationCrossoverText: (Int, Boolean, DisplayTextEngine.DisplayLanguage) -> String = { _, _, _ -> "" },
         val besidePlatformText: (Boolean, DisplayTextEngine.DisplayLanguage) -> String = { _, _ -> "" },
         val stationLayoutText: (StationLayout, DisplayTextEngine.DisplayLanguage) -> String = { _, _ -> "" },
@@ -1857,7 +1859,7 @@ internal object NetworkSessionEngine {
             }
 
         val networkPlatformCrossoverCount: Int
-            get() = networkPlatformCrossovers.size
+            get() = networkPlatformStretch?.let { hooks.stationCrossoverEnds(networkPlatformCrossovers, it) } ?: 0
 
         fun platformGradeRefusalText(reason: String): String =
             language.pick("No platform built: ", "月台沒有蓋：", "ホーム未建設：") + reason

@@ -27,6 +27,10 @@ import GameCore
 // ``DoubleTrack/stationThroat`` of the platform": the first station's
 // crossover no longer keeps the second station, at the line's far end, on
 // one track.
+//
+// Decision 2574: two crossovers at each end, one each way, so that a train
+// leaves on the track of the side it keeps to and comes back on the other
+// (`StationCrossoverPlan.swift`); which track was tapped no longer matters.
 
 // Decision 990 (同月台不同軌距換乘, the owner, 2026-11-25): the track
 // beside may be of another gauge (decision 970), a conventional line
@@ -82,7 +86,7 @@ extension GameSession {
               let last = trackBeside(stretch.edge, near: inside[1])?.beside,
               first.edge == last.edge, let beside = world.trackGeometry(of: first.edge),
               // Decision 571: joined by a switch near by, not any far away.
-              joined || !world.tracksMeet([stretch.edge], [first.edge]) || !turnoutNear(stretch, within: DoubleTrack.stationThroat)
+              joined || !world.tracksMeet([stretch.edge], [first.edge]) || !tracksJoin(at: stretch, within: DoubleTrack.stationThroat)
         else { return nil }
         // Each end of the platform on the track beside: as far past where
         // it was found as the platform goes on, no further than the edge.
@@ -118,91 +122,46 @@ extension GameSession {
         return max(1, (rise * 1_000 + run / 2) / run)
     }
 
-    /// Whether a turnout (a node where three or more track ends meet)
-    /// lies along the track from either end of the platform's `stretch`
-    /// within `limit` (decision 571), following the track through plain
-    /// joints.
-    func turnoutNear(_ stretch: (edge: TrackEdgeID, start: Int64, end: Int64), within limit: Int64) -> Bool {
-        [false, true].contains { turnout(from: stretch, forward: $0, within: limit) }
-    }
-
-    /// Whether a turnout lies along the track from the `forward` end (its
-    /// `end`, else its `start`) of `stretch` within `limit`, in `base`
-    /// (this session's world by default).
-    func turnout(
-        from stretch: (edge: TrackEdgeID, start: Int64, end: Int64), forward: Bool, within limit: Int64, in base: GameWorld? = nil
-    ) -> Bool {
-        let world = base ?? self.world
-        guard let edge = world.network.edge(stretch.edge) else { return false }
-        var travelled = forward ? edge.length - stretch.end : stretch.start
-        var node = forward ? edge.to : edge.from
-        var came = stretch.edge
-        // A ring of plain joints ends the walk once round.
-        for _ in 0..<world.network.edges.count {
-            guard travelled <= limit, let ends = world.network.node(node)?.ends else { return false }
-            if ends.count >= 3 { return true }
-            guard ends.count == 2, let next = ends.first(where: { $0.edge != came }), let nextEdge = world.network.edge(next.edge) else { return false }
-            travelled += nextEdge.length
-            node = nextEdge.from == node ? nextEdge.to : nextEdge.from
-            came = next.edge
-        }
-        return false
-    }
-
-    /// The crossovers a platform on both tracks gets (decision 571): one
-    /// just past each end of `stretch` where the track runs on, on the
-    /// same edges, far enough for one, with no turnout within
-    /// ``DoubleTrack/stationCrossoverReach`` on that side; each from the
-    /// track beside over to the tapped one, as the double track's
-    /// crossover at a joined end (decision 204, later). Planned in turn on
-    /// `world`, the world with the platforms built, each seeing the one
-    /// before; a crossover GameCore refuses there (too steep, in the way)
-    /// is left out, and one it refuses for want of money is kept, so the
-    /// command is refused as a whole.
-    ///
-    /// Decision 572: `lookingIn`, the world whose track `stretch` and the
-    /// track beside are read from, this session's by default (the platform
-    /// tool's `world` is it with platforms added); a station's missing
-    /// crossovers (``missingStationCrossovers(of:in:)``) are looked for in
-    /// the draft itself.
-    func stationCrossovers(
-        of stretch: (edge: TrackEdgeID, start: Int64, end: Int64), in world: GameWorld, lookingIn: GameWorld? = nil,
-        ends: StationTemplateCrossovers = .both
-    ) -> [PlayerCommand.TrackStretch] {
-        guard ends.anyEnabled else { return [] }
-        let track = lookingIn ?? self.world
-        guard let geometry = track.trackGeometry(of: stretch.edge) else { return [] }
-        let margin = DoubleTrack.crossoverMargin, reach = DoubleTrack.crossoverReach
-        var pairs: [(onBeside: WorldCoordinate, onTrack: WorldCoordinate)] = []
-        for forward in [false, true] where ends.includes(forward: forward) {
-            guard !turnout(from: stretch, forward: forward, within: DoubleTrack.stationCrossoverReach, in: track) else { continue }
-            // Along the tapped edge: the turnout on it, then where the
-            // crossover meets the track beside, one reach further out.
-            let near = forward ? stretch.end + margin : stretch.start - margin
-            let far = forward ? near + reach : near - reach
-            guard min(near, far) >= margin, max(near, far) <= geometry.length - margin,
-                  let beside = trackBeside(stretch.edge, near: geometry.location(at: far).position.plan, in: track)?.beside,
-                  let other = track.trackGeometry(of: beside.edge),
-                  beside.distance >= margin, beside.distance <= other.length - margin,
-                  // Decision 990: none between tracks of different gauges,
-                  // which no train could cross.
-                  track.sharesRailGauge(stretch.edge, beside.edge)
-            else { continue }
-            pairs.append((other.location(at: beside.distance).position, geometry.location(at: near).position))
-        }
-        var draft = world
-        var stretches: [PlayerCommand.TrackStretch] = []
-        for pair in pairs {
-            guard let crossover = crossoverStretch(from: pair.onBeside, to: pair.onTrack, in: draft) else { continue }
-            do throws(GameError) {
-                _ = try crossover.build(in: &draft, heights: heights)
-            } catch {
-                if case .insufficientFunds = error { stretches.append(crossover) }
-                continue
+    /// Whether track joins the tracks at either end of `stretch` within
+    /// `limit` (decision 571): a switch on its track, or a crossover to the
+    /// one beside. Decision 2574: not one nearer the next station, which is
+    /// that station's own.
+    func tracksJoin(at stretch: (edge: TrackEdgeID, start: Int64, end: Int64), within limit: Int64) -> Bool {
+        [false, true].contains { forward in
+            guard let tracks = stationEndTracks(of: stretch, forward: forward, station: nil, in: world) else {
+                // No track beside it that way.
+                return walkTrack(
+                    from: stretch.edge, at: forward ? stretch.end : stretch.start, forward: forward, limit: limit, station: nil, in: world,
+                    among: world.network.edges
+                ).switches.contains { $0.distance <= limit }
             }
-            stretches.append(crossover)
+            return (tracks.otherSwitches + tracks.crossovers.map(\.middle)).contains { tracks.isOwn($0, within: limit) }
         }
-        return stretches
+    }
+
+    /// The crossovers a platform on both tracks gets (decision 571), past
+    /// each of its `ends` where the track runs on. Decision 2574: two at
+    /// each end, one each way, or only the one a leaving train takes to the
+    /// side it keeps to where there is no room for both (``layStationCrossovers(of:station:from:ends:in:)``).
+    /// `stretch` is the platform of `station` on `world`, a pricing copy
+    /// with the platforms built, so money never leaves one out.
+    func stationCrossovers(
+        of stretch: (edge: TrackEdgeID, start: Int64, end: Int64), station: StationID?, in world: GameWorld, ends: StationTemplateCrossovers = .both
+    ) -> [PlayerCommand.TrackStretch] {
+        var draft = world
+        return layStationCrossovers(of: stretch, station: station, ends: ends, in: &draft).map(\.stretch)
+    }
+
+    /// How many ends of the platform on `stretch` the `crossovers` planned
+    /// with it lie past: one each way at an end counts once, as the
+    /// player's "a crossover at each end" does.
+    func stationCrossoverEnds(_ crossovers: [PlayerCommand.TrackStretch], of stretch: (edge: TrackEdgeID, start: Int64, end: Int64)) -> Int {
+        guard let geometry = world.trackGeometry(of: stretch.edge) else { return min(crossovers.count, 2) }
+        let middle = geometry.location(at: (stretch.start + stretch.end) / 2)
+        return Set(crossovers.map { crossover in
+            Double(crossover.to.x - middle.position.x) * Double(middle.direction.dx)
+                + Double(crossover.to.y - middle.position.y) * Double(middle.direction.dy) > 0
+        }).count
     }
 
     /// What the platform tool's message adds when the track beside got a

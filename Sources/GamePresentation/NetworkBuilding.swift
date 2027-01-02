@@ -264,10 +264,16 @@ extension GameWorld {
     /// if an edge passes within `radius` world units of it; the lowest
     /// numbered edge of equally near ones.
     public func trackEdgePoint(near point: PlanPoint, within radius: Int64) -> NetworkEdgePoint? {
+        trackEdgePoint(near: point, within: radius, among: network.edges)
+    }
+
+    /// ``trackEdgePoint(near:within:)`` looking through `edges` only
+    /// (decision 2574: a station's surroundings are asked about many times).
+    func trackEdgePoint(near point: PlanPoint, within radius: Int64, among edges: [TrackEdge]) -> NetworkEdgePoint? {
         let px = Double(point.x), py = Double(point.y)
         let limit = Double(radius) * Double(radius)
         var best: (point: NetworkEdgePoint, distance: Double)?
-        for edge in network.edges {
+        for edge in edges {
             // An edge lies within the box of its ends and control points
             // (a Bézier curve keeps to their hull): one whose box is
             // farther than `radius` has no place near enough, so its

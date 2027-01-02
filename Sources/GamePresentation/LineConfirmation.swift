@@ -371,7 +371,7 @@ extension GameSession {
             let set = AutoService(
                 newLine: AutoService.NewLine(
                     name: name, stops: plan.newLine?.stops ?? stops, targets: targets, color: card.color, window: card.window,
-                    isFreight: card.isFreight && lineConfirmationOffersFreight ? true : nil
+                    isFreight: card.isFreight && lineConfirmationOffersFreight ? true : nil, keepsRight: plan.newLine?.keepsRight
                 ),
                 line: nil, loops: plan.loops, trains: plan.trains, cars: plan.cars, language: plan.language, service: service
             )
