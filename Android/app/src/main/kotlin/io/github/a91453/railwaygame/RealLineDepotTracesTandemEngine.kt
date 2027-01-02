@@ -549,9 +549,10 @@ internal object RealLineDepotTracesTandemEngine {
         junction = Point(32.716890, 130.673863), yard = tomiai.yard, sidings = tomiai.berths.size, beyond = null,
         compact = false, traced = tomiai,
     ) }
-    /** Without iOS's second lead, which no purchase lays (decision 1850). */
+    /** Decision 2603 attaches `hinenoStation` as a separate `secondLead` descriptor (not laid on purchase per decision 1850). */
     val hinenoOnRealTracks by lazy { RealLineDepotSite(
         line = "jrwest:R", english = "Hineno Depot", chinese = "日根野支所", junction = Point(34.388790, 135.329775),
-        yard = hineno.yard, sidings = hineno.berths.size, beyond = null, compact = true, traced = hineno, farCrossoverFurther = 200.0,
+        yard = hineno.yard, sidings = hineno.berths.size, beyond = null, compact = true,
+        traced = hineno.with(RealLineDepotTracesSecondLeadsEngine.hinenoStation), farCrossoverFurther = 200.0,
     ) }
 }
