@@ -289,7 +289,7 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("9d3ec588ac88d5b7952b71574010773fae95304ec7c6a8a7456d22e8a93cb2b9", sha(source.readBytes()))
+        assertEquals("60a976706e6542a45b0ad5a030c47d1bd875c19641c853cb9b3a1588f18a2cbf", sha(source.readBytes()))
     }
 
     /** Decision 2493: the MTR's stations laid as an island are iOS's, name for name, each as the map pack writes it. */
@@ -558,7 +558,28 @@ class RealLineAcquisitionEngineTest {
         assertEquals(world.economy.balance - bought.world.economy.balance, bought.price.total)
         assertEquals("tra:PINGXI", bought.world.acquisitions.single().realLine)
         assertEquals(GameErrorOutcome.Refused(GameError.InvalidAcquisition), Build.build(plan.copy(dailyRiders = -1), world, FlatMap))
+        // Decision 2565: a long line of the Taiwan Railway turns block sections on in a simple game.
+        assertEquals(false, bought.world.blockSections)
+        val blocks = (Build.build(plan.copy(blockSections = true), world, FlatMap) as GameErrorOutcome.Done).value
+        assertTrue(blocks.world.blockSections)
+        assertEquals(bought.price, blocks.price)
         assertEquals(before, world)
+    }
+
+    /** Decision 2565: as `RealBranchLine.turnsBlockSectionsOn` and `RealBranchLine.sellsHighSpeedRail(_:)`. */
+    @Test fun blockSectionsAloneDoNotSellTheHighSpeedRail() {
+        val swift = generateSequence(File("").absoluteFile) { it.parentFile }
+            .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }.readText()
+        val names = swift.substringAfter("static let turnsBlockSectionsOn: Set<String> = [").substringBefore("]").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        assertEquals(Engine.turnsBlockSectionsOn, names.map { swift.substringAfter("static let $it = \"").substringBefore("\"") }.toSet())
+        val world = GameWorld(CatalogWorldBounds(200000, 100000), GameEconomy(Money(10_000_000_000)))
+        assertEquals(false, Engine.sellsHighSpeedRail(world))
+        world.blockSections = true
+        assertEquals(false, Engine.sellsHighSpeedRail(world))
+        world.realisticOperation = true
+        assertTrue(Engine.sellsHighSpeedRail(world))
+        world.blockSections = false
+        assertEquals(false, Engine.sellsHighSpeedRail(world))
     }
 
     @Test fun flatBranchFromProjectionToPriceAndPurchase() {

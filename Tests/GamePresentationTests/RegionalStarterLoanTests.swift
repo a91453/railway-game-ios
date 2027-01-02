@@ -259,14 +259,14 @@ final class RegionalStarterLoanTests: XCTestCase {
             XCTAssertEqual((plan?.principal.amount ?? -1) % step, 0)
         }
 
-        for (start, wholeMap) in Self.kyushuStartsWithoutLoan {
+        for (city, start, wholeMap) in Self.startsWithoutLoan {
             XCTAssertNil(
                 RegionalStarterLoan.plan(
-                    for: .fukuoka, start: start, wholeMap: wholeMap, currentBalance: standard, mode: .management, unlimitedFunds: false, isDemo: false
+                    for: city, start: start, wholeMap: wholeMap, currentBalance: standard, mode: .management, unlimitedFunds: false, isDemo: false
                 ),
-                "fukuoka start=\(start) wholeMap=\(wholeMap)"
+                "\(city) start=\(start) wholeMap=\(wholeMap)"
             )
-            XCTAssertNil(RegionalStarterLoan.targetOpeningCash(for: .fukuoka, start: start, wholeMap: wholeMap))
+            XCTAssertNil(RegionalStarterLoan.targetOpeningCash(for: city, start: start, wholeMap: wholeMap))
         }
 
         // Kansai local starts (0...5) & wholeMap scale cleanly to their measured cheapest bundle.
@@ -275,7 +275,6 @@ final class RegionalStarterLoanTests: XCTestCase {
             (2, false, 10_740_000_000, 9_840_000_000),  // Kobe jrwest:O (incl. land) NT$91,909,454
             (3, false, 11_010_000_000, 10_110_000_000), // Nara jrwest:O (incl. land) NT$94,459,454
             (4, false, 26_940_000_000, 26_040_000_000), // Otsu hankyu:HK (incl. land) NT$239,248,399
-            (5, false, 25_650_000_000, 24_750_000_000), // Wakayama jrwest:R+S NT$227,642,775
             (0, true, 9_300_000_000, 8_400_000_000),    // Kansai wholeMap jrwest:O NT$78,974,335
         ]
         for entry in kansaiCases {
@@ -415,20 +414,20 @@ final class RegionalStarterLoanTests: XCTestCase {
     }
 
     /// Decision 2565: Kumamoto, Nagasaki, Kagoshima, Shimonoseki, Oita,
-    /// Miyazaki and the whole of Kyushu, whose cheapest real line loses money
-    /// every day.
-    private static let kyushuStartsWithoutLoan: [(start: Int, wholeMap: Bool)] =
-        (2...7).map { ($0, false) } + [(0, true)]
+    /// Miyazaki, the whole of Kyushu and Wakayama, whose cheapest real line
+    /// loses money every day.
+    private static let startsWithoutLoan: [(city: OverseasMap, start: Int, wholeMap: Bool)] =
+        (2...7).map { (.fukuoka, $0, false) } + [(.fukuoka, 0, true), (.kansai, 5, false)]
 
     /// Decision 2565: such a start begins as Taiwan does: the standard cash,
     /// nothing owed and the bank's revolving loan still to draw on.
-    func testKyushuStartsWhoseLineLosesMoneyBeginWithStandardCash() async throws {
+    func testStartsWhoseLineLosesMoneyBeginWithStandardCash() async throws {
         let directory = makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let launcher = await makeLauncher(in: directory, overseas: [.fukuoka], language: .traditionalChinese)
-        for (start, wholeMap) in Self.kyushuStartsWithoutLoan {
-            let label = "fukuoka start=\(start) wholeMap=\(wholeMap)"
-            XCTAssertTrue(launcher.startOverseasMap(.fukuoka, wholeMap: wholeMap, start: start), label)
+        let launcher = await makeLauncher(in: directory, overseas: [.fukuoka, .kansai], language: .traditionalChinese)
+        for (city, start, wholeMap) in Self.startsWithoutLoan {
+            let label = "\(city) start=\(start) wholeMap=\(wholeMap)"
+            XCTAssertTrue(launcher.startOverseasMap(city, wholeMap: wholeMap, start: start), label)
             let session = try XCTUnwrap(launcher.session, label).kept()
             var world = session.world
             XCTAssertEqual(world.economy.balance, NewGameOptions.Difficulty.standard.startingBalance, label)
@@ -779,8 +778,8 @@ final class RegionalStarterLoanTests: XCTestCase {
         )
     }
 
-    /// Decision 1801: verifies all 6 Kansai starts (`0...5`: Osaka, Kyoto, Kobe,
-    /// Nara, Otsu, Wakayama) plus `wholeMap` receive enough opening financing
+    /// Decision 1801: verifies the Kansai starts that get opening financing
+    /// (all but Wakayama since decision 2565) plus `wholeMap` get enough
     /// to buy the cheapest immediately-acquirable real line while keeping
     /// >= `workingCapitalBuffer`.
     func testAllKansaiStartsAcquireCheapestRealLineWithWorkingCapital() async throws {
@@ -792,7 +791,6 @@ final class RegionalStarterLoanTests: XCTestCase {
                 .init(start: 2, wholeMap: false, label: "kansai start=2 (Kobe)", expectedCheapestBundleID: "jrwest:O"),
                 .init(start: 3, wholeMap: false, label: "kansai start=3 (Nara)", expectedCheapestBundleID: "jrwest:O"),
                 .init(start: 4, wholeMap: false, label: "kansai start=4 (Otsu)", expectedCheapestBundleID: "hankyu:HK"),
-                .init(start: 5, wholeMap: false, label: "kansai start=5 (Wakayama)", expectedCheapestBundleID: "jrwest:R+jrwest:S"),
                 .init(start: 0, wholeMap: true, label: "kansai wholeMap", expectedCheapestBundleID: "jrwest:O"),
             ]
         )

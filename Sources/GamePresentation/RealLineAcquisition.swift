@@ -481,10 +481,10 @@ public struct RealBranchLine: Hashable, Sendable {
     /// game of simple rules, which keeps the rest of them
     /// (``NewGameRules/init(of:)``): the Taiwan Railway's long lines, whose
     /// expresses and stopping trains take turns on legs of up to 20 km.
-    /// With each leg taken whole a second day left 39, 38, 10 and 10 of
-    /// their runs not sent; in block sections 0, 1, 1 and 2.
+    /// With each leg taken whole a second day left 39, 38, 10, 10 and 26
+    /// of their runs not sent; in block sections 0 to 2.
     static let turnsBlockSectionsOn: Set<String> = [
-        yilanLine, northLinkLine, taitungLine, southLinkLine,
+        yilanLine, northLinkLine, taitungLine, southLinkLine, pingtungLine,
     ]
 
     /// Decision 993: what the Taiwan High Speed Rail pays a month for its

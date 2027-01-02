@@ -47,6 +47,8 @@ internal object RealLineAcquisitionBuild {
         val tiles: List<ZoningTile>? = null, val tier: Ledger.Tier? = null,
         val depot: Depot? = null, val moreDepots: List<Depot>? = null, val clearing: List<TrackEdgeID>? = null,
         val ring: Boolean? = null, val joins: Joining? = null, val through: ThroughService? = null,
+        /** Decision 2565: turns the world's block sections on, first. */
+        val blockSections: Boolean? = null,
     ) {
         val trainsBought get() = trains.size + through?.trains.orEmpty().size
         val weekdayTrains get() = runs.count { it.days and 8 != 0 }
@@ -452,6 +454,8 @@ internal object RealLineAcquisitionBuild {
         }
 
         fun buildStepByStep(before: GameWorld, recording: Boolean): Purchase {
+            // Decision 2565: first, so its trains set off by them.
+            if (plan.blockSections == true) world.blockSections = true
             val opening = world.economy.balance
             plan.tiles?.let {
                 for (tile in it) env.buyTile(world, tile).get()

@@ -10,8 +10,8 @@ import GameCore
 
 //
 // Decision 2565: only where that first line earns its keep. The reference
-// lines of six of Kyushu's eight starts, and of its whole map, lose money
-// every day under the simple rules, so the loan could never be paid back:
+// lines of six of Kyushu's eight starts, of its whole map and of Wakayama
+// lose money every day under the simple rules, so no loan could be paid back:
 // those starts begin as Taiwan's do, with the standard cash and the bank's
 // revolving loan, and buy a real line later.
 
@@ -96,7 +96,7 @@ public enum RegionalStarterLoan {
     /// (standard ``NewGameOptions``, real heights) for `city` at `start` /
     /// `wholeMap`, or `nil` for regions whose real lines are already reachable
     /// with standard opening funds (Taiwan, Hong Kong, Rovaniemi) and for
-    /// Kyushu's starts whose line loses money (decision 2565).
+    /// the starts whose line loses money (decision 2565).
     ///
     /// Measured benchmarks (decision 1786 & decision 1801, 2026-12-22):
     /// - Kansai (`OverseasMap.kansai`):
@@ -106,7 +106,7 @@ public enum RegionalStarterLoan {
     ///   - `start == 2` Kobe (`jrwest:O`, incl. land): NT$91,909,454 (`9_190_945_369` cents).
     ///   - `start == 3` Nara (`jrwest:O`, incl. land): NT$94,459,454 (`9_445_945_369` cents).
     ///   - `start == 4` Otsu (`hankyu:HK`, incl. land): NT$239,248,399 (`23_924_839_933` cents).
-    ///   - `start == 5` Wakayama (`jrwest:R+jrwest:S`): NT$227,642,775 (`22_764_277_530` cents).
+    ///   - None for Wakayama (decision 2565).
     /// - Kyushu (`OverseasMap.fukuoka`):
     ///   - `start == 0` Fukuoka (`fksubway:N`, Nanakuma Line): NT$76,047,365 (`7_604_736_504` cents).
     ///   - `start == 1` Saga (`jrkyushu:RK`): NT$177,288,597 (`17_728_859_664` cents).
@@ -125,7 +125,7 @@ public enum RegionalStarterLoan {
             case 2: return Money(9_190_945_369)
             case 3: return Money(9_445_945_369)
             case 4: return Money(23_924_839_933)
-            case 5: return Money(22_764_277_530)
+            case 5: return nil
             default: return Money(7_897_433_523)
             }
         case .fukuoka:

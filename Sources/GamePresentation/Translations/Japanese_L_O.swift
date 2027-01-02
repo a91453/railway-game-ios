@@ -614,7 +614,7 @@ New and rebuilt Northern Taiwan landmarks: Taipei's four city gates, National Ta
 New and rebuilt Taiwan 3D landmarks: Wenwu Temple, Changhua Roundhouse, Huashan 1914, NTMOFA, Taichung Baseball Stadium and more.	台湾3D地図に文武廟、彰化扇形車庫、華山1914、国立台湾美術館、台中インターコンチネンタル球場、野柳、美麗華などを追加・刷新。
 New best! {0}	新記録！{0}
 New borrowing	新規借入額
-New games in Kumamoto, Nagasaki, Kagoshima, Shimonoseki, Oita or Miyazaki no longer begin with a loan too big to pay back: start with the usual cash and buy a real line later.	熊本・長崎・鹿児島・下関・大分・宮崎から始めるゲームで、返しきれない額の借入を最初から抱えることがなくなりました。通常の資金で始め、実在路線は後から買えます。
+New games in Wakayama, Kumamoto, Nagasaki, Kagoshima, Shimonoseki, Oita or Miyazaki no longer begin with a loan too big to pay back: start with the usual cash and buy a real line later.	和歌山・熊本・長崎・鹿児島・下関・大分・宮崎から始めるゲームで、返しきれない額の借入を最初から抱えることがなくなりました。通常の資金で始め、実在路線は後から買えます。
 New in Kaohsiung and Kenting: Weiwuying, 85 Sky Tower, Cruise Terminal, Exhibition Center, Dream Mall, Arena, Main Library, Takow Consulate, Eluanbi Lighthouse and Aquarium.	高雄・墾丁に新名所：衛武営、高雄85ビル、旅運中心、展覧館、夢時代、高雄アリーナ、市立図書館、打狗英国領事館、鵝鑾鼻灯台、海生館。
 New in Northern and Central Taiwan: National Taichung Theater, Shihsanhang Museum, Hsinchu East Gate, Lanyang Museum, Chung Tai Chan Monastery and Lugang Longshan Temple.	台湾北部・中部に新名所：台中国家歌劇院（屋上庭園と噴水付き）、十三行博物館、新竹迎曦門、蘭陽博物館、中台禅寺、鹿港龍山寺。
 New in Tainan and Chiayi: Confucius Temple, Judicial Museum, Chimei Museum, Anping Old Fort, Eternal Golden Castle, Tainan Art Museum 2, Hayashi Store and Palace Museum South.	台南・嘉義に新名所：台南孔子廟、司法博物館、奇美博物館、安平古堡、億載金城、台南市美術館2館、林百貨、故宮南院。
@@ -971,7 +971,7 @@ On Rovaniemi’s map, the outlines, uses and heights of the buildings on the 3D 
 On Rovaniemi’s map, the rivers and lakes, roads, woods, the airport and place names, on the flat map and the 3D map.	ロヴァニエミの地図の川と湖、道路、森林、空港、地名。平面地図と3D地図の両方で使います。
 On Taiwan's 3D map: all of Wenwu Temple at Sun Moon Lake, climbing the hill from the archway and red stone lions through its three halls to the stone gate at the top.	台湾の3D地図で日月潭の文武廟を境内まるごと刷新しました。山門と赤い石獅子、大石段、鐘鼓楼、三つの本殿、九龍壁、裏山の石門まで山の斜面に沿って立ち並びます。
 On Taiwan's North-Link, South-Link, Yilan and Taitung lines, fewer trains wait for a free platform far ahead, and fewer runs are cancelled or late.	台鉄の北廻線・南廻線・宜蘭線・台東線で、遠方のホーム空き待ちによる停車や運休・遅延を減らしました。
-On Taiwan's Yilan, North-Link, Taitung and South-Link lines, far fewer departures are missed under simple rules, and late trains now make up time after changing platforms.	簡易ルールの台鉄宜蘭線・北廻線・台東線・南廻線で、運休になる便が大幅に減りました。遅れた列車は発着ホームが変わっても時間を取り戻します。
+On Taiwan's Yilan, North-Link, Taitung, South-Link and Pingtung lines, far fewer departures are missed under simple rules, and late trains now make up time after changing platforms.	簡易ルールの台鉄宜蘭線・北廻線・台東線・南廻線・屏東線で、運休になる便が大幅に減りました。遅れた列車は発着ホームが変わっても時間を取り戻します。
 On Taiwan’s 3D map, how roads across the main island and Kinmen track surveyed 20 m terrain and fall back on outlying islets.	台湾の3Dマップで、台湾本島と金門の道路を実測20m地形に合わせ、離島では既存地形で補完するデータです。
 On Time	定刻
 On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.	台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。

@@ -1,2 +1,2 @@
-en: On Taiwan's Yilan, North-Link, Taitung and South-Link lines, far fewer departures are missed under simple rules, and late trains now make up time after changing platforms.
-zh: 簡單規則下，宜蘭、北迴、臺東、南迴線漏開的班車大幅減少；誤點的列車換月台後也會追回時間。
+en: On Taiwan's Yilan, North-Link, Taitung, South-Link and Pingtung lines, far fewer departures are missed under simple rules, and late trains now make up time after changing platforms.
+zh: 簡單規則下，宜蘭、北迴、臺東、南迴、屏東線漏開的班車大幅減少；誤點的列車換月台後也會追回時間。

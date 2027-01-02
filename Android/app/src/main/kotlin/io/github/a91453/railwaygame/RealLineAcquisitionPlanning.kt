@@ -844,6 +844,7 @@ internal object RealLineAcquisitionPlanning {
             d.name, d.color, staged.timetable.lineRuns(service, yards), starts, line.cars, line.trainType, if (line.isRing) minOf(1000L * stops.size, LineAcquisitionEngine.MAXIMUM_DAILY_RIDERS) else d.timetable.dailyRiders(service),
             tiles, line.tier.takeUnless { it == LineAcquisitionEngine.Tier.BRANCH }, yards.firstOrNull()?.depot,
             yards.drop(1).map { it.depot }.ifEmpty { null }, ring = true.takeIf { line.isRing }, joins = d.joins, through = d.through,
+            blockSections = true.takeIf { !world.blockSections && line.id in Engine.turnsBlockSectionsOn },
         )
         val offer = price(world, line, plan, environment)
         val conflict = when (offer.error) {

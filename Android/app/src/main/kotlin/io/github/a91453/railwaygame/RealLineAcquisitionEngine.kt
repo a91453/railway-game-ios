@@ -29,6 +29,13 @@ internal object RealLineAcquisitionEngine {
     )
     val blockSectionsOnly = setOf("thsr_sched:THSR", "sanyoshinkansen:SY", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:HRK")
 
+    /** Decision 2565: buying one turns block sections on in a game of simple rules (`RealBranchLine.turnsBlockSectionsOn`). */
+    val turnsBlockSectionsOn = setOf("tra:宜蘭線", "tra:北迴線", "tra:臺東線", "tra:南迴線", "tra:屏東線")
+
+    /** Decision 2565: whether [world] sells [blockSectionsOnly]'s lines: in block sections, and not in a simple game a line turned them on in. */
+    fun sellsHighSpeedRail(world: GameWorldEngine.GameWorld) = world.blockSections &&
+        (world.curveSpeedLimits || world.realisticOperation || world.doorCrowding || world.rollingStockEconomics)
+
     fun dataSystem(system: String) = when (system) {
         "mrt" -> "trtc"
         "afr_sched" -> "afr"
