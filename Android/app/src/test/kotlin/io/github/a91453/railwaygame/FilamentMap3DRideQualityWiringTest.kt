@@ -185,13 +185,39 @@ class FilamentMap3DRideQualityWiringTest {
     }
 
     @Test
-    fun aDeviceWithLittleMemory_keepsItsOwnTwoCascadesAndFewerPixels() {
+    fun aDeviceWithLittleMemory_keepsItsOwnTwoCascades1024ShadowsAndFewerPixels() {
         val map = MapModel(memory = 4_000_000_000L)
+        val free = map.frame(waiting = null)
+        assertEquals(RenderTier3D.BALANCED, free.tier)
+        assertEquals(0.85f, free.resolutionScale, 0f)
+        assertEquals(2, free.sun?.cascades)
+        assertEquals("4 GB device lowers shadow map to 1024 even before following", 1_024, free.shadowMap)
+
         val look = map.frame(waiting = false)
         assertEquals(RenderTier3D.BALANCED, look.tier)
         assertEquals(0.85f, look.resolutionScale, 0f)
         assertEquals(2, look.sun?.cascades)
+        assertEquals(1_024, look.shadowMap)
         assertEquals("AUTO was chosen, so it is adapted", 0.75f, map.halfSeconds(6, frames = 10, gpuMillis = 50).resolutionScale, 1e-6f)
+        assertEquals("stepping down to LIGHT never grows shadows", 1_024, map.frame(waiting = true).shadowMap)
+    }
+
+    @Test
+    fun sixGbAndEightGbDevices_keep2048Shadows_whileLowRamDevicesUse1024() {
+        for (highRam in listOf(6_000_000_000L, 8_000_000_000L)) {
+            val map = MapModel(memory = highRam)
+            val free = map.frame(waiting = null)
+            assertEquals("highRam=$highRam", 3, free.sun?.cascades)
+            assertEquals("highRam=$highRam", 2_048, free.shadowMap)
+            assertEquals("highRam=$highRam", 2_048, map.frame(waiting = false).shadowMap)
+        }
+        val lowRamFlagged = MapModel(memory = 6_000_000_000L).apply {
+            guard.configureDevice(totalMemoryBytes = 6_000_000_000L, isLowRamDevice = true)
+        }
+        val lowLook = lowRamFlagged.frame(waiting = null)
+        assertEquals(2, lowLook.sun?.cascades)
+        assertEquals(1_024, lowLook.shadowMap)
+        assertNull("LOW_POWER still disables shadows on 4 GB", MapModel(memory = 4_000_000_000L, chosen = RenderTier3D.LOW_POWER).frame(waiting = null).sun)
     }
 
     // MARK: Leaving, and trying again
