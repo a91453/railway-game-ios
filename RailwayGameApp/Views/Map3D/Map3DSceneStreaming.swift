@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import GamePresentation
+import Map3DMeshData
 import MetalKit
 import os
 import UIKit
@@ -557,6 +558,9 @@ final class Map3DSceneCache {
         Map3DLandmarkPrototypes.evictCachedPrototypes()
         Map3DCityKitPrototypes.evictCachedPrototypes()
         Map3DCabModels.evictCachedModels()
+        // Decision 2598: release mapped `.m3mp` mesh packs too; bytes already
+        // handed out keep their mapping, and future reads reopen on demand.
+        Map3DMeshPack.evictCache()
         // Decision 1678: a build under way only for the week's growth is
         // cancelled, not held until it ends: until then the scene shown
         // and the one being built stand together, and the city's growth
