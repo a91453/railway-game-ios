@@ -122,7 +122,13 @@ internal class AndroidPlayAssetPackDeliverySource(
             states.getValue(pack).value = PlayAssetPackStatus.Completed(path)
             return true
         }
-        states.getValue(pack).value = PlayAssetPackStatus.Pending
+        // Decision 2609: the other layer's download of the same pack is joined, its progress kept.
+        val state = states.getValue(pack)
+        while (true) {
+            val now = state.value
+            if (now.isComing) return true
+            if (state.compareAndSet(now, PlayAssetPackStatus.Pending)) break
+        }
         return runCatching {
             manager.fetch(listOf(pack.packName))
                 .addOnSuccessListener { result ->
@@ -137,6 +143,10 @@ internal class AndroidPlayAssetPackDeliverySource(
             false
         }
     }
+
+    /** Asked of Play already, and it goes on by itself: unlike one that waits for the player's word. */
+    private val PlayAssetPackStatus.isComing: Boolean
+        get() = isUnderWay && this !is PlayAssetPackStatus.RequiresUserConfirmation
 
     override fun cancel(pack: PlayRegionalAssetPack): Boolean {
         if (closed.get()) return false

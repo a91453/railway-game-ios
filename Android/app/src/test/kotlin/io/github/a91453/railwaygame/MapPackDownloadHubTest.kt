@@ -744,6 +744,108 @@ class MapPackDownloadHubTest {
         assertEquals(1f, RegionDownloadUiState.Downloading(300, 100).progress)
     }
 
+    // MARK: Decision 2609: both layers in one pack of the store's
+
+    private fun hubOnPlay(play: FakePlayDelivery) =
+        MapPackDownloadHub(sceneRoot, basemapRoot, scope, space = space, playAssetDelivery = play)
+
+    private val hongKongOnPlay = PlayRegionalAssetPack.HONG_KONG
+
+    /** Both layers under way, and the store's download at 65 %. */
+    private fun bothAt65(play: FakePlayDelivery, hub: MapPackDownloadHub, first: MapPackLayer, second: MapPackLayer) {
+        val at65 = RegionDownloadUiState.Downloading(65, 100)
+        assertTrue(hub.start(hongKong, first))
+        eventually { play.fetched.size == 1 }
+        play.tell(hongKongOnPlay, PlayAssetPackStatus.Downloading(65, 100))
+        hub.await(hongKong, first) { it == at65 }
+        // What came already has taken of the room: the second one needs none of its own.
+        space.available = 1L
+        assertTrue(hub.start(hongKong, second))
+        hub.await(hongKong, second) { it == at65 }
+        assertEquals(at65, hub.state(hongKong, first))
+        assertEquals(emptyList<PlayRegionalAssetPack>(), play.cancelled)
+    }
+
+    @Test
+    fun oneLayerCancelled_theOtherGoesOn_andTheLastOneEndsTheDownload() {
+        for ((first, second) in listOf(basemap to scene, scene to basemap)) {
+            space.available = 1L shl 40
+            val play = FakePlayDelivery()
+            val hub = hubOnPlay(play)
+            bothAt65(play, hub, first, second)
+
+            assertTrue(hub.cancel(hongKong, first))
+            assertEquals(RegionDownloadUiState.Cancelled, hub.state(hongKong, first))
+            play.tell(hongKongOnPlay, PlayAssetPackStatus.Downloading(80, 100))
+            hub.await(hongKong, second) { it == RegionDownloadUiState.Downloading(80, 100) }
+            // Asked for again, it joins where the download is now.
+            assertTrue(hub.start(hongKong, first))
+            hub.await(hongKong, first) { it == RegionDownloadUiState.Downloading(80, 100) }
+            assertEquals(emptyList<PlayRegionalAssetPack>(), play.cancelled)
+
+            assertTrue(hub.cancel(hongKong, first))
+            assertTrue(hub.cancel(hongKong, second))
+            eventually { !hub.isWriting }
+            assertEquals(listOf(hongKongOnPlay), play.cancelled)
+            assertEquals(RegionDownloads(RegionDownloadUiState.Cancelled, RegionDownloadUiState.Cancelled), hub.states.value.getValue(hongKong))
+        }
+    }
+
+    @Test
+    fun aCancel_doesNotWaitForTheStore_andANewDownloadWaitsForTheCancel() {
+        for (next in listOf(basemap, scene)) {
+            val play = FakePlayDelivery()
+            val hub = hubOnPlay(play)
+            val asking = CountDownLatch(1)
+            val hold = CountDownLatch(1).also { holds += it }
+            val cancelledOn = CopyOnWriteArrayList<Thread>()
+            play.beforeCancel = {
+                cancelledOn += Thread.currentThread()
+                asking.countDown()
+                hold.await(20, TimeUnit.SECONDS)
+            }
+            assertTrue(hub.start(hongKong, basemap))
+            eventually { play.fetched.size == 1 }
+
+            // The store does not answer; this thread is back all the same, and nothing is locked.
+            assertTrue(hub.cancel(hongKong, basemap))
+            asking.reached()
+            assertEquals(1L, hold.count)
+            assertFalse(Thread.currentThread() in cancelledOn)
+            assertEquals(RegionDownloadUiState.Cancelled, hub.state(hongKong, basemap))
+            assertFalse(hub.cancel(hongKong, basemap))
+
+            assertTrue(hub.start(hongKong, next))
+            Thread.sleep(50)
+            assertEquals("not before the cancel is done", 1, play.fetched.size)
+            hold.countDown()
+            eventually { play.fetched.size == 2 }
+            play.tell(hongKongOnPlay, PlayAssetPackStatus.Downloading(1, 2))
+            hub.await(hongKong, next) { it == RegionDownloadUiState.Downloading(1, 2) }
+            assertEquals(1, play.cancelled.size)
+        }
+    }
+
+    @Test
+    fun theStoresQuestionRefused_orNotOpened_doesNotWaitForTheStoreEither() {
+        for (isRefused in listOf(true, false)) {
+            val play = FakePlayDelivery()
+            val hub = hubOnPlay(play)
+            val asking = CountDownLatch(1)
+            val hold = CountDownLatch(1).also { holds += it }
+            play.beforeCancel = { asking.countDown(); hold.await(20, TimeUnit.SECONDS) }
+            play.onFetch = PlayAssetPackStatus.RequiresUserConfirmation
+            assertTrue(hub.start(hongKong, scene))
+            hub.await(hongKong, scene) { it is RegionDownloadUiState.AwaitingConfirmation }
+            if (isRefused) hub.confirmationAnswered(accepted = false) else assertFalse(hub.confirm(hongKong, scene))
+            asking.reached()
+            assertEquals(1L, hold.count)
+            hold.countDown()
+            val end = if (isRefused) RegionDownloadUiState.Cancelled else RegionDownloadUiState.Failed(PackDownloadErrorKind.CONFIRMATION_UNAVAILABLE)
+            assertEquals(end, hub.await(hongKong, scene))
+        }
+    }
+
     private companion object {
         const val SCENES = "https://packs.example/scenes"
         const val BASEMAPS = "https://packs.example/basemaps"

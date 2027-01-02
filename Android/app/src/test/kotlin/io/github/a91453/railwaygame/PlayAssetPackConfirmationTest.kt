@@ -388,6 +388,52 @@ class PlayAssetPackConfirmationTest {
         assertFalse(UnavailablePlayAssetPackDeliverySource.showConfirmation())
     }
 
+    /** Decision 2609: a pack on its way is joined, and its progress stays; one that waits for the player's word is asked for again. */
+    @Test
+    fun aFetchOfAPackOnItsWay_asksNothing_andWashesNothingAway() {
+        assertTrue(delivery.fetch(hongKong))
+        val onItsWay = listOf(
+            AssetPackStatus.PENDING to PlayAssetPackStatus.Pending,
+            AssetPackStatus.DOWNLOADING to PlayAssetPackStatus.Downloading(65L, 100L),
+            AssetPackStatus.TRANSFERRING to PlayAssetPackStatus.Transferring,
+            AssetPackStatus.WAITING_FOR_WIFI to PlayAssetPackStatus.WaitingForWifi,
+        )
+        for ((status, expected) in onItsWay) {
+            play.tell(hongKong, status, 65L, 100L)
+            assertTrue(delivery.fetch(hongKong))
+            assertEquals(expected, delivery.status(hongKong).value)
+        }
+        assertEquals(1, play.fetched.size)
+        for (status in listOf(AssetPackStatus.REQUIRES_USER_CONFIRMATION, AssetPackStatus.CANCELED, AssetPackStatus.NOT_INSTALLED)) {
+            play.tell(hongKong, status)
+            assertTrue(delivery.fetch(hongKong))
+            assertEquals(PlayAssetPackStatus.Pending, delivery.status(hongKong).value)
+        }
+        play.fail(hongKong, AssetPackErrorCode.NETWORK_ERROR)
+        assertTrue(delivery.fetch(hongKong))
+        assertEquals(5, play.fetched.size)
+    }
+
+    @Test
+    fun hub_secondLayerAt65Percent_keepsTheProgress() {
+        val hub = hub()
+        val region = LaunchStorageRegion.HONG_KONG
+        assertTrue(hub.start(region, MapPackLayer.BASEMAP))
+        eventually { play.fetched.size == 1 }
+        play.tell(hongKong, AssetPackStatus.DOWNLOADING, 65L, 100L)
+        val at65 = RegionDownloadUiState.Downloading(65L, 100L)
+        hub.await(region, MapPackLayer.BASEMAP) { it == at65 }
+        assertTrue(hub.start(region, MapPackLayer.SCENE))
+        hub.await(region, MapPackLayer.SCENE) { it == at65 }
+        assertEquals(at65, hub.state(region, MapPackLayer.BASEMAP))
+        assertEquals(1, play.fetched.size)
+
+        assertTrue(hub.cancel(region, MapPackLayer.SCENE))
+        play.install(hongKong, assetsOf(hongKong))
+        hub.await(region, MapPackLayer.BASEMAP) { it == RegionDownloadUiState.Installed }
+        assertEquals(emptyList<String>(), play.cancelled)
+    }
+
     // MARK: The hub, as the storage tab has it
 
     @Test

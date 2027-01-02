@@ -115,9 +115,16 @@ object Scene3DAsset {
                 }
             }
         }
-    } catch (_: IOException) {
-        null
+    } catch (e: Exception) {
+        if (isMapRefusal(e)) null else throw e
     }
+
+    /**
+     * Decision 2609: the ways Android says that a file cannot be mapped, not only as an
+     * [IOException]: what needs the file then reads it another way.
+     */
+    internal fun isMapRefusal(error: Exception): Boolean = error is IOException || error is IllegalArgumentException ||
+        error is UnsupportedOperationException || error is SecurityException
 
     /**
      * Decision 1717: a regional pack on the disk (`filesDir/assetpacks/scene3d/`),
@@ -126,6 +133,8 @@ object Scene3DAsset {
      *
      * Decision 1758: the file is memory-mapped read-only rather than copied
      * onto the Java heap, so a 35 MB pack costs only the meshes kept.
+     * Decision 2609: where it cannot be mapped, the same is read from the
+     * file piece by piece, and what is skipped is not read at all.
      */
     fun loadPack(file: File): Map<String, PackedMesh3D> = loadPack(file) { true }
 
@@ -136,14 +145,28 @@ object Scene3DAsset {
      * skipped meshes are never touched.
      */
     fun loadPack(file: File, include: (name: String) -> Boolean): Map<String, PackedMesh3D> =
-        mapReadOnly(file) { loadPack(it, include) }
+        loadPack(file, ::mapWhole, include)
 
-    private inline fun <T> mapReadOnly(file: File, read: (ByteBuffer) -> T): T =
+    /** [map] is another's than [mapWhole] in tests only. */
+    internal fun loadPack(
+        file: File,
+        map: (FileChannel, Long) -> ByteBuffer,
+        include: (name: String) -> Boolean,
+    ): Map<String, PackedMesh3D> = mapReadOnly(file, map) { bytes -> readPack(bytes) { name, _ -> include(name) } }
+
+    private fun mapWhole(channel: FileChannel, size: Long): ByteBuffer = channel.map(FileChannel.MapMode.READ_ONLY, 0, size)
+
+    private inline fun <T> mapReadOnly(file: File, map: (FileChannel, Long) -> ByteBuffer, read: (PackBytes) -> T): T =
         RandomAccessFile(file, "r").channel.use { channel ->
             val size = channel.size()
             require(size >= M3DA_HEADER_BYTES) { "M3DA pack too small: $size bytes" }
             require(size <= Int.MAX_VALUE) { "M3DA pack too large: $size bytes" }
-            read(channel.map(FileChannel.MapMode.READ_ONLY, 0, size))
+            val mapped = try {
+                map(channel, size)
+            } catch (e: Exception) {
+                if (isMapRefusal(e)) null else throw e
+            }
+            read(if (mapped != null) BufferBytes(mapped) else ChannelBytes(channel, size.toInt()))
         }
 
     fun loadPack(raw: ByteArray): Map<String, PackedMesh3D> = loadPack(raw) { true }
@@ -164,10 +187,15 @@ object Scene3DAsset {
      * read from the records' headers alone, so what is worth drawing is chosen
      * before any vertex is read.
      */
-    fun meshTriangles(file: File): Map<String, Int> = mapReadOnly(file) { meshTriangles(it) }
+    fun meshTriangles(file: File): Map<String, Int> = meshTriangles(file, ::mapWhole)
+
+    internal fun meshTriangles(file: File, map: (FileChannel, Long) -> ByteBuffer): Map<String, Int> =
+        mapReadOnly(file, map) { trianglesOf(it) }
 
     /** Decision 2287: the same of a pack in any buffer. */
-    fun meshTriangles(source: ByteBuffer): Map<String, Int> {
+    fun meshTriangles(source: ByteBuffer): Map<String, Int> = trianglesOf(BufferBytes(source))
+
+    private fun trianglesOf(source: PackBytes): Map<String, Int> {
         val out = LinkedHashMap<String, Int>()
         readPack(source) { name, indexCount ->
             out[name] = indexCount / 3
@@ -176,62 +204,102 @@ object Scene3DAsset {
         return out
     }
 
+    /** A pack's bytes, by their place in it. What is asked for lies within [size]. */
+    private interface PackBytes {
+        val size: Int
+
+        /** [count] bytes from [at], in the pack's order; only to be read at once. */
+        fun peek(at: Int, count: Int): ByteBuffer
+
+        /** [count] bytes from [at] in a direct buffer, kept for as long as the mesh is. */
+        fun keep(at: Int, count: Int): ByteBuffer
+    }
+
+    /** From [source]'s position to its limit; with [zeroCopyDirect] a direct one's meshes are parts of it. */
+    private class BufferBytes(source: ByteBuffer, zeroCopyDirect: Boolean = false) : PackBytes {
+        private val buf = source.slice()
+        private val isSliced = zeroCopyDirect && buf.isDirect
+        override val size = buf.remaining()
+
+        override fun peek(at: Int, count: Int): ByteBuffer = buf.duplicate().order(ByteOrder.LITTLE_ENDIAN).apply {
+            limit(at + count)
+            position(at)
+        }
+
+        override fun keep(at: Int, count: Int): ByteBuffer = if (isSliced) sliceDirect(buf, at, count) else copyDirect(buf, at, count)
+    }
+
+    /** Decision 2609: read where they lie in the file, each piece by itself, never the whole. */
+    private class ChannelBytes(private val channel: FileChannel, override val size: Int) : PackBytes {
+        override fun peek(at: Int, count: Int): ByteBuffer = fill(ByteBuffer.allocate(count).order(ByteOrder.LITTLE_ENDIAN), at)
+
+        override fun keep(at: Int, count: Int): ByteBuffer = fill(ByteBuffer.allocateDirect(count).order(ByteOrder.nativeOrder()), at)
+
+        private fun fill(into: ByteBuffer, at: Int): ByteBuffer {
+            while (into.hasRemaining()) {
+                if (channel.read(into, at.toLong() + into.position()) < 0) throw IOException("M3DA pack cut short while it was read")
+            }
+            into.flip()
+            return into
+        }
+    }
+
     private fun readPack(
         source: ByteBuffer,
         zeroCopyDirect: Boolean = false,
         include: (name: String, indexCount: Int) -> Boolean,
-    ): Map<String, PackedMesh3D> {
-        val buf = source.slice().order(ByteOrder.LITTLE_ENDIAN)
-        val size = buf.remaining()
-        require(size >= M3DA_HEADER_BYTES) { "M3DA pack too small: $size bytes" }
-        require(
-            buf.get(0) == 'M'.code.toByte() && buf.get(1) == '3'.code.toByte() &&
-                buf.get(2) == 'D'.code.toByte() && buf.get(3) == 'A'.code.toByte(),
-        ) { "Invalid M3DA magic" }
-        buf.position(4)
-        val version = buf.int
-        require(version == M3DA_VERSION) { "Unsupported M3DA version: $version" }
-        val meshCount = buf.int
-        require(meshCount >= 0) { "Invalid M3DA mesh count: $meshCount" }
-        buf.int // flags
+    ): Map<String, PackedMesh3D> = readPack(BufferBytes(source, zeroCopyDirect), include)
 
+    private fun readPack(source: PackBytes, include: (name: String, indexCount: Int) -> Boolean): Map<String, PackedMesh3D> {
+        val size = source.size
+        require(size >= M3DA_HEADER_BYTES) { "M3DA pack too small: $size bytes" }
+        val header = source.peek(0, M3DA_HEADER_BYTES)
+        require(header.int == M3DA_MAGIC) { "Invalid M3DA magic" }
+        val version = header.int
+        require(version == M3DA_VERSION) { "Unsupported M3DA version: $version" }
+        val meshCount = header.int
+        require(meshCount >= 0) { "Invalid M3DA mesh count: $meshCount" }
+
+        var at = M3DA_HEADER_BYTES
         val out = LinkedHashMap<String, PackedMesh3D>(minOf(meshCount, 1024))
         repeat(meshCount) {
-            requireRemaining(buf, Int.SIZE_BYTES.toLong(), "mesh name length")
-            val nameLen = buf.int
-            require(nameLen >= 0) { "Invalid M3DA mesh name length: $nameLen" }
+            requireRemaining(size - at, Int.SIZE_BYTES.toLong(), "mesh name length")
+            val nameLen = source.peek(at, Int.SIZE_BYTES).int
+            at += Int.SIZE_BYTES
+            require(nameLen in 0..MAX_NAME_BYTES) { "Invalid M3DA mesh name length: $nameLen" }
             val pad = (4 - (nameLen % 4)) % 4
-            requireRemaining(buf, nameLen.toLong() + pad + MESH_FIXED_BYTES, "mesh header")
+            val recordBytes = nameLen + pad + MESH_FIXED_BYTES
+            requireRemaining(size - at, recordBytes.toLong(), "mesh header")
+            val record = source.peek(at, recordBytes)
+            at += recordBytes
             val nameBytes = ByteArray(nameLen)
-            buf.get(nameBytes)
-            if (pad > 0) buf.position(buf.position() + pad)
+            record.get(nameBytes)
+            if (pad > 0) record.position(record.position() + pad)
             val name = String(nameBytes, Charsets.UTF_8)
 
-            val minX = buf.float
-            val minY = buf.float
-            val minZ = buf.float
-            val maxX = buf.float
-            val maxY = buf.float
-            val maxZ = buf.float
-            val vCount = buf.int
-            val iCount = buf.int
+            val minX = record.float
+            val minY = record.float
+            val minZ = record.float
+            val maxX = record.float
+            val maxY = record.float
+            val maxZ = record.float
+            val vCount = record.int
+            val iCount = record.int
             require(vCount >= 0 && iCount >= 0) { "Invalid M3DA counts for $name: $vCount, $iCount" }
 
             val vBytesLong = vCount.toLong() * VERTEX_STRIDE_BYTES
             val iBytesLong = iCount.toLong() * Int.SIZE_BYTES
-            requireRemaining(buf, vBytesLong + iBytesLong, "mesh $name data")
+            requireRemaining(size - at, vBytesLong + iBytesLong, "mesh $name data")
             val vBytes = vBytesLong.toInt()
             val iBytes = iBytesLong.toInt()
-            val vPos = buf.position()
+            val vPos = at
             val iPos = vPos + vBytes
-            if (!include(name, iCount)) {
-                buf.position(iPos + iBytes)
-                return@repeat
-            }
-            val vDirect = if (zeroCopyDirect && buf.isDirect) sliceDirect(buf, vPos, vBytes) else copyDirect(buf, vPos, vBytes)
-            val iDirect = if (zeroCopyDirect && buf.isDirect) sliceDirect(buf, iPos, iBytes) else copyDirect(buf, iPos, iBytes)
-            buf.position(iPos + iBytes)
-            out[name] = PackedMesh3D(name, vCount, iCount, minX, minY, minZ, maxX, maxY, maxZ, vDirect, iDirect)
+            at = iPos + iBytes
+            if (!include(name, iCount)) return@repeat
+            out[name] = PackedMesh3D(
+                name, vCount, iCount, minX, minY, minZ, maxX, maxY, maxZ,
+                source.keep(vPos, vBytes), source.keep(iPos, iBytes),
+            )
         }
         return out
     }
@@ -239,9 +307,12 @@ object Scene3DAsset {
     /** Six floats of bounds, vertex count and index count after a mesh's name. */
     private const val MESH_FIXED_BYTES = 8 * 4
 
-    private fun requireRemaining(buf: ByteBuffer, needed: Long, what: String) {
-        require(needed <= buf.remaining()) {
-            "M3DA pack truncated: $what needs $needed bytes, ${buf.remaining()} left"
+    /** Decision 2609: a longer name is a damaged length, and no memory is taken for it. */
+    internal const val MAX_NAME_BYTES = 4096
+
+    private fun requireRemaining(left: Int, needed: Long, what: String) {
+        require(needed <= left) {
+            "M3DA pack truncated: $what needs $needed bytes, $left left"
         }
     }
 

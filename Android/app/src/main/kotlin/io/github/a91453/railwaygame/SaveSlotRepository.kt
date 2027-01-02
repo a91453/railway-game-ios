@@ -248,10 +248,12 @@ class SaveSlotRepository(
         ensureInitialRecovery()
         val files = sanitizeId(id)?.let(::SlotFiles) ?: return null
         if (!files.save.isFile) return null
+        // Decision 2609: before a byte is read, for a wild file would not fit in memory.
+        if (files.save.length() !in 1L..MAX_SAVE_BYTES) return null
         val save = runCatching { files.save.readBytes() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
         val seal = readProperties(files.meta)?.let(::sealOf)
         if (seal != null && !seal.namesSave(save)) return null
-        val sidecar = if (files.suspended.isFile) runCatching { files.suspended.readBytes() }.getOrNull() else null
+        val sidecar = if (files.suspended.isFile && files.suspended.length() <= MAX_SAVE_BYTES) runCatching { files.suspended.readBytes() }.getOrNull() else null
         return when {
             // Before the seal: GameCore itself refuses a file of another save.
             seal == null -> SaveSlotPayload(save, sidecar, suspendedLinesDamaged = false)
@@ -261,6 +263,13 @@ class SaveSlotRepository(
             else -> SaveSlotPayload(save, null, suspendedLinesDamaged = true)
         }
     }
+
+    /**
+     * Decision 2609: [SaveHealthAdvisor]'s look at the slots as they are now. No save is
+     * written, read or deleted meanwhile, so one half in its place is not told as damaged.
+     */
+    @Synchronized
+    fun inspectHealth(nowMillis: Long = clock()): SaveHealthReport = SaveHealthAdvisor.inspect(savesDir, listSlots(), nowMillis)
 
     fun readSlotBytes(id: String): ByteArray? = readSlot(id)?.save
 
@@ -642,6 +651,9 @@ class SaveSlotRepository(
         /** The autosave before the current one (decision 1419). */
         const val AUTOSAVE_PREVIOUS_ID = "autosave_prev"
         internal const val SAVE_EXT = ".railway.json"
+
+        /** Decision 2609: a larger file is no save of this game's, and is not read. Twice [SaveMigrationIntegrityRegistry]'s largest. */
+        internal const val MAX_SAVE_BYTES = 64L * 1024 * 1024
         internal const val META_EXT = ".meta"
         internal const val SUSPENDED_EXT = ".suspended.json"
         internal const val STAGED_EXT = ".tmp"

@@ -95,4 +95,17 @@ class TrainFollowPolicyTest {
         assertNull(tracker.followedTrain.value)
         assertEquals(7L, tracker.followedTrainId)
     }
+
+    /** Decision 2609: a row without a number is no train's, and does not end the game. */
+    @Test
+    fun aRowWithoutANumber_isNoTrain() {
+        for (broken in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
+            val trains = rows(3, 5, 7)
+            trains[GameCoreNative.TRAIN_3D_STRIDE] = broken
+            assertEquals(0L, trainIdAt(trains, 1))
+            assertEquals(2, trainIndexOf(trains, 3, 7L))
+            assertEquals(-1, trainIndexOf(trains, 3, 5L))
+            assertEquals(3L, nextTrainId(trains, 3, 7L))
+        }
+    }
 }

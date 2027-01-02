@@ -360,4 +360,74 @@ class SaveSlotDurabilityTest {
         assertNull(repo.readSlot(second.id))
         assertEquals(listOf(first.id), repo.listSlots().map { it.id })
     }
+
+    // MARK: Decision 2609
+
+    /** Takes no room on the disk: only its length is so large. */
+    private fun stretch(file: File, length: Long) = java.io.RandomAccessFile(file, "rw").use { it.setLength(length) }
+
+    @Test
+    fun aFileLargerThanAnySave_isNotRead_andIsToldAsDamaged() {
+        val root = tempDir.newFolder()
+        val repo = SaveSlotRepository(root)
+        val slot = manual(repo, "a").id
+        val save = File(savesDir(root), "$slot.railway.json")
+        // No seal to refuse it by: only its size does.
+        assertTrue(File(savesDir(root), "$slot${SaveSlotRepository.META_EXT}").delete())
+        assertEquals("world:a", text(repo.readSlot(slot)))
+        assertEquals(64L * 1024 * 1024, SaveSlotRepository.MAX_SAVE_BYTES)
+        for (length in listOf(SaveSlotRepository.MAX_SAVE_BYTES + 1, 1L shl 33)) {
+            stretch(save, length)
+            assertNull(repo.readSlot(slot))
+            assertEquals(1, repo.inspectHealth(0L).damagedCount)
+        }
+        stretch(save, 0L)
+        assertNull(repo.readSlot(slot))
+        // The largest there may be is still read.
+        stretch(save, SaveSlotRepository.MAX_SAVE_BYTES)
+        assertEquals(SaveSlotRepository.MAX_SAVE_BYTES, repo.readSlot(slot)?.save?.size?.toLong())
+        assertEquals(0, repo.inspectHealth(0L).damagedCount)
+    }
+
+    @Test
+    fun aPausedLinesFileLargerThanAnySave_isLeftOut_andTheSaveIsRead() {
+        val root = tempDir.newFolder()
+        val repo = SaveSlotRepository(root)
+        autosave(repo, "a")
+        stretch(File(savesDir(root), "${SaveSlotRepository.AUTOSAVE_ID}${SaveSlotRepository.SUSPENDED_EXT}"), 1L shl 33)
+        val payload = repo.readSlot(SaveSlotRepository.AUTOSAVE_ID)
+        assertEquals("world:a", text(payload))
+        assertNull(payload?.suspendedLines)
+        assertEquals(true, payload?.suspendedLinesDamaged)
+    }
+
+    @Test
+    fun theHealthCheck_waitsForAWrite_andThenFindsItWhole() {
+        val root = tempDir.newFolder()
+        val repo = SaveSlotRepository(root)
+        autosave(repo, "a")
+        val now = System.currentTimeMillis()
+        assertEquals(SaveHealthAdvisor.inspect(savesDir(root), repo.listSlots(), now), repo.inspectHealth(now))
+
+        val halfway = java.util.concurrent.CountDownLatch(1)
+        val goOn = java.util.concurrent.CountDownLatch(1)
+        repo.afterStep = {
+            if (it == "stage-seal") {
+                halfway.countDown()
+                goOn.await(20, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        }
+        val writer = Thread { autosave(repo, "b") }.apply { start() }
+        assertTrue(halfway.await(20, java.util.concurrent.TimeUnit.SECONDS))
+        val told = java.util.concurrent.atomic.AtomicReference<SaveHealthReport>()
+        val checker = Thread { told.set(repo.inspectHealth(now + 10 * SaveHealthAdvisor.STALE_TEMP_MILLIS)) }.apply { start() }
+        checker.join(100)
+        assertNull("not while a save is being written", told.get())
+        goOn.countDown()
+        writer.join(20_000)
+        checker.join(20_000)
+        assertEquals(SaveHealthGrade.HEALTHY, told.get()?.grade)
+        assertEquals(0, told.get()?.orphanTempCount)
+        assertEquals(2, told.get()?.totalSlots)
+    }
 }

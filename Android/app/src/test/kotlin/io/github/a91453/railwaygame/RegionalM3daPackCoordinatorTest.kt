@@ -731,6 +731,87 @@ class RegionalM3daPackCoordinatorTest {
         }
     }
 
+    // MARK: Decision 2609: room for a pack that Play brings
+
+    private fun onPlay(play: FakePlayDelivery) =
+        RegionalM3daPackCoordinator(packRoot = packRoot, scope = scope, space = space, playAssetDelivery = play)
+
+    @Test
+    fun withoutRoomForPlaysPack_playIsNotAsked() {
+        for (regional in PlayRegionalAssetPack.entries) {
+            val play = FakePlayDelivery()
+            val coordinator = onPlay(play)
+            val required = estimatedRegionBytes(regional) * 2 + (256L shl 20)
+            for (available in listOf(0L, estimatedRegionBytes(regional), required - 1)) {
+                space.available = available
+                assertEquals(
+                    RegionalPackState.Failed(RegionalPackInstallProblem.INSUFFICIENT_SPACE, requiredBytes = required, availableBytes = available),
+                    coordinator.installAndAwait(regional.m3daPack),
+                )
+            }
+            assertEquals(emptyList<PlayRegionalAssetPack>(), play.fetched)
+            // Enough to the byte, and a device that does not say: Play is asked.
+            for (available in listOf(required, -1L)) {
+                space.available = available
+                play.onFetch = PlayAssetPackStatus.Failed(PlayAssetPackError.NETWORK_UNAVAILABLE)
+                assertEquals(RegionalPackState.Failed(RegionalPackInstallProblem.NETWORK), coordinator.installAndAwait(regional.m3daPack))
+            }
+            assertEquals(listOf(regional, regional), play.fetched)
+        }
+    }
+
+    @Test
+    fun whenPlayHasNoRoom_thatIsWhatIsSaid_whateverIsKnown() {
+        val regional = PlayRegionalAssetPack.KANSAI
+        val play = FakePlayDelivery()
+        val coordinator = onPlay(play)
+        val plenty = 1L shl 33
+        for ((available, told) in listOf(plenty to plenty, -1L to null)) {
+            space.available = available
+            // Not told, less than is free, and more.
+            for (total in listOf(null, 120L shl 20, 1L shl 34)) {
+                play.onFetch = PlayAssetPackStatus.Failed(PlayAssetPackError.INSUFFICIENT_STORAGE, errorCode = -10, totalBytes = total)
+                assertEquals(
+                    RegionalPackState.Failed(
+                        RegionalPackInstallProblem.INSUFFICIENT_SPACE,
+                        requiredBytes = total ?: estimatedRegionBytes(regional),
+                        availableBytes = told,
+                    ),
+                    coordinator.installAndAwait(kansai),
+                )
+            }
+        }
+    }
+
+    /** The estimate is no less than what the release puts in each pack's 2D part, and leaves room for its 3D one. */
+    @Test
+    fun theEstimate_coversTheMapsInTheRepository() {
+        for (regional in PlayRegionalAssetPack.entries) {
+            val maps = regional.basemapFolders.flatMap { folder ->
+                listOf("basemap.pmtiles", "terrain.pmtiles").map {
+                    StringsAndWiringTestSources.repositoryFile("RailwayGameApp/Resources/MapPacks/${folder.directory}/$it")
+                }
+            }.filter { it.isFile }.sumOf { it.length() }
+            assertTrue("$regional: $maps", maps < estimatedRegionBytes(regional))
+        }
+    }
+
+    @Test
+    fun cancelledBeforePlayIsAsked_itIsNeverAsked_andAHoldIsLetGoOnce() {
+        val play = FakePlayDelivery()
+        val kept = PlayDownloadHold.of(play, PlayRegionalAssetPack.KANSAI)
+        assertEquals(true, kept?.fetch())
+        kept?.letGo(cancelsDownload = false)
+        kept?.letGo()
+        assertEquals(emptyList<PlayRegionalAssetPack>(), play.cancelled)
+        val early = PlayDownloadHold.of(play, PlayRegionalAssetPack.KYUSHU)
+        early?.letGo()
+        early?.letGo()
+        assertNull(early?.fetch())
+        assertEquals(listOf(PlayRegionalAssetPack.KYUSHU), play.cancelled)
+        assertEquals(listOf(PlayRegionalAssetPack.KANSAI), play.fetched)
+    }
+
     private companion object {
         /** How much [serveHeld] sends before it waits. */
         const val HELD_AFTER = 100

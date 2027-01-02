@@ -219,4 +219,88 @@ class Scene3DAssetMmapTest {
         val gradle = StringsAndWiringTestSources.repositoryFile("Android/app/build.gradle.kts").readText()
         assertTrue(gradle.contains("noCompress += \"m3da\""))
     }
+
+    // MARK: Decision 2609
+
+    private val refusals = listOf(
+        java.io.IOException("Map failed"), IllegalArgumentException("size"), UnsupportedOperationException("no"), SecurityException("no"),
+    )
+
+    @Test
+    fun aFileThatCannotBeMapped_isReadPieceByPiece_toTheSameBytes() {
+        val bundled = File(StringsAndWiringTestSources.mainDir(), "assets/${Scene3DAsset.TAIPEI_PACK_PATH}")
+        val odd = write("odd.m3da", M3daTestPacks.encode(listOf(M3daTestPacks.Mesh("名", 5, 9), M3daTestPacks.Mesh("empty", 0, 0), M3daTestPacks.Mesh("abcd", 3, 3))))
+        for (file in listOf(bundled, odd)) {
+            for (refusal in refusals) {
+                assertTrue(Scene3DAsset.isMapRefusal(refusal))
+                assertSameMeshes(Scene3DAsset.loadPack(file), Scene3DAsset.loadPack(file, { _, _ -> throw refusal }) { true })
+                assertEquals(Scene3DAsset.meshTriangles(file), Scene3DAsset.meshTriangles(file) { _, _ -> throw refusal })
+            }
+        }
+        val one = Scene3DAsset.loadPack(odd, { _, _ -> throw refusals[0] }) { it == "abcd" }
+        assertSameMeshes(Scene3DAsset.loadPack(odd) { it == "abcd" }, one)
+        // A fault of the code's own is not hidden.
+        assertFalse(Scene3DAsset.isMapRefusal(NullPointerException()))
+        try {
+            Scene3DAsset.loadPack(odd, { _, _ -> throw IllegalStateException("own") }) { true }
+            fail("expected IllegalStateException")
+        } catch (e: IllegalStateException) {
+            assertEquals("own", e.message)
+        }
+    }
+
+    @Test
+    fun aDamagedFileThatCannotBeMapped_failsAsItsBytesDo() {
+        val valid = M3daTestPacks.valid()
+        val cases = listOf(valid.copyOf(valid.size - 4), valid.copyOf(20), M3daTestPacks.encode(listOf(M3daTestPacks.Mesh("a", 3, 3)), magic = "GLTF"))
+        for ((index, bytes) in cases.withIndex()) {
+            val file = write("damaged$index.m3da", bytes)
+            assertEquals(
+                failure { Scene3DAsset.loadPack(bytes) },
+                failure { Scene3DAsset.loadPack(file, { _, _ -> throw refusals[0] }) { true } },
+            )
+        }
+    }
+
+    @Test
+    fun aNameLongerThan4096Bytes_isRefusedAtOnce() {
+        val longest = M3daTestPacks.encode(listOf(M3daTestPacks.Mesh("n".repeat(4096), 3, 3)))
+        assertEquals(1, Scene3DAsset.loadPack(longest).size)
+        // Whole in every other way.
+        val tooLong = M3daTestPacks.encode(listOf(M3daTestPacks.Mesh("n".repeat(4097), 3, 3)))
+        assertEquals("Invalid M3DA mesh name length: 4097", failure { Scene3DAsset.loadPack(tooLong) })
+        val negative = tooLong.copyOf().also { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putInt(16, -1) }
+        assertEquals("Invalid M3DA mesh name length: -1", failure { Scene3DAsset.loadPack(negative) })
+    }
+
+    @Test
+    fun anInstalledAsset_isOpenedOnce_andEachReaderHasItsOwnPosition() {
+        val file = write("taiwanSouth_pack.m3da", M3daTestPacks.valid())
+        var opened = 0
+        val load = {
+            opened += 1
+            RandomAccessFile(file, "r").channel.use { it.map(FileChannel.MapMode.READ_ONLY, 0, it.size()) }
+        }
+        val assets = OpenedSceneAssets()
+        val first = requireNotNull(assets.open("a", load))
+        first.position(9)
+        val second = requireNotNull(assets.open("a", load))
+        assertEquals(1, opened)
+        assertEquals(0, second.position())
+        assertTrue(first !== second && second.isReadOnly && second.isDirect)
+        assertSameMeshes(Scene3DAsset.loadPack(file), Scene3DAsset.loadPack(second) { true })
+
+        // The same memory: what is written there, both see.
+        val memory = ByteBuffer.allocateDirect(4)
+        val readers = List(2) { requireNotNull(assets.open("memory") { memory }) }
+        memory.put(2, 42)
+        assertEquals(listOf<Byte>(42, 42), readers.map { it.get(2) })
+
+        // One that is not there is looked for again.
+        assertEquals(null, assets.open("b") { null })
+        assertTrue(assets.open("b", load) != null)
+        assertEquals(2, opened)
+        // Every reader of the app has the same.
+        assertTrue(StringsAndWiringTestSources.source("InstalledSceneAssets.kt").contains("override fun open(path: String): ByteBuffer? = opened.open(path)"))
+    }
 }

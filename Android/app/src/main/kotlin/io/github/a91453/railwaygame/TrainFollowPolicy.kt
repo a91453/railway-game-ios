@@ -9,9 +9,9 @@ import kotlin.math.roundToLong
  * (the row's first float) is the train's own and stays.
  */
 
-/** The number of the train in row [index] of [trains3d]. */
+/** The number of the train in row [index] of [trains3d]; 0, which no train has, when the row holds no number (decision 2609). */
 internal fun trainIdAt(trains3d: FloatArray, index: Int): Long =
-    trains3d[index * GameCoreNative.TRAIN_3D_STRIDE].roundToLong()
+    trains3d[index * GameCoreNative.TRAIN_3D_STRIDE].takeIf { it.isFinite() }?.roundToLong() ?: 0L
 
 /**
  * The row of train [trainId] among the first [count] of [trains3d], or -1
