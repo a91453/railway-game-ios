@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame.ui.components
 
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -42,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.a91453.railwaygame.AndroidMotionPolicy
+import io.github.a91453.railwaygame.LocalReduceMotion
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import io.github.a91453.railwaygame.ui.theme.tagInk
@@ -87,16 +90,18 @@ fun AlongSegmentedControl(
 ) {
     val c = AlongTheme.colors
     var frames by remember { mutableStateOf(SegmentFrames()) }
+    val reduceMotion = LocalReduceMotion.current
     val position = animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
-        animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = AndroidMotionPolicy.spec(reduceMotion, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)),
         label = "segment",
     )
     val scroll = rememberScrollState()
     if (scrolls) {
         LaunchedEffect(selectedIndex, frames, scroll.viewportSize) {
             val chosen = frames.rects.getOrNull(selectedIndex) ?: return@LaunchedEffect
-            scroll.animateScrollTo((chosen.center.x - scroll.viewportSize / 2f).toInt().coerceIn(0, scroll.maxValue))
+            val to = (chosen.center.x - scroll.viewportSize / 2f).toInt().coerceIn(0, scroll.maxValue)
+            scroll.animateScrollTo(to, AndroidMotionPolicy.spec(reduceMotion, SpringSpec()))
         }
     }
     val chosenInk = remember(accentColor, c) { c.tagInk(accentColor, alpha = 0f) }
@@ -205,7 +210,10 @@ private fun DrawScope.drawPiece(rect: Rect, fill: Color, edge: Color?) {
 @Composable
 fun AlongSwitchMark(isOn: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val c = AlongTheme.colors
-    val at by animateFloatAsState(if (isOn) 1f else 0f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium), label = "switch")
+    val at by animateFloatAsState(
+        if (isOn) 1f else 0f,
+        AndroidMotionPolicy.spec(LocalReduceMotion.current, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)), label = "switch",
+    )
     val track = if (!isOn) c.surfaceChip else if (enabled) c.accentTeal else c.textTertiary
     val edge = if (isOn) track else c.textTertiary
     val knob = if (isOn) c.onAccentTeal else c.textTertiary

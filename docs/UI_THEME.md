@@ -24,23 +24,31 @@ PR：#187（配色與 HUD）、#190／#192（地圖為主的玻璃版面）、#1
 
 | 名稱 | Light | Dark | 用途 | 對比 Light／Dark |
 | --- | --- | --- | --- | --- |
-| `primary`（= `AccentColor`，全域 tint） | `#0D766A` | `#45D3C0` | 控制項、圖示、選取 | 4.75／6.03 |
-| `onPrimary` | `#FFFFFF` | `#262C57` | `primary` 上的字 | 5.50／7.17 |
+| `primary`（= `AccentColor`，全域 tint） | `#0D766A` | `#45D3C0` | 控制項、圖示、選取 | 4.75／9.02 |
+| `onPrimary` | `#FFFFFF` | `#0A121A` | `primary`、`success`、`warning` 上的字 | 5.50／10.17 |
 | `accent` | `#FFC86B` | `#FFC86B` | 暖黃：圖示底、徽章、教學外框；不當文字（例外：藏青 `onAccent` 底上的「+$12」，8.7:1，決策 256） | — |
 | `onAccent` | `#262C57` | `#262C57` | `accent` 上的字 | 8.69 |
-| `background` | `#ECEEF6` | `#262C57` | 畫面底色 | — |
-| `panel` | `#FFFFFF` | `#30376A` | 卡片、面板 | — |
-| `panelBorder` | `#262C57` 14% | `#ECEEF6` 16% | 面板邊線、未選按鈕外框 | — |
+| `background` | `#ECEEF6` | `#0A121A` | 畫面底色 | — |
+| `panel` | `#FFFFFF` | `#111F2C` | 卡片、面板 | — |
+| `panelBorder` | `#262C57` 14% | `#465565` 60% | 面板邊線、未選按鈕外框 | — |
 | `chip` | `#262C57` 6% | `#ECEEF6` 8% | 小膠囊、圖示底的淡填色 | — |
-| `textPrimary` | `#262C57` | `#ECEEF6` | 內文 | 11.47／9.64 |
-| `textSecondary` | `#5B6189` | `#B4B9D9` | 次要文字 | 5.16／5.79 |
-| `success` | `#1E7334` | `#5FD68A` | 正餘額、完成、準點 | 5.10／6.10 |
-| `warning` | `#8A5B0F` | `#FFB454` | 暫停、問題、誤點 | 5.06／6.33 |
-| `error` | `#C62828` | `#FF9B9B` | 負餘額、移除、超載 | 4.85／5.54 |
-| `onError` | `#FFFFFF` | `#262C57` | `error` 上的字 | 5.62／6.59 |
-| `chartBlue` | `#2A78D6` | `#3987E5` | 財務圖表：票價收入、旅客、路線運量；車站各時段進出、路線清單的趨勢線、路網最擠區間（決策 472）（只當圖形，不當字） | 4.42／3.07（對 `panel`） |
-| `chartOrange` | `#EB6834` | `#EB6834` | 財務圖表：貨運收入 | 3.20／3.49（對 `panel`） |
-| `chartAqua` | `#18A070` | `#199E70` | 財務圖表：物業租金 | 3.33／3.28（對 `panel`） |
+| `textPrimary` | `#262C57` | `#FFFFFF` | 內文 | 11.47／16.72 |
+| `textSecondary` | `#5B6189` | `#D3DEE9` | 次要文字 | 5.16／12.26 |
+| `success` | `#1E7334` | `#60DC99` | 正餘額、完成、準點 | 5.10／9.71 |
+| `warning` | `#8A5B0F` | `#FEBB7E` | 暫停、問題、誤點 | 5.06／10.05 |
+| `error` | `#C62828` | `#FF8080` | 負餘額、移除、超載 | 4.85／6.89 |
+| `primaryOnTint` | `#095E54` | `#45D3C0` | 放在 `primary` 淡底上的綠松字 | 5.19／5.10（見下） |
+| `successOnTint` | `#165C28` | `#60DC99` | 放在 `success` 淡底上的字 | 5.48／5.41（見下） |
+| `warningOnTint` | `#6F4809` | `#FEBB7E` | 放在 `warning` 淡底上的字 | 5.47／5.59（見下） |
+| `errorOnTint` | `#A81E1E` | `#FF9C9C` | 放在 `error` 淡底上的字 | 4.82／5.11（見下） |
+| `onError` | `#FFFFFF` | `#0A121A` | `error` 上的字 | 5.62／7.76 |
+| `chartBlue` | `#2A78D6` | `#3987E5` | 財務圖表：票價收入、旅客、路線運量；車站各時段進出、路線清單的趨勢線、路網最擠區間（決策 472）（只當圖形，不當字） | 4.42／4.59（對 `panel`） |
+| `chartOrange` | `#EB6834` | `#EB6834` | 財務圖表：貨運收入 | 3.20／5.22（對 `panel`） |
+| `chartAqua` | `#18A070` | `#199E70` | 財務圖表：物業租金 | 3.33／4.91（對 `panel`） |
+
+深色欄照決策 1945 起的色值（和 `AlongColors` 相同）。
+
+**同色字放在同色淡底上，一律用 `…OnTint`**（決策 2572）。淡底最多 16%（`MapSurfaceContrast.strongestTint`），四個色在卡片上、在地圖的玻璃上都至少 4.5:1；表中是 16% 時最差的值。直接用原色的話，淺色只有 3.71–4.00:1。圖示跟著旁邊的字用同一色。塗裝這類資料裡的顏色，用 `Theme.onTint(of:)` 算。`MapSurfaceContrastTests` 會找出 View 裡寫錯的地方。
 
 三個 `chart*` 是圖表的系列色（dataviz 類別色第 1–3 格），原本寫在 `FinanceTrendCharts` 的 View 裡（健檢 3-15）。圖形只需 3:1（WCAG 1.4.11），所以淺色的水綠從 `#1BAF7A` 壓到 `#18A070`、深色的橘從 `#D95926` 提到 `#EB6834`。成本線用 `textPrimary` 虛線、損益用 `success`／`error`。
 
@@ -55,11 +63,15 @@ PR：#187（配色與 HUD）、#190／#192（地圖為主的玻璃版面）、#1
 | `.themeCard(padding:cornerRadius:)` | 實色 `panel` 卡片，即使放在玻璃上，文字對比也固定 |
 | `.glassBackground(in:interactive:)` | 浮在地圖上的元件：Liquid Glass（最低版本是 iOS 26，決策 676；之前 iOS 17–25 用 `.regularMaterial`） |
 
-浮在地圖、3D 地圖、列車展示上的控制元件一律用 `glassBackground`，不直接寫 `.regularMaterial`／`.thinMaterial`（決策 677）。可以按的整顆鈕加 `interactive: true`；裡面有 `Menu` 的，玻璃放在 `.background { Color.clear.glassBackground(…) }` 那一層（決策 643），選單才從按鈕彈出。留著材質的只有三類，程式裡各有一行 `// Decision 677` 的註解：貼在點到的內容上的標籤（地圖的點選標籤、收入飄字）、蓋在任何畫面上的載入圈、量測工具（幀數讀數、量幀卡）。
+浮在地圖、3D 地圖、列車展示上的控制元件一律用 `glassBackground`，不直接寫 `.regularMaterial`／`.thinMaterial`（決策 677）。可以按的整顆鈕加 `interactive: true`；裡面有 `Menu` 的，玻璃放在 `.background { Color.clear.glassBackground(…) }` 那一層（決策 643），選單才從按鈕彈出。
+
+**玻璃上的字**（決策 2572）：系統玻璃自己不保證讀得到（亮色玻璃疊全黑的地圖，次要文字只有 1.60:1），所以 `glassBackground` 在玻璃和字之間鋪一層 92% 的 `panel`（`MapSurfaceContrast.veilOpacity`）。地圖全白或全黑時，六個文字色都至少 4.6:1。不是按鈕、所以不用玻璃的飄字（現金下方的收入金額，決策 2575），底下也鋪同一層。
+
+留著材質的只有三類，程式裡各有一行 `// Decision 677` 的註解：貼在點到的內容上的標籤（地圖的點選標籤）、蓋在任何畫面上的載入圈、量測工具（幀數讀數、量幀卡）。
 
 `.borderedProminent` 固定用白字，在 Dark 的 `primary`（1.85:1）和 `error` 上都不到 AA，所以主要動作改用 `ThemeProminentButtonStyle`。`.bordered` 按鈕沿用全域 tint。
 
-同樣的理由，`error`、`warning`、`success`、`primary`、`accent` 實心底上的字不用 `.white`，用對應的 `on…`（狀態列的破產倒數與新聞未讀數：`onError` 在 `error` 上，5.62／6.59；2026-10-28 UI 健檢 C 以前是白字，Dark 約 2:1）。`Theme` 沒有「增加對比」的另一組色，打開時用同一組，數字相同。Linux 的 `ThemeContrastTests` 讀 `Theme.swift` 與 `AccentColor`，檢查每個 `on…` 對它的底到 4.5:1，並找出 View 裡主題色底上的白字。
+同樣的理由，`error`、`warning`、`success`、`primary`、`accent` 實心底上的字不用 `.white`，用對應的 `on…`（狀態列的破產倒數與新聞未讀數：`onError` 在 `error` 上，5.62／7.76；2026-10-28 UI 健檢 C 以前是白字，Dark 約 2:1）。`Theme` 沒有「增加對比」的另一組色，打開時用同一組，數字相同。Linux 的 `ThemeContrastTests` 讀 `Theme.swift` 與 `AccentColor`，檢查每個 `on…` 對它的底到 4.5:1，並找出 View 裡主題色底上的白字。
 
 ## 玩家看的文字（2026-10-14，作者；CLAUDE.md Workflow）
 
@@ -234,7 +246,7 @@ PR：#187（配色與 HUD）、#190／#192（地圖為主的玻璃版面）、#1
 | `house`、`shop`、`office`、`wharf`、`marina`、`departmentStore`、`hotel`、`amusementPark` | 玩家建物（14 點以上；小一點的建物在 16 m ≥ 6 點時畫成 14 點的徽章，決策 205），建築工具的種類按鈕 | 建物上 `buildingGlyph`（#262C57）；按鈕上跟著按鈕的字色 | 建物上 8.69（對 `playerBuilding`） |
 | `train` | 路線示意條的列車（路線色的圓上） | 白 | 跟路線色 |
 | `typhoon` | 颱風經過的車站（決策 182）：`land` 圓、`ink` 外框，圖示 `ink` | `ink` | 11.47／9.64 |
-| `request`（旗子） | 城市委託指著的地方（決策 246）：`Theme.panel` 圓、2 點 `primary` 外框，圖示 `primary`；「在地圖上看」指出的那件換成 `primary` 圓、圖示 `onPrimary`，新車站的委託再加 800 m 的虛線圈（`primary` 10% 底）；狀態列按鈕的圖示 `primary`，有可承接的新委託時 `warning`，件數徽章 `primary` 底 `onPrimary` 字 | `primary`／`onPrimary` | 5.50／6.03（`primary` 對 `panel`）；`warning` 5.86／6.33 |
+| `request`（旗子） | 城市委託指著的地方（決策 246）：`Theme.panel` 圓、2 點 `primary` 外框，圖示 `primary`；「在地圖上看」指出的那件換成 `primary` 圓、圖示 `onPrimary`，新車站的委託再加 800 m 的虛線圈（`primary` 10% 底）；狀態列按鈕的圖示 `primary`，有可承接的新委託時 `warning`，件數徽章 `primary` 底 `onPrimary` 字 | `primary`／`onPrimary` | 5.50／9.02（`primary` 對 `panel`）；`warning` 5.86／10.05 |
 
 ### 看得見問題的標記（決策 210）
 
@@ -479,7 +491,7 @@ PR：#187（配色與 HUD）、#190／#192（地圖為主的玻璃版面）、#1
 
 | 部分 | 顏色 | 對比 Light／Dark |
 | --- | --- | --- |
-| 誤點的新時刻、「Y 分後到站」 | `Theme.warning` 對 `panel` | 5.86／6.33 |
+| 誤點的新時刻、「Y 分後到站」 | `Theme.warning` 對 `panel` | 5.86／10.05 |
 | 被取代的時刻（刪除線 1.5 點，參考庫看板 `.board .row.off .t` 的粗細） | `Theme.textSecondary` 對 `panel` | 5.97／5.79 |
 | 狀態膠囊：準點、誤點 N 分、前車誤點（實心，各帶 ✓／時鐘／兩節車的圖示） | `onPrimary`（白／藏青）對 `success`、`warning` | 準點 5.90／7.26，誤點 5.86／7.54 |
 | 狀態膠囊：通過 | `textSecondary` 對 `chip` | 5.36／4.66 |
@@ -524,9 +536,9 @@ PR：#187（配色與 HUD）、#190／#192（地圖為主的玻璃版面）、#1
 | 部分 | 顏色 | 對比 Light／Dark |
 | --- | --- | --- |
 | 看板、左欄、右欄 | `glassBackground`，不加外框（2026-10-15 改回；起初是 `panel` 實色加 1.5 點外框，實機上太重） | 字照玻璃上的對比，和決策 106 的看板相同 |
-| 「跟不上」的黃點（圖形） | `warning` 對 `panel`（玻璃底下的近似） | 5.86／6.33 |
-| 倍速、通知、選單（圖形與字） | `primary` 對 `panel`（玻璃底下的近似） | 5.50／6.03 |
-| 圖層條（看板下面那一排） | `glassBackground`，不加外框；開著的鈕是 `primary` 圖形和字，淡 `primary` 底（14%）加 1.5 點 `primary` 框（2026-10-15；起初是 `panel` 實色加 `ink` 粗框、開著的鈕整塊深藍） | `primary` 對 `panel` 5.50／6.03 |
+| 「跟不上」的黃點（圖形） | `warning` 對 `panel`（玻璃底下的近似） | 5.86／10.05 |
+| 倍速、通知、選單（圖形與字） | `primary` 對 `panel`（玻璃底下的近似） | 5.50／9.02 |
+| 圖層條（看板下面那一排） | `glassBackground`，不加外框；開著的鈕是 `primary` 圖形和字，淡 `primary` 底（14%）加 1.5 點 `primary` 框（2026-10-15；起初是 `panel` 實色加 `ink` 粗框、開著的鈕整塊深藍） | `primary` 對 `panel` 5.50／9.02 |
 
 - **窄的時候**（決策 469）：看板下那一排放不下時依序收：圖層條收成一顆「圖層」鈕（點了開完整圖層表）→ 下一步收起 → 跳過夜晚只留圖示。跟隨列不收，自己照寬度換排法。寬度判斷在 `MapTopRow`（GamePresentation）。
 - **間距**（2026-10-16）：看板、圖層條、左欄上下相隔 10 點（`ContentView.margin`），同一欄的格子相隔 6 點（`ControlPanel.tileGap`），格子裡的按鈕相隔 4 點、玻璃邊 4 點；左欄每顆按鈕 48 點寬（整欄 56 點，和 66.1 一樣寬；地圖旁的建造工具欄維持 72 點、按鈕 64 點），選取與否一樣大（`ToolColumn`）。
@@ -605,8 +617,8 @@ PR：#187（配色與 HUD）、#190／#192（地圖為主的玻璃版面）、#1
 
 ## 待確認
 
-- 玻璃上的文字（未選中的工具列、狀態列、跟車列，決策 677 起含 3D 地圖的時鐘、駕駛資訊、跟隨列）沒辦法算出固定對比，因為 Liquid Glass 會依背後內容自動調整。要用 CI 截圖和 TestFlight 實機確認。
-- 教學卡片的「完成這一步」提示是 `warning` 字放在 12% 的 `warning` 底上，對比會比 5.06:1 略低。
+- 玻璃上的字已經算得出對比，也有測試守著（見「共用元件」的「玻璃上的字」）。還要用實機看的是質感：鋪了底色之後，玻璃透出來的地圖變少，主要看得到邊緣的光。
+- 教學卡片的「完成這一步」提示改用 `warningOnTint`，放在 12% 的 `warning` 底上也過 4.5:1，不用再另外確認。
 
 ## 700T 靜態素材：白車身、綠松／黑線（2026-10-24，#1200）
 

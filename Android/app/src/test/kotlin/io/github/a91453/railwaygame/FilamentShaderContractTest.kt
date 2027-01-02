@@ -279,7 +279,7 @@ class FilamentShaderContractTest {
         for (line in listOf(
             ".globalBlendOrderEnabled(0, true)", "setBlendOrderAt(instance, 0, command.blendOrder)",
             "setPriority(instance, command.priority)", "setDepthWrite(writesDepth)",
-            "setDepthCulling(false)", "ValueAnimator.areAnimatorsEnabled()",
+            "setDepthCulling(false)", "AndroidMotionPolicy.isReduced",
         )) assertTrue(line, renderer.contains(line))
         val set = Regex("""setParameter\((\S+?),""").findAll(renderer).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("CutawayShaderContract.CLIP_PLANE"), set)

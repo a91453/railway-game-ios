@@ -78,12 +78,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.AdvisorLanguage
+import io.github.a91453.railwaygame.AndroidMotionPolicy
 import io.github.a91453.railwaygame.DriveShiftSummaryEngine
 import io.github.a91453.railwaygame.DriverHudFacts
 import io.github.a91453.railwaygame.GameSfxCue
 import io.github.a91453.railwaygame.LineBadge
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.LocalAudioEngine
+import io.github.a91453.railwaygame.LocalReduceMotion
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.ManualDriveCard
 import io.github.a91453.railwaygame.ManualDriveCaution
@@ -652,7 +654,10 @@ private fun Track(
     val moveTo by rememberUpdatedState(onNotch)
     val step by rememberUpdatedState(onStep)
     val handleHeight = maxOf(pitch + 6.dp, 18.dp)
-    val centre by animateDpAsState(ManualDriveHandle.centre(notch, direction, pitch.value).dp, tween(HANDLE_MILLIS), label = "handle")
+    val centre by animateDpAsState(
+        ManualDriveHandle.centre(notch, direction, pitch.value).dp,
+        AndroidMotionPolicy.spec(LocalReduceMotion.current, tween(HANDLE_MILLIS)), label = "handle",
+    )
     Box(
         Modifier
             .size(TRACK_WIDTH, pitch * ticks.size)

@@ -124,13 +124,28 @@ final class MapSurfaceContrastTests: XCTestCase {
         XCTAssertFalse(try source("MiniMapView.swift").contains("Palette.markerFill.opacity(0."))
     }
 
+    /// Decision 2575: the amount that drifts from the cash, green or red,
+    /// until it fades: on the veil, not on a material that takes the map's
+    /// own colour.
+    func testTheFloatingAmountReadsOverAnyMap() throws {
+        let theme = try colours("Theme.swift", maker: "dynamic")
+        let grounds = veiled(try XCTUnwrap(theme["panel"]))
+        for ink in ["success", "error"] {
+            check(try XCTUnwrap(theme[ink], ink), grounds, "\(ink), the floating amount")
+        }
+        let text = try source("FeedbackViews.swift")
+        let float = try XCTUnwrap(text.components(separatedBy: "struct IncomeFloat: View").last?
+            .components(separatedBy: "struct FareFloatMarks").first)
+        XCTAssertTrue(float.contains(".foregroundStyle(shown.isLoss ? Theme.error : Theme.success)"))
+        XCTAssertTrue(float.contains(".background(Theme.panel.opacity(MapSurfaceContrast.veilOpacity), in: Capsule())"))
+        XCTAssertFalse(text.contains("Material, in:"), "no words on a bare material")
+    }
+
     /// The labels this decision moved stay on the readable colours.
     func testNoThemeColourIsWrittenOnATintOfItself() throws {
         let tint = try NSRegularExpression(pattern: #"\.background\(.*Theme\.(primary|success|warning|error)\.opacity\(0\.1\d?\)"#)
-        // Changed by another pull request; to do after it (decision 2572).
-        let waiting: Set = ["NetworkControls.swift"]
         for file in try FileManager.default.subpathsOfDirectory(atPath: Self.views.path)
-        where file.hasSuffix(".swift") && !waiting.contains(file) {
+        where file.hasSuffix(".swift") {
             let lines = try source(file).components(separatedBy: "\n")
             for (index, line) in lines.enumerated() {
                 guard let match = tint.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),

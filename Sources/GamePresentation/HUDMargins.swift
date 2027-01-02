@@ -43,10 +43,11 @@ public enum HUDMargins {
     /// safe area and the credits' band, unless something at the bottom
     /// stands under it: `legend` is its span across the map (`start` to
     /// `end`, the map's points), `beside` the frames it keeps above (the
-    /// buttons' row, the map's leading buttons, Undo and Redo, the station
-    /// master), on a map `mapHeight` tall. Never higher than `standard`,
+    /// map's leading buttons, Undo and Redo), on a map `mapHeight` tall. Never higher than `standard`,
     /// where it stood before, but always above what `above` holds that
-    /// stands under it (the station master, taller than the bottom row).
+    /// stands under it (the station master, taller than the bottom row;
+    /// decision 2575: the buttons' row and the map's credits, which large
+    /// text moves above the band).
     public static func legendFootUnderPanel(standard: Double, screenBottom: Double, mapHeight: Double,
                                             legendStart: Double, legendEnd: Double, beside: [ScreenFrame],
                                             above: [ScreenFrame] = []) -> Double {

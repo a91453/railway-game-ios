@@ -195,10 +195,10 @@ struct NetworkControls: View {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(Theme.warning)
+                        .foregroundStyle(Theme.warningOnTint)
                     Text(problem)
                         .font(.footnote.weight(.medium))
-                        .foregroundStyle(Theme.warning)
+                        .foregroundStyle(Theme.warningOnTint)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 8)
@@ -774,11 +774,11 @@ struct NetworkControls: View {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(Theme.warning)
+                        .foregroundStyle(Theme.warningOnTint)
                         .accessibilityHidden(true)
                     Text(verbatim: warning)
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(Theme.warning)
+                        .foregroundStyle(Theme.warningOnTint)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 8)

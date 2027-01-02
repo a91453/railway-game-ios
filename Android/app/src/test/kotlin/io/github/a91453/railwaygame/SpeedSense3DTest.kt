@@ -718,7 +718,7 @@ class SpeedSense3DTest {
     @Test
     fun theMapAndTheFollowCard_useThem() {
         val map = StringsAndWiringTestSources.source("FilamentMap3D.kt")
-        assertTrue(map.contains("val reduceMotion = !ValueAnimator.areAnimatorsEnabled()"))
+        assertTrue(map.contains("val reduceMotion = AndroidMotionPolicy.isReduced"))
         assertTrue(map.contains("clock = frame.tenthsPerTick.toFloat(),"))
         assertTrue(map.contains("camera.lookAt(seen.x, seen.y, seen.z,"))
         assertEquals(1, Regex("""camera\.setProjection\(""").findAll(map).count())

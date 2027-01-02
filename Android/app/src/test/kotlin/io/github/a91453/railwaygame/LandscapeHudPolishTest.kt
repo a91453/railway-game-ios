@@ -105,8 +105,8 @@ class LandscapeHudPolishTest {
         assertTrue(mapCaptionShift(190.dp) >= 190.dp)
         assertTrue("onSecondRowWidth(with(density) { it.width.toDp() })" in body("PhoneLandscapeRailHudLayout"))
         assertTrue("the row gone, the credit is back", "onDispose { onSecondRowWidth(0.dp) }" in body("PhoneLandscapeRailHudLayout"))
-        assertTrue("placement.startMarginDp.dp + besideRow" in body("OsmAttribution3DHudSlot"))
-        assertTrue("placement.startMarginDp.dp + mapCaptionShift(secondRowWidth)" in body("CurrentPlace2DHudSlot"))
+        assertTrue("start = caption.start" in body("OsmAttribution3DHudSlot"))
+        assertTrue("start = caption.start" in body("CurrentPlace2DHudSlot"))
         assertTrue("secondRowWidth = hudSecondRowWidth," in screen())
     }
 
@@ -124,6 +124,6 @@ class LandscapeHudPolishTest {
         }
         assertTrue("some of these windows are low enough", moved > 0)
         assertEquals(1, Regex("startColumnDp = mapTopStartColumn\\(").findAll(screen()).count())
-        assertTrue("start = if (belowMapCredit) column else 16.dp" in screen())
+        assertTrue("val start = if (belowMapCredit) column else 16.dp" in screen())
     }
 }

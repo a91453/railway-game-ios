@@ -76,8 +76,10 @@ struct IncomeFloat: View {
                     .foregroundStyle(shown.isLoss ? Theme.error : Theme.success)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    // Decision 677: a label drifting from the status bar, not a control; stays a material.
-                    .background(.thinMaterial, in: Capsule())
+                    // Decision 677: a label drifting from the status bar, not a
+                    // control, so no glass; decision 2575: on the veil the
+                    // glass has under its words, which read over any map.
+                    .background(Theme.panel.opacity(MapSurfaceContrast.veilOpacity), in: Capsule())
                     .offset(y: reduceMotion ? 18 : 18 + 16 * rise)
                     .opacity(1 - rise)
                     .fixedSize()

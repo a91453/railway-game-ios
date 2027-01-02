@@ -12,9 +12,11 @@ class Build185ParityWiringTest {
 
     @Test fun theStarStandsInEachTopBarOfThe3DMap() {
         val tile = "SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)"
-        // Two on a tablet, two on a phone on its side, three on a phone upright.
-        assertEquals(7, screen.split(tile).size - 1)
-        assertEquals(6, screen.split("if (mode == ViewMode.MAP_3D) $tile").size - 1)
+        // Two on a tablet, one on a phone on its side, three on a phone upright.
+        assertEquals(6, screen.split(tile).size - 1)
+        // Decision 2575: on its side the money and the ★ are one piece, at the end of the first row or in the second.
+        assertTrue("if (top.financeOnFirstRow) financeAndSights()" in screen && "if (!top.financeOnFirstRow) financeAndSights()" in screen)
+        assertEquals(5, screen.split("if (mode == ViewMode.MAP_3D) $tile").size - 1)
         // In the narrow bar's second row it takes the place of the way back from the 2D map.
         assertTrue(Regex("""onLegacy2DChange\(false\) }\)\s+} else \{\s+${Regex.escape(tile)}""").containsMatchIn(screen))
         val panel = source("ui/panels/PassportPanel.kt")

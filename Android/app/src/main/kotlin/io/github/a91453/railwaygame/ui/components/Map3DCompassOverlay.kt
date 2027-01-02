@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.AndroidMotionPolicy
 import io.github.a91453.railwaygame.CameraOrbitalState
 import io.github.a91453.railwaygame.MAP_3D_COMPASS_SIZE_DP
 import io.github.a91453.railwaygame.Map3DCompassPolicy
@@ -89,7 +90,7 @@ private fun Map3DCompassButton(compass: State<Map3DCompassState>, onResetNorth: 
     LaunchedEffect(compass, needle) {
         snapshotFlow { compass.value.needleDegrees }.collectLatest { degrees ->
             val target = Map3DCompassPolicy.nearestTurn(needle.value.toDouble(), degrees).toFloat()
-            needle.animateTo(target, tween(NEEDLE_GLIDE_MILLIS, easing = LinearEasing))
+            needle.animateTo(target, AndroidMotionPolicy.spec(AndroidMotionPolicy.isReduced, tween(NEEDLE_GLIDE_MILLIS, easing = LinearEasing)))
         }
     }
     AlongTouchTargetBox(
