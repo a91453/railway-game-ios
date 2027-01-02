@@ -131,8 +131,8 @@ final class RealLineLayingPreferenceSweepTests: XCTestCase {
 
     /// Only a line that left track still joined to its host's, joined
     /// between stations as the Airport Express is, counts: nothing left,
-    /// a line with no such stretch, Haruka (whose line ends on its host's
-    /// track) and the Nagasaki trams' routes do not.
+    /// a line with no such stretch, Haruka with the JR Kyoto Line (decision
+    /// 2612) not bought and the Nagasaki trams' routes do not.
     func testOnlyTheAirportExpressShapeCounts() {
         let world = GameWorld.newGame()
         XCTAssertEqual(RealLineLaying.corridorHostsJoined(left: [], realLine: "hkmtr:AEL", in: world), [])

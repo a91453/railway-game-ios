@@ -154,6 +154,9 @@ struct SharedCorridorSpec: Hashable, Sendable {
         /// Where their drawn ways come together or part, between these
         /// two stations (the line's or the other's).
         case tracesMeet(after: String, before: String)
+        /// Decision 2612: so many metres past this station, the line's or
+        /// the other's, where the two are still drawn side by side.
+        case beyond(String, metres: Double)
     }
 
     /// A station on the shared track with two tracks more, where one
@@ -213,10 +216,19 @@ struct SharedCorridorSpec: Hashable, Sendable {
     /// Decision 2386: whether it comes onto the other's track from under its
     /// viaduct (``RealLineLaying/corridorJunction(first:second:way:tracks:isBelow:)``).
     let mergesFromBelow: Bool
+    /// Decision 2612: whether it runs on the fast pair of a line of four
+    /// tracks (``QuadTrackSpec/laysExpressPair(stops:)``), the outer two, each
+    /// of its tracks onto the one of its own way; only where that line has
+    /// them.
+    let onExpressPair: Bool
+    /// Decision 2612: how far apart, in metres, the two drawn ways still count
+    /// as one track; `nil` for ``RealLineLaying/corridorTogether``.
+    let together: Double?
 
     init(
         line: String, host: String, merge: Junction, diverge: Junction, tracks: Int = 2, calls: [String] = [], overtaking: [Overtaking] = [],
-        joinsByTurnouts: Bool = false, sharesUnderSimpleRules: Bool = false, mergesFromBelow: Bool = false, besideHost: RealLineLane? = nil, approach: RealLineLane? = nil
+        joinsByTurnouts: Bool = false, sharesUnderSimpleRules: Bool = false, mergesFromBelow: Bool = false, besideHost: RealLineLane? = nil, approach: RealLineLane? = nil,
+        onExpressPair: Bool = false, together: Double? = nil
     ) {
         self.line = line
         self.host = host
@@ -230,6 +242,8 @@ struct SharedCorridorSpec: Hashable, Sendable {
         self.besideHost = besideHost
         self.approach = approach
         self.mergesFromBelow = mergesFromBelow
+        self.onExpressPair = onExpressPair
+        self.together = together
     }
 }
 
@@ -265,6 +279,18 @@ extension SharedCorridorSpec {
         line: "nagasakitram:5", host: "nagasakitram:1",
         merge: .past("西濱町"), diverge: .tracesMeet(after: "新地中華街", before: "醫療中心"),
         calls: ["新地中華街"]
+    )
+
+    /// Decision 2612: Limited Express Haruka on the JR Kyoto Line's fast
+    /// pair, the outer two of its four tracks, from past Kyoto, where it has
+    /// Track 30, to past Suita, where the Umeda Freight Line turns off for
+    /// Shin-Osaka's west side and Osaka's underground platforms, its own two
+    /// tracks from there. It calls nowhere between. Its drawing, the freight
+    /// line's, swings 40 m out at the Katsura River. Beside a Kyoto Line of
+    /// two tracks it keeps its own (``RealBranchLine/overseasCorridors``).
+    static let harukaOnKyoto = SharedCorridorSpec(
+        line: "jrwest:HRK", host: "jrwest:A", merge: .past("京都"), diverge: .beyond("吹田", metres: 1_700),
+        onExpressPair: true, together: 42
     )
 
     /// Decision 2386: Limited Express Haruka on the Hanwa Line's track, from
@@ -311,7 +337,7 @@ extension SharedCorridorSpec {
     )
 
     /// The real stretches of shared track.
-    static let declared = [airportExpressOnTungChung, nagasakiRoute5OnRoute3, nagasakiRoute5OnRoute1, harukaOnHanwa, harukaOnKanku, nankaiOnKanku, kankuOnNankai]
+    static let declared = [airportExpressOnTungChung, nagasakiRoute5OnRoute3, nagasakiRoute5OnRoute1, harukaOnKyoto, harukaOnHanwa, harukaOnKanku, nankaiOnKanku, kankuOnNankai]
 
     /// The stretches line `line` runs on another's track, in its order.
     static func declared(of line: String) -> [SharedCorridorSpec] {
@@ -325,7 +351,8 @@ extension SharedCorridorSpec {
         guard case .past(let name) = diverge, calls.last == name else { return nil }
         return SharedCorridorSpec(
             line: line, host: host, merge: merge, diverge: .before(name), tracks: tracks, calls: calls.dropLast(), overtaking: overtaking,
-            joinsByTurnouts: joinsByTurnouts, sharesUnderSimpleRules: sharesUnderSimpleRules, mergesFromBelow: mergesFromBelow, besideHost: besideHost, approach: approach
+            joinsByTurnouts: joinsByTurnouts, sharesUnderSimpleRules: sharesUnderSimpleRules, mergesFromBelow: mergesFromBelow, besideHost: besideHost, approach: approach,
+            onExpressPair: onExpressPair, together: together
         )
     }
 
@@ -335,7 +362,7 @@ extension SharedCorridorSpec {
         [merge, diverge].flatMap { junction -> [String] in
             switch junction {
             case .lineStart, .lineEnd: []
-            case .past(let name), .before(let name): [name]
+            case .past(let name), .before(let name), .beyond(let name, _): [name]
             case .tracesMeet(let after, let before): [after, before]
             }
         }
@@ -466,6 +493,11 @@ enum SharedCorridor {
                 return along(of: name).map { (min($0 + clear, line.path.length), min($0 + clear, line.path.length), false) }
             case .before(let name):
                 return along(of: name).map { (max($0 - clear, 0), max($0 - clear, 0), false) }
+            case .beyond(let name, let metres):
+                return along(of: name).map {
+                    let at = min($0 + metres * RealLineAcquisition.metre, line.path.length)
+                    return (at, at, false)
+                }
             case .tracesMeet(let after, let before):
                 guard let low = along(of: after), let high = along(of: before) else { return nil }
                 // Coming onto the track, the ways are together at the later

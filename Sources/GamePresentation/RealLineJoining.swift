@@ -1063,6 +1063,12 @@ extension RealLineLaying {
     /// the two to be joined: no nearer than a track's offset and a
     /// train's width, no further than a lane and a station's tracks.
     static let corridorApart = (7 * RealLineAcquisition.metre)...(60 * RealLineAcquisition.metre)
+    /// Decision 2612: how far apart the outer two of four tracks are, from
+    /// between stations (15 m) to two islands (27 m).
+    static let corridorOuterApart = (12 * RealLineAcquisition.metre)...(30 * RealLineAcquisition.metre)
+    /// Decision 2612: how much further on than it need be a track of a
+    /// junction may come onto the other line's, for a node that one has.
+    static let corridorNodeReach = 320 * RealLineAcquisition.metre
 
     /// A point on a track of the company's.
     struct OnTrack: Sendable {
@@ -1092,8 +1098,12 @@ extension RealLineLaying {
         }
 
         let edges: [Edge]
+        /// Decision 2612: whether a line joins the outer two of its four
+        /// tracks (``SharedCorridorSpec/onExpressPair``), not its only two.
+        let isOuterPair: Bool
 
-        init(_ track: Set<TrackEdgeID>, in world: GameWorld) {
+        init(_ track: Set<TrackEdgeID>, outerPair: Bool = false, in world: GameWorld) {
+            isOuterPair = outerPair
             let step = Int64(4 * RealLineAcquisition.metre)
             edges = track.sorted().compactMap { id in
                 guard let geometry = world.trackGeometry(of: id), let edge = world.network.edge(id), geometry.length > 0 else { return nil }
@@ -1169,7 +1179,15 @@ extension RealLineLaying {
 
         /// The two tracks abreast of `point` where the line has two and
         /// no more, both on one side of it: the nearer and the further.
+        /// Decision 2612: of four, the outer two.
         func pair(abreastOf point: WorldVector, way: WorldVector) -> (near: OnTrack, far: OnTrack, side: Double, apart: Double)? {
+            if isOuterPair {
+                let widest = RealLineLaying.corridorOuterApart.upperBound
+                let tracks = abreast(of: point, way: way, reach: RealLineLaying.corridorApart.upperBound + widest)
+                guard tracks.count == 4, let near = tracks.first, let far = tracks.last, tracks.allSatisfy({ $0.side * near.side > 0 }) else { return nil }
+                let apart = abs(far.side - near.side)
+                return RealLineLaying.corridorOuterApart.contains(apart) ? (near.on, far.on, near.side, apart) : nil
+            }
             let tracks = abreast(of: point, way: way, reach: RealLineLaying.corridorApart.upperBound + 2 * HighSpeedDemo.trackOffset)
             guard tracks.count == 2, tracks[0].side * tracks[1].side > 0 else { return nil }
             let apart = abs(tracks[1].side - tracks[0].side)
@@ -1243,9 +1261,32 @@ extension RealLineLaying {
     /// whose other line is a four-track one (decision 1307,
     /// ``QuadTrackSpec/declared(of:)``), whose lanes and tracks a guest joined
     /// onto its double track would not keep to: there the line lays a way of
-    /// its own. Before, only a line with one stretch had any (decision 1281).
+    /// its own, but on the fast pair where it is said to
+    /// (``SharedCorridorSpec/onExpressPair``, decision 2612). Before, only a
+    /// line with one stretch had any (decision 1281).
     static func corridorSpecs(of line: String) -> [SharedCorridorSpec] {
-        SharedCorridorSpec.declared(of: line).filter { QuadTrackSpec.declared(of: $0.host) == nil }
+        SharedCorridorSpec.declared(of: line).filter { $0.onExpressPair || QuadTrackSpec.declared(of: $0.host) == nil }
+    }
+
+    /// Decision 2612: whether the company's line `spec` runs on has the tracks
+    /// it asks for: a fast pair has trains on it. A JR Kyoto Line bought on
+    /// two tracks has none, and Haruka keeps its own beside it.
+    static func hasTracks(for spec: SharedCorridorSpec, in world: GameWorld) -> Bool {
+        guard spec.onExpressPair else { return true }
+        return world.acquisition(of: spec.host)?.line.flatMap { world.line(id: $0) }?.routePreferences.contains { $0.lane == .express } == true
+    }
+
+    /// Decision 2612: the lines `realLine`, laid with `track`, runs on the
+    /// track of, for their legs: as declared, but one whose fast pair it may
+    /// run on only where it is joined to it.
+    static func corridorHosts(of realLine: String, laidWith track: Set<TrackEdgeID>, in world: GameWorld) -> [SharedCorridorSpec] {
+        SharedCorridorSpec.declared(of: realLine).filter { spec in
+            guard spec.onExpressPair else { return true }
+            guard let host = world.acquisition(of: spec.host)?.track.map(Set.init) else { return false }
+            return world.network.nodes.contains { node in
+                node.ends.contains { track.contains($0.edge) } && node.ends.contains { host.contains($0.edge) }
+            }
+        }
     }
 
     /// Decision 2416: whether the company's line `host` has the passing loops
@@ -1315,6 +1356,7 @@ extension RealLineLaying {
         guard sharesCorridors, line.isDoubleTrack else { return [] }
         let owned = Self.corridorSpecs(of: line.id).filter { spec in
             (world.blockSections || spec.sharesUnderSimpleRules) && spec.tracks == 2 && Self.standsAside(on: spec.host, in: world)
+                && Self.hasTracks(for: spec, in: world)
                 && RealBranchLine.keepsRight(realLine: spec.host) == line.keepsRight && world.acquisition(of: spec.host)?.track?.isEmpty == false
         }
         guard !owned.isEmpty else { return [] }
@@ -1370,7 +1412,8 @@ extension RealLineLaying {
             guard let other = drawnWayAndStops(of: each.host, frame: frame, railways: railways, traces: traces) else { return nil }
             let solution = SharedCorridor.solve(
                 each, line: DrawnLine(path: own.way, stops: Array(zip(own.runs.stops, own.points))),
-                host: DrawnLine(path: other.way, stops: Array(zip(other.runs.stops, other.points))), reach: Self.corridorTogether, clear: clear
+                host: DrawnLine(path: other.way, stops: Array(zip(other.runs.stops, other.points))),
+                reach: each.together.map { $0 * RealLineAcquisition.metre } ?? Self.corridorTogether, clear: clear
             )
             guard solution.issues.isEmpty else { return nil }
             solutions.append(solution)
@@ -1386,7 +1429,7 @@ extension RealLineLaying {
             let meets = path.nearest(met.point)
             guard meets.away <= 2 * Self.laneReach else { return nil }
             from = meets.along
-        case .lineStart, .lineEnd, .before: return nil
+        case .lineStart, .lineEnd, .before, .beyond: return nil
         }
         let lineEnds = last.diverge == .lineEnd
         let high: Double
@@ -1396,7 +1439,7 @@ extension RealLineLaying {
             // Past the station, as far as the two are drawn together.
             guard let stop = runs.stops.firstIndex(of: name), spans.indices.contains(stop) else { return nil }
             high = min(spans[stop].upperBound + Double(Self.corridorTries) * Self.corridorStep, second.b - ramp - gap)
-        case .tracesMeet, .before:
+        case .tracesMeet, .before, .beyond:
             guard let parting = solutions.last?.diverge else { return nil }
             let parts = path.nearest(parting.point)
             guard parts.away <= 2 * Self.laneReach else { return nil }
@@ -1414,7 +1457,7 @@ extension RealLineLaying {
                 }
                 && onHosts.allSatisfy { stretch.lowerBound < spans[$0].lowerBound && (lineEnds || spans[$0].upperBound < stretch.upperBound) }
         }
-        let samples = chain.map { TrackSamples(Set(world.acquisition(of: $0.host)?.track ?? []), in: world) }
+        let samples = chain.map { TrackSamples(Set(world.acquisition(of: $0.host)?.track ?? []), outerPair: $0.onExpressPair, in: world) }
         guard let firstTracks = samples.first, let lastTracks = samples.last else { return nil }
         var cuts = CorridorCuts(in: world)
         func junction(at along: Double, onward: Bool, atNodes: Bool = false) -> CorridorJunction? {
@@ -1438,7 +1481,9 @@ extension RealLineLaying {
             let tries = spec.joinsByTurnouts ? Self.corridorTurnoutTries : Self.corridorTries
             // Decision 2305: first onto nodes the other's track has already,
             // which cuts no track a train is on or on its way over.
-            for atNodes in spec.joinsByTurnouts ? [true, false] : [false] {
+            // Decision 2612: nor a fast pair's, whose trains, a stop or two
+            // in 20 km, are nearly always on their way over it.
+            for atNodes in spec.joinsByTurnouts || spec.onExpressPair ? [true, false] : [false] {
                 for tried in 0..<tries {
                     let along = place(Double(tried) * step)
                     guard within(along) else { break }
@@ -1470,16 +1515,21 @@ extension RealLineLaying {
         of spec: SharedCorridorSpec, merging: Bool, first: WorldVector, second: WorldVector, way: WorldVector, secondWay: WorldVector,
         tracks: TrackSamples, isOnlyAtNodes: Bool = false
     ) -> CorridorJunction? {
-        spec.joinsByTurnouts
-            ? corridorTurnouts(first: first, second: second, way: way, secondWay: secondWay, tracks: tracks, isOnlyAtNodes: isOnlyAtNodes)
-            : corridorJunction(first: first, second: second, way: way, tracks: tracks, isBelow: merging && spec.mergesFromBelow)
+        if spec.joinsByTurnouts {
+            return corridorTurnouts(first: first, second: second, way: way, secondWay: secondWay, tracks: tracks, isOnlyAtNodes: isOnlyAtNodes)
+        }
+        if spec.onExpressPair {
+            let atNodes = corridorJunction(first: first, second: second, way: way, tracks: tracks, atNodes: true)
+            return atNodes ?? (isOnlyAtNodes ? nil : corridorJunction(first: first, second: second, way: way, tracks: tracks))
+        }
+        return corridorJunction(first: first, second: second, way: way, tracks: tracks, isBelow: merging && spec.mergesFromBelow)
     }
 
     /// Decision 2305: whether `spec`'s line leaves the other's track again
     /// between two stations, for platforms of its own.
     static func divergesBetweenStations(_ spec: SharedCorridorSpec) -> Bool {
         switch spec.diverge {
-        case .tracesMeet, .before: true
+        case .tracesMeet, .before, .beyond: true
         case .lineStart, .lineEnd, .past: false
         }
     }
@@ -1609,8 +1659,12 @@ extension RealLineLaying {
     /// other's viaduct (Haruka out of the cutting at Tennoji): its nearer
     /// track crosses under the other's two at the same clearance, then both
     /// climb to them, so nothing climbs over the viaduct first.
+    ///
+    /// Decision 2612: with `atNodes`, each track comes onto the other line's
+    /// at a node that one has, at most ``corridorNodeReach`` further on than it
+    /// would, so nothing of that line's is cut.
     static func corridorJunction(
-        first: WorldVector, second: WorldVector, way: WorldVector, tracks: TrackSamples, isBelow: Bool = false
+        first: WorldVector, second: WorldVector, way: WorldVector, tracks: TrackSamples, isBelow: Bool = false, atNodes: Bool = false
     ) -> CorridorJunction? {
         guard let abreast = tracks.pair(abreastOf: first, way: way) else { return nil }
         let secondSide = (second - first).dot(way.normal)
@@ -1692,22 +1746,74 @@ extension RealLineLaying {
                 onNear: joins.near
             )
         }
+        // Decision 2612: the first node of the other line's `track` from `least`
+        // on past `place`, no further than ``corridorNodeReach``, and no other
+        // within `turn` short of it, which the joining track would pass too
+        // near: how far on.
+        func node(past place: Place, _ least: Double, turn: Double, on track: (Place) -> OnTrack) -> Double? {
+            let here = track(place)
+            let ends = tracks.edges.flatMap { edge in edge.plainEnds.map { WorldVector($0.at.plan) } }
+            let ahead = ends.map { (point: $0, along: ($0 - here.point).dot(here.way)) }
+                .filter { $0.along >= least && $0.along <= least + corridorNodeReach }.sorted { $0.along < $1.along }
+            for candidate in ahead {
+                // The way bends on the stretch: once more from abreast of it.
+                guard let near = on(from: (place.lane, place.way), candidate.along) else { continue }
+                let distance = candidate.along + (candidate.point - track(near).point).dot(track(near).way)
+                guard distance >= least, let there = on(from: (place.lane, place.way), distance), track(there).cuts,
+                      (track(there).point - candidate.point).length < 1 else { continue }
+                let isAlone = !ends.contains { other in
+                    let apart = candidate.point - other, short = apart.dot(track(there).way)
+                    return short > 1 && short < turn && abs(apart.dot(track(there).way.normal)) < 2 * RealLineAcquisition.metre
+                }
+                if isAlone { return distance }
+            }
+            return nil
+        }
+        // Decision 2612: the places a stride apart along the lane from `place`
+        // as far as `distance` on, the last there; none for less than half one.
+        func along(_ place: Place, _ distance: Double) -> [Place]? {
+            let count = Int((distance / fly.stride).rounded())
+            var places: [Place] = [], last = place
+            for _ in 0..<max(0, count) {
+                guard let next = on(from: (last.lane, last.way), distance / Double(count)) else { return nil }
+                places.append(next)
+                last = next
+            }
+            return places
+        }
         guard let climb = ramp(from: start, up: true), let top = climb.last?.place else { return nil }
         guard let crest = on(from: (top.lane, top.way), apart / half) else { return nil }
-        guard let joins = on(from: (crest.lane, crest.way), crest.between / half), joins.near.cuts else { return nil }
+        // Decision 2612: the further track comes across its own distance from
+        // the near one, which with four tracks is not the far one's from it.
+        let turn = (tracks.isOuterPair ? spacing : crest.between) / half
+        var onto = crest, beside: [Place] = []
+        if atNodes {
+            guard let distance = node(past: top, apart / half + turn, turn: turn, on: \.near), let there = on(from: (top.lane, top.way), distance - turn),
+                  let places = along(top, distance - turn - apart / half) else { return nil }
+            (onto, beside) = (there, places)
+        }
+        guard let joins = on(from: (onto.lane, onto.way), turn), joins.near.cuts else { return nil }
         guard let beyond = on(from: (crest.lane, crest.way), (crest.between + fly.beside) / half) else { return nil }
         guard let descent = ramp(from: beyond, up: false), let foot = descent.last?.place else { return nil }
-        guard let turns = on(from: (foot.lane, foot.way), fly.turnout), turns.far.cuts else { return nil }
-        let crossing = (crest.way * corridorCrossing.cosine + crest.inward * corridorCrossing.sine).unit
+        var outside: [Place] = []
+        var turns = on(from: (foot.lane, foot.way), fly.turnout)
+        if atNodes {
+            guard let distance = node(past: foot, fly.turnout, turn: fly.turnout, on: \.far), let places = along(foot, distance - fly.turnout) else { return nil }
+            (turns, outside) = (on(from: (foot.lane, foot.way), distance), places)
+        }
+        guard let turns, turns.far.cuts else { return nil }
+        func across(_ place: Place) -> WorldVector { (place.way * corridorCrossing.cosine + place.inward * corridorCrossing.sine).unit }
+        let crossing = across(crest)
         return CorridorJunction(
             nearIsFirst: nearIsFirst, height: start.near.at.z,
             over: climb.map { .init(at: raised($0.place.lane, $0.place.near.at.z, by: $0.over), way: $0.place.way) } + [
                 .init(at: raised(crest.near.point, crest.near.at.z, by: fly.height), way: crossing),
                 .init(at: raised(beyond.far.point + beyond.inward * fly.beside, beyond.far.at.z, by: fly.height), way: beyond.way),
-            ] + descent.map { .init(at: raised($0.place.far.point + $0.place.inward * fly.beside, $0.place.far.at.z, by: $0.over), way: $0.place.way) },
+            ] + descent.map { .init(at: raised($0.place.far.point + $0.place.inward * fly.beside, $0.place.far.at.z, by: $0.over), way: $0.place.way) }
+                + outside.map { .init(at: raised($0.far.point + $0.inward * fly.beside, $0.far.at.z), way: $0.way) },
             onFar: turns.far,
-            under: climb.map { .init(at: raised($0.place.lane - $0.place.inward * spacing, $0.place.near.at.z), way: $0.place.way) } + [
-                .init(at: raised(crest.near.point - crest.inward * spacing, crest.near.at.z), way: crossing),
+            under: (climb.map(\.place) + beside).map { .init(at: raised($0.lane - $0.inward * spacing, $0.near.at.z), way: $0.way) } + [
+                .init(at: raised(onto.near.point - onto.inward * spacing, onto.near.at.z), way: across(onto)),
             ],
             onNear: joins.near
         )

@@ -2775,7 +2775,7 @@ extension RealLineLaying {
         // Decision 2305: a line laid beside the track it shares would clear
         // what it left on that track before, and leave it standing.
         var first = self
-        if Self.corridorSpecs(of: line.id).contains(where: \.joinsByTurnouts), !landCheckOnly, leftBefore(by: line) != nil {
+        if waitsForTrains(on: line) != nil, !landCheckOnly, leftBefore(by: line) != nil {
             first.onlyOnSharedTrack = true
         }
         let laid = first.laidOfferOnceClear(for: line)
@@ -2890,6 +2890,14 @@ extension RealLineLaying {
         return priced()
     }
 
+    /// The stretch of another's track `line` is laid onto or waits for, rather
+    /// than beside it because a train is on its way there: by turnouts
+    /// (decision 2305), or onto the fast pair of a line that has one (decision
+    /// 2612: Haruka, beside which the JR Kyoto Line's would be eight tracks).
+    private func waitsForTrains(on line: RealBranchLine) -> SharedCorridorSpec? {
+        Self.corridorSpecs(of: line.id).first { $0.joinsByTurnouts || ($0.onExpressPair && world.blockSections && Self.hasTracks(for: $0, in: world)) }
+    }
+
     /// Decision 2305: `line` as ``laidOffer(for:whereItStood:)`` lays it, but
     /// for one that shares another company's track over turnouts
     /// (``SharedCorridorSpec/joinsByTurnouts``) while a train runs over where
@@ -2898,15 +2906,17 @@ extension RealLineLaying {
     /// off that track only where it could not be on it without the trains
     /// either.
     private func laidOfferOnceClear(for line: RealBranchLine, whereItStood: Bool = false) -> RealLineTried {
-        guard sharesCorridors, !onlyOnSharedTrack, !landCheckOnly, let spec = Self.corridorSpecs(of: line.id).first(where: \.joinsByTurnouts),
+        guard sharesCorridors, !onlyOnSharedTrack, !landCheckOnly, let spec = waitsForTrains(on: line),
               isOwned(spec.host) else { return laidOffer(for: line, whereItStood: whereItStood) }
         @inline(never) func sharing(in ground: RealLineGround?) -> RealLineTried {
             var sharing = ground.map { on($0.world) } ?? on(world)
             sharing.onlyOnSharedTrack = true
             return sharing.laidOffer(for: line, whereItStood: whereItStood)
         }
+        // Decision 2612: Haruka laid beside the fast pair so is one it does not
+        // fit on, with or without the trains.
         func isShared(_ laid: RealLineTried) -> Bool {
-            laid.sharesTrack
+            spec.onExpressPair ? laid.isLaid : laid.sharesTrack
         }
         let laid = sharing(in: nil)
         if isShared(laid) { return laid }
@@ -7771,8 +7781,10 @@ extension RealLineLaying {
             // of the line it runs on, each of the two keeps to its own
             // platforms at the stations they share.
             if acquisition.pieces.contains(where: { $0.gaps != nil }) {
-                let hosts = SharedCorridorSpec.declared(of: acquisition.realLine).compactMap { world.acquisition(of: $0.host)?.line }
-                let hostParents = SharedCorridorSpec.declared(of: acquisition.realLine).compactMap { spec in
+                // Decision 2612: not a four-track line it keeps its own beside.
+                let joinedTo = Self.corridorHosts(of: acquisition.realLine, laidWith: Set(edges.joined()), in: world)
+                let hosts = joinedTo.compactMap { world.acquisition(of: $0.host)?.line }
+                let hostParents = joinedTo.compactMap { spec in
                     (RealBranchLine.urbanLines + RealBranchLine.overseasLines).first {
                         "\(RealBranchLine.dataSystem(of: $0.system)):\($0.network)" == spec.host
                     }?.shares
