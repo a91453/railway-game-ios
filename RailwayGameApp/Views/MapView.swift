@@ -1239,7 +1239,8 @@ struct MapView: View {
                                 popTravelModeName = ""
                             }
                         }
-                        .transition(.scale.combined(with: .opacity))
+                        // As the mini map, which stands here without a layer.
+                        .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
                     } else if coverTrailing == 0, session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines).showsMapExtras,
                               // Decision 803: nor while a building tool is out.
                               session.buildModeChrome().showsMiniMap {
@@ -1303,7 +1304,7 @@ struct MapView: View {
                 // Decision 892: and always beside a phone's tools column.
                 .padding(.trailing, besideTrailing ? clear.trailing : screenEdges.trailing + trailingColumn)
                 .padding(.bottom, foot)
-                .animation(.easeInOut(duration: 0.2), value: trailingInsetDepth)
+                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: trailingInsetDepth)
                 .ambientHidden(screen.ambient != nil)
             }
             .overlay(alignment: .bottomTrailing) {
@@ -1326,7 +1327,7 @@ struct MapView: View {
                         .onDisappear { screen.mapCornerRowFrame = .zero }
                         .padding(.trailing, CGFloat(viewport.width) - rowEnd)
                         .padding(.bottom, below - reach)
-                        .transition(.opacity)
+                        .transition(.opacity.animation(MotionRule.change.running(reduceMotion: reduceMotion)?.animation))
                         .ambientHidden(screen.ambient != nil)
                 }
             }
@@ -1440,9 +1441,9 @@ struct MapView: View {
                 terrainTooltip = nil
                 sectionFlowTooltip = nil
             }
-            .animation(.easeInOut(duration: 0.2), value: session.networkPreview != nil)
-            .animation(.easeInOut(duration: 0.2), value: session.followedTrain?.id)
-            .animation(.easeInOut(duration: 0.2), value: mapLayers.popTravelMode)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.networkPreview != nil)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.followedTrain?.id)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: mapLayers.popTravelMode)
             .frame(height: viewport.height)
             .coordinateSpace(.named(Self.mapArea))
     }
@@ -4076,6 +4077,7 @@ private struct MapTopColumnOverlay: ViewModifier {
     let clear: EdgeInsets
     @Binding var topColumnDepth: CGFloat
     @Environment(GameScreenState.self) private var screen
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View { session.readsForFlatMap { topColumn(over: content) } }
 
@@ -4103,7 +4105,7 @@ private struct MapTopColumnOverlay: ViewModifier {
                             // Decision 803: a small capsule close under
                             // the row above, not a panel 12 points down.
                             .padding(.top, 4)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .transition(.card(from: .top, reduceMotion: reduceMotion))
                     } else {
                         TrafficLegend(traffic: traffic, operational: trafficOperational, language: session.language)
                             .frame(maxWidth: .infinity, alignment: .leading)

@@ -426,6 +426,8 @@ struct RealWorldPicker: View {
     /// Asks for one fix and moves the square there, kept on the map, or
     /// says why it could not (``MyLocationStart``). The fix is dropped.
     private func useMyLocation() {
+        // A second tap can come before the button is drawn disabled.
+        guard !isLocating else { return }
         isLocating = true
         locationMessage = nil
         locationResult = nil

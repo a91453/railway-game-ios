@@ -233,7 +233,7 @@ Archive action 使用 scheme 的 Archive 設定，即 **Release** configuration�
 - Privacy manifest：`RailwayGameApp/Resources/PrivacyInfo.xcprivacy`（2026-10-23 加入；`Resources` 整個資料夾已是 App target 的來源，XcodeGen 把它當資源放進 App）。內容照程式碼實際用到的宣告：
   - `NSPrivacyTracking` 為 false，沒有 tracking domain，`NSPrivacyCollectedDataTypes` 是空的（開發者不收任何資料；問題回報是玩家自己用分享選單寄的）。
   - `NSPrivacyAccessedAPICategoryUserDefaults` 的 `CA92.1` 涵蓋 `@AppStorage` 與 `UserDefaults` 讀寫 App 自己的設定。
-  - `NSPrivacyAccessedAPICategoryFileTimestamp` 的 `C617.1` 涵蓋兩種更新檢查。`SaveLibrary` 用 `modificationDate` 判斷 App 或 iCloud 容器裡的存檔標頭快取是否有效，`MapPackDownloads` 用 `contentModificationDateKey` 找出共享 App Group 容器裡最新的地圖包。
+  - `NSPrivacyAccessedAPICategoryFileTimestamp` 的 `C617.1` 涵蓋兩種更新檢查。`SaveLibrary` 用 `modificationDate` 判斷 App 或 iCloud 容器裡的存檔標頭快取是否有效，`MapPackDownloads` 用 `contentModificationDateKey` 找出共享 App Group 容器裡最新的地圖包。`MapPackDownloader` 另用 `fstat` 讀已下載地圖包檔案的大小，用 `modificationDate` 判斷自己的副本放了多久（決策 2569）。
   - `NSPrivacyAccessedAPICategorySystemBootTime` 的 `35F9.1` 涵蓋裝置上的間隔計時。`systemUptime` 用於音樂、地名提示、手動駕駛與互動，`CACurrentMediaTime` 用於量測畫格間隔。玩家主動檢視並送出問題回報時才會附上計時診斷資料，另列 `3D61.1`。
   - `PrivacyManifestTests` 比對發行版原始碼與清單，`GameBrandTests` 核對各類別的理由碼。`release-archive.yml` 另查封存 App 的清單、未定義符號與選擇器字串。命中未宣告的類別或缺少理由時，封存檢查會失敗。請先查明實際用途再更新宣告。MapLibre 的 xcframework 自帶清單。
 - App Privacy（隱私營養標籤）是提交 App Store 審查時填寫的資訊；本輪只做內部 TestFlight，不送審。

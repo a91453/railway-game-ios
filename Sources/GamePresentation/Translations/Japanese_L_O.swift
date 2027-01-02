@@ -122,6 +122,7 @@ Length: {0}	長さ：{0}
 Lengthening a platform is free; it grows along its own track, as far as the track is level and clear.	ホームの延長は無料です。線路が平坦で空いている所まで、自分の線路に沿って延びます。
 Lens	レンズ
 Leofoo Village	六福村
+Less moves on the 2D map with Reduce Motion on: its key, the build bar and the track options fade instead of sliding or growing.	「視差効果を減らす」がオンのとき、2Dマップの凡例、建設バー、線路の設定は、動いたり拡大したりせずフェードで表示されます。
 Lesson {0} passed	レッスン{0}クリア
 Lessons	レッスン
 Lessons · ★ {0}/{1}	レッスン · ★ {0}/{1}

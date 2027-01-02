@@ -76,6 +76,9 @@ extension MotionRule {
     public static let refuse = MotionRule(seconds: 0.36, curve: .standard, moves: true, fades: false)
     /// The ring that spreads where something was put up (decision 117).
     public static let builtRing = MotionRule(seconds: 0.9, curve: .decelerate, moves: true, fades: true)
+    /// What just came in, drifting down from the cash and fading (decision
+    /// 117, ``IncomePulse``): slow enough to read the amount as it goes.
+    public static let incomeFloat = MotionRule(seconds: 1.6, curve: .decelerate, moves: true, fades: true)
 
     /// The 3D map turning back to north when its compass is tapped
     /// (decision 269, later): 240 ms, decelerating, as the reference's map
@@ -108,7 +111,7 @@ extension MotionRule {
     public static let ambientCut = MotionRule(seconds: 0.7, curve: .standard, moves: false, fades: true)
 
     /// Every rule, for the tests.
-    public static let all: [MotionRule] = [.press, .change, .cardIn, .cardOut, .pop, .confirm, .refuse, .builtRing, .turnNorth, .cameraFlight, .loadingIn, .loadingOut, .ambientCut]
+    public static let all: [MotionRule] = [.press, .change, .cardIn, .cardOut, .pop, .confirm, .refuse, .builtRing, .incomeFloat, .turnNorth, .cameraFlight, .loadingIn, .loadingOut, .ambientCut]
 }
 
 /// Decision 253: a refusal shakes sideways three times, each smaller,
