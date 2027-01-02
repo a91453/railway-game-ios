@@ -249,6 +249,20 @@ internal fun writeSlot(
     }.getOrNull()
 }
 
+/**
+ * Decision 2593 (AUD-07): bounds main-thread waits across [MainActivity.onStop] and
+ * [MainActivity.onDestroy] well below Android's 5 s ANR ceiling while leaving the
+ * non-daemon `GameCore` thread un-interrupted so an in-flight atomic autosave seals cleanly.
+ */
+internal object ActivityShutdownWaitBudget {
+    const val AUTOSAVE_WAIT_MILLIS = 1_200L
+    const val CLOSE_WAIT_MILLIS = 1_200L
+    const val CLOSE_WAIT_AFTER_TIMEOUT_MILLIS = 800L
+
+    fun closeWaitMillis(autosaveTimedOut: Boolean): Long =
+        if (autosaveTimedOut) CLOSE_WAIT_AFTER_TIMEOUT_MILLIS else CLOSE_WAIT_MILLIS
+}
+
 enum class AutosaveResult { NOTHING_TO_SAVE, SAVED, FAILED }
 
 /**

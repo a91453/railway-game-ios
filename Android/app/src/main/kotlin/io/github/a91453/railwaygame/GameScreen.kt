@@ -223,9 +223,7 @@ enum class ThemePreference { SYSTEM, LIGHT, DARK }
 private sealed interface PendingWorldSwitch {
     class LoadSave(val slot: SaveSlotSummary) : PendingWorldSwitch
     class FreshDemo(val label: String) : PendingWorldSwitch
-    /** Decision 2534: [options] are those chosen as it was pressed. */
-    class TaiwanNewGame(val label: String, val managementMode: Boolean, val options: NewGameOptions) : PendingWorldSwitch
-    /** Decision 1741: one of the five launch maps; [claimedFreeMap] is recorded once its world opens. */
+    /** Decision 1741 & 2593: unified entry for all five launch maps; [claimedFreeMap] is recorded once its world opens. */
     class RegionNewGame(
         val label: String,
         val regionId: String,
@@ -754,13 +752,6 @@ fun GameScreen(
                 session.loadSaveSlot(request.slot, saveFirstAs = saveFirstAs)
             is PendingWorldSwitch.FreshDemo ->
                 session.startFreshDemo(request.label, saveFirstAs = saveFirstAs)
-            is PendingWorldSwitch.TaiwanNewGame ->
-                session.startTaiwanNewGame(
-                    request.label,
-                    managementMode = request.managementMode,
-                    options = request.options,
-                    saveFirstAs = saveFirstAs,
-                )
             is PendingWorldSwitch.RegionNewGame ->
                 session.startRegionNewGame(
                     request.label,
@@ -1575,7 +1566,7 @@ fun GameScreen(
                         onDeleteSaveSlot = { slot -> session.deleteSaveSlot(slot) },
                         onStartFreshDemo = { label -> requestWorldSwitch(PendingWorldSwitch.FreshDemo(label)) },
                         onStartTaiwanNewGame = { label, managementMode ->
-                            requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode, newGameOptions.options))
+                            startRegionNewGame(label, "taiwan", managementMode)
                         },
                         onDismissFeedback = { session.clearActionFeedback() },
                         onSpeed = setSpeedTrackingLast,

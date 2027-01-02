@@ -240,11 +240,14 @@ class WorldSwitchGuardTest {
         val screen = StringsAndWiringTestSources.source("GameScreen.kt")
         assertTrue(screen.contains("onLoadSaveSlot = { slot -> requestWorldSwitch(PendingWorldSwitch.LoadSave(slot)) }"))
         assertTrue(screen.contains("onStartFreshDemo = { label -> requestWorldSwitch(PendingWorldSwitch.FreshDemo(label)) }"))
-        assertTrue(screen.contains("requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode, newGameOptions.options))"))
+        // Decision 2593 (AUD-08): legacy Taiwan entry delegates through the unified region picker & unsaved-changes question.
+        assertTrue(screen.contains("startRegionNewGame(label, \"taiwan\", managementMode)"))
+        assertFalse(screen.contains("PendingWorldSwitch.TaiwanNewGame"))
+        assertFalse(screen.contains("session.startTaiwanNewGame("))
         // Decision 1741: the five launch maps go through the same question.
         assertTrue(screen.contains("PendingWorldSwitch.RegionNewGame(label, decision.regionId, managementMode, decision.claimedFreeMap, newGameOptions.options)"))
-        // The session's four ways in are called from one place only, after the question.
-        val ways = listOf("session.loadSaveSlot(", "session.startFreshDemo(", "session.startTaiwanNewGame(", "session.startRegionNewGame(")
+        // The session's three unified ways in are called from one place only, after the question.
+        val ways = listOf("session.loadSaveSlot(", "session.startFreshDemo(", "session.startRegionNewGame(")
         for (call in ways) {
             assertEquals(call, 1, Regex(Regex.escape(call)).findAll(screen).count())
         }
@@ -252,7 +255,7 @@ class WorldSwitchGuardTest {
         for (call in ways) {
             assertTrue(perform.contains(call))
         }
-        assertEquals(4, Regex("""saveFirstAs = saveFirstAs""").findAll(perform).count())
+        assertEquals(3, Regex("""saveFirstAs = saveFirstAs""").findAll(perform).count())
 
         val request = screen.substring(screen.indexOf("val requestWorldSwitch"), screen.indexOf("LaunchedEffect(isRunning)"))
         assertTrue(request.contains("if (session.needsConfirmBeforeSwitch())"))

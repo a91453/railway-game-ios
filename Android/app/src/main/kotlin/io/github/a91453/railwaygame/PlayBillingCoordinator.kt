@@ -118,6 +118,26 @@ class PlayBillingCoordinator(
         apply(machine.start(state, evidence))
     }
 
+    /**
+     * Decision 2593 (AUD-08): supplies starter evidence inferred off the main thread after
+     * [start] (such as [IapStarterFallbackInput.earliestRealWorldSave] scanned from existing
+     * saves). Safe to call from any background thread: dispatches onto [scope], delegates
+     * resolution to [PlayEntitlementStateMachine.start] (so explicit picks and purchase/refund
+     * records always take precedence), and persists only when the starter fallback changes.
+     */
+    fun applyStarterEvidence(evidence: IapStarterFallbackInput) {
+        if (!isActive) return
+        scope.launch {
+            if (!isStarted) return@launch
+            val before = state.starterFallback
+            val step = machine.start(state, evidence)
+            if (step.state.starterFallback == before) return@launch
+            // Initial start already launched QueryPurchases(null); only persist the newly latched starter.
+            val persistOnly = step.effects.filterIsInstance<PlayEntitlementEffect.Persist>()
+            apply(PlayEntitlementStep(step.state, persistOnly))
+        }
+    }
+
     /** Whenever the game comes back to the front: a purchase may have been paid, approved or refunded meanwhile. */
     fun refresh() {
         if (!isStarted) return

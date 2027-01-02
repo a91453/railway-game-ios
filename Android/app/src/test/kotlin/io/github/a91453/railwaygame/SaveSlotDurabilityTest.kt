@@ -125,8 +125,13 @@ class SaveSlotDurabilityTest {
             }
             assertEquals(cutAt, reached.last())
 
-            // The app starts again: the next repository on the folder settles it.
+            // The app starts again: construction touches no .tmp files; the first synchronized access settles them (decision 2593).
             val reopened = SaveSlotRepository(root)
+            if (cutAt != "commit-seal") {
+                val stagedBeforeAccess = savesDir(root).list().orEmpty().filter { it.endsWith(".tmp") }
+                assertTrue("constructor must not touch .tmp before first access ($cutAt)", stagedBeforeAccess.isNotEmpty())
+            }
+            assertEquals("cut at $cutAt", SaveSlotRepository.AUTOSAVE_ID, reopened.coldStartCandidates().first().id)
             assertNoTemporaryFiles(root)
             if (cutAt in stepsBeforeTheSeal) {
                 assertSet(reopened, SaveSlotRepository.AUTOSAVE_ID, "B")
@@ -135,7 +140,6 @@ class SaveSlotDurabilityTest {
                 assertSet(reopened, SaveSlotRepository.AUTOSAVE_ID, "C")
                 assertSet(reopened, SaveSlotRepository.AUTOSAVE_PREVIOUS_ID, "B")
             }
-            assertEquals("cut at $cutAt", SaveSlotRepository.AUTOSAVE_ID, reopened.coldStartCandidates().first().id)
             // And the next autosave goes through as any other.
             autosave(reopened, "D")
             assertSet(reopened, SaveSlotRepository.AUTOSAVE_ID, "D")
@@ -154,13 +158,13 @@ class SaveSlotDurabilityTest {
             } catch (_: SimulatedCrash) {
             }
             val reopened = SaveSlotRepository(root)
-            assertNoTemporaryFiles(root)
             if (cutAt == "stage-save") {
                 assertTrue(reopened.listSlots().isEmpty())
                 assertNull(reopened.readSlot(SaveSlotRepository.AUTOSAVE_ID))
             } else {
                 assertSet(reopened, SaveSlotRepository.AUTOSAVE_ID, "A")
             }
+            assertNoTemporaryFiles(root)
         }
     }
 
@@ -274,9 +278,13 @@ class SaveSlotDurabilityTest {
         File(dir, "stray.tmp").writeBytes(bytes("?"))
 
         val reopened = SaveSlotRepository(root)
+        assertTrue(
+            "deferred recovery must leave .tmp untouched until first access",
+            savesDir(root).list().orEmpty().any { it.endsWith(".tmp") },
+        )
+        assertEquals(listOf("autosave"), reopened.listSlots().map { it.id })
         assertNoTemporaryFiles(root)
         assertSet(reopened, SaveSlotRepository.AUTOSAVE_ID, "A")
-        assertEquals(listOf("autosave"), reopened.listSlots().map { it.id })
     }
 
     @Test
