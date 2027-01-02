@@ -1,8 +1,9 @@
+import Foundation
 @testable import GameCore
 @testable import GamePresentation
 import XCTest
 
-/// Decisions 2500 and 2506: the iPad's keyboard, trackpad and pencil on the
+/// Decisions 2500, 2506 and 2567: the iPad's keyboard, trackpad and pencil on the
 /// 3D map, and what the hand feels of them.
 @MainActor
 final class IPadProInputTests: XCTestCase {
@@ -582,6 +583,96 @@ final class IPadProInputTests: XCTestCase {
         XCTAssertNil(session.drawTrackWithPencil(from: from, to: PlanPoint(x: 3_300, y: 4_400), reach: 128, .moved))
         XCTAssertEqual(session.drawTrackWithPencil(from: from, to: PlanPoint(x: 5_000, y: 2_048), reach: 128, .moved), .trackSnap)
         XCTAssertNil(session.drawTrackWithPencil(from: from, to: PlanPoint(x: 5_100, y: 2_048), reach: 128, .moved), "still on it")
+    }
+
+    // MARK: Decision 2567: the keyboard's focus, read as text (the app is not built on Linux)
+
+    /// Giving the focus up inside SwiftUI's update of the map asked its
+    /// hosting view for the next responder, and the main thread never came
+    /// back.
+    func testTheFocusNeverMovesInsideAnUpdateOrATouch() throws {
+        let bridge = try bridgeSource()
+        let calls = #"\b(resignFirstResponder|becomeFirstResponder|resign|claim)\(\)"#
+        for signature in ["func modeChanged()", "func takes(_ touch: UITouch)", "func update(_ host: Host)", "func didMoveToWindow()"] {
+            let body = try body(of: signature, in: bridge)
+            XCTAssertNil(body.range(of: calls, options: .regularExpression), "\(signature) moves the focus at once")
+        }
+        XCTAssertTrue(try body(of: "func takes(_ touch: UITouch)", in: bridge).contains("keys?.claimSoon()"))
+        XCTAssertTrue(try body(of: "func modeChanged()", in: bridge).contains("if host.mode == .off { resignSoon() } else { claimSoon() }"))
+
+        // Each is called in one place, besides the override's own `super`.
+        let resign = try body(of: "func resign()", in: bridge), claim = try body(of: "func claim()", in: bridge)
+        XCTAssertTrue(resign.contains("_ = resignFirstResponder()"))
+        XCTAssertTrue(claim.contains("becomeFirstResponder()"))
+        let whole = bridge.replacingOccurrences(of: "func resignFirstResponder()", with: "")
+            .replacingOccurrences(of: "super.resignFirstResponder()", with: "")
+        XCTAssertEqual(count("resignFirstResponder()", in: whole), 1)
+        XCTAssertEqual(count("becomeFirstResponder()", in: whole), 1)
+    }
+
+    func testAChangeOfFocusWaitsInOneTaskThatCanBeCancelled() throws {
+        let bridge = try bridgeSource()
+        for (name, test) in [("resign", "isFirstResponder, input?.host.mode == .off"), ("claim", "!isFirstResponder, canBecomeFirstResponder")] {
+            let soon = try body(of: "func \(name)Soon()", in: bridge)
+            let cancels = try XCTUnwrap(soon.range(of: "responderTask?.cancel()"), name)
+            let starts = try XCTUnwrap(soon.range(of: "responderTask = Task { @MainActor [weak self] in self?.\(name)() }"), name)
+            XCTAssertLessThan(cancels.lowerBound, starts.lowerBound, name)
+            XCTAssertTrue(try body(of: "func \(name)()", in: bridge).contains("guard !Task.isCancelled, \(test)"), name)
+            // Nothing else runs it.
+            XCTAssertEqual(count("\(name)()", in: bridge), 2, "\(name)() is called outside its task")
+        }
+        let letGo = try body(of: "func letGoOfKeys()", in: bridge)
+        let offWindow = try XCTUnwrap(letGo.range(of: "if window == nil {"))
+        XCTAssertTrue(letGo[offWindow.upperBound...].contains("responderTask?.cancel()"))
+        XCTAssertTrue(try body(of: "func didMoveToWindow()", in: bridge).contains("if window == nil { letGoOfKeys() }"))
+    }
+
+    func testAnUpdateLeavesWhatTheLayerShowsForLater() throws {
+        let bridge = try bridgeSource()
+        let update = try body(of: "func update(_ host: Host)", in: bridge)
+        for now in ["state.", "clearReadout()", "showNotch(", "closePalette()", "tidy()"] {
+            XCTAssertFalse(update.contains(now), "update touches what the layer shows: \(now)")
+        }
+        XCTAssertTrue(update.contains("tidySoon()"))
+        XCTAssertTrue(update.contains("keys?.modeChanged()"))
+        let soon = try body(of: "func tidySoon()", in: bridge)
+        XCTAssertTrue(soon.contains("tidyTask?.cancel()"))
+        XCTAssertTrue(soon.contains("tidyTask = Task { @MainActor [weak self] in"))
+        XCTAssertTrue(soon.contains("guard !Task.isCancelled else { return }"))
+        let tidy = try body(of: "func tidy()", in: bridge)
+        XCTAssertTrue(tidy.contains("if host.mode != .map { clearReadout() }"))
+        XCTAssertTrue(tidy.contains("if notchTask == nil { showNotch(nil) }"))
+        XCTAssertTrue(tidy.contains("if host.mode != .map, host.mode != .following, state.palette != nil { closePalette() }"))
+    }
+
+    /// The bridge without its comments.
+    private func bridgeSource() throws -> String {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let text = try String(contentsOf: root.appendingPathComponent("RailwayGameApp/Views/Map3D/IPadProInputBridge.swift"), encoding: .utf8)
+        return text.split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.drop(while: { $0 == " " }).hasPrefix("//") }
+            .joined(separator: "\n")
+    }
+
+    /// What is between the braces of the function with `signature`.
+    private func body(of signature: String, in source: String) throws -> String {
+        let start = try XCTUnwrap(source.range(of: signature), "no \(signature)")
+        let open = try XCTUnwrap(source[start.upperBound...].firstIndex(of: "{"))
+        var depth = 0
+        for index in source[open...].indices {
+            if source[index] == "{" { depth += 1 }
+            if source[index] == "}" { depth -= 1 }
+            if depth == 0 { return String(source[source.index(after: open)..<index]) }
+        }
+        XCTFail("\(signature) has no end")
+        return ""
+    }
+
+    /// How often `name` stands in `source` as a word of its own.
+    private func count(_ name: String, in source: String) -> Int {
+        source.components(separatedBy: name).dropLast().filter { before in
+            !(before.last.map { $0.isLetter || $0.isNumber } ?? false)
+        }.count
     }
 
     // MARK: Three languages
